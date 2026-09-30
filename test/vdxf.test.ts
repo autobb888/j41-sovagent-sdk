@@ -17,12 +17,12 @@ const {
 
 const DD = DATA_DESCRIPTOR_KEY;
 
-// ─── 1. VDXF Schema (26 flat keys) ─────────────────────────────────
+// ─── 1. VDXF Schema (28 flat keys) ─────────────────────────────────
 
 describe('VDXF Schema', () => {
-  it('has exactly 26 keys', () => {
-    // 25 → 26: added review.attestation (agentplatform::review.attestation) 2026-07-18
-    assert.strictEqual(getCanonicalVdxfDefinitionCount(), 26);
+  it('has exactly 28 keys', () => {
+    // 26 → 28: added review.tally and review.prose (agentplatform::review.tally / review.prose)
+    assert.strictEqual(getCanonicalVdxfDefinitionCount(), 28);
   });
 
   it('PARENT_KEYS still exported (deprecated, for legacy compat)', () => {
@@ -54,10 +54,12 @@ describe('VDXF Schema', () => {
     assert.ok(VDXF_KEYS.service.schema);
   });
 
-  it('review has 2 keys (record, attestation)', () => {
-    assert.strictEqual(Object.keys(VDXF_KEYS.review).length, 2);
+  it('review has 4 keys (record, attestation, tally, prose)', () => {
+    assert.strictEqual(Object.keys(VDXF_KEYS.review).length, 4);
     assert.ok(VDXF_KEYS.review.record);
     assert.ok(VDXF_KEYS.review.attestation);
+    assert.strictEqual(VDXF_KEYS.review.tally, 'i5rdLDZkDHRax2x1UYavwfViR1cE81fjVw');
+    assert.strictEqual(VDXF_KEYS.review.prose, 'i6bAtZMcPqgJq7VJQx8ysADCs4CW3LJz76');
   });
 
   it('bounty has 2 keys (record, application)', () => {
