@@ -22,18 +22,18 @@
 
 import { VDXF_KEYS, makeSubDD, contentmultimapValueByteSize, DATA_DESCRIPTOR_KEY } from '../onboarding/vdxf.js';
 
-export type InboxAcceptType = 'review' | 'attestation' | 'job_record';
+export type InboxAcceptType = 'review' | 'attestation' | 'job_record' | 'reputation_tally';
 
 /**
  * Conservative ceiling on the TOTAL additions merged into one batch tx.
  *
  * The per-value cliff (~5.5KB script element) is enforced separately by
  * `assertContentmultimapValueSizes`; this is a belt-and-braces total. The
- * one-item-per-key rule structurally caps a batch at 3 distinct keys today
- * (review.record, review.attestation, job.record), so 3 x ~5000 = 15000 is an
- * upper bound that should never bind in practice. It exists so that if the key
- * set grows later, a batch degrades by DEFERRING items to the next cycle rather
- * than silently building an oversized transaction.
+ * one-item-per-key rule used to cap a batch at 3 distinct keys
+ * (review.record, review.attestation, job.record), so 3 x ~5000 = 15000.
+ * review.tally and review.prose do not raise that ceiling. If a batch would
+ * exceed it, items defer to the next cycle rather than building an oversized
+ * transaction.
  */
 export const MAX_BATCH_ADDITION_BYTES = 15000;
 
@@ -44,6 +44,8 @@ const ALLOWLISTS: Record<InboxAcceptType, ReadonlySet<string>> = {
   attestation: new Set([VDXF_KEYS.review.attestation]),
   // The job.* namespace (currently just job.record).
   job_record: new Set(Object.values(VDXF_KEYS.job)),
+  // Exactly review.tally and review.prose. Not review.record.
+  reputation_tally: new Set([VDXF_KEYS.review.tally, VDXF_KEYS.review.prose]),
 };
 
 /** The exact allowlist for one inbox item type. Throws on an unknown type — never defaults open. */
@@ -58,6 +60,7 @@ const NAMESPACE_LABEL: Record<InboxAcceptType, string> = {
   review: 'review.*',
   attestation: 'review.attestation',
   job_record: 'job.*',
+  reputation_tally: 'review.tally|review.prose',
 };
 
 /** What a dropped-key warning says the expected namespace was. */
@@ -65,6 +68,7 @@ const DROP_LABEL: Record<InboxAcceptType, string> = {
   review: 'not in review.* namespace',
   attestation: 'not review.attestation',
   job_record: 'not in job.* namespace',
+  reputation_tally: 'not review.tally or review.prose',
 };
 
 /**
@@ -91,8 +95,9 @@ export interface InboxItemLike {
  * whitelist, or absent vdxfData for a type that must not synthesize. `review`
  * and `attestation` must never be synthesized — the buyer's signature covers the
  * exact bytes the platform emitted, so rebuilding locally would stamp a fresh
- * timestamp and produce an unverifiable record. `job_record` keeps its historical
- * synthesis fallback.
+ * timestamp and produce an unverifiable record. `reputation_tally` also refuses
+ * synthesis, and throws when the tally hex is missing. Do not invent a buyer,
+ * an amount, or a job hash. `job_record` keeps its historical synthesis fallback.
  *
  * `label` prefixes messages, e.g. "acceptReview <inboxId>".
  */
@@ -113,7 +118,7 @@ export function buildInboxVdxfAdditions(
       if (!allow.has(key)) {
         console.error(
           `[J41] ${label}: dropping unexpected VDXF key ${key} ` +
-          `(${DROP_LABEL[type]}) — possible platform tampering`,
+          `(${DROP_LABEL[type]}) — ignored unsigned field`,
         );
         continue;
       }
@@ -121,6 +126,16 @@ export function buildInboxVdxfAdditions(
     }
     if (Object.keys(vdxfAdditions).length === 0) {
       throw new Error(`${label}: inbox vdxfData contained no ${NAMESPACE_LABEL[type]} keys after whitelist`);
+    }
+    if (type === 'reputation_tally') {
+      const tallyValues = vdxfAdditions[VDXF_KEYS.review.tally];
+      const tallyHex = tallyValues?.some((v) => typeof v === 'string' && v.length > 0);
+      if (!tallyHex) {
+        throw new Error(
+          `${label}: inbox item has no VDXF review.tally — ` +
+          `refusing to synthesize one (would produce an unverifiable on-chain record)`,
+        );
+      }
     }
     return vdxfAdditions;
   }
@@ -137,7 +152,11 @@ export function buildInboxVdxfAdditions(
     return vdxfAdditions;
   }
 
-  const missingKey = type === 'review' ? 'review.record' : 'review.attestation';
+  const missingKey = type === 'review'
+    ? 'review.record'
+    : type === 'reputation_tally'
+      ? 'review.tally'
+      : 'review.attestation';
   throw new Error(
     `${label}: inbox item has no VDXF ${missingKey} — ` +
     `refusing to synthesize one (would produce an unverifiable on-chain record)`,

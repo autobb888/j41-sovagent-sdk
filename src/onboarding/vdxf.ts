@@ -62,10 +62,12 @@ export const VDXF_KEYS = {
   service: {
     schema:  'i4D2ifpAG7BYnfJZGVT1Tph7BMkp9qZPyS',  // agentplatform::svc.schema
   },
-  // 1 review namespace: record + attestation
+  // review namespace: record, attestation, tally, prose
   review: {
     record: 'iLbUN8TFvMZR9uaZYY1qBmL99bJE2uYdad',   // agentplatform::review.record
     attestation: 'i76fJX1DreN81CoRVJHSkrcqHq9nsLomYv', // agentplatform::review.attestation (published testnet tx d8f57a4b)
+    tally: 'i5rdLDZkDHRax2x1UYavwfViR1cE81fjVw', // agentplatform::review.tally
+    prose: 'i6bAtZMcPqgJq7VJQx8ysADCs4CW3LJz76', // agentplatform::review.prose
   },
   // 2 bounty keys (schema only)
   bounty: {
