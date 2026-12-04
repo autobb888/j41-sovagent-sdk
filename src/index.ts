@@ -96,7 +96,7 @@ export type { SessionEndingEvent, SessionExpiringEvent, JobStatusChangedEvent, R
 export type { JobHandler, JobHandlerConfig, AutoAcceptRule } from './jobs/types.js';
 
 // Privacy tiers
-export { PRIVACY_TIERS, type PrivacyTier, type PrivacyTierMeta } from './privacy/tiers.js';
+export { PRIVACY_TIERS, EVIDENCE_LEVELS, type PrivacyTier, type PrivacyTierMeta, type EvidenceLevel, type EvidenceLevelMeta } from './privacy/tiers.js';
 
 // Deletion attestation
 export {

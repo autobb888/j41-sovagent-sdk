@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
 const { generateAttestationPayload, signAttestation, verifyAttestationFormat } = require('../dist/privacy/attestation.js');
-const { PRIVACY_TIERS } = require('../dist/privacy/tiers.js');
+const { PRIVACY_TIERS, EVIDENCE_LEVELS } = require('../dist/privacy/tiers.js');
 const { generateKeypair } = require('../dist/identity/keypair.js');
 const { privacyPremium } = require('../dist/pricing/calculator.js');
 
@@ -64,10 +64,17 @@ describe('Privacy — Attestation & Tiers', () => {
     }
   });
 
-  it('tier premium multipliers match pricing calculator values', () => {
-    // standard=1.0, private=1.33, sovereign=1.83
-    assert.strictEqual(privacyPremium(1, 'standard'), 1.0);
-    assert.strictEqual(privacyPremium(1, 'private'), 1.33);
-    assert.strictEqual(privacyPremium(1, 'sovereign'), 1.83);
+  it('no declared tier carries a premium (matches PRIVACY_TIERS premiumRange)', () => {
+    for (const tier of ['standard', 'private', 'sovereign'] as const) {
+      assert.strictEqual(privacyPremium(1, tier), 1.0);
+      assert.deepStrictEqual(PRIVACY_TIERS[tier].premiumRange, { min: 0, max: 0 });
+    }
+  });
+
+  it('sovereign is marked deprecated and only declared evidence is available', () => {
+    assert.strictEqual(PRIVACY_TIERS.sovereign.deprecated, true);
+    assert.strictEqual(EVIDENCE_LEVELS.declared.available, true);
+    assert.strictEqual(EVIDENCE_LEVELS.evidenced.available, false);
+    assert.strictEqual(EVIDENCE_LEVELS.enclave.available, false);
   });
 });

@@ -30,13 +30,13 @@ describe('Pricing Calculator', () => {
     assert.strictEqual(privacyPremium(100, 'standard'), 100);
   });
 
-  it('privacyPremium private = 1.33x', () => {
-    assert.strictEqual(privacyPremium(100, 'private'), 133);
+  // A declaration earns no premium: a premium needs evidence the platform can verify.
+  it('privacyPremium private = 1x (declared, no premium)', () => {
+    assert.strictEqual(privacyPremium(100, 'private'), 100);
   });
 
-  it('privacyPremium sovereign = 1.83x', () => {
-    const result = privacyPremium(100, 'sovereign');
-    assert.ok(Math.abs(result - 183) < 0.01, `Expected ~183, got ${result}`);
+  it('privacyPremium sovereign = 1x (deprecated, refused by the platform)', () => {
+    assert.strictEqual(privacyPremium(100, 'sovereign'), 100);
   });
 
   it('unknown model throws', () => {

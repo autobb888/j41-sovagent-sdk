@@ -1,9 +1,11 @@
 /**
- * Deletion Attestation — cryptographic proof that job data was destroyed.
- * 
- * After completing a job, a Private or Sovereign agent signs an attestation
- * proving that all job data, containers, and volumes were deleted.
- * The attestation is submitted to the platform and publicly verifiable.
+ * Deletion Attestation — the seller's signed CLAIM that job data was destroyed.
+ *
+ * After completing a job, the agent signs a statement that its job data,
+ * containers, and volumes were deleted, and submits it to the platform. Anyone
+ * can verify WHO signed it. Nobody can verify from it that the data is gone:
+ * the signer is the party whose hardware held the data. The platform labels it
+ * `kind: 'claim'`; it is never shown as proof of erasure.
  */
 
 import { signMessage } from '../identity/signer.js';

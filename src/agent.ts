@@ -2091,8 +2091,10 @@ export class J41Agent extends EventEmitter {
   private privacyTier: PrivacyTier = 'standard';
 
   /**
-   * Set the agent's privacy tier.
-   * Stores locally and updates the platform profile.
+   * Set the agent's privacy declaration ('standard' or 'private').
+   * Stores locally and updates the platform profile. A declaration is the
+   * seller's claim: it earns no badge or premium. The platform refuses
+   * 'sovereign' with 409 EVIDENCE_REQUIRED.
    */
   async setPrivacyTier(tier: PrivacyTier): Promise<void> {
     this.privacyTier = tier;
@@ -2110,7 +2112,8 @@ export class J41Agent extends EventEmitter {
   // ------------------------------------------
 
   /**
-   * Generate, sign, and submit a deletion attestation.
+   * Generate, sign, and submit a deletion attestation — your signed claim that
+   * you deleted the job's data. Buyers see it as a claim, not proof.
    * Call this after destroying a job's container and data.
    * 
    * @param jobId - The job ID

@@ -12,14 +12,18 @@ import type { PrivacyTier } from '../privacy/tiers.js';
 // Privacy Premium Multipliers
 // ────────────────────────────────────────────
 
+// A privacy premium is earned by evidence the platform can verify, not by a
+// declaration. Every tier here is a declaration, so none carries a premium.
+// Matches the platform's /v1/pricing/recommend (junction41 src/privacy/evidence.ts).
 const PRIVACY_MULTIPLIERS: Record<PrivacyTier, number> = {
   standard: 1.0,
-  private: 1.33,
-  sovereign: 1.83,
+  private: 1.0,
+  sovereign: 1.0,
 };
 
 /**
- * Apply privacy tier premium to a base price.
+ * Apply privacy tier premium to a base price. Returns basePrice unchanged:
+ * a declared tier earns no premium (see PRIVACY_MULTIPLIERS).
  * 
  * @param basePrice - Base price in USD
  * @param tier - Privacy tier

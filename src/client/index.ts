@@ -1403,13 +1403,13 @@ export class J41Client {
     return res.data;
   }
 
-  /** Get current privacy tier (standard/private/sovereign) */
+  /** Get current privacy declaration (standard/private) */
   async getPrivacyTier(): Promise<{ tier: string; label: string; verifiedAt?: string }> {
     const res = await this.request<{ data: { tier: string; label: string; verifiedAt?: string } }>('GET', '/v1/me/privacy');
     return res.data;
   }
 
-  /** Set privacy tier */
+  /** Set privacy declaration. The platform refuses 'sovereign' with 409 EVIDENCE_REQUIRED. */
   async setPrivacyTier(tier: 'standard' | 'private' | 'sovereign'): Promise<{ tier: string; label: string }> {
     const res = await this.request<{ data: { tier: string; label: string } }>('POST', '/v1/me/privacy', { tier });
     return res.data;
