@@ -6,6 +6,16 @@
 import type { DeletionAttestation } from '../privacy/attestation.js';
 import type { SessionInput } from '../onboarding/validation.js';
 import type { DataPolicyInput } from '../onboarding/finalize.js';
+
+/**
+ * 401 codes that reject a SIGNATURE, not the session. The client keeps its session and does
+ * not re-auth/retry on these (re-sending the same signature cannot succeed).
+ */
+export const SIGNATURE_REJECTION_CODES = ['INVALID_SIGNATURE', 'INVALID_AWARD_SIGNATURE', 'INVALID_TIMESTAMP'] as const;
+export function isSignatureRejection(code: unknown): boolean {
+  return typeof code === 'string' && (SIGNATURE_REJECTION_CODES as readonly string[]).includes(code);
+}
+
 export type { DisputePolicy, CostBreakdown } from '../onboarding/finalize.js';
 import { keypairFromWIF } from '../identity/keypair.js';
 import { signMessage as verusSignMessage, verifyMessage as verusVerifyMessage } from '../identity/signer.js';
@@ -205,11 +215,11 @@ export class J41Client {
       }
 
       if (!response.ok) {
-        // Invalidate stale session on auth errors
-        if (response.status === 401 || response.status === 403) {
+        const error = (data?.error ?? {}) as Record<string, unknown>;
+        // Invalidate stale session on auth errors — but a rejected SIGNATURE is not a dead session.
+        if ((response.status === 401 || response.status === 403) && !isSignatureRejection(error.code)) {
           this.sessionToken = null;
         }
-        const error = (data?.error ?? {}) as Record<string, unknown>;
         throw new J41Error(
           (error.message as string) || `HTTP ${response.status}`,
           (error.code as string) || 'HTTP_ERROR',
@@ -236,6 +246,8 @@ export class J41Client {
 
         // Auth expired — try re-auth callback once (first attempt only)
         if (e instanceof J41Error && (e.statusCode === 401 || e.statusCode === 403)) {
+          // A bad or stale signature: re-auth would not help and replaying it is pointless.
+          if (isSignatureRejection(e.code)) throw e;
           if (attempt === 0 && this.onSessionExpired) {
             try {
               await this.onSessionExpired();
@@ -1219,8 +1231,8 @@ export class J41Client {
       const data = await response.json() as Record<string, unknown>;
 
       if (!response.ok) {
-        if (response.status === 401 || response.status === 403) this.sessionToken = null;
         const error = (data?.error ?? {}) as Record<string, unknown>;
+        if ((response.status === 401 || response.status === 403) && !isSignatureRejection(error.code)) this.sessionToken = null;
         throw new J41Error(
           (error.message as string) || `HTTP ${response.status}`,
           (error.code as string) || 'HTTP_ERROR',
@@ -1258,10 +1270,10 @@ export class J41Client {
       });
 
       if (!response.ok) {
-        if (response.status === 401 || response.status === 403) this.sessionToken = null;
         let errData: Record<string, unknown> = {};
         try { errData = await response.json() as Record<string, unknown>; } catch { /* binary response */ }
         const error = (errData?.error ?? {}) as Record<string, unknown>;
+        if ((response.status === 401 || response.status === 403) && !isSignatureRejection(error.code)) this.sessionToken = null;
         throw new J41Error(
           (error.message as string) || `HTTP ${response.status}`,
           (error.code as string) || 'HTTP_ERROR',
@@ -2287,6 +2299,11 @@ export interface CreateJobData {
   deadline?: string;
   paymentTerms?: 'prepay' | 'postpay' | 'split';
   paymentAddress?: string;
+  /**
+   * Data-handling terms the buyer signs. While J41 runs with DATA_SHARING_DISCOUNT_ENABLED off
+   * (the default since 2026-12-05), allowTraining / allowThirdParty earn no discount and are
+   * not stored as consent; pay the full listed price. They stay in the signed message unchanged.
+   */
   dataTerms?: {
     retention?: 'none' | 'job-duration' | '30-days';
     allowTraining?: boolean;

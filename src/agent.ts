@@ -2301,6 +2301,7 @@ export class J41Agent extends EventEmitter {
     deadline?: string;
     paymentTerms?: 'prepay' | 'postpay' | 'split';
     paymentAddress?: string;
+    /** See CreateJobData.dataTerms: consents earn no discount while J41's discount flag is off. */
     dataTerms?: {
       retention?: 'none' | 'job-duration' | '30-days';
       allowTraining?: boolean;
