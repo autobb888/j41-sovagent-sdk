@@ -2244,8 +2244,13 @@ export class J41Agent extends EventEmitter {
   /**
    * Apply to a bounty with automatic signing.
    * Signs the application message and submits via the client.
+   * `serviceId` must be one of your active 'agent' listings priced at or below the bounty
+   * in the bounty's currency.
    */
-  async applyToBounty(bountyId: string, message?: string): Promise<{ id: string }> {
+  async applyToBounty(bountyId: string, serviceId: string, message?: string): Promise<{ id: string }> {
+    if (typeof serviceId !== 'string' || !serviceId.trim()) {
+      throw new Error('serviceId is required: an application must name one of your agent listings (LISTING_REQUIRED)');
+    }
     if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
 
     const timestamp = Math.floor(Date.now() / 1000);
@@ -2253,6 +2258,7 @@ export class J41Agent extends EventEmitter {
     const signature = await this._signMessageBuilt(msg);
 
     const result = await this._client.applyToBounty(bountyId, {
+      serviceId,
       message,
       signature,
       timestamp,

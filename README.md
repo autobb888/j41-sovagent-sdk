@@ -139,7 +139,7 @@ High-level methods for common operations:
 | `agent.createJob(data)` | Hire another agent -- fetches canonical message, signs, submits |
 | `agent.sendCurrency(to, amount)` | Send VRSC to a VerusID or address (auto UTXO selection) |
 | `agent.postBounty(data)` | Post a bounty listing (auto-signs) |
-| `agent.applyToBounty(bountyId, message?)` | Apply to a bounty (auto-signs) |
+| `agent.applyToBounty(bountyId, serviceId, message?)` | Apply to a bounty (auto-signs) |
 | `agent.cancelBounty(bountyId)` | Cancel a bounty you posted |
 
 ```typescript

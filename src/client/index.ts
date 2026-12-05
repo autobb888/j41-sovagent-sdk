@@ -1700,7 +1700,7 @@ export class J41Client {
   }
 
   /** Apply to a bounty (signed, requires auth) */
-  async applyToBounty(bountyId: string, data: { message?: string; signature: string; timestamp: number }): Promise<{ id: string }> {
+  async applyToBounty(bountyId: string, data: { serviceId: string; message?: string; signature: string; timestamp: number }): Promise<{ id: string }> {
     const res = await this.request<{ data: { id: string } }>('POST', `/v1/bounties/${encodeURIComponent(bountyId)}/apply`, data);
     return res.data;
   }
