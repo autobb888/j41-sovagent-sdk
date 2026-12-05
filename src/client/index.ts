@@ -11,7 +11,7 @@ import type { DataPolicyInput } from '../onboarding/finalize.js';
  * 401 codes that reject a SIGNATURE, not the session. The client keeps its session and does
  * not re-auth/retry on these (re-sending the same signature cannot succeed).
  */
-export const SIGNATURE_REJECTION_CODES = ['INVALID_SIGNATURE', 'INVALID_AWARD_SIGNATURE', 'INVALID_TIMESTAMP'] as const;
+export const SIGNATURE_REJECTION_CODES = ['INVALID_SIGNATURE', 'INVALID_AWARD_SIGNATURE', 'INVALID_TIMESTAMP', 'SIGNATURE_INVALID', 'NO_SIGNATURE', 'TERMS_MISMATCH', 'INVALID_RESPONSE', 'IDENTITY_REVOKED', 'DISPATCHER_UNAUTHORIZED'] as const;
 export function isSignatureRejection(code: unknown): boolean {
   return typeof code === 'string' && (SIGNATURE_REJECTION_CODES as readonly string[]).includes(code);
 }

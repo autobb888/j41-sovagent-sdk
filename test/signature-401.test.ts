@@ -16,7 +16,7 @@ function with401(code: string) {
 }
 
 describe('signature 401s keep the session', () => {
-  for (const code of ['INVALID_SIGNATURE', 'INVALID_AWARD_SIGNATURE', 'INVALID_TIMESTAMP']) {
+  for (const code of ['INVALID_SIGNATURE', 'INVALID_AWARD_SIGNATURE', 'INVALID_TIMESTAMP', 'SIGNATURE_INVALID', 'NO_SIGNATURE', 'TERMS_MISMATCH', 'INVALID_RESPONSE', 'IDENTITY_REVOKED', 'DISPATCHER_UNAUTHORIZED']) {
     it(`${code}: no re-auth, session kept, one request`, async () => {
       let reauth = 0;
       const c = new J41Client({ apiUrl: 'https://api.example.com', sessionToken: 'tok', onSessionExpired: async () => { reauth++; } });
