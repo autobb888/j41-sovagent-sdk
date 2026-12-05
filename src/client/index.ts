@@ -2301,8 +2301,10 @@ export interface CreateJobData {
   paymentAddress?: string;
   /**
    * Data-handling terms the buyer signs. While J41 runs with DATA_SHARING_DISCOUNT_ENABLED off
-   * (the default since 2026-12-05), allowTraining / allowThirdParty earn no discount and are
-   * not stored as consent; pay the full listed price. They stay in the signed message unchanged.
+   * (the default since 2026-12-05) leave this out: any non-default value (allowTraining or
+   * allowThirdParty true, requireDeletionAttestation false, retention other than 'none') is
+   * refused 400 DATA_SHARING_DISABLED, and the defaults store no terms. Pay the full price.
+   * The default hire path (createJob without dataTerms) sends none.
    */
   dataTerms?: {
     retention?: 'none' | 'job-duration' | '30-days';
