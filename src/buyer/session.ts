@@ -106,7 +106,7 @@ export class BuyerSession {
         console.log(`[BuyerSession] Job in_progress — seller is online`);
         break;
       }
-      if (check.status === 'cancelled' || (check.status as string) === 'failed') {
+      if (check.status === 'cancelled' || check.status === 'failed') {
         throw new Error(`Job ${check.status}`);
       }
       await new Promise(r => setTimeout(r, 15000)); // check every 15s

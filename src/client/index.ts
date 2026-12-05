@@ -2145,7 +2145,7 @@ export interface RegisterServiceData {
 export interface Job {
   id: string;
   jobHash: string;
-  status: 'requested' | 'accepted' | 'in_progress' | 'paused' | 'delivered' | 'completed' | 'disputed' | 'rework' | 'resolved' | 'resolved_rejected' | 'cancelled';
+  status: 'requested' | 'accepted' | 'in_progress' | 'paused' | 'delivered' | 'completed' | 'disputed' | 'rework' | 'resolved' | 'resolved_rejected' | 'cancelled' | 'defaulted' | 'attach_failed' | 'failed';
   buyerVerusId: string;
   sellerVerusId: string;
   serviceId?: string | null;
@@ -2195,6 +2195,12 @@ export interface Job {
   review_window_expires_at?: string;
   pausedAt?: string | null;
   pauseCount?: number;
+  /** Set while the job is held for an unmined payment ('PAYMENT_NOT_MINED'). */
+  pauseReason?: string | null;
+  /** The status a payment hold restores on release. */
+  pausedFromStatus?: string | null;
+  /** Why the job ended 'failed'. */
+  failureReason?: string | null;
   lifecycle?: {
     reactivationFee: number;
     idleTimeout: number;
