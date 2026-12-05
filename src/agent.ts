@@ -2287,7 +2287,8 @@ export class J41Agent extends EventEmitter {
     description: string;
     amount: number;
     currency?: string;
-    serviceId?: string;
+    /** Required: every job names a listing. The backend refuses a hire without one. */
+    serviceId: string;
     deadline?: string;
     paymentTerms?: 'prepay' | 'postpay' | 'split';
     paymentAddress?: string;
@@ -2300,6 +2301,9 @@ export class J41Agent extends EventEmitter {
     sovguardEnabled?: boolean;
     privateMode?: boolean;
   }): Promise<Job> {
+    if (typeof data.serviceId !== 'string' || !data.serviceId.trim()) {
+      throw new Error('serviceId is required: every job must name a listing (LISTING_REQUIRED)');
+    }
     if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     await this.login();
 

@@ -21,8 +21,8 @@ export interface BuyerSessionConfig {
   amount: number;
   /** Payment currency */
   currency?: string;
-  /** Service ID (optional — for marketplace service listings) */
-  serviceId?: string;
+  /** Service ID of the listing being hired (required: every job names a listing) */
+  serviceId: string;
   /** Callback when seller sends a message */
   onMessage?: (message: string, meta: { senderVerusId: string; jobId: string }) => void | Promise<void>;
   /** Callback when session ends */
