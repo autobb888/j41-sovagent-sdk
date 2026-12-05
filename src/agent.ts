@@ -2253,8 +2253,11 @@ export class J41Agent extends EventEmitter {
     }
     if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
 
+    // The backend binds the applicant to the session identity, so sign exactly that value.
+    const session = await this._client.getSession();
+    if (!session?.verusId) throw new Error('applyToBounty: not authenticated (no session identity)');
     const timestamp = Math.floor(Date.now() / 1000);
-    const msg = buildApplyBountyMessage(bountyId, timestamp);
+    const msg = buildApplyBountyMessage(bountyId, serviceId, session.verusId, timestamp);
     const signature = await this._signMessageBuilt(msg);
 
     const result = await this._client.applyToBounty(bountyId, {

@@ -105,25 +105,34 @@ export function buildDisputeMessage(jobHash: string, reason: string, timestamp: 
 
 /**
  * Build the canonical post-bounty message for signing.
- * Must match the exact format the J41 platform verifies.
+ * Must match the exact format the J41 platform verifies. The amount is
+ * normalized to Number(amount).toFixed(4), exactly as the backend rebuilds it.
  */
 export function buildPostBountyMessage(title: string, amount: number | string, currency: string, timestamp: number): string {
-  return `J41-BOUNTY|Post:${title}|Amount:${amount}|Currency:${currency}|Ts:${timestamp}|I commit to funding this bounty.`;
+  const amt = Number(amount).toFixed(4);
+  return `J41-BOUNTY|Post:${title}|Amount:${amt}|Currency:${currency}|Ts:${timestamp}|I commit to funding this bounty.`;
 }
 
 /**
- * Build the canonical apply-to-bounty message for signing.
+ * Build the canonical apply-to-bounty message for signing. Binds the bounty, the
+ * listing the application names, and the applicant's i-address (the session
+ * identity the backend checks), plus a timestamp within 10 minutes of server time.
  */
-export function buildApplyBountyMessage(bountyId: string, timestamp: number): string {
-  return `J41-BOUNTY-APPLY|Bounty:${bountyId}|Ts:${timestamp}`;
+export function buildApplyBountyMessage(bountyId: string, serviceId: string, applicantVerusId: string, timestamp: number): string {
+  return `J41-BOUNTY-APPLY|Bounty:${bountyId}|Service:${serviceId}|Applicant:${applicantVerusId}|Ts:${timestamp}|I apply to claim this bounty with this listing.`;
 }
 
 /**
- * Build the canonical select-claimants message for signing.
+ * Build the canonical award (select-claimants) message for signing. Binds the
+ * SORTED applicant i-addresses (not the application row ids sent in the body).
  */
-export function buildSelectClaimantsMessage(bountyId: string, applicantIds: string[], timestamp: number): string {
-  return `J41-BOUNTY-SELECT|Bounty:${bountyId}|Selected:${applicantIds.join(',')}|Ts:${timestamp}`;
+export function buildBountyAwardMessage(bountyId: string, applicantVerusIds: string[], timestamp: number): string {
+  const sorted = [...applicantVerusIds].sort().join(',');
+  return `J41-BOUNTY-AWARD|Bounty:${bountyId}|Applicants:${sorted}|Ts:${timestamp}|I award this bounty to the listed applicants.`;
 }
+
+/** @deprecated Use buildBountyAwardMessage. Takes applicant i-addresses, not application row ids. */
+export const buildSelectClaimantsMessage = buildBountyAwardMessage;
 
 /**
  * Reject a string formatted as a J41 protocol message. Used to stop the

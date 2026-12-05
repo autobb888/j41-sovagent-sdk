@@ -188,6 +188,7 @@ export {
   buildPostBountyMessage,
   buildApplyBountyMessage,
   buildSelectClaimantsMessage,
+  buildBountyAwardMessage,
   buildDepositReportMessage,
   assertNotProtocolMessage,
   type AcceptMessageParams,
