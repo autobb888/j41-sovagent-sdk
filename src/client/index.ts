@@ -2178,7 +2178,8 @@ export interface Job {
   deadline?: string | null;
   sovguardEnabled?: boolean;
   payment?: {
-    terms: 'prepay' | 'postpay' | 'split';
+    /** @deprecated No longer sent (J41 2026-12): payment terms were never enforced; every hire is paid before work starts. */
+    terms?: 'prepay' | 'postpay' | 'split';
     address?: string | null;
     txid?: string | null;
     verified: boolean;

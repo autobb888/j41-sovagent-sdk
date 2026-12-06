@@ -2322,6 +2322,11 @@ export class J41Agent extends EventEmitter {
     /** Required: every job names a listing. The backend refuses a hire without one. */
     serviceId: string;
     deadline?: string;
+    /**
+     * @deprecated Ignored. Every J41 hire is paid in full before work starts, and the job request
+     * this method signs is the platform's default (prepay). It is not posted, so the posted terms
+     * always match the signed bytes (a different value used to fail with INVALID_SIGNATURE).
+     */
     paymentTerms?: 'prepay' | 'postpay' | 'split';
     paymentAddress?: string;
     /** See CreateJobData.dataTerms: leave out while J41's data-terms flag is off (non-defaults → 400 DATA_SHARING_DISABLED). */
@@ -2383,8 +2388,10 @@ export class J41Agent extends EventEmitter {
     }
     const signature = await this._signMessageBuilt(message);
 
+    // paymentTerms is not posted: the signed message above is the platform default (prepay).
+    const { paymentTerms: _ignoredPaymentTerms, ...jobData } = data;
     const job = await this._client.createJob({
-      ...data,
+      ...jobData,
       // Audit M6: derive default job currency from the agent's network so a
       // mainnet agent that omits `currency` doesn't create a VRSCTEST job
       // (which drives the on-chain settlement currency).
