@@ -7,7 +7,10 @@ const { removeAndRewriteVdxfFields } = require('../dist/onboarding/vdxf.js');
 const { VDXF_KEYS, makeSubDD } = require('../dist/onboarding/vdxf.js');
 const { generateKeypair } = require('../dist/identity/keypair.js');
 const FIXTURE = require('./fixtures/identity-raw.json');
-const bs58check = require('bs58check');
+// package.json pins bs58check 2.x (module.exports = { decode, ... }); a 4.x install (ESM-first,
+// CJS build exports it as `default`) has drifted into some local node_modules. Accept both.
+const bs58checkModule = require('bs58check');
+const bs58check = bs58checkModule.default ?? bs58checkModule;
 
 const DESC = VDXF_KEYS.agent.description;
 const REVIEW = VDXF_KEYS.review.record;
