@@ -106,13 +106,20 @@ describe('503 RETRY', () => {
     assert.deepStrictEqual(sleeps, [1000, 2000]);
   });
 
-  it('only a 503 with code RETRY is the platform retry; any other 503, or RETRY on another status, backs off as usual', async () => {
+  it('only a 503 with code RETRY is the platform retry; any other 503, or RETRY on another status, is a plain 5xx', async () => {
     for (const first of [json(503, { error: { code: 'CHAIN_UNAVAILABLE' } }, { 'retry-after': '7' }), json(500, RETRY_BODY, { 'retry-after': '7' })]) {
-      const { c, sleeps } = client();
-      const f = stubFetch([first, first, json(200, { ok: true })]);
-      try { await c.request('POST', '/v1/x', { a: 1 }); } finally { f.restore(); }
-      assert.strictEqual(f.calls.length, 3);
-      assert.deepStrictEqual(sleeps, [1000, 2000]);
+      // GET: the usual backoff, Retry-After ignored.
+      const get = client();
+      const g = stubFetch([first, first, json(200, { ok: true })]);
+      try { await get.c.request('GET', '/v1/x'); } finally { g.restore(); }
+      assert.strictEqual(g.calls.length, 3);
+      assert.deepStrictEqual(get.sleeps, [1000, 2000]);
+      // POST: a plain 5xx is not resent (item 14).
+      const post = client();
+      const p = stubFetch([first, json(200, { ok: true })]);
+      try { await assert.rejects(() => post.c.request('POST', '/v1/x', { a: 1 })); } finally { p.restore(); }
+      assert.strictEqual(p.calls.length, 1);
+      assert.deepStrictEqual(post.sleeps, []);
     }
   });
 

@@ -25,6 +25,26 @@ export function isPlatformRetry(e: unknown): boolean {
   return e instanceof J41Error && e.statusCode === 503 && e.code === 'RETRY';
 }
 
+/** Methods safe to resend after any transient failure. */
+const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD']);
+
+/**
+ * Socket error codes that prove a request never reached the server: refused, no such host, DNS
+ * temporarily failing, or the TCP connect timing out (undici's connect timeout, not a response
+ * timeout). Node's fetch rejects with TypeError('fetch failed') and the socket error as `cause`;
+ * a connect that tried several addresses has an AggregateError cause, which counts only if every
+ * attempt failed this way.
+ */
+const NEVER_SENT_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT']);
+function neverReachedServer(e: unknown): boolean {
+  const err = e as { code?: unknown; cause?: { code?: unknown; errors?: unknown } } | null;
+  const code = err?.cause?.code ?? err?.code;
+  if (typeof code === 'string') return NEVER_SENT_CODES.has(code);
+  const errors = err?.cause?.errors;
+  return Array.isArray(errors) && errors.length > 0
+    && errors.every((x) => typeof (x as { code?: unknown })?.code === 'string' && NEVER_SENT_CODES.has((x as { code: string }).code));
+}
+
 /** Longest Retry-After the client will honour, in seconds. */
 const RETRY_AFTER_MAX_SECONDS = 30;
 
@@ -152,15 +172,23 @@ export class J41Client {
     return this.baseUrl;
   }
 
-  /** Check if an error is retryable (transient network/server failure) */
-  private isRetryable(e: unknown): boolean {
+  /**
+   * Can this failure be resent? GET/HEAD: any 429, 5xx or network error (not our timeout).
+   * POST/PUT/PATCH/DELETE may already have run on the server, so they are resent only when it
+   * certainly did not: 429 (refused before the handler), 503 RETRY (rolled back, nothing
+   * recorded; once, see request()), or a network error from before the request reached the
+   * server. Never on 500/502/504, another 503 or a socket error after sending: a POST job create
+   * could otherwise run twice.
+   */
+  private isRetryable(e: unknown, method: string): boolean {
+    const idempotent = IDEMPOTENT_METHODS.has(method.toUpperCase());
     if (e instanceof J41Error) {
-      // 429 = rate limited, 5xx = server error
-      return e.statusCode === 429 || e.statusCode >= 500;
+      if (e.statusCode === 429 || isPlatformRetry(e)) return true;
+      return idempotent && e.statusCode >= 500;
     }
-    // Network errors (not our timeout) are retryable
+    // Network errors (not our timeout)
     if (e instanceof Error && e.name !== 'AbortError') {
-      return true;
+      return idempotent || neverReachedServer(e);
     }
     return false;
   }
@@ -306,7 +334,7 @@ export class J41Client {
         if (platformRetry && platformRetryUsed) throw e;
 
         // Only retry on transient errors
-        if (!this.isRetryable(e) || attempt === this.maxRetries - 1) {
+        if (!this.isRetryable(e, method) || attempt === this.maxRetries - 1) {
           throw e;
         }
 
