@@ -2250,7 +2250,11 @@ export interface PaymentQrResponse {
 }
 
 export interface JobExtension {
-  id: string;
+  /**
+   * The extension id. `null` for a free extension (amount 0, resuming a paused job): J41 writes
+   * no extension row for it, so there is no id to approve, pay or look up.
+   */
+  id: string | null;
   jobId: string;
   requester: string;
   amount: number;
