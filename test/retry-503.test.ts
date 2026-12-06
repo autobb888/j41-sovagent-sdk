@@ -55,11 +55,38 @@ describe('503 RETRY', () => {
   });
 
   it('without a usable Retry-After waits 1 s; a huge one is capped at 30 s', async () => {
-    for (const [header, want] of [[undefined, 1000], ['soon', 1000], ['-5', 1000], ['', 1000], ['1e3', 1000], ['0.5', 500], ['3600', 30000]] as const) {
+    for (const [header, want] of [[undefined, 1000], ['soon', 1000], ['-5', 1000], ['', 1000], ['1e3', 1000], ['Funday, 99 Zzz 2026 99:99:99 GMT', 1000], ['0.5', 500], ['3600', 30000]] as const) {
       const { c, sleeps } = client();
       const f = stubFetch([json(503, RETRY_BODY, header === undefined ? {} : { 'retry-after': header }), json(200, { ok: true })]);
       try { await c.request('POST', '/v1/x', { a: 1 }); } finally { f.restore(); }
       assert.deepStrictEqual(sleeps, [want], `Retry-After ${header}`);
+    }
+  });
+
+  it('reads the HTTP-date form of Retry-After, clamped to 0-30 s', async () => {
+    const at = (ms: number) => new Date(Date.now() + ms).toUTCString();
+    const cases: Array<[string, (d: number) => boolean]> = [
+      [at(5000), (d) => d === 4000 || d === 5000],   // second resolution: 4-5 s from now
+      [at(-60000), (d) => d === 0],                  // already past: resend now
+      [at(3600000), (d) => d === 30000],             // an hour away: capped
+      ['Wed, 31 Dec 1969 23:59:59 GMT', (d) => d === 0],
+    ];
+    for (const [header, ok] of cases) {
+      const { c, sleeps } = client();
+      const f = stubFetch([json(503, RETRY_BODY, { 'retry-after': header }), json(200, { ok: true })]);
+      try { await c.request('POST', '/v1/x', { a: 1 }); } finally { f.restore(); }
+      assert.strictEqual(sleeps.length, 1);
+      assert.ok(ok(sleeps[0]), `Retry-After ${header} -> ${sleeps[0]} ms`);
+    }
+  });
+
+  it('J41Error.retryAfter carries the clamped seconds', async () => {
+    for (const [header, want] of [['3600', 30], [new Date(Date.now() + 3600000).toUTCString(), 30], ['0', 0], ['7', 7]] as const) {
+      const { c } = client();
+      const f = stubFetch([json(503, RETRY_BODY, { 'retry-after': header })]);
+      try {
+        await assert.rejects(() => c.request('POST', '/v1/x', { a: 1 }), (e: any) => e.retryAfter === want);
+      } finally { f.restore(); }
     }
   });
 

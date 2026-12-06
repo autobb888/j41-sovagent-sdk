@@ -25,16 +25,32 @@ export function isPlatformRetry(e: unknown): boolean {
   return e instanceof J41Error && e.statusCode === 503 && e.code === 'RETRY';
 }
 
-/** Retry-After in seconds (the delta-seconds form J41 sends); undefined when absent or unreadable. */
-function parseRetryAfterSeconds(header: string | null): number | undefined {
-  if (header == null || !/^\s*\d+(\.\d+)?\s*$/.test(header)) return undefined;
-  return Number(header);
+/** Longest Retry-After the client will honour, in seconds. */
+const RETRY_AFTER_MAX_SECONDS = 30;
+
+/**
+ * Retry-After in seconds, clamped to 0..30: delta-seconds (what J41 sends) or an HTTP-date (all
+ * three RFC 9110 forms start with a day name and carry hh:mm:ss). Undefined when absent or
+ * unreadable. The shape check matters: Date.parse alone reads '3' or '-5' as dates.
+ */
+function parseRetryAfterSeconds(header: string | null, now: number = Date.now()): number | undefined {
+  if (header == null) return undefined;
+  let seconds: number;
+  if (/^\s*\d+(\.\d+)?\s*$/.test(header)) {
+    seconds = Number(header);
+  } else if (/^\s*[A-Za-z]+,?\s.*\d{2}:\d{2}:\d{2}/.test(header)) {
+    const at = Date.parse(header);
+    if (!Number.isFinite(at)) return undefined;
+    seconds = Math.ceil((at - now) / 1000);
+  } else {
+    return undefined;
+  }
+  return Math.min(Math.max(seconds, 0), RETRY_AFTER_MAX_SECONDS);
 }
 
-/** The wait before resending a RETRY: its Retry-After (1 s when none), capped at 30 s. */
+/** The wait before resending a RETRY: its Retry-After (already clamped), 1 s when none. */
 function platformRetryDelayMs(e: J41Error): number {
-  const s = e.retryAfter ?? 1;
-  return Math.min(s, 30) * 1000;
+  return (e.retryAfter ?? 1) * 1000;
 }
 
 export type { DisputePolicy, CostBreakdown } from '../onboarding/finalize.js';
@@ -2099,8 +2115,9 @@ export class J41Error extends Error {
   declare detail?: string;
 
   /**
-   * Seconds from the response's `Retry-After` header, when it carried one (e.g. 503 `RETRY`,
-   * 429). Set only when present, like `detail`.
+   * Seconds from the response's `Retry-After` header (delta-seconds or HTTP-date), clamped to
+   * 0..30, when it carried a readable one (e.g. 503 `RETRY`, 429). Set only when present, like
+   * `detail`.
    */
   declare retryAfter?: number;
 
