@@ -1857,6 +1857,8 @@ export class J41Agent extends EventEmitter {
 
   /**
    * Accept a rework offer (buyer side). Auto-signs the acceptance.
+   * @throws J41Error 409 `HIRE_PAYMENT_UNSETTLED` when the job's original (hire) payment hasn't
+   *   settled; accept again once it settles.
    */
   async acceptRework(jobId: string): Promise<{ status: string }> {
     if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');

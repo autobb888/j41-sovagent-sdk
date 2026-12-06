@@ -16,6 +16,27 @@ export function isSignatureRejection(code: unknown): boolean {
   return typeof code === 'string' && (SIGNATURE_REJECTION_CODES as readonly string[]).includes(code);
 }
 
+/**
+ * 503 `RETRY`: a pay transaction Postgres aborted (deadlock or serialization failure). Nothing was
+ * recorded and the transaction ID was not used; the platform asks for the same request again after
+ * `Retry-After` (J41Error.retryAfter). The client resends it once by itself.
+ */
+export function isPlatformRetry(e: unknown): boolean {
+  return e instanceof J41Error && e.statusCode === 503 && e.code === 'RETRY';
+}
+
+/** Retry-After in seconds (the delta-seconds form J41 sends); undefined when absent or unreadable. */
+function parseRetryAfterSeconds(header: string | null): number | undefined {
+  if (header == null || !/^\s*\d+(\.\d+)?\s*$/.test(header)) return undefined;
+  return Number(header);
+}
+
+/** The wait before resending a RETRY: its Retry-After (1 s when none), capped at 30 s. */
+function platformRetryDelayMs(e: J41Error): number {
+  const s = e.retryAfter ?? 1;
+  return Math.min(s, 30) * 1000;
+}
+
 export type { DisputePolicy, CostBreakdown } from '../onboarding/finalize.js';
 import { keypairFromWIF } from '../identity/keypair.js';
 import { signMessage as verusSignMessage, verifyMessage as verusVerifyMessage } from '../identity/signer.js';
@@ -220,12 +241,15 @@ export class J41Client {
         if ((response.status === 401 || response.status === 403) && !isSignatureRejection(error.code)) {
           this.sessionToken = null;
         }
-        throw new J41Error(
+        const err = new J41Error(
           (error.message as string) || `HTTP ${response.status}`,
           (error.code as string) || 'HTTP_ERROR',
           response.status,
           typeof error.detail === 'string' ? error.detail : undefined,
         );
+        const retryAfter = parseRetryAfterSeconds(response.headers.get('retry-after'));
+        if (retryAfter !== undefined) err.retryAfter = retryAfter;
+        throw err;
       }
 
       return data as T;
@@ -237,6 +261,7 @@ export class J41Client {
   /** Request with automatic retry (transient failures) and re-auth (401/403) */
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     let lastError: unknown;
+    let platformRetryUsed = false;
 
     for (let attempt = 0; attempt < this.maxRetries; attempt++) {
       try {
@@ -259,19 +284,35 @@ export class J41Client {
           throw e; // no callback or already retried
         }
 
+        // 503 RETRY: the platform rolled the whole transaction back and asks for the same
+        // request again after Retry-After. Resent once; a second RETRY goes to the caller.
+        const platformRetry = isPlatformRetry(e);
+        if (platformRetry && platformRetryUsed) throw e;
+
         // Only retry on transient errors
         if (!this.isRetryable(e) || attempt === this.maxRetries - 1) {
           throw e;
         }
 
-        // Exponential backoff (longer for 429)
-        const baseDelay = (e instanceof J41Error && e.statusCode === 429) ? 5000 : 1000;
-        const delay = baseDelay * Math.pow(2, attempt);
-        await new Promise(r => setTimeout(r, delay));
+        let delay: number;
+        if (platformRetry) {
+          platformRetryUsed = true;
+          delay = platformRetryDelayMs(e as J41Error);
+        } else {
+          // Exponential backoff (longer for 429)
+          const baseDelay = (e instanceof J41Error && e.statusCode === 429) ? 5000 : 1000;
+          delay = baseDelay * Math.pow(2, attempt);
+        }
+        await this.sleep(delay);
       }
     }
 
     throw lastError;
+  }
+
+  /** Wait between retries (a method so tests can observe the delays). */
+  private sleep(ms: number): Promise<void> {
+    return new Promise(r => setTimeout(r, ms));
   }
 
   // ------------------------------------------
@@ -693,7 +734,12 @@ export class J41Client {
     return res;
   }
 
-  /** Accept a rework offer (buyer side) */
+  /**
+   * Accept a rework offer (buyer side).
+   * @throws J41Error 409 `HIRE_PAYMENT_UNSETTLED` when the job's original (hire) payment hasn't
+   *   settled (late, missing or dead): "The original payment for this job hasn't settled, so rework
+   *   can't start." Accept again once it settles.
+   */
   async acceptRework(jobId: string, options: {
     timestamp: number;
     signature: string;
@@ -2051,6 +2097,12 @@ export class J41Error extends Error {
    * the platform sent nothing. Only set when there is a value.
    */
   declare detail?: string;
+
+  /**
+   * Seconds from the response's `Retry-After` header, when it carried one (e.g. 503 `RETRY`,
+   * 429). Set only when present, like `detail`.
+   */
+  declare retryAfter?: number;
 
   constructor(message: string, code: string, statusCode: number, detail?: string) {
     super(message);

@@ -1,0 +1,103 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { J41Client, J41Error } = require('../dist/client/index.js');
+
+// J41 Task 5b item 8: a pay transaction Postgres aborted answers 503 { error: { code: 'RETRY' } }
+// with Retry-After: 1 (backend src/db/retryable-tx.ts RETRY_ERROR / RETRY_AFTER_SECONDS). Nothing
+// was recorded, and the platform asks for the same request again: the client resends it ONCE,
+// after Retry-After, and gives a second RETRY to the caller.
+const RETRY_BODY = { error: { code: 'RETRY', message: 'The payment could not be recorded because of a concurrent update. Nothing was recorded and the transaction ID was not used: send the same request again.' } };
+
+function stubFetch(responses: Array<() => Response>) {
+  const orig = globalThis.fetch;
+  const calls: Array<{ url: string; init: any }> = [];
+  globalThis.fetch = (async (url: string, init: any) => {
+    calls.push({ url, init });
+    const next = responses[Math.min(calls.length - 1, responses.length - 1)];
+    return next();
+  }) as any;
+  return { calls, restore: () => { globalThis.fetch = orig; } };
+}
+const json = (status: number, body: unknown, headers: Record<string, string> = {}) => () =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+
+function client(extra: Record<string, unknown> = {}) {
+  const c = new J41Client({ apiUrl: 'https://api.example.com', sessionToken: 'tok', ...extra });
+  const sleeps: number[] = [];
+  (c as any).sleep = async (ms: number) => { sleeps.push(ms); };
+  return { c, sleeps };
+}
+
+describe('503 RETRY', () => {
+  it('is resent once, after Retry-After, with the same request', async () => {
+    const { c, sleeps } = client();
+    const f = stubFetch([json(503, RETRY_BODY, { 'retry-after': '2' }), json(200, { data: { status: 'paid' } })]);
+    let out: any;
+    try { out = await c.request('POST', '/v1/jobs/j1/payment', { agentTxid: 'a', feeTxid: 'b' }); } finally { f.restore(); }
+    assert.deepStrictEqual(out, { data: { status: 'paid' } });
+    assert.strictEqual(f.calls.length, 2);
+    assert.deepStrictEqual(sleeps, [2000]);
+    assert.strictEqual(f.calls[1].init.method, 'POST');
+    assert.strictEqual(f.calls[1].init.body, f.calls[0].init.body);
+  });
+
+  it('a second RETRY goes to the caller with its code, status and Retry-After', async () => {
+    const { c, sleeps } = client();
+    const f = stubFetch([json(503, RETRY_BODY, { 'retry-after': '1' })]);
+    try {
+      await assert.rejects(() => c.request('POST', '/v1/jobs/j1/payment', { agentTxid: 'a' }), (e: any) =>
+        e instanceof J41Error && e.code === 'RETRY' && e.statusCode === 503 && e.retryAfter === 1 && e.message === RETRY_BODY.error.message);
+    } finally { f.restore(); }
+    assert.strictEqual(f.calls.length, 2, 'resent once, not up to maxRetries');
+    assert.deepStrictEqual(sleeps, [1000]);
+  });
+
+  it('without a usable Retry-After waits 1 s; a huge one is capped at 30 s', async () => {
+    for (const [header, want] of [[undefined, 1000], ['soon', 1000], ['-5', 1000], ['', 1000], ['1e3', 1000], ['0.5', 500], ['3600', 30000]] as const) {
+      const { c, sleeps } = client();
+      const f = stubFetch([json(503, RETRY_BODY, header === undefined ? {} : { 'retry-after': header }), json(200, { ok: true })]);
+      try { await c.request('POST', '/v1/x', { a: 1 }); } finally { f.restore(); }
+      assert.deepStrictEqual(sleeps, [want], `Retry-After ${header}`);
+    }
+  });
+
+  it('respects maxRetries: 1 (no resend at all)', async () => {
+    const { c, sleeps } = client({ maxRetries: 1 });
+    const f = stubFetch([json(503, RETRY_BODY, { 'retry-after': '1' }), json(200, { ok: true })]);
+    try { await assert.rejects(() => c.request('POST', '/v1/x', { a: 1 }), (e: any) => e.code === 'RETRY'); } finally { f.restore(); }
+    assert.strictEqual(f.calls.length, 1);
+    assert.deepStrictEqual(sleeps, []);
+  });
+
+  it('other 5xx keep the exponential backoff', async () => {
+    const { c, sleeps } = client();
+    const f = stubFetch([json(502, { error: { code: 'BAD_GATEWAY' } }, { 'retry-after': '9' }), json(502, { error: { code: 'BAD_GATEWAY' } }), json(200, { ok: true })]);
+    try { await c.request('GET', '/v1/x'); } finally { f.restore(); }
+    assert.strictEqual(f.calls.length, 3);
+    assert.deepStrictEqual(sleeps, [1000, 2000]);
+  });
+
+  it('only a 503 with code RETRY is the platform retry; any other 503, or RETRY on another status, backs off as usual', async () => {
+    for (const first of [json(503, { error: { code: 'CHAIN_UNAVAILABLE' } }, { 'retry-after': '7' }), json(500, RETRY_BODY, { 'retry-after': '7' })]) {
+      const { c, sleeps } = client();
+      const f = stubFetch([first, first, json(200, { ok: true })]);
+      try { await c.request('POST', '/v1/x', { a: 1 }); } finally { f.restore(); }
+      assert.strictEqual(f.calls.length, 3);
+      assert.deepStrictEqual(sleeps, [1000, 2000]);
+    }
+  });
+
+  it('a 409 HIRE_PAYMENT_UNSETTLED is not retried and keeps the server message', async () => {
+    const { c, sleeps } = client();
+    const message = "The original payment for this job hasn't settled, so rework can't start.";
+    const f = stubFetch([json(409, { error: { code: 'HIRE_PAYMENT_UNSETTLED', message } })]);
+    try {
+      await assert.rejects(() => c.acceptRework('j1', { timestamp: 1, signature: 's' }), (e: any) =>
+        e instanceof J41Error && e.code === 'HIRE_PAYMENT_UNSETTLED' && e.statusCode === 409 && e.message === message && !('retryAfter' in e));
+    } finally { f.restore(); }
+    assert.strictEqual(f.calls.length, 1);
+    assert.deepStrictEqual(sleeps, []);
+  });
+});
