@@ -183,6 +183,7 @@ export {
   buildDeliverMessage,
   buildDisputeRespondMessage,
   buildReworkAcceptMessage,
+  buildDisputeWithdrawMessage,
   buildCompleteMessage,
   buildDisputeMessage,
   buildPostBountyMessage,

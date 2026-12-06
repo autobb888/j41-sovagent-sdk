@@ -702,6 +702,17 @@ export class J41Client {
     return res;
   }
 
+  /**
+   * Withdraw a dispute (buyer side, signed). Only an unanswered dispute (action 'pending') can be
+   * withdrawn; the job goes to the neutral terminal and its one dispute cycle is spent.
+   */
+  async withdrawDispute(jobId: string, options: {
+    timestamp: number;
+    signature: string;
+  }): Promise<{ status: string; action: 'withdrawn'; warning: string }> {
+    return this.request<{ status: string; action: 'withdrawn'; warning: string }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute/withdraw`, options);
+  }
+
   /** Get payment QR code data for a job */
   async getPaymentQr(jobId: string, type: 'agent' | 'fee' = 'agent'): Promise<PaymentQrResponse> {
     const query = new URLSearchParams({ type });

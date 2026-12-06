@@ -84,6 +84,15 @@ export function buildReworkAcceptMessage(params: ReworkAcceptMessageParams): str
 }
 
 /**
+ * Build the canonical dispute-withdraw message for signing (buyer side).
+ * Uses the FULL jobHash: the platform verifies `J41-DISPUTE-WITHDRAW|Job:<job_hash>|Ts:<ts>`
+ * and accepts no truncated variant (withdraw is a newer action than respond/rework-accept).
+ */
+export function buildDisputeWithdrawMessage(jobHash: string, timestamp: number): string {
+  return `J41-DISPUTE-WITHDRAW|Job:${jobHash}|Ts:${timestamp}`;
+}
+
+/**
  * Build the canonical complete message for signing.
  * Used by buyers to confirm work has been delivered satisfactorily.
  */

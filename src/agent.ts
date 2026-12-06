@@ -19,7 +19,7 @@ import { J41Client } from './client/index.js';
 import { generateKeypair, keypairFromWIF, type Keypair } from './identity/keypair.js';
 import { signMessage } from './identity/signer.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
-import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage } from './signing/messages.js';
+import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage } from './signing/messages.js';
 import { assertConsentChallengeHash } from './auth/challenge-hash.js';
 import { ChatClient, type IncomingMessage, type SessionEndingEvent, type SessionExpiringEvent, type JobStatusChangedEvent, type ReviewReceivedEvent } from './chat/client.js';
 import type { JobHandler, JobHandlerConfig } from './jobs/types.js';
@@ -1875,6 +1875,29 @@ export class J41Agent extends EventEmitter {
     const result = await this._client.acceptRework(jobId, { timestamp, signature });
 
     this.emit('rework:accepted', { jobId });
+    return result;
+  }
+
+  /**
+   * Withdraw a dispute (buyer side). Auto-signs the withdrawal over the canonical
+   * `J41-DISPUTE-WITHDRAW|Job:<full jobHash>|Ts:<unix seconds>` message. Only an unanswered
+   * dispute can be withdrawn, and it spends the job's one dispute cycle.
+   */
+  async withdrawDispute(jobId: string): Promise<{ status: string; action: 'withdrawn'; warning: string }> {
+    if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+
+    const job = await this._client.getJob(jobId);
+    if (!job.jobHash) throw new Error(`Job ${jobId} is missing jobHash — cannot sign dispute withdrawal`);
+    const timestamp = Math.floor(Date.now() / 1000);
+
+    // Buyer-side action, not in the broker's gated set (like acceptRework). The message is built
+    // locally from public job state; the signer's policy (if any) decides whether to allow it.
+    const msg = buildDisputeWithdrawMessage(job.jobHash, timestamp);
+    const signature = await this._signMessageBuilt(msg);
+
+    const result = await this._client.withdrawDispute(jobId, { timestamp, signature });
+
+    this.emit('dispute:withdrawn', { jobId });
     return result;
   }
 
