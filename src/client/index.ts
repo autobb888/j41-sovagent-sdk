@@ -112,6 +112,22 @@ function isAlreadyInChain(e: unknown): boolean {
     && typeof e.detail === 'string' && ALREADY_IN_CHAIN_DETAIL.test(e.detail);
 }
 
+/** A txid as the daemon writes it: 32 bytes of hex. */
+const TXID_HEX = /^[0-9a-fA-F]{64}$/;
+
+/**
+ * Mark a broadcast failure as "outcome unknown": `broadcastAmbiguous: true` plus the local txid.
+ * A non-J41Error (a socket error) is wrapped as J41Error NETWORK_ERROR with the original as `cause`.
+ */
+function markBroadcastAmbiguous(e: unknown, txid: string | undefined): J41Error {
+  const err = e instanceof J41Error
+    ? e
+    : Object.assign(new J41Error(`Broadcast outcome unknown: ${(e as Error)?.message ?? String(e)}`, 'NETWORK_ERROR', 0), { cause: e });
+  err.broadcastAmbiguous = true;
+  if (txid) err.txid = txid;
+  return err;
+}
+
 /**
  * Could this failed broadcast attempt have reached the daemon? Only a definite refusal is not:
  * a 4xx answer (other than our own TIMEOUT) or a network error from before the request reached
@@ -552,47 +568,53 @@ export class J41Client {
    * txid computed from rawhex, that is success: `{ txid, status: 'already-in-chain' }`. (The daemon
    * ignores bytes after the transaction, so "already in chain" alone does not prove that txid.)
    *
-   * @throws J41Error. When the outcome is unknown (an attempt timed out, got a 5xx or an unreadable
-   *   2xx, or lost its socket after sending, or the already-in-chain txid could not be looked up)
-   *   the error has `broadcastAmbiguous: true` and `txid` (computed from rawhex): the transaction
-   *   may be live. Record the txid and check getTxStatus(txid) before paying again; a new payment
-   *   would be a different transaction and could pay twice. A socket error is wrapped as
-   *   J41Error NETWORK_ERROR (statusCode 0) with the original as `cause`.
+   * @throws J41Error. When the outcome is unknown the error has `broadcastAmbiguous: true` and
+   *   `txid` (computed from rawhex): the transaction may be live. Record the txid and check
+   *   getTxStatus(txid) before paying again; a new payment would be a different transaction and
+   *   could pay twice. Unknown means: an attempt timed out, got a 5xx or an unreadable 2xx, or lost
+   *   its socket after sending; a 2xx came back without a 64-hex `data.txid`
+   *   (BROADCAST_RESPONSE_INVALID); or the daemon said "already in block chain" but tx-status did
+   *   not confirm the txid. In that last case with a rawhex carrying bytes after the transaction
+   *   (never one the SDK built), the carried txid is the hash of the padded bytes, which never
+   *   appears on chain. A socket error is wrapped as J41Error NETWORK_ERROR (statusCode 0) with
+   *   the original as `cause`.
    */
   async broadcast(rawhex: string): Promise<BroadcastResponse> {
     let ambiguous = false;
     const onFailedAttempt = (e: unknown) => { if (broadcastOutcomeUnknown(e)) ambiguous = true; };
+    let res: { data?: unknown };
     try {
-      const res = await this.request<{ data: BroadcastResponse }>('POST', '/v1/tx/broadcast', { rawhex }, { idempotent: true, onFailedAttempt });
-      return res.data;
+      res = await this.request<{ data?: unknown }>('POST', '/v1/tx/broadcast', { rawhex }, { idempotent: true, onFailedAttempt });
     } catch (e) {
       const txid = txidOfRawhex(rawhex);
       if (txid && isAlreadyInChain(e)) {
-        const found = await this.txidKnown(txid);
-        if (found === true) return { txid, status: 'already-in-chain' };
-        if (found === undefined) ambiguous = true; // could not look it up: it may be ours
+        if (await this.txidKnown(txid)) return { txid, status: 'already-in-chain' };
+        // Not confirmed (404, another txid, or no answer), yet the daemon just said a tx decoded
+        // from these bytes is mined: the payment may be live.
+        ambiguous = true;
       }
       if (!ambiguous) throw e;
-      const err = e instanceof J41Error
-        ? e
-        : Object.assign(new J41Error(`Broadcast outcome unknown: ${(e as Error)?.message ?? String(e)}`, 'NETWORK_ERROR', 0), { cause: e });
-      err.broadcastAmbiguous = true;
-      if (txid) err.txid = txid;
-      throw err;
+      throw markBroadcastAmbiguous(e, txid);
     }
+    // A 2xx that does not name the txid: the daemon may well have accepted it, so this is not a
+    // result to hand back (callers would read `txid` as undefined or stringify the body).
+    const data = res?.data as Partial<BroadcastResponse> | null | undefined;
+    if (!data || typeof data.txid !== 'string' || !TXID_HEX.test(data.txid)) {
+      throw markBroadcastAmbiguous(
+        new J41Error('Broadcast answered 2xx without a valid txid', 'BROADCAST_RESPONSE_INVALID', 200),
+        txidOfRawhex(rawhex),
+      );
+    }
+    return data as BroadcastResponse;
   }
 
-  /**
-   * Does the daemon know this txid? true: tx-status answered for it. false: it answered 404 or for
-   * another txid. undefined: the lookup failed, so nobody knows.
-   */
-  private async txidKnown(txid: string): Promise<boolean | undefined> {
+  /** Does the daemon know this txid? Only when tx-status answers for exactly it. */
+  private async txidKnown(txid: string): Promise<boolean> {
     try {
       const status = await this.getTxStatus(txid);
       return status?.txid === txid; // the daemon's GetHex, lowercase like txidOfRawhex
-    } catch (e) {
-      if (e instanceof J41Error && e.statusCode === 404) return false;
-      return undefined;
+    } catch {
+      return false;
     }
   }
 
@@ -2272,14 +2294,16 @@ export class J41Error extends Error {
   /**
    * Seconds from the response's `Retry-After` header (delta-seconds or HTTP-date), when it carried
    * a readable one (e.g. 503 `RETRY`, 429). The server's value, not clamped (a past HTTP-date reads
-   * as 0): the backend's 429 sends up to 60 s. Only the client's own resend wait is capped at 30 s.
+   * as 0; a value that is not a finite number is left unset): the backend's 429 sends up to 60 s.
+   * Only the client's own resend waits are capped: 30 s for a 503 RETRY, 60 s for a 429.
    * Set only when present, like `detail`.
    */
   declare retryAfter?: number;
 
   /**
-   * Set by broadcast() when the outcome is unknown (timeout, 5xx, socket lost after sending): the
-   * transaction may be live. Check `txid` with getTxStatus before paying again.
+   * Set by broadcast() when the outcome is unknown (timeout, 5xx, socket lost after sending, a 2xx
+   * without a txid, an unconfirmed "already in block chain"): the transaction may be live. Check
+   * `txid` with getTxStatus before paying again.
    */
   declare broadcastAmbiguous?: boolean;
 

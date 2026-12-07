@@ -15,7 +15,8 @@ const utxolib = require('@bitgo/utxo-lib');
 
 const UTXO = { txid: '11'.repeat(32), vout: 0, satoshis: 5_000_000_00 };
 
-function agentWithFailingBroadcast() {
+function agentWithFailingBroadcast(answer: () => Response = () => new Response(JSON.stringify({ error: { code: 'BROADCAST_FAILED', message: 'Failed to broadcast transaction. Try again later.' } }),
+  { status: 502, headers: { 'content-type': 'application/json' } })) {
   const kp = generateKeypair('verustest');
   const agent = new J41Agent({ apiUrl: 'https://api.example.com', wif: kp.wif, network: 'verustest' });
   (agent as any).login = async () => 'tok';
@@ -26,8 +27,7 @@ function agentWithFailingBroadcast() {
   const orig = globalThis.fetch;
   globalThis.fetch = (async (_url: string, init: any) => {
     bodies.push(init.body);
-    return new Response(JSON.stringify({ error: { code: 'BROADCAST_FAILED', message: 'Failed to broadcast transaction. Try again later.' } }),
-      { status: 502, headers: { 'content-type': 'application/json' } });
+    return answer();
   }) as any;
   const sent: unknown[] = [];
   agent.on('payment:sent', (p: unknown) => sent.push(p));
@@ -53,6 +53,17 @@ describe('agent money sends pass an ambiguous broadcast failure through unchange
       assert.strictEqual(err.txid, txidOf(t.bodies[0]));
       assert.ok((t.agent as any)._spentUtxos.has(`${UTXO.txid}:${UTXO.vout}`), 'input still marked spent');
       assert.deepStrictEqual(t.sent, [], 'no payment:sent for an unknown outcome');
+    });
+
+    it(`${name}: a 2xx without a txid is not taken as the txid (no JSON string, no TypeError)`, async () => {
+      const t = agentWithFailingBroadcast(() => new Response(JSON.stringify({ data: { status: 'broadcast' } }), { status: 200, headers: { 'content-type': 'application/json' } }));
+      let err: any, out: any;
+      try { out = await send(t.agent, t.kp); } catch (e) { err = e; } finally { t.restore(); }
+      assert.strictEqual(out, undefined, `returned ${out}`);
+      assert.ok(err instanceof J41Error && err.code === 'BROADCAST_RESPONSE_INVALID', `got ${err}`);
+      assert.strictEqual(err.broadcastAmbiguous, true);
+      assert.strictEqual(err.txid, txidOf(t.bodies[0]));
+      assert.deepStrictEqual(t.sent, []);
     });
   }
 });

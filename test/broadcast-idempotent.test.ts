@@ -139,24 +139,36 @@ describe('broadcast: the same rawhex is resent, and "already in chain" is succes
     assert.strictEqual(out.txid, TXID);
   });
 
-  it('trailing bytes: "already in chain" is about the decoded tx, whose txid is not ours -> the original error', async () => {
+  it('trailing bytes: "already in chain" is never success, and is ambiguous carrying the padded-bytes hash', async () => {
     // DecodeHexTx stops after the transaction, so RAWHEX + '00' gets "already in block chain" for
-    // TXID while sha256d of the padded bytes is a txid the network does not have.
+    // TXID while sha256d of the padded bytes is a txid the network does not have: no success. But
+    // the daemon did say a tx decoded from these bytes is mined, so the payment may be live:
+    // ambiguous. The carried txid is the padded hash, which never appears on chain.
     for (const suffix of ['00', 'deadbeef']) {
       const f = stubFetch([IN_CHAIN], (txid) => (txid === TXID ? echoStatus(txid) : notFound()));
-      try {
-        await assert.rejects(() => client().broadcast(RAWHEX + suffix), (e: any) =>
-          e instanceof J41Error && e.code === 'TX_REJECTED' && e.statusCode === 400 && notAmbiguous(e));
-      } finally { f.restore(); }
+      let err: any;
+      try { await client().broadcast(RAWHEX + suffix); } catch (e) { err = e; } finally { f.restore(); }
+      assert.ok(err instanceof J41Error && err.code === 'TX_REJECTED' && err.statusCode === 400, `got ${err}`);
+      assert.strictEqual(err.broadcastAmbiguous, true);
+      assert.strictEqual(err.txid, f.statusCalls[0]);
+      assert.notStrictEqual(err.txid, TXID);
       assert.strictEqual(f.statusCalls.length, 1);
-      assert.notStrictEqual(f.statusCalls[0], TXID);
     }
   });
 
-  it('tx-status answering for another txid is not a confirmation', async () => {
+  it('a -27 whose tx-status says 404 is ambiguous (the daemon just said these bytes are mined)', async () => {
+    const f = stubFetch([IN_CHAIN], notFound);
+    try {
+      await assert.rejects(() => client().broadcast(RAWHEX), (e: any) =>
+        e instanceof J41Error && e.code === 'TX_REJECTED' && e.broadcastAmbiguous === true && e.txid === TXID);
+    } finally { f.restore(); }
+  });
+
+  it('tx-status answering for another txid is not a confirmation (ambiguous, never success)', async () => {
     const f = stubFetch([IN_CHAIN], () => res(200, { data: { txid: 'ab'.repeat(32), confirmations: 1, confirmed: true } }));
     try {
-      await assert.rejects(() => client().broadcast(RAWHEX), (e: any) => e instanceof J41Error && e.code === 'TX_REJECTED' && notAmbiguous(e));
+      await assert.rejects(() => client().broadcast(RAWHEX), (e: any) =>
+        e instanceof J41Error && e.code === 'TX_REJECTED' && e.broadcastAmbiguous === true && e.txid === TXID);
     } finally { f.restore(); }
   });
 
@@ -220,6 +232,12 @@ describe('broadcast: a failure whose outcome is unknown carries the local txid',
     assert.strictEqual(f.calls.length, 3);
   });
 
+  it('500 on every attempt -> ambiguous too (any 5xx, not only 502)', async () => {
+    const f = stubFetch([json(500, { error: { code: 'INTERNAL_ERROR', message: 'boom' } })]);
+    try { await assert.rejects(() => client().broadcast(RAWHEX), ambiguous('INTERNAL_ERROR')); } finally { f.restore(); }
+    assert.strictEqual(f.calls.length, 3);
+  });
+
   it('timeout on every attempt -> TIMEOUT, with txid and broadcastAmbiguous', async () => {
     const orig = globalThis.fetch;
     let n = 0;
@@ -239,6 +257,22 @@ describe('broadcast: a failure whose outcome is unknown carries the local txid',
   it('a 200 whose body could not be read (the broadcast went through) is ambiguous', async () => {
     const f = stubFetch([() => new Response('<html>proxy</html>', { status: 200 })]);
     try { await assert.rejects(() => client().broadcast(RAWHEX), ambiguous('PARSE_ERROR')); } finally { f.restore(); }
+  });
+
+  it('a 2xx without a 64-hex data.txid is ambiguous, not returned as is', async () => {
+    for (const body of [{}, { data: {} }, { data: { status: 'broadcast' } }, { data: { txid: '' } }, { data: { txid: 'abc' } },
+      { data: { txid: 'zz'.repeat(32) } }, { data: { txid: 42 } }, { data: { txid: [TXID] } }, { data: TXID }, { data: null }, { data: { txid: TXID + '00' } }]) {
+      const f = stubFetch([json(200, body)]);
+      try {
+        await assert.rejects(() => client().broadcast(RAWHEX), (e: any) =>
+          e instanceof J41Error && e.code === 'BROADCAST_RESPONSE_INVALID' && e.broadcastAmbiguous === true && e.txid === TXID, JSON.stringify(body));
+      } finally { f.restore(); }
+      assert.strictEqual(f.calls.length, 1, 'a 2xx is not resent');
+    }
+    const upper = stubFetch([json(200, { data: { txid: TXID.toUpperCase(), status: 'broadcast' } })]);
+    let out: any;
+    try { out = await client().broadcast(RAWHEX); } finally { upper.restore(); }
+    assert.strictEqual(out.txid, TXID.toUpperCase(), 'upper-case hex is still a txid');
   });
 
   it('an ambiguous attempt makes a later definite refusal ambiguous too', async () => {
