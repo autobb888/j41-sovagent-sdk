@@ -164,7 +164,7 @@ export class J41Agent extends EventEmitter {
     }
     this.apiUrl = config.apiUrl;
     this._client = new J41Client({ apiUrl: config.apiUrl, enableJailbox: config.enableJailbox === true });
-    // Wire auto re-auth: on 401/403, J41Client calls login() to refresh session (S2)
+    // Wire auto re-auth: on a 401, J41Client calls login() to refresh session (S2)
     this._client.setOnSessionExpired(async () => {
       console.log('[J41] Session expired, re-authenticating...');
       await this.login();
@@ -2486,6 +2486,11 @@ export class J41Agent extends EventEmitter {
    * @param to - Destination R-address, i-address, or VerusID (e.g., "alice@")
    * @param amount - Amount in VRSC (not satoshis)
    * @returns Transaction ID
+   * @throws J41Error with `broadcastAmbiguous: true` and `txid` when the broadcast's outcome is
+   *   unknown (timeout, 5xx, socket lost after sending; see J41Client.broadcast). Passed through
+   *   unchanged: the transaction may be live, so record `err.txid` and check
+   *   `client.getTxStatus(err.txid)` before sending again. A new send builds a DIFFERENT
+   *   transaction (these inputs stay marked spent) and could pay twice.
    */
   async sendCurrency(to: string, amount: number, opts?: {
     /** Send change to this address instead of the default R-address */
@@ -2586,7 +2591,9 @@ export class J41Agent extends EventEmitter {
       expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
     });
 
-    // Mark inputs spent BEFORE broadcast so a following send can't reselect them.
+    // Mark inputs spent BEFORE broadcast so a following send can't reselect them. They are not
+    // unmarked if the broadcast throws: after an ambiguous failure (err.broadcastAmbiguous) the
+    // transaction may be live and spending them, so marked is the true state.
     for (const spent of built.spentUtxos) this._spentUtxos.add(`${spent.txid}:${spent.vout}`);
     // Audit L-SDK-ddos-1: evict oldest entries when cap exceeded.
     while (this._spentUtxos.size > J41Agent.MAX_SPENT_UTXOS) {
@@ -2612,8 +2619,14 @@ export class J41Agent extends EventEmitter {
   }
 
   /**
-   * Send to multiple addresses in a single TX (e.g. agent payment + platform fee).
+   * Send to multiple addresses in a single TX (e.g. agent payment + platform fee). Used for job
+   * payments (BuyerSession) and extension payments.
    * @returns txid
+   * @throws J41Error with `broadcastAmbiguous: true` and `txid` when the broadcast's outcome is
+   *   unknown (timeout, 5xx, socket lost after sending; see J41Client.broadcast). Passed through
+   *   unchanged: the transaction may be live, so record `err.txid` and check
+   *   `client.getTxStatus(err.txid)` before sending again. A new send builds a DIFFERENT
+   *   transaction (these inputs stay marked spent) and could pay twice.
    */
   // Track spent UTXOs and unconfirmed change for UTXO chaining (multiple TXs per block)
   // Audit 2026-06-02 L-SDK-ddos-1: both sets grow until stop() — long-running
@@ -2696,7 +2709,9 @@ export class J41Agent extends EventEmitter {
       expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
     });
 
-    // Mark inputs spent BEFORE broadcast so a following send can't reselect them.
+    // Mark inputs spent BEFORE broadcast so a following send can't reselect them. They are not
+    // unmarked if the broadcast throws: after an ambiguous failure (err.broadcastAmbiguous) the
+    // transaction may be live and spending them, so marked is the true state.
     for (const spent of result.spentUtxos) {
       this._spentUtxos.add(`${spent.txid}:${spent.vout}`);
     }
@@ -2721,6 +2736,7 @@ export class J41Agent extends EventEmitter {
    * Transfer funds between the agent's R-address and i-address.
    * @param direction - 'to-identity' moves R→i, 'to-r-address' moves i→R
    * @param amount - Amount in VRSC
+   * @throws As sendCurrency: an ambiguous broadcast failure carries `txid` and `broadcastAmbiguous`.
    */
   async transferFunds(direction: 'to-identity' | 'to-r-address', amount: number): Promise<string> {
     if (!this.wif) throw new Error('Agent not initialized with WIF');

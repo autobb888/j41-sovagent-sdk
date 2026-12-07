@@ -6,10 +6,10 @@ const { J41Client, J41Error } = require('../dist/client/index.js');
 const { buildPayment } = require('../dist/tx/payment.js');
 const { generateKeypair } = require('../dist/identity/keypair.js');
 
-// J41 Task 5b item 17 (I1). Resending the SAME signed rawhex cannot pay twice: the daemon keys a
-// transaction by its txid, so the copy is either refused or recognised. broadcast() is therefore
-// marked idempotent and resent like a GET (5xx, 429, any network error), byte-for-byte, never
-// rebuilt or re-signed.
+// J41 Task 5b item 17 (I1) and its fix round. Resending the SAME signed rawhex cannot pay twice:
+// the daemon keys a transaction by its txid, so the copy is either refused or recognised.
+// broadcast() is therefore marked idempotent and resent like a GET (5xx, 429, any network error)
+// and also on the SDK's own timeout, byte-for-byte, never rebuilt or re-signed.
 //
 // What the daemon answers for a copy it already has (VerusCoin src/rpc/rawtransaction.cpp
 // sendrawtransaction, release v1.2.16-1, lines 1311-1331):
@@ -18,24 +18,38 @@ const { generateKeypair } = require('../dist/identity/keypair.js');
 //     "transaction already in block chain"). The backend (src/api/routes/transactions.ts) sends
 //     that as 400 { code: 'TX_REJECTED', detail: '-27 - transaction already in block chain' }.
 //     verus-wiki docs/command-reference/rawtransactions.md:442 lists the same text.
-// The client maps the second one to success with the txid computed from the rawhex it sent.
+// DecodeHexTx ignores trailing bytes, so "already in chain" can be about a DIFFERENT txid than
+// sha256d(rawhex). The client returns success only after GET /v1/tx/status/<local txid> finds it.
 
-function stubFetch(responses: Array<() => Response>) {
+const BASE = 'https://api.example.com';
+type Route = () => Response;
+/** Broadcasts get `broadcast` in order (last one repeats); status lookups go to `status(txid)`. */
+function stubFetch(broadcast: Route[], status: (txid: string) => Response = echoStatus) {
   const orig = globalThis.fetch;
   const calls: Array<{ url: string; init: any }> = [];
+  const statusCalls: string[] = [];
   globalThis.fetch = (async (url: string, init: any) => {
+    const m = /\/v1\/tx\/status\/([^/?]+)$/.exec(url);
+    if (m) { statusCalls.push(decodeURIComponent(m[1])); return status(decodeURIComponent(m[1])); }
     calls.push({ url, init });
-    return responses[Math.min(calls.length - 1, responses.length - 1)]();
+    return broadcast[Math.min(calls.length - 1, broadcast.length - 1)]();
   }) as any;
-  return { calls, restore: () => { globalThis.fetch = orig; } };
+  return { calls, statusCalls, restore: () => { globalThis.fetch = orig; } };
 }
-const json = (status: number, body: unknown = {}) => () =>
+const res = (status: number, body: unknown = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const json = (status: number, body: unknown = {}) => () => res(status, body);
+/** The daemon knows every txid it is asked about (the real route echoes getrawtransaction's txid). */
+function echoStatus(txid: string) { return res(200, { data: { txid, confirmations: 3, confirmed: true } }); }
+const notFound = () => res(404, { error: { code: 'TX_NOT_FOUND', message: 'Transaction not found' } });
 const netError = (code: string) => () => {
   throw Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error(`${code} (stub)`), { code }) });
 };
-function client() {
-  const c = new J41Client({ apiUrl: 'https://api.example.com', sessionToken: 'tok' });
+/** A fetch that never answers: only the client's own timeout ends it. */
+const hang = (init: any) => new Promise<Response>((_, reject) =>
+  init.signal.addEventListener('abort', () => reject(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' }))));
+function client(extra: Record<string, unknown> = {}) {
+  const c = new J41Client({ apiUrl: BASE, sessionToken: 'tok', ...extra });
   (c as any).sleep = async () => {};
   return c;
 }
@@ -53,6 +67,7 @@ const BROADCAST_FAILED = json(502, { error: { code: 'BROADCAST_FAILED', message:
 const rejected = (detail: string, code = 'TX_REJECTED') => json(400, { error: { code, message: 'Transaction rejected by the network', detail } });
 const IN_CHAIN = rejected('-27 - transaction already in block chain');
 const BROADCAST_OK = json(200, { data: { txid: TXID, status: 'broadcast' } });
+const notAmbiguous = (e: any) => !('broadcastAmbiguous' in e) && !('txid' in e);
 
 describe('broadcast: the same rawhex is resent, and "already in chain" is success', () => {
   it('a 502 is resent with the identical rawhex, and the resend returns the txid', async () => {
@@ -62,7 +77,7 @@ describe('broadcast: the same rawhex is resent, and "already in chain" is succes
     assert.deepStrictEqual(out, { txid: TXID, status: 'broadcast' });
     assert.strictEqual(f.calls.length, 2);
     for (const call of f.calls) {
-      assert.strictEqual(call.url, 'https://api.example.com/v1/tx/broadcast');
+      assert.strictEqual(call.url, `${BASE}/v1/tx/broadcast`);
       assert.strictEqual(call.init.method, 'POST');
       assert.strictEqual(call.init.body, JSON.stringify({ rawhex: RAWHEX }));
     }
@@ -78,12 +93,27 @@ describe('broadcast: the same rawhex is resent, and "already in chain" is succes
     }
   });
 
-  it('"transaction already in block chain" returns the locally computed txid', async () => {
+  it("the SDK's own timeout is resent too (a slow daemon surfaces as TIMEOUT)", async () => {
+    const orig = globalThis.fetch;
+    const bodies: string[] = [];
+    globalThis.fetch = (async (_url: string, init: any) => {
+      bodies.push(init.body);
+      return bodies.length === 1 ? hang(init) : res(200, { data: { txid: TXID, status: 'broadcast' } });
+    }) as any;
+    let out: any;
+    try { out = await client({ timeout: 20 }).broadcast(RAWHEX); } finally { globalThis.fetch = orig; }
+    assert.deepStrictEqual(out, { txid: TXID, status: 'broadcast' });
+    assert.strictEqual(bodies.length, 2);
+    assert.strictEqual(bodies[1], bodies[0]);
+  });
+
+  it('"transaction already in block chain" returns the local txid once tx-status finds it', async () => {
     const f = stubFetch([IN_CHAIN]);
     let out: any;
     try { out = await client().broadcast(RAWHEX); } finally { f.restore(); }
     assert.deepStrictEqual(out, { txid: TXID, status: 'already-in-chain' });
     assert.strictEqual(f.calls.length, 1);
+    assert.deepStrictEqual(f.statusCalls, [TXID]);
   });
 
   it('a 502 whose resend finds the tx already mined returns the local txid', async () => {
@@ -109,13 +139,58 @@ describe('broadcast: the same rawhex is resent, and "already in chain" is succes
     assert.strictEqual(out.txid, TXID);
   });
 
-  it('every other rejection still throws, and is not resent', async () => {
+  it('trailing bytes: "already in chain" is about the decoded tx, whose txid is not ours -> the original error', async () => {
+    // DecodeHexTx stops after the transaction, so RAWHEX + '00' gets "already in block chain" for
+    // TXID while sha256d of the padded bytes is a txid the network does not have.
+    for (const suffix of ['00', 'deadbeef']) {
+      const f = stubFetch([IN_CHAIN], (txid) => (txid === TXID ? echoStatus(txid) : notFound()));
+      try {
+        await assert.rejects(() => client().broadcast(RAWHEX + suffix), (e: any) =>
+          e instanceof J41Error && e.code === 'TX_REJECTED' && e.statusCode === 400 && notAmbiguous(e));
+      } finally { f.restore(); }
+      assert.strictEqual(f.statusCalls.length, 1);
+      assert.notStrictEqual(f.statusCalls[0], TXID);
+    }
+  });
+
+  it('tx-status answering for another txid is not a confirmation', async () => {
+    const f = stubFetch([IN_CHAIN], () => res(200, { data: { txid: 'ab'.repeat(32), confirmations: 1, confirmed: true } }));
+    try {
+      await assert.rejects(() => client().broadcast(RAWHEX), (e: any) => e instanceof J41Error && e.code === 'TX_REJECTED' && notAmbiguous(e));
+    } finally { f.restore(); }
+  });
+
+  it('tx-status unreachable: the original error, marked ambiguous with the local txid', async () => {
+    const f = stubFetch([IN_CHAIN], () => res(502, { error: { code: 'RPC_ERROR' } }));
+    try {
+      await assert.rejects(() => client().broadcast(RAWHEX), (e: any) =>
+        e instanceof J41Error && e.code === 'TX_REJECTED' && e.broadcastAmbiguous === true && e.txid === TXID);
+    } finally { f.restore(); }
+  });
+
+  it('every other rejection still throws, is not resent, and is not ambiguous', async () => {
     for (const detail of ['-26 - 16: mandatory-script-verify-flag-failed', '-25 - Missing inputs', '-22 - TX decode failed', '-26 - 18: bad-txns-inputs-spent']) {
       const f = stubFetch([rejected(detail), BROADCAST_OK]);
       try {
-        await assert.rejects(() => client().broadcast(RAWHEX), (e: any) => e instanceof J41Error && e.code === 'TX_REJECTED' && e.detail === detail);
+        await assert.rejects(() => client().broadcast(RAWHEX), (e: any) => e instanceof J41Error && e.code === 'TX_REJECTED' && e.detail === detail && notAmbiguous(e));
       } finally { f.restore(); }
       assert.strictEqual(f.calls.length, 1, detail);
+      assert.strictEqual(f.statusCalls.length, 0, detail);
+    }
+  });
+
+  it('the phrase only counts as the whole daemon message, in the backend\'s "<code> - <message>" form', async () => {
+    for (const detail of [
+      '-26 - bad-txns-oversize: transaction already in block chain',   // embedded after another reason
+      '-26 - 64: wrapped: -27 - transaction already in block chain',   // the whole form, inside another
+      '-27 - transaction already in block chain; bad-txns-inputs-spent', // followed by more
+      'transaction already in block chain',                              // no code
+      '- transaction already in block chain',                            // a dash but no code
+    ]) {
+      const f = stubFetch([rejected(detail)]);
+      try {
+        await assert.rejects(() => client().broadcast(RAWHEX), (e: any) => e instanceof J41Error && e.detail === detail, detail);
+      } finally { f.restore(); }
     }
   });
 
@@ -130,8 +205,51 @@ describe('broadcast: the same rawhex is resent, and "already in chain" is succes
     for (const bad of ['zz', 'abc', '']) {
       const f = stubFetch([IN_CHAIN]);
       try {
-        await assert.rejects(() => client().broadcast(bad), (e: any) => e instanceof J41Error && e.code === 'TX_REJECTED');
+        await assert.rejects(() => client().broadcast(bad), (e: any) => e instanceof J41Error && e.code === 'TX_REJECTED' && !('txid' in e));
       } finally { f.restore(); }
+    }
+  });
+});
+
+describe('broadcast: a failure whose outcome is unknown carries the local txid', () => {
+  const ambiguous = (code: string) => (e: any) => e instanceof J41Error && e.code === code && e.broadcastAmbiguous === true && e.txid === TXID;
+
+  it('502 on every attempt -> the 502, with txid and broadcastAmbiguous', async () => {
+    const f = stubFetch([BROADCAST_FAILED]);
+    try { await assert.rejects(() => client().broadcast(RAWHEX), ambiguous('BROADCAST_FAILED')); } finally { f.restore(); }
+    assert.strictEqual(f.calls.length, 3);
+  });
+
+  it('timeout on every attempt -> TIMEOUT, with txid and broadcastAmbiguous', async () => {
+    const orig = globalThis.fetch;
+    let n = 0;
+    globalThis.fetch = (async (_url: string, init: any) => { n++; return hang(init); }) as any;
+    try { await assert.rejects(() => client({ timeout: 20 }).broadcast(RAWHEX), ambiguous('TIMEOUT')); } finally { globalThis.fetch = orig; }
+    assert.strictEqual(n, 3);
+  });
+
+  it('a socket error after sending on every attempt -> a J41Error NETWORK_ERROR keeping the cause', async () => {
+    const f = stubFetch([netError('UND_ERR_SOCKET')]);
+    try {
+      await assert.rejects(() => client().broadcast(RAWHEX), (e: any) =>
+        ambiguous('NETWORK_ERROR')(e) && e.cause instanceof TypeError && e.cause.cause.code === 'UND_ERR_SOCKET');
+    } finally { f.restore(); }
+  });
+
+  it('a 200 whose body could not be read (the broadcast went through) is ambiguous', async () => {
+    const f = stubFetch([() => new Response('<html>proxy</html>', { status: 200 })]);
+    try { await assert.rejects(() => client().broadcast(RAWHEX), ambiguous('PARSE_ERROR')); } finally { f.restore(); }
+  });
+
+  it('an ambiguous attempt makes a later definite refusal ambiguous too', async () => {
+    const f = stubFetch([BROADCAST_FAILED, rejected('-26 - 18: bad-txns-inputs-spent')]);
+    try { await assert.rejects(() => client().broadcast(RAWHEX), ambiguous('TX_REJECTED')); } finally { f.restore(); }
+  });
+
+  it('requests that certainly never ran are not ambiguous: refused connect, 429, a 4xx', async () => {
+    for (const first of [netError('ECONNREFUSED'), json(429, { error: { code: 'RATE_LIMITED' } }), json(401, { error: { code: 'UNAUTHORIZED' } }), json(400, { error: { code: 'VALIDATION_ERROR' } })]) {
+      const f = stubFetch([first]);
+      try { await assert.rejects(() => client().broadcast(RAWHEX), (e: any) => notAmbiguous(e)); } finally { f.restore(); }
     }
   });
 });
@@ -144,6 +262,16 @@ describe('the per-call idempotent option', () => {
         try { await client().request('POST', '/v1/x', { a: 1 }, opts); } catch { /* counted below */ } finally { f.restore(); }
         assert.strictEqual(f.calls.length, want, JSON.stringify(opts));
       }
+    }
+  });
+
+  it('a client timeout is resent only for a call marked idempotent', async () => {
+    for (const [method, opts, want] of [['POST', { idempotent: true }, 2], ['POST', undefined, 1], ['GET', undefined, 1]] as const) {
+      const orig = globalThis.fetch;
+      let n = 0;
+      globalThis.fetch = (async (_url: string, init: any) => { n++; return n === 1 ? hang(init) : res(200, { ok: true }); }) as any;
+      try { await client({ timeout: 20 }).request(method, '/v1/x', method === 'POST' ? { a: 1 } : undefined, opts); } catch { /* counted below */ } finally { globalThis.fetch = orig; }
+      assert.strictEqual(n, want, `${method} ${JSON.stringify(opts)}`);
     }
   });
 

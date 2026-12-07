@@ -46,7 +46,11 @@ export class BuyerSession {
     this.config = config;
   }
 
-  /** Create the job and pay for it. Returns the job object. */
+  /**
+   * Create the job and pay for it. Returns the job object.
+   * @throws The send's J41Error unchanged; with `broadcastAmbiguous: true` it carries `txid`, the
+   *   payment that may be live (record it, check its status, do not pay again).
+   */
   async start(): Promise<Job> {
     // Create job
     this.job = await this.agent.createJob({

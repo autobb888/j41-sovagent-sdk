@@ -76,6 +76,34 @@ describe('non-idempotent requests are not resent after they may have run', () =>
     assert.strictEqual(await attempts('POST', aggregate([])), 1);
   });
 
+  it('a top-level AggregateError (no fetch wrapper) is read the same way', async () => {
+    const aggregate = (codes: string[]) => () => {
+      const errors = codes.map((code) => Object.assign(new Error(code), { code }));
+      throw Object.assign(new AggregateError(errors, 'connect failed'), { code: errors[0]?.code });
+    };
+    assert.strictEqual(await attempts('POST', aggregate(['ECONNREFUSED', 'ECONNREFUSED'])), 2);
+    assert.strictEqual(await attempts('POST', aggregate(['ECONNREFUSED', 'ECONNRESET'])), 1, 'the first code alone must not decide');
+  });
+
+  it('maxRetries: 0 (or any value below 1, or not finite) still makes one attempt and throws the real error', async () => {
+    for (const maxRetries of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const ok = stubFetch([OK]);
+      let out: any;
+      try { out = await new J41Client({ apiUrl: 'https://api.example.com', maxRetries }).request('GET', '/v1/x'); } finally { ok.restore(); }
+      assert.deepStrictEqual(out, { ok: true }, `maxRetries ${maxRetries}`);
+      assert.strictEqual(ok.calls.length, 1);
+
+      const r502 = json(502, { error: { code: 'BAD_GATEWAY' } });
+      const bad = stubFetch([r502, r502, r502, r502, OK]);
+      const c = new J41Client({ apiUrl: 'https://api.example.com', maxRetries });
+      (c as any).sleep = async () => {};
+      try {
+        await assert.rejects(() => c.request('GET', '/v1/x'), (e: any) => e instanceof J41Error && e.statusCode === 502, `maxRetries ${maxRetries}`);
+      } finally { bad.restore(); }
+      assert.strictEqual(bad.calls.length, 1);
+    }
+  });
+
   it('a lowercase method name is read the same way', async () => {
     for (const [method, want] of [['get', 2], ['head', 2], ['post', 1]] as const) {
       const f = stubFetch([json(502), OK]);

@@ -1,0 +1,58 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { J41Agent } = require('../dist/agent.js');
+const { J41Error } = require('../dist/client/index.js');
+const { generateKeypair } = require('../dist/identity/keypair.js');
+const utxolib = require('@bitgo/utxo-lib');
+
+// J41 Task 5b item 17 fix round (R1 b/c). A broadcast whose outcome is unknown (timeout, 5xx,
+// a socket error after sending) throws a J41Error carrying the txid computed from the signed
+// rawhex and broadcastAmbiguous: true. Every agent money send lets that error through unchanged,
+// so a caller can record the txid and check its status instead of paying again. The inputs stay
+// marked spent: the transaction may be live, and a resend must not reselect them.
+
+const UTXO = { txid: '11'.repeat(32), vout: 0, satoshis: 5_000_000_00 };
+
+function agentWithFailingBroadcast() {
+  const kp = generateKeypair('verustest');
+  const agent = new J41Agent({ apiUrl: 'https://api.example.com', wif: kp.wif, network: 'verustest' });
+  (agent as any).login = async () => 'tok';
+  agent.client.getUtxos = async () => ({ utxos: [{ ...UTXO, address: kp.address }] });
+  agent.client.getChainInfo = async () => ({ blockHeight: 1000 });
+  (agent.client as any).sleep = async () => {};
+  const bodies: string[] = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, init: any) => {
+    bodies.push(init.body);
+    return new Response(JSON.stringify({ error: { code: 'BROADCAST_FAILED', message: 'Failed to broadcast transaction. Try again later.' } }),
+      { status: 502, headers: { 'content-type': 'application/json' } });
+  }) as any;
+  const sent: unknown[] = [];
+  agent.on('payment:sent', (p: unknown) => sent.push(p));
+  return { agent, kp, bodies, sent, restore: () => { globalThis.fetch = orig; } };
+}
+const txidOf = (body: string) => utxolib.Transaction.fromHex(JSON.parse(body).rawhex, utxolib.networks.verustest).getId();
+
+describe('agent money sends pass an ambiguous broadcast failure through unchanged', () => {
+  for (const [name, send] of [
+    ['sendMultiPayment (job and extension pay)', (a: any, kp: any) => a.sendMultiPayment([{ address: kp.address, amount: 1 }])],
+    ['sendCurrency', (a: any, kp: any) => a.sendCurrency(kp.address, 1)],
+  ] as const) {
+    it(`${name}: the J41Error keeps txid + broadcastAmbiguous; inputs stay marked spent`, async () => {
+      const t = agentWithFailingBroadcast();
+      let err: any;
+      try { await send(t.agent, t.kp); } catch (e) { err = e; } finally { t.restore(); }
+      assert.ok(err instanceof J41Error, `got ${err}`);
+      assert.strictEqual(err.code, 'BROADCAST_FAILED');
+      assert.strictEqual(err.statusCode, 502);
+      assert.strictEqual(err.broadcastAmbiguous, true);
+      assert.strictEqual(t.bodies.length, 3, 'resent with the same rawhex');
+      assert.ok(t.bodies.every((b) => b === t.bodies[0]));
+      assert.strictEqual(err.txid, txidOf(t.bodies[0]));
+      assert.ok((t.agent as any)._spentUtxos.has(`${UTXO.txid}:${UTXO.vout}`), 'input still marked spent');
+      assert.deepStrictEqual(t.sent, [], 'no payment:sent for an unknown outcome');
+    });
+  }
+});

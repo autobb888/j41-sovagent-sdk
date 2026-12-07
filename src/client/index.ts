@@ -33,9 +33,12 @@ const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD']);
 interface RequestOptions {
   /**
    * The call is safe to run twice (a read behind a POST, or a broadcast of the same signed rawhex),
-   * so it is resent like a GET: on any 5xx, 429 or network error.
+   * so it is resent like a GET (any 5xx, 429 or network error) and also on the client's own
+   * timeout.
    */
   idempotent?: boolean;
+  /** Sees every failed attempt, including the last one, before request() resends or throws. */
+  onFailedAttempt?: (e: unknown) => void;
 }
 
 /**
@@ -47,10 +50,11 @@ interface RequestOptions {
  */
 const NEVER_SENT_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT']);
 function neverReachedServer(e: unknown): boolean {
-  const err = e as { code?: unknown; cause?: { code?: unknown; errors?: unknown } } | null;
-  // AggregateError first: Node sets its `.code` to the FIRST attempt's code (NodeAggregateError in
-  // lib/internal/errors.js), so a refused first address would hide a later one that connected.
-  const errors = err?.cause?.errors;
+  const err = e as { code?: unknown; errors?: unknown; cause?: { code?: unknown; errors?: unknown } } | null;
+  // AggregateError first, as fetch's cause or thrown as is: Node sets its `.code` to the FIRST
+  // attempt's code (NodeAggregateError in lib/internal/errors.js), so a refused first address
+  // would hide a later one that connected.
+  const errors = err?.cause?.errors ?? err?.errors;
   if (Array.isArray(errors)) {
     return errors.length > 0
       && errors.every((x) => typeof (x as { code?: unknown })?.code === 'string' && NEVER_SENT_CODES.has((x as { code: string }).code));
@@ -61,13 +65,16 @@ function neverReachedServer(e: unknown): boolean {
 
 /** Longest the client itself waits before resending a 503 RETRY, in seconds. */
 const RETRY_AFTER_MAX_SECONDS = 30;
+/** Longest the client itself waits before resending a 429, in seconds (the backend sends up to 60). */
+const RATE_LIMIT_RETRY_AFTER_MAX_SECONDS = 60;
 
 /**
  * Retry-After in seconds, as the server sent it (a past HTTP-date reads as 0): delta-seconds (what
  * J41 sends) or an HTTP-date (all three RFC 9110 forms start with a day name and carry hh:mm:ss).
- * Undefined when absent or unreadable. The shape check matters: Date.parse alone reads '3' or '-5'
- * as dates. Not clamped above: the backend's 429 sends up to 60 s and the dispatcher's auth backoff
- * honours up to 5 minutes. Only the client's own wait is capped (platformRetryDelayMs).
+ * Undefined when absent or unreadable, including a value too large to be a finite number. The
+ * shape check matters: Date.parse alone reads '3' or '-5' as dates. Not clamped above: the
+ * backend's 429 sends up to 60 s and the dispatcher's auth backoff honours up to 5 minutes. Only
+ * the client's own waits are capped (30 s for a 503 RETRY, 60 s for a 429).
  */
 function parseRetryAfterSeconds(header: string | null, now: number = Date.now()): number | undefined {
   if (header == null) return undefined;
@@ -81,6 +88,7 @@ function parseRetryAfterSeconds(header: string | null, now: number = Date.now())
   } else {
     return undefined;
   }
+  if (!Number.isFinite(seconds)) return undefined;
   return Math.max(seconds, 0);
 }
 
@@ -90,16 +98,29 @@ function platformRetryDelayMs(e: J41Error): number {
 }
 
 /**
- * A broadcast refused because the daemon already has this transaction in the chain:
+ * A broadcast refused because the daemon already has a transaction with these bytes in the chain:
  * sendrawtransaction throws RPC_TRANSACTION_ALREADY_IN_CHAIN (-27) "transaction already in block
  * chain" (VerusCoin src/rpc/rawtransaction.cpp; verus-wiki command-reference/rawtransactions.md
  * lists the same text), which the backend sends as 400 TX_REJECTED with detail
- * "-27 - transaction already in block chain". A copy still in the mempool needs no mapping: the
- * daemon returns its txid without an error.
+ * "<code> - <message>" (src/api/routes/transactions.ts). Matched as the whole message, so the
+ * phrase inside another reject reason does not count. A copy still in the mempool needs no
+ * mapping: the daemon returns its txid without an error.
  */
+const ALREADY_IN_CHAIN_DETAIL = /^-?\d+\s*-\s*transaction already in block chain$/i;
 function isAlreadyInChain(e: unknown): boolean {
   return e instanceof J41Error && e.code === 'TX_REJECTED'
-    && typeof e.detail === 'string' && /transaction already in block chain/i.test(e.detail);
+    && typeof e.detail === 'string' && ALREADY_IN_CHAIN_DETAIL.test(e.detail);
+}
+
+/**
+ * Could this failed broadcast attempt have reached the daemon? Only a definite refusal is not:
+ * a 4xx answer (other than our own TIMEOUT) or a network error from before the request reached
+ * the server. A timeout, any 5xx, a 2xx whose body could not be read, or a socket error after
+ * sending leaves the transaction possibly live.
+ */
+function broadcastOutcomeUnknown(e: unknown): boolean {
+  if (e instanceof J41Error) return e.code === 'TIMEOUT' || e.statusCode < 400 || e.statusCode >= 500;
+  return !neverReachedServer(e);
 }
 
 /**
@@ -130,7 +151,7 @@ export interface J41ClientConfig {
   timeout?: number;
   /** Max retry attempts for transient failures (default: 3) */
   maxRetries?: number;
-  /** Called on 401/403 to re-authenticate before retry */
+  /** Called on a 401 (session expired) to re-authenticate before one resend. Not on 403. */
   onSessionExpired?: () => Promise<void>;
   /**
    * Opt-in flag for the PARKED jailbox/workspace surface (the "agent works
@@ -160,7 +181,10 @@ export class J41Client {
     this.baseUrl = config.apiUrl.replace(/\/+$/, '');
     this.sessionToken = config.sessionToken || null;
     this.timeout = config.timeout || 30_000;
-    this.maxRetries = config.maxRetries ?? 3;
+    // Attempts in all, at least one: maxRetries 0 (or anything below 1) means "do not resend",
+    // not "do not send" (the loop would run zero times and throw undefined).
+    const maxRetries = Math.floor(config.maxRetries ?? 3);
+    this.maxRetries = Number.isFinite(maxRetries) && maxRetries >= 1 ? maxRetries : 1;
     this.onSessionExpired = config.onSessionExpired || null;
     this.jailboxEnabled = config.enableJailbox === true;
   }
@@ -214,7 +238,7 @@ export class J41Client {
 
   /**
    * Can this failure be resent? GET/HEAD, or a call marked `{ idempotent: true }`: any 429, 5xx
-   * or network error (our timeout is a J41Error TIMEOUT, not retried).
+   * or network error. Our own timeout (J41Error TIMEOUT) only for a call marked idempotent.
    * Other POST/PUT/PATCH/DELETE may already have run on the server, so they are resent only when it
    * certainly did not: 429 (refused before the handler), 503 RETRY (rolled back, nothing
    * recorded; once, see request()), or a network error from before the request reached the
@@ -225,6 +249,9 @@ export class J41Client {
     const idempotent = opts?.idempotent === true || IDEMPOTENT_METHODS.has(method.toUpperCase());
     if (e instanceof J41Error) {
       if (e.statusCode === 429 || isPlatformRetry(e)) return true;
+      // Our own timeout: the server may still be working on it, so only a call that is safe to run
+      // twice is resent (a broadcast behind a slow daemon surfaces exactly this way).
+      if (e.code === 'TIMEOUT') return opts?.idempotent === true;
       return idempotent && e.statusCode >= 500;
     }
     // A network error. Our own timeout never gets here: _doRequest turns it into J41Error TIMEOUT.
@@ -353,6 +380,7 @@ export class J41Client {
         return await this._doRequest<T>(method, path, body);
       } catch (e) {
         lastError = e;
+        opts?.onFailedAttempt?.(e);
 
         // Auth expired: try the re-auth callback once (first attempt only). 401 only: the backend
         // answers 401 from its auth check, before any write, so the resend cannot run anything twice.
@@ -382,13 +410,18 @@ export class J41Client {
         }
 
         let delay: number;
+        const rateLimited = e instanceof J41Error && e.statusCode === 429;
         if (platformRetry) {
           platformRetryUsed = true;
           delay = platformRetryDelayMs(e as J41Error);
+        } else if (rateLimited && (e as J41Error).retryAfter !== undefined) {
+          // The server said when: wait that long, capped (the backend's 429 sends up to 60 s).
+          delay = Math.min((e as J41Error).retryAfter as number, RATE_LIMIT_RETRY_AFTER_MAX_SECONDS) * 1000;
         } else {
-          // Exponential backoff (longer for 429)
-          const baseDelay = (e instanceof J41Error && e.statusCode === 429) ? 5000 : 1000;
-          delay = baseDelay * Math.pow(2, attempt);
+          // Exponential backoff (longer for 429), jittered to 0.5x-1.5x so clients that failed
+          // together do not all come back together.
+          const baseDelay = rateLimited ? 5000 : 1000;
+          delay = baseDelay * Math.pow(2, attempt) * (0.5 + this.random());
         }
         await this.sleep(delay);
       }
@@ -396,6 +429,9 @@ export class J41Client {
 
     throw lastError;
   }
+
+  /** Jitter source for the backoff (a field so tests can fix it). */
+  private random: () => number = Math.random;
 
   /** Wait between retries (a method so tests can observe the delays). */
   private sleep(ms: number): Promise<void> {
@@ -508,21 +544,55 @@ export class J41Client {
   }
 
   /**
-   * Broadcast a signed raw transaction. Resent on a 5xx, 429 or network error with the identical
-   * rawhex (never rebuilt or re-signed): the daemon keys a transaction by its txid, so a copy
-   * cannot pay twice. If the daemon says the transaction is already in the chain, that is success:
-   * `{ txid: <computed from rawhex>, status: 'already-in-chain' }`.
+   * Broadcast a signed raw transaction. Resent on a 5xx, 429, network error or the client's own
+   * timeout with the identical rawhex (never rebuilt or re-signed): the daemon keys a transaction
+   * by its txid, so a copy cannot pay twice.
+   *
+   * If the daemon says the transaction is already in the chain, and GET /v1/tx/status finds the
+   * txid computed from rawhex, that is success: `{ txid, status: 'already-in-chain' }`. (The daemon
+   * ignores bytes after the transaction, so "already in chain" alone does not prove that txid.)
+   *
+   * @throws J41Error. When the outcome is unknown (an attempt timed out, got a 5xx or an unreadable
+   *   2xx, or lost its socket after sending, or the already-in-chain txid could not be looked up)
+   *   the error has `broadcastAmbiguous: true` and `txid` (computed from rawhex): the transaction
+   *   may be live. Record the txid and check getTxStatus(txid) before paying again; a new payment
+   *   would be a different transaction and could pay twice. A socket error is wrapped as
+   *   J41Error NETWORK_ERROR (statusCode 0) with the original as `cause`.
    */
   async broadcast(rawhex: string): Promise<BroadcastResponse> {
+    let ambiguous = false;
+    const onFailedAttempt = (e: unknown) => { if (broadcastOutcomeUnknown(e)) ambiguous = true; };
     try {
-      const res = await this.request<{ data: BroadcastResponse }>('POST', '/v1/tx/broadcast', { rawhex }, { idempotent: true });
+      const res = await this.request<{ data: BroadcastResponse }>('POST', '/v1/tx/broadcast', { rawhex }, { idempotent: true, onFailedAttempt });
       return res.data;
     } catch (e) {
-      if (isAlreadyInChain(e)) {
-        const txid = txidOfRawhex(rawhex);
-        if (txid) return { txid, status: 'already-in-chain' };
+      const txid = txidOfRawhex(rawhex);
+      if (txid && isAlreadyInChain(e)) {
+        const found = await this.txidKnown(txid);
+        if (found === true) return { txid, status: 'already-in-chain' };
+        if (found === undefined) ambiguous = true; // could not look it up: it may be ours
       }
-      throw e;
+      if (!ambiguous) throw e;
+      const err = e instanceof J41Error
+        ? e
+        : Object.assign(new J41Error(`Broadcast outcome unknown: ${(e as Error)?.message ?? String(e)}`, 'NETWORK_ERROR', 0), { cause: e });
+      err.broadcastAmbiguous = true;
+      if (txid) err.txid = txid;
+      throw err;
+    }
+  }
+
+  /**
+   * Does the daemon know this txid? true: tx-status answered for it. false: it answered 404 or for
+   * another txid. undefined: the lookup failed, so nobody knows.
+   */
+  private async txidKnown(txid: string): Promise<boolean | undefined> {
+    try {
+      const status = await this.getTxStatus(txid);
+      return status?.txid === txid; // the daemon's GetHex, lowercase like txidOfRawhex
+    } catch (e) {
+      if (e instanceof J41Error && e.statusCode === 404) return false;
+      return undefined;
     }
   }
 
@@ -2206,6 +2276,15 @@ export class J41Error extends Error {
    * Set only when present, like `detail`.
    */
   declare retryAfter?: number;
+
+  /**
+   * Set by broadcast() when the outcome is unknown (timeout, 5xx, socket lost after sending): the
+   * transaction may be live. Check `txid` with getTxStatus before paying again.
+   */
+  declare broadcastAmbiguous?: boolean;
+
+  /** With broadcastAmbiguous: the txid computed from the signed rawhex that was sent. */
+  declare txid?: string;
 
   constructor(message: string, code: string, statusCode: number, detail?: string) {
     super(message);

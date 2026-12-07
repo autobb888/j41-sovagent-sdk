@@ -27,6 +27,7 @@ function client(extra: Record<string, unknown> = {}) {
   const c = new J41Client({ apiUrl: 'https://api.example.com', sessionToken: 'tok', ...extra });
   const sleeps: number[] = [];
   (c as any).sleep = async (ms: number) => { sleeps.push(ms); };
+  (c as any).random = () => 0.5; // jitter factor 1: the backoff is exactly base * 2^attempt
   return { c, sleeps };
 }
 
@@ -88,6 +89,7 @@ describe('503 RETRY', () => {
       ['60', (s) => s === 60], ['300', (s) => s === 300], ['3600', (s) => s === 3600],
       [inAnHour, (s) => s === 3599 || s === 3600], ['0', (s) => s === 0], ['7', (s) => s === 7],
       ['Wed, 31 Dec 1969 23:59:59 GMT', (s) => s === 0],
+      ['99999999999', (s) => s === 99999999999],
     ];
     for (const [header, ok] of cases) {
       const { c, sleeps } = client();
@@ -104,12 +106,52 @@ describe('503 RETRY', () => {
     } finally { f.restore(); }
   });
 
+  it('a Retry-After too large to be a number (Infinity) is unreadable: undefined, and the 1 s default wait', async () => {
+    for (const header of ['9'.repeat(400), '1' + '0'.repeat(309)]) {
+      const { c, sleeps } = client();
+      const f = stubFetch([json(503, RETRY_BODY, { 'retry-after': header }), json(503, RETRY_BODY, { 'retry-after': header })]);
+      try {
+        await assert.rejects(() => c.request('POST', '/v1/x', { a: 1 }), (e: any) => e.code === 'RETRY' && !('retryAfter' in e));
+      } finally { f.restore(); }
+      assert.deepStrictEqual(sleeps, [1000]);
+    }
+  });
+
   it('respects maxRetries: 1 (no resend at all)', async () => {
     const { c, sleeps } = client({ maxRetries: 1 });
     const f = stubFetch([json(503, RETRY_BODY, { 'retry-after': '1' }), json(200, { ok: true })]);
     try { await assert.rejects(() => c.request('POST', '/v1/x', { a: 1 }), (e: any) => e.code === 'RETRY'); } finally { f.restore(); }
     assert.strictEqual(f.calls.length, 1);
     assert.deepStrictEqual(sleeps, []);
+  });
+
+  it("a 429 is resent after its Retry-After, capped at 60 s; without one, the 5 s exponential backoff", async () => {
+    for (const [method, header, want] of [
+      ['GET', '7', [7000, 7000]], ['POST', '2', [2000, 2000]], ['GET', '3600', [60000, 60000]],
+      ['GET', '0', [0, 0]], ['GET', undefined, [5000, 10000]], ['GET', 'soon', [5000, 10000]],
+    ] as const) {
+      const { c, sleeps } = client();
+      const r429 = json(429, { error: { code: 'RATE_LIMITED' } }, header === undefined ? {} : { 'retry-after': header });
+      const f = stubFetch([r429, r429, json(200, { ok: true })]);
+      try { await c.request(method, '/v1/x', method === 'POST' ? { a: 1 } : undefined); } finally { f.restore(); }
+      assert.strictEqual(f.calls.length, 3);
+      assert.deepStrictEqual(sleeps, [...want], `${method} Retry-After ${header}`);
+    }
+  });
+
+  it('the exponential backoff is jittered: base * 2^attempt * (0.5 + random)', async () => {
+    for (const [r, want] of [[0, [500, 1000]], [0.999, [1499, 2998]]] as const) {
+      const { c, sleeps } = client();
+      (c as any).random = () => r;
+      const f = stubFetch([json(502, {}), json(502, {}), json(200, { ok: true })]);
+      try { await c.request('GET', '/v1/x'); } finally { f.restore(); }
+      assert.deepStrictEqual(sleeps, [...want], `random ${r}`);
+    }
+    const { c, sleeps } = client();
+    (c as any).random = () => 0;
+    const f = stubFetch([json(429, {}), json(200, { ok: true })]);
+    try { await c.request('GET', '/v1/x'); } finally { f.restore(); }
+    assert.deepStrictEqual(sleeps, [2500], 'a 429 without Retry-After is jittered too');
   });
 
   it('other 5xx keep the exponential backoff', async () => {
