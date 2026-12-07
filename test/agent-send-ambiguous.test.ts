@@ -105,3 +105,19 @@ describe('fix round 1: the txid a send returns is the txid of the bytes it sent'
     assert.strictEqual(sdk.BROADCAST_OUTCOME_FLAGGED, true);
   });
 });
+
+// Fix round 2 (minor): the doc comment of txidOfRawhex sits right above it again, and the
+// BROADCAST_OUTCOME_FLAGGED doc above that constant (a doc between them attached to nothing).
+it('txidOfRawhex and BROADCAST_OUTCOME_FLAGGED each have their own doc comment right above them', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8');
+  const docAbove = (decl: string) => {
+    const at = src.indexOf(decl);
+    assert.ok(at > 0, decl);
+    const before = src.slice(0, at).trimEnd();
+    assert.ok(before.endsWith('*/'), `${decl}: no doc comment right above it`);
+    return before.slice(before.lastIndexOf('/**'));
+  };
+  assert.match(docAbove('function txidOfRawhex('), /The txid of a signed raw transaction/);
+  assert.match(docAbove('export const BROADCAST_OUTCOME_FLAGGED'), /True in SDK versions where a send/);
+});

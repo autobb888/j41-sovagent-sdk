@@ -140,11 +140,6 @@ function broadcastOutcomeUnknown(e: unknown): boolean {
 }
 
 /**
- * The txid of a signed raw transaction: double SHA-256 of its bytes, byte-reversed (the daemon's
- * CTransaction::GetHash for the v4 Sapling transactions Verus uses). Undefined when rawhex is not
- * whole hex bytes, so no txid is ever made up.
- */
-/**
  * True in SDK versions where a send that may have broadcast always fails with
  * `broadcastAmbiguous: true` (and `txid`), and nothing after a successful broadcast throws: an error
  * from sendCurrency / sendMultiPayment WITHOUT the flag means nothing was broadcast. Callers that
@@ -152,6 +147,11 @@ function broadcastOutcomeUnknown(e: unknown): boolean {
  */
 export const BROADCAST_OUTCOME_FLAGGED = true as const;
 
+/**
+ * The txid of a signed raw transaction: double SHA-256 of its bytes, byte-reversed (the daemon's
+ * CTransaction::GetHash for the v4 Sapling transactions Verus uses). Undefined when rawhex is not
+ * whole hex bytes, so no txid is ever made up.
+ */
 function txidOfRawhex(rawhex: string): string | undefined {
   if (!/^(?:[0-9a-fA-F]{2})+$/.test(rawhex)) return undefined;
   const once = createHash('sha256').update(Buffer.from(rawhex, 'hex')).digest();
