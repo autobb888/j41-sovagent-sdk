@@ -144,6 +144,14 @@ function broadcastOutcomeUnknown(e: unknown): boolean {
  * CTransaction::GetHash for the v4 Sapling transactions Verus uses). Undefined when rawhex is not
  * whole hex bytes, so no txid is ever made up.
  */
+/**
+ * True in SDK versions where a send that may have broadcast always fails with
+ * `broadcastAmbiguous: true` (and `txid`), and nothing after a successful broadcast throws: an error
+ * from sendCurrency / sendMultiPayment WITHOUT the flag means nothing was broadcast. Callers that
+ * also run on older SDKs check this before trusting an unflagged error (older ones fail closed).
+ */
+export const BROADCAST_OUTCOME_FLAGGED = true as const;
+
 function txidOfRawhex(rawhex: string): string | undefined {
   if (!/^(?:[0-9a-fA-F]{2})+$/.test(rawhex)) return undefined;
   const once = createHash('sha256').update(Buffer.from(rawhex, 'hex')).digest();
@@ -603,6 +611,16 @@ export class J41Client {
       throw markBroadcastAmbiguous(
         new J41Error('Broadcast answered 2xx without a valid txid', 'BROADCAST_RESPONSE_INVALID', 200),
         txidOfRawhex(rawhex),
+      );
+    }
+    // J41 fix round 1, M8: a 2xx naming a DIFFERENT txid than the bytes sent. Callers record and
+    // look up the txid they are handed; the one that may be live is ours. Not success: ambiguous,
+    // carrying the local txid.
+    const local = txidOfRawhex(rawhex);
+    if (local && data.txid.toLowerCase() !== local) {
+      throw markBroadcastAmbiguous(
+        new J41Error(`Broadcast answered 2xx naming txid ${data.txid}, not the ${local} that was sent`, 'BROADCAST_TXID_MISMATCH', 200),
+        local,
       );
     }
     return data as BroadcastResponse;

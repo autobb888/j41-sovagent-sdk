@@ -2604,16 +2604,19 @@ export class J41Agent extends EventEmitter {
 
     const result = await this._client.broadcast(built.rawhex);
     const txid = typeof result === 'string' ? result : result.txid || JSON.stringify(result);
-    // Chain the change UTXO for the next send (uses the real broadcast txid).
-    if (built.changeUtxo) {
-      built.changeUtxo.txid = txid;
-      this._pendingChange.push(built.changeUtxo);
-      while (this._pendingChange.length > J41Agent.MAX_PENDING_CHANGE) {
-        this._pendingChange.shift();
+    // Nothing after a successful broadcast may throw (BROADCAST_OUTCOME_FLAGGED): a throw here
+    // would reach the caller as an unflagged error for money that left.
+    try {
+      // Chain the change UTXO for the next send (uses the real broadcast txid).
+      if (built.changeUtxo) {
+        built.changeUtxo.txid = txid;
+        this._pendingChange.push(built.changeUtxo);
+        while (this._pendingChange.length > J41Agent.MAX_PENDING_CHANGE) {
+          this._pendingChange.shift();
+        }
       }
-    }
-
-    this.emit('payment:sent', { txid, to: toAddress, amount });
+      this.emit('payment:sent', { txid, to: toAddress, amount });
+    } catch { /* bookkeeping and listeners only: the payment is sent */ }
     return txid;
     });
   }
@@ -2719,15 +2722,16 @@ export class J41Agent extends EventEmitter {
     const broadcastResult = await this._client.broadcast(result.rawhex);
     const txid = typeof broadcastResult === 'string' ? broadcastResult : broadcastResult.txid || JSON.stringify(broadcastResult);
 
-    // Track change output so it can be spent in the next TX (UTXO chaining)
-    if (result.changeUtxo) {
-      // Use the real broadcast txid (may differ from computed txid for some networks)
-      result.changeUtxo.txid = txid;
-      this._pendingChange.push(result.changeUtxo);
-    }
-
-    const totalAmount = outputs.reduce((s, o) => s + o.amount, 0);
-    this.emit('payment:sent', { txid, outputs, totalAmount });
+    // Nothing after a successful broadcast may throw (BROADCAST_OUTCOME_FLAGGED).
+    try {
+      // Track change output so it can be spent in the next TX (UTXO chaining)
+      if (result.changeUtxo) {
+        result.changeUtxo.txid = txid;
+        this._pendingChange.push(result.changeUtxo);
+      }
+      const totalAmount = outputs.reduce((s, o) => s + o.amount, 0);
+      this.emit('payment:sent', { txid, outputs, totalAmount });
+    } catch { /* bookkeeping and listeners only: the payment is sent */ }
     return txid;
     });
   }

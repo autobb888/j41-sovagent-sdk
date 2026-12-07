@@ -67,3 +67,41 @@ describe('agent money sends pass an ambiguous broadcast failure through unchange
     });
   }
 });
+
+// J41 fix round 1, M8 + M4a: a 2xx naming a txid other than the bytes sent is ambiguous with the
+// local txid; and nothing after a successful broadcast throws, so an unflagged error means nothing
+// was broadcast (BROADCAST_OUTCOME_FLAGGED).
+describe('fix round 1: the txid a send returns is the txid of the bytes it sent', () => {
+  for (const [name, send] of [
+    ['sendMultiPayment', (a: any, kp: any) => a.sendMultiPayment([{ address: kp.address, amount: 1 }])],
+    ['sendCurrency', (a: any, kp: any) => a.sendCurrency(kp.address, 1)],
+  ] as const) {
+    it(`${name}: a 2xx naming ANOTHER valid txid is ambiguous, carrying the local txid`, async () => {
+      const t = agentWithFailingBroadcast(() => new Response(JSON.stringify({ data: { txid: 'ab'.repeat(32), status: 'broadcast' } }), { status: 200, headers: { 'content-type': 'application/json' } }));
+      let err: any, out: any;
+      try { out = await send(t.agent, t.kp); } catch (e) { err = e; } finally { t.restore(); }
+      assert.strictEqual(out, undefined, `returned ${out}`);
+      assert.ok(err instanceof J41Error && err.code === 'BROADCAST_TXID_MISMATCH', `got ${err}`);
+      assert.strictEqual(err.broadcastAmbiguous, true);
+      assert.strictEqual(err.txid, txidOf(t.bodies[0]));
+      assert.deepStrictEqual(t.sent, []);
+    });
+
+    it(`${name}: a payment:sent listener that throws does not turn a sent payment into an error`, async () => {
+      let local = '';
+      const t = agentWithFailingBroadcast(() => new Response(JSON.stringify({ data: { txid: local, status: 'broadcast' } }), { status: 200, headers: { 'content-type': 'application/json' } }));
+      const origFetch = globalThis.fetch;
+      globalThis.fetch = (async (url: string, init: any) => { local = txidOf(init.body); return (origFetch as any)(url, init); }) as any;
+      t.agent.on('payment:sent', () => { throw new Error('listener bug'); });
+      let err: any, out: any;
+      try { out = await send(t.agent, t.kp); } catch (e) { err = e; } finally { globalThis.fetch = origFetch; t.restore(); }
+      assert.strictEqual(err, undefined, `threw ${err}`);
+      assert.strictEqual(out, local);
+    });
+  }
+
+  it('the capability flag is exported', () => {
+    const sdk = require('../dist/index.js');
+    assert.strictEqual(sdk.BROADCAST_OUTCOME_FLAGGED, true);
+  });
+});
