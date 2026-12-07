@@ -62,13 +62,40 @@ describe('non-idempotent requests are not resent after they may have run', () =>
   }
 
   it('a connection that failed on every address (AggregateError) counts only if every attempt never connected', async () => {
+    // Shaped like Node's own: NodeAggregateError (lib/internal/errors.js) sets `.code` to the FIRST
+    // error's code. Probed on Node 22 with net.connect({ autoSelectFamily: true }) to a closed port
+    // on two addresses: AggregateError, code 'ECONNREFUSED', errors ['ECONNREFUSED', 'ECONNREFUSED'].
     const aggregate = (codes: string[]) => () => {
-      const cause = new AggregateError(codes.map((code) => Object.assign(new Error(code), { code })), 'connect failed');
+      const errors = codes.map((code) => Object.assign(new Error(code), { code }));
+      const cause = Object.assign(new AggregateError(errors, 'connect failed'), { code: errors[0]?.code });
       throw Object.assign(new TypeError('fetch failed'), { cause });
     };
     assert.strictEqual(await attempts('POST', aggregate(['ECONNREFUSED', 'ECONNREFUSED'])), 2);
-    assert.strictEqual(await attempts('POST', aggregate(['ECONNREFUSED', 'ECONNRESET'])), 1);
+    assert.strictEqual(await attempts('POST', aggregate(['ECONNREFUSED', 'ECONNRESET'])), 1, 'the first code alone must not decide');
+    assert.strictEqual(await attempts('POST', aggregate(['ECONNRESET', 'ECONNREFUSED'])), 1);
     assert.strictEqual(await attempts('POST', aggregate([])), 1);
+  });
+
+  it('a lowercase method name is read the same way', async () => {
+    for (const [method, want] of [['get', 2], ['head', 2], ['post', 1]] as const) {
+      const f = stubFetch([json(502), OK]);
+      try { await client().request(method, '/v1/jobs', method === 'post' ? { a: 1 } : undefined); } catch { /* counted below */ } finally { f.restore(); }
+      assert.strictEqual(f.calls.length, want, method);
+    }
+  });
+
+  it('a 403 is not re-authed or resent, whatever the method; a 401 still is', async () => {
+    for (const method of ['GET', 'POST']) {
+      for (const [status, wantReauth, wantCalls] of [[403, 0, 1], [401, 1, 2]] as const) {
+        let reauth = 0;
+        const c = new J41Client({ apiUrl: 'https://api.example.com', sessionToken: 'tok', onSessionExpired: async () => { reauth++; } });
+        (c as any).sleep = async () => {};
+        const f = stubFetch([json(status, { error: { code: 'FORBIDDEN', message: 'no' } }), OK]);
+        try { await c.request(method, '/v1/jobs', method === 'POST' ? { a: 1 } : undefined); } catch { /* counted below */ } finally { f.restore(); }
+        assert.strictEqual(reauth, wantReauth, `${method} ${status} re-auth`);
+        assert.strictEqual(f.calls.length, wantCalls, `${method} ${status} calls`);
+      }
+    }
   });
 
   it('a fetch that throws the socket error itself (code on the error, no cause) is read the same way', async () => {

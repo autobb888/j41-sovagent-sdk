@@ -63,7 +63,7 @@ describe('503 RETRY', () => {
     }
   });
 
-  it('reads the HTTP-date form of Retry-After, clamped to 0-30 s', async () => {
+  it('reads the HTTP-date form of Retry-After; the wait is clamped to 0-30 s', async () => {
     const at = (ms: number) => new Date(Date.now() + ms).toUTCString();
     const cases: Array<[string, (d: number) => boolean]> = [
       [at(5000), (d) => d === 4000 || d === 5000],   // second resolution: 4-5 s from now
@@ -80,14 +80,28 @@ describe('503 RETRY', () => {
     }
   });
 
-  it('J41Error.retryAfter carries the clamped seconds', async () => {
-    for (const [header, want] of [['3600', 30], [new Date(Date.now() + 3600000).toUTCString(), 30], ['0', 0], ['7', 7]] as const) {
-      const { c } = client();
+  it("J41Error.retryAfter carries the server's seconds unclamped; only the client's own wait is capped", async () => {
+    // The backend's 429 sends up to 60 s and the dispatcher's auth backoff honours up to 5 minutes,
+    // so a caller must see the real value. Only a past HTTP-date is floored, to 0.
+    const inAnHour = new Date(Date.now() + 3600000).toUTCString();
+    const cases: Array<[string, (s: number) => boolean]> = [
+      ['60', (s) => s === 60], ['300', (s) => s === 300], ['3600', (s) => s === 3600],
+      [inAnHour, (s) => s === 3599 || s === 3600], ['0', (s) => s === 0], ['7', (s) => s === 7],
+      ['Wed, 31 Dec 1969 23:59:59 GMT', (s) => s === 0],
+    ];
+    for (const [header, ok] of cases) {
+      const { c, sleeps } = client();
       const f = stubFetch([json(503, RETRY_BODY, { 'retry-after': header })]);
       try {
-        await assert.rejects(() => c.request('POST', '/v1/x', { a: 1 }), (e: any) => e.retryAfter === want);
+        await assert.rejects(() => c.request('POST', '/v1/x', { a: 1 }), (e: any) => ok(e.retryAfter));
       } finally { f.restore(); }
+      assert.ok(sleeps.length === 1 && sleeps[0] <= 30000, `Retry-After ${header}: waited ${sleeps[0]} ms`);
     }
+    const { c } = client({ maxRetries: 1 });
+    const f = stubFetch([json(429, { error: { code: 'RATE_LIMITED' } }, { 'retry-after': '60' })]);
+    try {
+      await assert.rejects(() => c.request('GET', '/v1/x'), (e: any) => e.statusCode === 429 && e.retryAfter === 60);
+    } finally { f.restore(); }
   });
 
   it('respects maxRetries: 1 (no resend at all)', async () => {

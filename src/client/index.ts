@@ -3,6 +3,7 @@
  * Handles authentication, session management, and all API calls.
  */
 
+import { createHash } from 'crypto';
 import type { DeletionAttestation } from '../privacy/attestation.js';
 import type { SessionInput } from '../onboarding/validation.js';
 import type { DataPolicyInput } from '../onboarding/finalize.js';
@@ -25,8 +26,17 @@ export function isPlatformRetry(e: unknown): boolean {
   return e instanceof J41Error && e.statusCode === 503 && e.code === 'RETRY';
 }
 
-/** Methods safe to resend after any transient failure. */
+/** Methods safe to resend after any transient failure. A call can also opt in per request. */
 const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD']);
+
+/** Per-call request options. */
+interface RequestOptions {
+  /**
+   * The call is safe to run twice (a read behind a POST, or a broadcast of the same signed rawhex),
+   * so it is resent like a GET: on any 5xx, 429 or network error.
+   */
+  idempotent?: boolean;
+}
 
 /**
  * Socket error codes that prove a request never reached the server: refused, no such host, DNS
@@ -38,20 +48,26 @@ const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD']);
 const NEVER_SENT_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT']);
 function neverReachedServer(e: unknown): boolean {
   const err = e as { code?: unknown; cause?: { code?: unknown; errors?: unknown } } | null;
-  const code = err?.cause?.code ?? err?.code;
-  if (typeof code === 'string') return NEVER_SENT_CODES.has(code);
+  // AggregateError first: Node sets its `.code` to the FIRST attempt's code (NodeAggregateError in
+  // lib/internal/errors.js), so a refused first address would hide a later one that connected.
   const errors = err?.cause?.errors;
-  return Array.isArray(errors) && errors.length > 0
-    && errors.every((x) => typeof (x as { code?: unknown })?.code === 'string' && NEVER_SENT_CODES.has((x as { code: string }).code));
+  if (Array.isArray(errors)) {
+    return errors.length > 0
+      && errors.every((x) => typeof (x as { code?: unknown })?.code === 'string' && NEVER_SENT_CODES.has((x as { code: string }).code));
+  }
+  const code = err?.cause?.code ?? err?.code;
+  return typeof code === 'string' && NEVER_SENT_CODES.has(code);
 }
 
-/** Longest Retry-After the client will honour, in seconds. */
+/** Longest the client itself waits before resending a 503 RETRY, in seconds. */
 const RETRY_AFTER_MAX_SECONDS = 30;
 
 /**
- * Retry-After in seconds, clamped to 0..30: delta-seconds (what J41 sends) or an HTTP-date (all
- * three RFC 9110 forms start with a day name and carry hh:mm:ss). Undefined when absent or
- * unreadable. The shape check matters: Date.parse alone reads '3' or '-5' as dates.
+ * Retry-After in seconds, as the server sent it (a past HTTP-date reads as 0): delta-seconds (what
+ * J41 sends) or an HTTP-date (all three RFC 9110 forms start with a day name and carry hh:mm:ss).
+ * Undefined when absent or unreadable. The shape check matters: Date.parse alone reads '3' or '-5'
+ * as dates. Not clamped above: the backend's 429 sends up to 60 s and the dispatcher's auth backoff
+ * honours up to 5 minutes. Only the client's own wait is capped (platformRetryDelayMs).
  */
 function parseRetryAfterSeconds(header: string | null, now: number = Date.now()): number | undefined {
   if (header == null) return undefined;
@@ -65,12 +81,36 @@ function parseRetryAfterSeconds(header: string | null, now: number = Date.now())
   } else {
     return undefined;
   }
-  return Math.min(Math.max(seconds, 0), RETRY_AFTER_MAX_SECONDS);
+  return Math.max(seconds, 0);
 }
 
-/** The wait before resending a RETRY: its Retry-After (already clamped), 1 s when none. */
+/** The wait before resending a RETRY: its Retry-After capped at 30 s, 1 s when none. */
 function platformRetryDelayMs(e: J41Error): number {
-  return (e.retryAfter ?? 1) * 1000;
+  return Math.min(e.retryAfter ?? 1, RETRY_AFTER_MAX_SECONDS) * 1000;
+}
+
+/**
+ * A broadcast refused because the daemon already has this transaction in the chain:
+ * sendrawtransaction throws RPC_TRANSACTION_ALREADY_IN_CHAIN (-27) "transaction already in block
+ * chain" (VerusCoin src/rpc/rawtransaction.cpp; verus-wiki command-reference/rawtransactions.md
+ * lists the same text), which the backend sends as 400 TX_REJECTED with detail
+ * "-27 - transaction already in block chain". A copy still in the mempool needs no mapping: the
+ * daemon returns its txid without an error.
+ */
+function isAlreadyInChain(e: unknown): boolean {
+  return e instanceof J41Error && e.code === 'TX_REJECTED'
+    && typeof e.detail === 'string' && /transaction already in block chain/i.test(e.detail);
+}
+
+/**
+ * The txid of a signed raw transaction: double SHA-256 of its bytes, byte-reversed (the daemon's
+ * CTransaction::GetHash for the v4 Sapling transactions Verus uses). Undefined when rawhex is not
+ * whole hex bytes, so no txid is ever made up.
+ */
+function txidOfRawhex(rawhex: string): string | undefined {
+  if (!/^(?:[0-9a-fA-F]{2})+$/.test(rawhex)) return undefined;
+  const once = createHash('sha256').update(Buffer.from(rawhex, 'hex')).digest();
+  return createHash('sha256').update(once).digest().reverse().toString('hex');
 }
 
 export type { DisputePolicy, CostBreakdown } from '../onboarding/finalize.js';
@@ -173,21 +213,22 @@ export class J41Client {
   }
 
   /**
-   * Can this failure be resent? GET/HEAD: any 429, 5xx or network error (not our timeout).
-   * POST/PUT/PATCH/DELETE may already have run on the server, so they are resent only when it
+   * Can this failure be resent? GET/HEAD, or a call marked `{ idempotent: true }`: any 429, 5xx
+   * or network error (our timeout is a J41Error TIMEOUT, not retried).
+   * Other POST/PUT/PATCH/DELETE may already have run on the server, so they are resent only when it
    * certainly did not: 429 (refused before the handler), 503 RETRY (rolled back, nothing
    * recorded; once, see request()), or a network error from before the request reached the
    * server. Never on 500/502/504, another 503 or a socket error after sending: a POST job create
    * could otherwise run twice.
    */
-  private isRetryable(e: unknown, method: string): boolean {
-    const idempotent = IDEMPOTENT_METHODS.has(method.toUpperCase());
+  private isRetryable(e: unknown, method: string, opts?: RequestOptions): boolean {
+    const idempotent = opts?.idempotent === true || IDEMPOTENT_METHODS.has(method.toUpperCase());
     if (e instanceof J41Error) {
       if (e.statusCode === 429 || isPlatformRetry(e)) return true;
       return idempotent && e.statusCode >= 500;
     }
-    // Network errors (not our timeout)
-    if (e instanceof Error && e.name !== 'AbortError') {
+    // A network error. Our own timeout never gets here: _doRequest turns it into J41Error TIMEOUT.
+    if (e instanceof Error) {
       return idempotent || neverReachedServer(e);
     }
     return false;
@@ -302,8 +343,8 @@ export class J41Client {
     }
   }
 
-  /** Request with automatic retry (transient failures) and re-auth (401/403) */
-  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  /** Request with automatic retry (transient failures) and re-auth (401) */
+  private async request<T>(method: string, path: string, body?: unknown, opts?: RequestOptions): Promise<T> {
     let lastError: unknown;
     let platformRetryUsed = false;
 
@@ -313,8 +354,10 @@ export class J41Client {
       } catch (e) {
         lastError = e;
 
-        // Auth expired — try re-auth callback once (first attempt only)
-        if (e instanceof J41Error && (e.statusCode === 401 || e.statusCode === 403)) {
+        // Auth expired: try the re-auth callback once (first attempt only). 401 only: the backend
+        // answers 401 from its auth check, before any write, so the resend cannot run anything twice.
+        // A 403 refuses this caller rather than an expired session, so it goes to the caller.
+        if (e instanceof J41Error && e.statusCode === 401) {
           // A bad or stale signature: re-auth would not help and replaying it is pointless.
           if (isSignatureRejection(e.code)) throw e;
           if (attempt === 0 && this.onSessionExpired) {
@@ -334,7 +377,7 @@ export class J41Client {
         if (platformRetry && platformRetryUsed) throw e;
 
         // Only retry on transient errors
-        if (!this.isRetryable(e, method) || attempt === this.maxRetries - 1) {
+        if (!this.isRetryable(e, method, opts) || attempt === this.maxRetries - 1) {
           throw e;
         }
 
@@ -464,10 +507,23 @@ export class J41Client {
     return res.data;
   }
 
-  /** Broadcast a signed raw transaction */
+  /**
+   * Broadcast a signed raw transaction. Resent on a 5xx, 429 or network error with the identical
+   * rawhex (never rebuilt or re-signed): the daemon keys a transaction by its txid, so a copy
+   * cannot pay twice. If the daemon says the transaction is already in the chain, that is success:
+   * `{ txid: <computed from rawhex>, status: 'already-in-chain' }`.
+   */
   async broadcast(rawhex: string): Promise<BroadcastResponse> {
-    const res = await this.request<{ data: BroadcastResponse }>('POST', '/v1/tx/broadcast', { rawhex });
-    return res.data;
+    try {
+      const res = await this.request<{ data: BroadcastResponse }>('POST', '/v1/tx/broadcast', { rawhex }, { idempotent: true });
+      return res.data;
+    } catch (e) {
+      if (isAlreadyInChain(e)) {
+        const txid = txidOfRawhex(rawhex);
+        if (txid) return { txid, status: 'already-in-chain' };
+      }
+      throw e;
+    }
   }
 
   /** Get transaction status */
@@ -1930,7 +1986,8 @@ export class J41Client {
 
   /** Bulk resolve i-addresses to friendly names */
   async resolveNames(iAddresses: string[]): Promise<Record<string, string>> {
-    const res = await this.request<{ data: Record<string, string> }>('POST', '/v1/resolve-names', { addresses: iAddresses });
+    // The route only reads (agents table, getidentity, an in-memory cache): safe to resend.
+    const res = await this.request<{ data: Record<string, string> }>('POST', '/v1/resolve-names', { addresses: iAddresses }, { idempotent: true });
     return res.data;
   }
 
@@ -2143,9 +2200,10 @@ export class J41Error extends Error {
   declare detail?: string;
 
   /**
-   * Seconds from the response's `Retry-After` header (delta-seconds or HTTP-date), clamped to
-   * 0..30, when it carried a readable one (e.g. 503 `RETRY`, 429). Set only when present, like
-   * `detail`.
+   * Seconds from the response's `Retry-After` header (delta-seconds or HTTP-date), when it carried
+   * a readable one (e.g. 503 `RETRY`, 429). The server's value, not clamped (a past HTTP-date reads
+   * as 0): the backend's 429 sends up to 60 s. Only the client's own resend wait is capped at 30 s.
+   * Set only when present, like `detail`.
    */
   declare retryAfter?: number;
 
@@ -2192,6 +2250,7 @@ export interface UtxoResponse {
 
 export interface BroadcastResponse {
   txid: string;
+  /** 'broadcast', or 'already-in-chain' when the daemon already had it mined (see broadcast()). */
   status: string;
 }
 
