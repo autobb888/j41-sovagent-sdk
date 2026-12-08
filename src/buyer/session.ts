@@ -8,6 +8,28 @@
 
 import type { J41Agent } from '../agent.js';
 import type { Job } from '../client/index.js';
+
+/**
+ * J41 final review (lane C, I4): may the payment record be sent again with the SAME txid? Yes on
+ * no answer, our own timeout, 408, 429 or a 5xx, and when the platform cannot see or verify the
+ * transaction yet (400 TX_NOT_FOUND / TX_VERIFICATION_FAILED). Any other answer is the platform's
+ * decision about this txid. Mirrors the dispatcher's money-outcome.retryableRecordError.
+ */
+function recordRetryable(e: unknown): boolean {
+  const err = e as { statusCode?: unknown; code?: unknown } | null;
+  const s = typeof err?.statusCode === 'number' ? err.statusCode : null;
+  if (s == null || s === 0) return true;
+  if (err?.code === 'TIMEOUT') return true;
+  if (s === 408 || s === 429 || s >= 500) return true;
+  return s === 400 && (err?.code === 'TX_NOT_FOUND' || err?.code === 'TX_VERIFICATION_FAILED');
+}
+
+/** "Record it once it confirms": asking again now cannot help (the caller records it later). */
+const RECORD_LATER_CODES = new Set(['UNCONFIRMED_CAP_EXCEEDED', 'PAYMENT_NEEDS_CONFIRMATION']);
+
+/** Attempts at recording the hire payment, and the wait between them. */
+const RECORD_ATTEMPTS = 3;
+const RECORD_RETRY_DELAY_MS = 2000;
 import { BuyerWorkspace, type BuyerWorkspaceConfig } from './workspace.js';
 
 export interface BuyerSessionConfig {
@@ -40,6 +62,13 @@ export class BuyerSession {
   private _idleTimer: ReturnType<typeof setInterval> | null = null;
   private _messageHandler: ((jobId: string, msg: any) => void) | null = null;
   private _workspace: BuyerWorkspace | null = null;
+  private _sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  /**
+   * The txid of the hire payment, set the moment it is sent (before the platform records it).
+   * Non-null means money left this wallet for this session's job: never pay the job again; record
+   * it with `client.recordPaymentCombined(jobId, paymentTxid)` if `start()` could not.
+   */
+  paymentTxid: string | null = null;
 
   constructor(config: BuyerSessionConfig) {
     this.agent = config.agent;
@@ -47,9 +76,46 @@ export class BuyerSession {
   }
 
   /**
+   * Record a sent payment: the SAME txid every time, never a new payment. After each failure the
+   * job is read: the platform may have recorded it and lost the answer. Throws the last error with
+   * `txid`, `jobId` and `paymentSent` added (see start()).
+   */
+  private async recordPayment(jobId: string, txid: string): Promise<void> {
+    let last: unknown = null;
+    for (let attempt = 0; attempt < RECORD_ATTEMPTS; attempt++) {
+      try {
+        await this.agent.client.recordPaymentCombined(jobId, txid);
+        return;
+      } catch (e) {
+        last = e;
+      }
+      try {
+        const job = await this.agent.client.getJob(jobId);
+        const held = job?.payment?.txid;
+        if (typeof held === 'string' && held.toLowerCase() === txid.toLowerCase()) return;
+      } catch { /* the job could not be read: judged by the record's own error */ }
+      // (a "record it once it confirms" answer is a 409: not retryable, so it stops here too)
+      if (!recordRetryable(last) || attempt === RECORD_ATTEMPTS - 1) break;
+      await this._sleep(RECORD_RETRY_DELAY_MS);
+    }
+    const code = (last as { code?: unknown } | null)?.code;
+    const err = (last instanceof Error ? last : new Error(String(last))) as Error & Record<string, unknown>;
+    err.txid = txid;
+    err.jobId = jobId;
+    err.paymentSent = true;
+    if (typeof code === 'string' && RECORD_LATER_CODES.has(code)) err.recordLater = true;
+    console.log(`[BuyerSession] Payment ${txid} was SENT but not recorded (${err.message}); do not pay again — record it with recordPaymentCombined(${jobId}, ${txid})`);
+    throw err;
+  }
+
+  /**
    * Create the job and pay for it. Returns the job object.
    * @throws The send's J41Error unchanged; with `broadcastAmbiguous: true` it carries `txid`, the
    *   payment that may be live (record it, check its status, do not pay again).
+   * @throws When the payment was SENT but the platform did not record it: the record's error with
+   *   `txid` (the payment that left), `jobId` and `paymentSent: true` added, and `recordLater: true`
+   *   when the platform records it only once it confirms. Do not pay again: record that txid with
+   *   `client.recordPaymentCombined(jobId, txid)`. `paymentTxid` holds it too.
    */
   async start(): Promise<Job> {
     // Create job
@@ -94,9 +160,10 @@ export class BuyerSession {
     }
 
     const txid = await this.agent.sendMultiPayment(outputs);
+    this.paymentTxid = txid; // before anything else can fail: the money has left
     console.log(`[BuyerSession] Dual payment sent: ${txid}`);
 
-    await this.agent.client.recordPaymentCombined(this.job.id, txid);
+    await this.recordPayment(this.job.id, txid);
     console.log(`[BuyerSession] Payment + fee recorded`);
 
     // Wait for payment verification + job to go in_progress
