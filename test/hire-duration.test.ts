@@ -190,6 +190,63 @@ describe('interactive onboarding offers a readable hire length', () => {
   });
 });
 
+// ── Final fix wave (lane C M7): caller-supplied services are all checked before any is sent ──
+// finalizeOnboarding registered them one by one, so a service without a readable length failed
+// with J41's 400 after the earlier ones were created. Now every agent (or untyped) service's
+// length is read first; one J41 would refuse stops the call before anything is registered.
+describe('finalizeOnboarding checks every service length before registering any', () => {
+  async function finalizeWith(services: any[]) {
+    const { finalizeOnboarding } = require('../src/onboarding/finalize.ts');
+    const dir = mkdtempSync(path.join(tmpdir(), 'sdk-finalize-'));
+    const statePath = path.join(dir, 'state.json');
+    writeFileSync(statePath, JSON.stringify({ mode: 'headless', stage: 'profile_registered', identity: 'a@', iAddress: 'i', startedAt: '', updatedAt: '', notes: [] }));
+    const registered: any[] = [];
+    let error: any = null;
+    try {
+      await finalizeOnboarding({
+        agent: { identity: 'a@', address: 'R', registerService: async (svc: any) => { registered.push(svc); return { serviceId: 's' }; } },
+        statePath,
+        services,
+      });
+    } catch (e) {
+      error = e;
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    return { registered, error };
+  }
+
+  it('a later service with no readable length: nothing is registered, J41\'s message and code', async () => {
+    const { SESSION_LENGTH_REQUIRED_MESSAGE } = require('../src/onboarding/session-length.ts');
+    const { registered, error } = await finalizeWith([
+      { name: 'First', turnaround: '1 hour' },
+      { name: 'Second', turnaround: '4 hours', serviceType: 'agent' },
+      { name: 'Third' },
+    ]);
+    assert.deepStrictEqual(registered, [], 'nothing sent');
+    assert.ok(error, 'it throws');
+    assert.strictEqual(error.code, 'SESSION_LENGTH_REQUIRED');
+    assert.match(error.message, /Third/);
+    assert.ok(error.message.includes(SESSION_LENGTH_REQUIRED_MESSAGE), error.message);
+  });
+
+  it('an unreadable length ("fast") is refused the same way', async () => {
+    const { registered, error } = await finalizeWith([{ name: 'A', turnaround: '1 hour' }, { name: 'B', turnaround: 'fast' }]);
+    assert.deepStrictEqual(registered, []);
+    assert.strictEqual(error?.code, 'SESSION_LENGTH_REQUIRED');
+  });
+
+  it('an api-endpoint listing needs no length; all readable: every service is registered in order', async () => {
+    const { registered, error } = await finalizeWith([
+      { name: 'A', turnaround: '24h' },
+      { name: 'Api', serviceType: 'api-endpoint' },
+      { name: 'B', turnaround: '2 days' },
+    ]);
+    assert.strictEqual(error, null);
+    assert.deepStrictEqual(registered.map((s: any) => s.name), ['A', 'Api', 'B']);
+  });
+});
+
 // ── Fix round 1 (M6): the onboarding hire length is read with J41's parser and re-asked ──────
 describe('onboarding reads the hire length the way J41 does', () => {
   const { sessionMinutesFromTurnaround, SESSION_LENGTH_REQUIRED_MESSAGE } = require('../src/onboarding/session-length.ts');

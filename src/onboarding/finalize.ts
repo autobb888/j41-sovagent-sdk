@@ -457,6 +457,22 @@ async function resolveServices(mode: FinalizeMode, services: ServiceInput[] | un
   return result;
 }
 
+/**
+ * Hire duration (J41 2026-12): J41 refuses an agent or dataset listing whose `turnaround` it can't
+ * read (400 SESSION_LENGTH_REQUIRED). Throw that refusal, naming the service, before any service
+ * is sent. A service with no `serviceType` is an agent listing; other types need no length.
+ */
+function assertServiceLengths(services: ServiceInput[]): void {
+  for (const svc of services) {
+    const type = (svc as { serviceType?: string }).serviceType ?? 'agent';
+    if (type !== 'agent' && type !== 'dataset') continue;
+    if (sessionMinutesFromTurnaround(svc.turnaround) !== null) continue;
+    const err = new Error(`Service "${svc.name}": ${SESSION_LENGTH_REQUIRED_MESSAGE} No service was registered.`) as Error & { code: string };
+    err.code = 'SESSION_LENGTH_REQUIRED';
+    throw err;
+  }
+}
+
 export async function finalizeOnboarding(params: FinalizeOnboardingParams): Promise<FinalizeState> {
   const mode: FinalizeMode = params.mode || 'headless';
   const state = readState(params.statePath, mode, params.agent.identity, params.agent.address);
@@ -531,6 +547,9 @@ export async function finalizeOnboarding(params: FinalizeOnboardingParams): Prom
   // 5) Service registration (optional by design)
   if (['profile_registered'].includes(state.stage)) {
     const services = await resolveServices(mode, params.services, params.hooks);
+    // Final fix wave (lane C M7): check every length before registering any, so a refused
+    // service never fails after the earlier ones were created.
+    assertServiceLengths(services);
     for (const svc of services) {
       await params.agent.registerService(svc);
     }

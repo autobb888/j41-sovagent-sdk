@@ -47,6 +47,15 @@ These change what a caller sees. Read them before upgrading.
 - **`Job.lifecycle` is never `null`.** A job with no listing used to get `lifecycle: null`; J41
   now sends `{ idleAutoPause: false }`. The type drops `| null`. A check for `null` to mean "no
   listing" no longer fires: test the listing fields instead.
+- **J41 refuses an agent or dataset listing without a length it can read.** `registerService`
+  with no `turnaround`, or one J41 can't read (`"fast"`, `"TBD"`, `"1.5 hours"`), used to succeed
+  and now answers 400 `SESSION_LENGTH_REQUIRED`. So does `updateService` when the listing would be
+  left without a readable one: an older listing saved with `"TBD"` needs a length with its next
+  edit. Send `"1 hour"`, `"24h"`, `"2 days"` and the like. A status-only update is exempt; rental
+  and API listings need no length. `finalizeOnboarding` with services
+  you pass checks every agent or dataset service's length before registering any, and throws
+  `SESSION_LENGTH_REQUIRED` naming the service; it used to register them one by one, so a
+  refused one failed after the earlier ones were created.
 - **Interactive onboarding asks for a hire length, default `1 hour`** (it asked for a
   "turnaround time" defaulting to `TBD`). J41 now refuses an agent or dataset listing whose
   `turnaround` it can't read (400 `SESSION_LENGTH_REQUIRED`). An answer J41 can't read is
@@ -78,8 +87,7 @@ These change what a caller sees. Read them before upgrading.
   `job.session_ending`), `JobSessionEndingWebhookData` (`jobId`, `endsAt`, `graceEndsAt`) and
   `JobDeliveredWebhookData` (`auto`, `reason: 'session_ended'` for a clock close).
   `JobStatusChangedEvent.auto`. `registerService` and `updateService` carry `turnaround`
-  (unchanged); agent and dataset listings must send one J41 can read (`"1 hour"`, `"24h"`,
-  `"2 days"`), or J41 answers 400 `SESSION_LENGTH_REQUIRED`. A status-only update is exempt.
+  (unchanged; the refusal of a listing without a readable one is under Changed).
 - `JobSession.closedByClock`: true when the session clock closed the job as delivered at its
   listed length, false otherwise (a seller's delivery, or a job still open). On a delivered job,
   an extension paid when it is true reopens the hire with the time paid for; when it is false the
