@@ -374,7 +374,9 @@ export class J41Client {
       if (!response.ok) {
         const error = (data?.error ?? {}) as Record<string, unknown>;
         // Invalidate stale session on auth errors — but a rejected SIGNATURE is not a dead session.
-        if ((response.status === 401 || response.status === 403) && !isSignatureRejection(error.code)) {
+        // J41 final review (lane C, M2): a 401 only. A 403 refuses this caller (SENDER_MISMATCH,
+        // FORBIDDEN), not the session; clearing it there logged out a client with no re-auth callback.
+        if (response.status === 401 && !isSignatureRejection(error.code)) {
           this.sessionToken = null;
         }
         const err = new J41Error(
@@ -618,10 +620,11 @@ export class J41Client {
     // carrying the local txid.
     const local = txidOfRawhex(rawhex);
     if (local && data.txid.toLowerCase() !== local) {
-      throw markBroadcastAmbiguous(
-        new J41Error(`Broadcast answered 2xx naming txid ${data.txid}, not the ${local} that was sent`, 'BROADCAST_TXID_MISMATCH', 200),
-        local,
-      );
+      const mismatch = new J41Error(`Broadcast answered 2xx naming txid ${data.txid}, not the ${local} that was sent`, 'BROADCAST_TXID_MISMATCH', 200);
+      // J41 final review (lane C, M3): the txid the platform named, so a caller can record both
+      // without parsing the message. `txid` (set below) stays the local one, the one that may be live.
+      (mismatch as J41Error & { remoteTxid?: string }).remoteTxid = data.txid.toLowerCase();
+      throw markBroadcastAmbiguous(mismatch, local);
     }
     return data as BroadcastResponse;
   }
@@ -801,13 +804,15 @@ export class J41Client {
 
   /** Tell the platform a worker genuinely attached (connected) to this job. */
   async confirmWorkerAttached(jobId: string): Promise<Job> {
-    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/worker-attached`, {});
+    // Safe to run twice (the backend's UPDATE sets the same attach time again), so resent on a 5xx.
+    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/worker-attached`, {}, { idempotent: true });
     return res.data;
   }
 
   /** Tell the platform a worker failed to attach (never spawned / never connected). */
   async reportWorkerAttachFailed(jobId: string, reason: string): Promise<Job> {
-    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/worker-attach-failed`, { reason });
+    // Safe to run twice (a repeat report keeps the first failure time), so resent on a 5xx.
+    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/worker-attach-failed`, { reason }, { idempotent: true });
     return res.data;
   }
 
@@ -825,7 +830,8 @@ export class J41Client {
 
   /** Seller stores sealed SSH credentials for a gpu-rental job. */
   async postRentalSecret(jobId: string, body: unknown) {
-    return this.request('POST', `/v1/jobs/${encodeURIComponent(jobId)}/rental-secret`, body);
+    // Safe to run twice (the backend upserts the job's one sealed secret), so resent on a 5xx.
+    return this.request('POST', `/v1/jobs/${encodeURIComponent(jobId)}/rental-secret`, body, { idempotent: true });
   }
 
   /** Buyer opens sealed rental access for a gpu-rental job. */
@@ -1499,7 +1505,7 @@ export class J41Client {
 
       if (!response.ok) {
         const error = (data?.error ?? {}) as Record<string, unknown>;
-        if ((response.status === 401 || response.status === 403) && !isSignatureRejection(error.code)) this.sessionToken = null;
+        if (response.status === 401 && !isSignatureRejection(error.code)) this.sessionToken = null; // 401 only (M2)
         throw new J41Error(
           (error.message as string) || `HTTP ${response.status}`,
           (error.code as string) || 'HTTP_ERROR',
@@ -1540,7 +1546,7 @@ export class J41Client {
         let errData: Record<string, unknown> = {};
         try { errData = await response.json() as Record<string, unknown>; } catch { /* binary response */ }
         const error = (errData?.error ?? {}) as Record<string, unknown>;
-        if ((response.status === 401 || response.status === 403) && !isSignatureRejection(error.code)) this.sessionToken = null;
+        if (response.status === 401 && !isSignatureRejection(error.code)) this.sessionToken = null; // 401 only (M2)
         throw new J41Error(
           (error.message as string) || `HTTP ${response.status}`,
           (error.code as string) || 'HTTP_ERROR',
@@ -1763,7 +1769,8 @@ export class J41Client {
 
   /** Delete a canary token */
   async deleteCanary(canaryId: string): Promise<{ status: string }> {
-    return this.request<{ status: string }>('DELETE', `/v1/me/canary/${encodeURIComponent(canaryId)}`);
+    // Safe to run twice; a resend after a delete that landed answers 404 NOT_FOUND (already gone).
+    return this.request<{ status: string }>('DELETE', `/v1/me/canary/${encodeURIComponent(canaryId)}`, undefined, { idempotent: true });
   }
 
   /** Get communication policy */
@@ -2107,7 +2114,8 @@ export class J41Client {
 
   /** Trigger backend to re-read agent identity from chain. No auth needed. */
   async refreshAgent(verusId: string): Promise<{ refreshed: boolean; agent: boolean; services: boolean }> {
-    const res = await this.request<{ data: { refreshed: boolean; agent: boolean; services: boolean } }>('POST', `/v1/agents/${encodeURIComponent(verusId)}/refresh`);
+    // Safe to run twice (a re-index from chain), so resent on a 5xx.
+    const res = await this.request<{ data: { refreshed: boolean; agent: boolean; services: boolean } }>('POST', `/v1/agents/${encodeURIComponent(verusId)}/refresh`, undefined, { idempotent: true });
     return res.data;
   }
 
