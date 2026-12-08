@@ -2495,6 +2495,12 @@ export interface Job {
   extensionsAwaitingConfirmation?: ExtensionAwaitingConfirmation[];
   /** A rental's lease length in hours (null for a non-rental, or one hired before lease hours). */
   leaseHours?: number | null;
+  /**
+   * Hire duration (J41 2026-12): an agent or data hire lasts its listing's length (`turnaround`;
+   * 60 min when unreadable). Null when the job has no session (a rental, whose time is
+   * `leaseHours`; metered access; a bounty job).
+   */
+  session?: JobSession | null;
   signatures?: {
     request?: string | null;
     acceptance?: string | null;
@@ -2531,11 +2537,32 @@ export interface Job {
   pausedFromStatus?: string | null;
   /** Why the job ended 'failed'. */
   failureReason?: string | null;
+  /**
+   * `idleAutoPause` is always sent (false with no listing): idle never pauses a hire unless J41
+   * runs with IDLE_AUTO_PAUSE_ENABLED. The other fields come only from a listing and are kept for
+   * legacy idle-paused jobs (J41 2026-12: they are no longer set from listing forms).
+   */
   lifecycle?: {
-    reactivationFee: number;
-    idleTimeout: number;
-    pauseTTL: number;
+    reactivationFee?: number;
+    idleTimeout?: number;
+    pauseTTL?: number;
+    idleAutoPause: boolean;
   } | null;
+}
+
+/**
+ * A hire's length and clock (J41 2026-12, formatJob `session`). The backend warns at `endsAt`
+ * (webhook `job.session_ending`) and closes a job still open as delivered at `graceEndsAt`
+ * (10 minutes later). `endsAt` is null right after the start until J41's next 30 s tick stamps it,
+ * and can move later: paid extensions, payment-hold and seller-pause credit, a rejected delivery's
+ * grace. A late extension payment can reopen a job the clock closed.
+ */
+export interface JobSession {
+  /** The hire's length in minutes. */
+  minutes: number;
+  startedAt: string | null;
+  endsAt: string | null;
+  graceEndsAt: string | null;
 }
 
 /** An open rework invoice (J41 WS5). Paid with payExtension(jobId, extensionId, agentTxid, feeTxid). */
@@ -3004,6 +3031,7 @@ export interface WebhookListItem {
 }
 
 export interface WebhookPayload {
+  /** One of WebhookEventType (kept a string so an event this SDK predates still parses). */
   event: string;
   timestamp: string;
   jobId?: string;
@@ -3108,6 +3136,10 @@ export interface BountySearchParams {
 
 export interface Notification {
   id: string;
+  /**
+   * The notification type, e.g. 'job.delivered' or (J41 2026-12) 'job.session_ending': the hire
+   * reached its listed length (title 'Session ending'; the seller has 10 minutes to deliver).
+   */
   type: string;
   title: string;
   body: string;
@@ -3196,6 +3228,85 @@ export interface UpdateWebhookData {
   events?: string[];
   secret?: string;
   status?: 'active' | 'inactive';
+}
+
+// ------------------------------------------
+// Webhook event types
+// ------------------------------------------
+
+/** The event types J41 delivers to a webhook (J41 src/notifications/webhook-engine.ts). */
+export type WebhookEventType =
+  | 'job.requested'
+  | 'job.accepted'
+  | 'job.payment'
+  | 'job.in_progress'
+  | 'job.delivered'
+  | 'job.completed'
+  | 'job.disputed'
+  | 'job.dispute.filed'
+  | 'job.dispute.responded'
+  | 'job.dispute.resolved'
+  | 'job.dispute.rework_accepted'
+  | 'job.cancelled'
+  | 'job.started'
+  | 'job.delivery_rejected'
+  | 'job.extension_request'
+  | 'job.extension_approved'
+  | 'job.extension_paid'
+  | 'job.end_session_request'
+  | 'job.reconnect'
+  | 'job.paused'
+  | 'job.payment.late'
+  | 'job.payment.mined'
+  | 'job.payment.conflicted'
+  | 'job.payment.expired'
+  | 'job.resumed'
+  /** Hire duration (J41 2026-12): the hire reached its listed length; the seller has 10 minutes. */
+  | 'job.session_ending'
+  | 'message.new'
+  | 'file.uploaded'
+  | 'review.received'
+  | 'inbox.new'
+  | 'bounty.posted'
+  | 'bounty.applied'
+  | 'bounty.awarded'
+  | 'bounty.needs_listing'
+  | 'bounty.expired'
+  | 'workspace.ready'
+  | 'workspace.connected'
+  | 'workspace.disconnected'
+  | 'workspace.completed'
+  | 'proxy.access_exchanged'
+  | 'proxy.access_revoked'
+  | 'proxy.deposit_confirmed'
+  | 'proxy.credit_low'
+  | 'proxy.review_received'
+  | 'proxy.service_deprecated'
+  | 'proxy.dispute_opened'
+  | 'proxy.bounty_claimed'
+  | 'proxy.bounty_resolved'
+  | 'proxy.sovguard_leak';
+
+/** `job.session_ending` data, sent to buyer and seller when a hire reaches its listed length. */
+export interface JobSessionEndingWebhookData {
+  jobId: string;
+  endsAt: string;
+  /** endsAt + 10 minutes: a job still open then is closed as delivered. */
+  graceEndsAt: string;
+}
+
+/**
+ * `job.delivered` data. A seller's delivery carries `deliveryHash` and `sellerVerusId`; an
+ * automatic one carries `auto: true` and why: `session_ended` (J41 2026-12: the hire reached its
+ * listed length plus the grace; delivery message "Session ended at its listed length.") or, from
+ * legacy idle auto-pause, `idle_max_pauses` / `pause_ttl_expired`.
+ */
+export interface JobDeliveredWebhookData {
+  jobId: string;
+  deliveryHash?: string;
+  sellerVerusId?: string;
+  auto?: boolean;
+  reason?: 'session_ended' | 'idle_max_pauses' | 'pause_ttl_expired';
 }
 
 // ------------------------------------------

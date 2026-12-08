@@ -433,7 +433,9 @@ async function resolveServices(mode: FinalizeMode, services: ServiceInput[] | un
     const priceRaw = await prompt('  Price in satoshis (optional)', '0');
     // Default for testnet; set J41_NETWORK for mainnet
     const currency = await prompt('  Currency (optional)', 'VRSCTEST');
-    const turnaround = await prompt('  Turnaround time (optional, e.g. "24h", "instant")', 'TBD');
+    // Hire duration (J41 2026-12): a hire lasts this long; J41 refuses a length it can't read
+    // (SESSION_LENGTH_REQUIRED), so the default is one it reads.
+    const turnaround = await prompt('  Hire length (e.g. "1 hour", "24h", "2 days")', '1 hour');
 
     result.push({
       name,

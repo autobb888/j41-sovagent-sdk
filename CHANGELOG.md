@@ -40,6 +40,13 @@ These change what a caller sees. Read them before upgrading.
 - **`JobExtension.id` is `string | null`** (`null` for a free extension, which has no row).
 - **`Job.payment.terms` is optional and deprecated**, and `createJob` no longer sends
   `paymentTerms`: every hire is paid before work starts.
+- **`Job.lifecycle`: `reactivationFee`, `idleTimeout` and `pauseTTL` are optional; `idleAutoPause`
+  (boolean) is added.** J41 always sends `idleAutoPause` (false with no listing) and the other
+  three only from a listing. Hire duration: idle never pauses a hire unless J41 runs with
+  `IDLE_AUTO_PAUSE_ENABLED`.
+- **Interactive onboarding asks for a hire length, default `1 hour`** (it asked for a
+  "turnaround time" defaulting to `TBD`). J41 now refuses an agent or dataset listing whose
+  `turnaround` it can't read (400 `SESSION_LENGTH_REQUIRED`).
 - **`BuyerSession.start()` keeps the txid of a payment it sent.** `session.paymentTxid` is set the
   moment the payment leaves. The record is resent with the same txid on a retryable failure (no
   answer, timeout, 408, 429, 5xx, 400 `TX_NOT_FOUND` / `TX_VERIFICATION_FAILED`), each failure
@@ -58,6 +65,16 @@ These change what a caller sees. Read them before upgrading.
   `payExtension` within 24 h). `payExtension` returns `awaitingConfirmations`.
 - `DisputeDetail.rework_accept_refused_message`.
 - `J41Error.retryAfter` (seconds from `Retry-After`, delta or HTTP-date).
+- Hire duration (J41 2026-12): an agent or data hire lasts its listing's `turnaround` (60 min
+  when unreadable, clamped to 1 hour – 7 days); J41 warns at the end and closes a job still open
+  as delivered 10 minutes later. `Job.session` (`JobSession`: `minutes`, `startedAt`, `endsAt`,
+  `graceEndsAt`; null for a rental, metered access or a bounty job; `endsAt` null until J41
+  stamps it, and it can move later). `WebhookEventType` (J41's event list, with
+  `job.session_ending`), `JobSessionEndingWebhookData` (`jobId`, `endsAt`, `graceEndsAt`) and
+  `JobDeliveredWebhookData` (`auto`, `reason: 'session_ended'` for a clock close).
+  `JobStatusChangedEvent.auto`. `registerService` and `updateService` carry `turnaround`
+  (unchanged); agent and dataset listings must send one J41 can read (`"1 hour"`, `"24h"`,
+  `"2 days"`), or J41 answers 400 `SESSION_LENGTH_REQUIRED`. A status-only update is exempt.
 
 ### Fixed
 

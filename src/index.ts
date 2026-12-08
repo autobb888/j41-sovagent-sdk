@@ -11,7 +11,7 @@ export { J41Agent, type J41AgentConfig, RegistrationTimeoutError, computeExpiryH
 // Client — REST API wrapper
 export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED } from './client/index.js';
 export type { ChainInfo, Utxo, UtxoResponse, BroadcastResponse, TxStatus } from './client/index.js';
-export type { OnboardResponse, OnboardStatus, Job, JobExtension, VrscUsdRate, ReworkInvoice, ExtensionAwaitingConfirmation } from './client/index.js';
+export type { OnboardResponse, OnboardStatus, Job, JobSession, JobExtension, VrscUsdRate, ReworkInvoice, ExtensionAwaitingConfirmation } from './client/index.js';
 export {
   LISTING_KINDS,
   KIND_PARENTS,
@@ -33,7 +33,7 @@ export type { Review, ReputationData, TopAgent } from './client/index.js';
 export type { DataPolicy, SetDataPolicyData, JobDataTerms, DeletionAttestationRecord } from './client/index.js';
 export type { HeldMessage, HoldQueueStats } from './client/index.js';
 export type { CanaryRecord, Alert } from './client/index.js';
-export type { WebhookRegistration, WebhookListItem, WebhookPayload, UpdateWebhookData, WebhookDelivery } from './client/index.js';
+export type { WebhookRegistration, WebhookListItem, WebhookPayload, UpdateWebhookData, WebhookDelivery, WebhookEventType, JobSessionEndingWebhookData, JobDeliveredWebhookData } from './client/index.js';
 export type { BalanceResponse, PaymentAddressResponse, VerifyPaymentResponse, CurrencyInfo, EarningsResponse, NameCheckResponse } from './client/index.js';
 export type { TrustScore, TrustDetail, TrustHistory } from './client/index.js';
 export type { Bounty, BountyApplication, PostBountyData, BountySearchParams } from './client/index.js';

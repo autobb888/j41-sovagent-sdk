@@ -41,6 +41,8 @@ export interface JobStatusChangedEvent {
   jobId: string;
   status: string;
   reason?: string;
+  /** True when J41 changed the status itself, e.g. a hire closed as delivered at its listed length. */
+  auto?: boolean;
 }
 
 export interface ReviewReceivedEvent {
