@@ -959,8 +959,9 @@ export class J41Client {
   async acceptRework(jobId: string, options: {
     timestamp: number;
     signature: string;
-  }): Promise<{ status: string }> {
-    const res = await this.request<{ status: string }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute/rework-accept`, options);
+  }): Promise<{ status: string; message?: string; reworkInvoice?: ReworkInvoice }> {
+    // A priced rework answers with its invoice: pay amount + fee within 24 h (payExtension).
+    const res = await this.request<{ status: string; message?: string; reworkInvoice?: ReworkInvoice }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute/rework-accept`, options);
     return res;
   }
 
@@ -1215,8 +1216,9 @@ export class J41Client {
   }
 
   /** Submit extension payment txids */
-  async payExtension(jobId: string, extensionId: string, agentTxid?: string, feeTxid?: string): Promise<{ id: string; status: string }> {
-    const res = await this.request<{ data: { id: string; status: string } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/extensions/${encodeURIComponent(extensionId)}/payment`, { agentTxid, feeTxid });
+  async payExtension(jobId: string, extensionId: string, agentTxid?: string, feeTxid?: string): Promise<{ id: string; status: string; awaitingConfirmations?: boolean }> {
+    // awaitingConfirmations: recorded, settling once the legs reach their confirmation tier.
+    const res = await this.request<{ data: { id: string; status: string; awaitingConfirmations?: boolean } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/extensions/${encodeURIComponent(extensionId)}/payment`, { agentTxid, feeTxid });
     return res.data;
   }
 
@@ -2473,7 +2475,26 @@ export interface Job {
     platformFeeAddress?: string;
     feeRate?: number;
     feeAmount?: number;
+    /** A double-spent hire's re-payment is recorded but not yet confirmed. */
+    awaitingConfirmation?: boolean;
+    /** Open payment-watch state of the hire: pending, late, missing, or dead (a leg died, nothing open). */
+    watchState?: 'pending' | 'late' | 'missing' | 'dead' | null;
+    /** A hire leg's payment died and no later payment of it mined. Sent on every status. */
+    hireDead?: boolean;
+    /** The one re-payment of a double-spent hire was used. */
+    retryUsed?: boolean;
+    /** Block height the watch first saw the hire payment, and the chain tip it was read at. */
+    firstSeenHeight?: number | null;
+    tipHeight?: number | null;
   };
+  /** The open rework invoice ('rework' or 'disputed' jobs): a priced rework accepted, to be paid. */
+  reworkInvoice?: ReworkInvoice | null;
+  /** The current cycle's rework cost ('rework' jobs). */
+  reworkCost?: number | null;
+  /** Extension payments recorded but not settled yet. */
+  extensionsAwaitingConfirmation?: ExtensionAwaitingConfirmation[];
+  /** A rental's lease length in hours (null for a non-rental, or one hired before lease hours). */
+  leaseHours?: number | null;
   signatures?: {
     request?: string | null;
     acceptance?: string | null;
@@ -2517,6 +2538,28 @@ export interface Job {
   } | null;
 }
 
+/** An open rework invoice (J41 WS5). Paid with payExtension(jobId, extensionId, agentTxid, feeTxid). */
+export interface ReworkInvoice {
+  extensionId: string;
+  amount: number;
+  fee: number;
+  /** 'unpaid': paid, but a leg fell late; never pay it again. */
+  status: 'approved' | 'unpaid';
+  legsRecorded?: { agent: boolean; fee: boolean };
+  awaitingConfirmation?: boolean;
+  paymentLate?: boolean;
+}
+
+/** An extension payment recorded but not settled yet. */
+export interface ExtensionAwaitingConfirmation {
+  extensionId: string;
+  amount: number;
+  status: string;
+  legsRecorded: { agent: boolean; fee: boolean };
+  legsVerified: { agent: boolean; fee: boolean };
+  paymentLate: boolean;
+}
+
 export interface EndSessionResponse {
   jobId: string;
   status: 'end_session_requested';
@@ -2545,7 +2588,10 @@ export interface JobExtension {
   amount: number;
   reason?: string;
   estimatedTokens?: number;   // WP-D4: token count this extension was priced for
-  status: 'pending' | 'approved' | 'paid' | 'rejected';
+  /** 'rework' for a rework invoice (WS5). */
+  kind?: 'extension' | 'rework';
+  /** 'unpaid': a recorded leg fell late (never pay it again); 'expired': an unpaid rework invoice lapsed. */
+  status: 'pending' | 'approved' | 'paid' | 'rejected' | 'unpaid' | 'expired';
   agentTxid?: string;
   feeTxid?: string;
   createdAt: string;
@@ -3093,6 +3139,8 @@ export interface DisputeDetail {
   deadline_at?: string | null;
   deadline_owner?: 'seller' | 'buyer' | null;
   deadline_passed?: boolean;
+  /** The seller's text when it refused a rework the buyer asked for. */
+  rework_accept_refused_message?: string | null;
 }
 
 export interface DisputeMetrics {
