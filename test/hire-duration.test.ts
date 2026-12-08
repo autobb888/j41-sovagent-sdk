@@ -230,6 +230,13 @@ describe('finalizeOnboarding checks every service length before registering any'
     assert.ok(error.message.includes(SESSION_LENGTH_REQUIRED_MESSAGE), error.message);
   });
 
+  it('a dataset listing needs a length too', async () => {
+    const { registered, error } = await finalizeWith([{ name: 'A', turnaround: '1 hour' }, { name: 'Data', serviceType: 'dataset' }]);
+    assert.deepStrictEqual(registered, []);
+    assert.strictEqual(error?.code, 'SESSION_LENGTH_REQUIRED');
+    assert.match(error.message, /Data/);
+  });
+
   it('an unreadable length ("fast") is refused the same way', async () => {
     const { registered, error } = await finalizeWith([{ name: 'A', turnaround: '1 hour' }, { name: 'B', turnaround: 'fast' }]);
     assert.deepStrictEqual(registered, []);
