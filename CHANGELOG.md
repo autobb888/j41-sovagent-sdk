@@ -5,6 +5,66 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.17.0] - unreleased
+
+Money paths that never resend a write that may already have run, and never lose a txid.
+Both known consumers (the dispatcher and the MCP server) pin an exact version, so neither picks
+this up until its pin moves; publish this before moving either pin.
+
+### Changed
+
+These change what a caller sees. Read them before upgrading.
+
+- **Writes are no longer resent on a 5xx or a network error.** GET and HEAD are resent as before
+  (5xx, 429, network errors). A POST, PUT, PATCH or DELETE is resent only when it certainly did
+  not run: a 429, a 503 `RETRY` (once, after its `Retry-After`), or a network error from before
+  the request reached the server (`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, connect timeout). A
+  call marked `{ idempotent: true }` is resent like a GET, and also on the client's own timeout:
+  `broadcast`, `resolveNames`, `postRentalSecret`, `confirmWorkerAttached`,
+  `reportWorkerAttachFailed`, `refreshAgent` and `deleteCanary` (each is safe to run twice on the
+  server; a resent `deleteCanary` whose first delete landed answers 404). Any other write that
+  fails on a 5xx now reaches the caller on the first failure: record calls should resend the
+  same txid themselves.
+- **The session is kept on a 403, and on a 401 that rejects a signature.** Only a 401 about the
+  session clears the token and calls `onSessionExpired`. A 403 (`SENDER_MISMATCH`, `FORBIDDEN`)
+  refuses this caller: it no longer triggers a re-auth, and no longer logs out a client that has
+  no re-auth callback.
+- **`broadcast()` throws instead of returning a body without a txid.** A 2xx without a valid txid
+  (`BROADCAST_RESPONSE_INVALID`), or naming a different txid than the bytes sent
+  (`BROADCAST_TXID_MISMATCH`, with `remoteTxid`), throws with `broadcastAmbiguous: true` and
+  `txid`, the local txid that may be live. An unknown outcome (timeout, 5xx, a socket error after
+  sending) throws the same way. "Already in chain" is success only once `GET /v1/tx/status`
+  confirms that txid. Every agent money send passes these errors through unchanged and never
+  throws after a successful broadcast (`BROADCAST_OUTCOME_FLAGGED` tells the two SDKs apart).
+- **`maxRetries: 0` (or anything below 1) sends once.** It used to send nothing.
+- **`JobExtension.id` is `string | null`** (`null` for a free extension, which has no row).
+- **`Job.payment.terms` is optional and deprecated**, and `createJob` no longer sends
+  `paymentTerms`: every hire is paid before work starts.
+- **`BuyerSession.start()` keeps the txid of a payment it sent.** `session.paymentTxid` is set the
+  moment the payment leaves. The record is resent with the same txid on a retryable failure (no
+  answer, timeout, 408, 429, 5xx, 400 `TX_NOT_FOUND` / `TX_VERIFICATION_FAILED`), each failure
+  checked with `getJob`. A final failure throws the record's error with `txid`, `jobId` and
+  `paymentSent: true` (and `recordLater: true` for "record it once it confirms"): do not pay again.
+
+### Added
+
+- `withdrawDispute(jobId, { timestamp, signature })` for the buyer.
+- Job wire fields: `reworkInvoice` (`ReworkInvoice`), `reworkCost`,
+  `extensionsAwaitingConfirmation` (`ExtensionAwaitingConfirmation[]`), `leaseHours`, and
+  `payment.{ awaitingConfirmation, watchState, hireDead, retryUsed, firstSeenHeight, tipHeight }`;
+  the `failed` status, `pauseReason`, `pausedFromStatus`, `failureReason`.
+- `JobExtension.kind` (`extension` | `rework`) and the `unpaid` / `expired` statuses.
+- `acceptRework` returns `message` and, for a priced rework, `reworkInvoice` (pay it with
+  `payExtension` within 24 h). `payExtension` returns `awaitingConfirmations`.
+- `DisputeDetail.rework_accept_refused_message`.
+- `J41Error.retryAfter` (seconds from `Retry-After`, delta or HTTP-date).
+
+### Fixed
+
+- Every hire and bounty application names a listing; the bounty apply, award and post messages
+  are signed in their canonical form.
+- Privacy tiers are declarations and deletion attestations are claims (documented as such).
+
 ## [2.16.1] - 2026-08-22
 
 ### Added
