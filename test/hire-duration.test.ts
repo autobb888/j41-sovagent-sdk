@@ -144,3 +144,64 @@ describe('interactive onboarding offers a readable hire length', () => {
     assert.ok(questions.some((q) => /Hire length/.test(q)), questions.join(' | '));
   });
 });
+
+// ── Fix round 1 (M6): the onboarding hire length is read with J41's parser and re-asked ──────
+describe('onboarding reads the hire length the way J41 does', () => {
+  const { sessionMinutesFromTurnaround, SESSION_LENGTH_REQUIRED_MESSAGE } = require('../src/onboarding/session-length.ts');
+
+  // Golden vectors (`turnaround` → session minutes), verbatim from the plan.
+  const GOLDEN: Array<[unknown, number | null]> = [
+    ['1 hour', 60], ['4 hours', 240], ['90 minutes', 90], ['30 minutes', 60], ['1h', 60], ['24h', 1440],
+    ['45m', 60], ['2 days', 2880], ['2d', 2880], ['1 day', 1440], [' 3 HOURS ', 180], ['8 days', 10080],
+    ['0 hours', null], ['fast', null], ['', null], [null, null], ['1.5 hours', null], ['1-2 days', null],
+  ];
+  for (const [input, want] of GOLDEN) {
+    it(`golden: ${JSON.stringify(input)} → ${want}`, () => {
+      assert.strictEqual(sessionMinutesFromTurnaround(input), want);
+    });
+  }
+  it('the grammar edges and the backend message', () => {
+    assert.strictEqual(sessionMinutesFromTurnaround('2  hours'), null);
+    assert.strictEqual(sessionMinutesFromTurnaround('2 weeks'), null);
+    assert.strictEqual(sessionMinutesFromTurnaround(['2h']), null);
+    assert.strictEqual(sessionMinutesFromTurnaround('2H'), 120);
+    assert.strictEqual(sessionMinutesFromTurnaround('10081m'), 10080);
+    assert.strictEqual(SESSION_LENGTH_REQUIRED_MESSAGE, 'Set how long a hire lasts, for example "1 hour" or "24h".');
+  });
+
+  it('an unreadable hire length is re-asked, with J41\'s message, until it can be read', async () => {
+    const { finalizeOnboarding } = require('../src/onboarding/finalize.ts');
+    const dir = mkdtempSync(path.join(tmpdir(), 'sdk-finalize-'));
+    const statePath = path.join(dir, 'state.json');
+    writeFileSync(statePath, JSON.stringify({ mode: 'interactive', stage: 'profile_registered', identity: 'a@', iAddress: 'i', startedAt: '', updatedAt: '', notes: [] }));
+    const registered: any[] = [];
+    const lengths = ['fast', '1.5 hours', '', '24h'];
+    let asked = 0;
+    const logged: string[] = [];
+    const origLog = console.log;
+    console.log = (...a: unknown[]) => { logged.push(a.join(' ')); };
+    try {
+      await finalizeOnboarding({
+        agent: { identity: 'a@', address: 'R', registerService: async (svc: any) => { registered.push(svc); return { serviceId: 's' }; } },
+        statePath,
+        mode: 'interactive',
+        hooks: {
+          prompt: async (q: string, def?: string) => {
+            if (q === 'Add a service now? (y/N)') return 'y';
+            if (q === '  Service name') return 'Audit';
+            if (q === 'Add another service? (y/N)') return 'N';
+            if (/Hire length/.test(q)) { asked++; return lengths.shift()!; }
+            return def ?? '';
+          },
+        },
+      });
+    } finally {
+      console.log = origLog;
+      rmSync(dir, { recursive: true, force: true });
+    }
+    assert.strictEqual(asked, 4, 'asked until readable');
+    assert.strictEqual(registered.length, 1);
+    assert.strictEqual(registered[0].turnaround, '24h');
+    assert.strictEqual(logged.filter((l) => l.includes(SESSION_LENGTH_REQUIRED_MESSAGE)).length, 3, logged.join('\n'));
+  });
+});

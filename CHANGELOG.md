@@ -46,7 +46,9 @@ These change what a caller sees. Read them before upgrading.
   `IDLE_AUTO_PAUSE_ENABLED`.
 - **Interactive onboarding asks for a hire length, default `1 hour`** (it asked for a
   "turnaround time" defaulting to `TBD`). J41 now refuses an agent or dataset listing whose
-  `turnaround` it can't read (400 `SESSION_LENGTH_REQUIRED`).
+  `turnaround` it can't read (400 `SESSION_LENGTH_REQUIRED`). An answer J41 can't read is
+  re-asked, with J41's message, until it can be read (the same parser as J41, in
+  `src/onboarding/session-length.ts`).
 - **`BuyerSession.start()` keeps the txid of a payment it sent.** `session.paymentTxid` is set the
   moment the payment leaves. The record is resent with the same txid on a retryable failure (no
   answer, timeout, 408, 429, 5xx, 400 `TX_NOT_FOUND` / `TX_VERIFICATION_FAILED`), each failure

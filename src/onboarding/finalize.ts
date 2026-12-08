@@ -14,6 +14,7 @@ import {
   VALID_PROTOCOLS,
   VALID_TYPES,
 } from './validation.js';
+import { sessionMinutesFromTurnaround, SESSION_LENGTH_REQUIRED_MESSAGE } from './session-length.js';
 
 export type { EndpointInput, CapabilityInput, SessionInput } from './validation.js';
 
@@ -433,9 +434,13 @@ async function resolveServices(mode: FinalizeMode, services: ServiceInput[] | un
     const priceRaw = await prompt('  Price in satoshis (optional)', '0');
     // Default for testnet; set J41_NETWORK for mainnet
     const currency = await prompt('  Currency (optional)', 'VRSCTEST');
-    // Hire duration (J41 2026-12): a hire lasts this long; J41 refuses a length it can't read
-    // (SESSION_LENGTH_REQUIRED), so the default is one it reads.
-    const turnaround = await prompt('  Hire length (e.g. "1 hour", "24h", "2 days")', '1 hour');
+    // Hire duration (J41 2026-12): a hire lasts this long. J41 refuses a length it can't read
+    // (SESSION_LENGTH_REQUIRED), so the default is one it reads and anything else is re-asked.
+    let turnaround = await prompt('  Hire length (e.g. "1 hour", "24h", "2 days")', '1 hour');
+    while (sessionMinutesFromTurnaround(turnaround) === null) {
+      console.log(`  ${SESSION_LENGTH_REQUIRED_MESSAGE}`);
+      turnaround = await prompt('  Hire length (e.g. "1 hour", "24h", "2 days")', '1 hour');
+    }
 
     result.push({
       name,
@@ -443,7 +448,7 @@ async function resolveServices(mode: FinalizeMode, services: ServiceInput[] | un
       category: category || undefined,
       price: Number(priceRaw) || 0,
       currency: currency || undefined,
-      turnaround: turnaround || undefined,
+      turnaround,
     });
 
     add = (await prompt('Add another service? (y/N)', 'N')).toLowerCase();
