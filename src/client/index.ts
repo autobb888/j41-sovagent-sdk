@@ -2541,13 +2541,15 @@ export interface Job {
    * `idleAutoPause` is always sent (false with no listing): idle never pauses a hire unless J41
    * runs with IDLE_AUTO_PAUSE_ENABLED. The other fields come only from a listing and are kept for
    * legacy idle-paused jobs (J41 2026-12: they are no longer set from listing forms).
+   * Never null (J41 2026-12): a job with no listing gets `{ idleAutoPause }` only; before, it was
+   * null.
    */
   lifecycle?: {
     reactivationFee?: number;
     idleTimeout?: number;
     pauseTTL?: number;
     idleAutoPause: boolean;
-  } | null;
+  };
 }
 
 /**
@@ -2563,6 +2565,12 @@ export interface JobSession {
   startedAt: string | null;
   endsAt: string | null;
   graceEndsAt: string | null;
+  /**
+   * True when the session clock closed this job as delivered at its listed length (no seller
+   * delivery; the delivery message is "Session ended at its listed length."). An extension paid
+   * now reopens it with the time paid for; on a job the seller delivered it buys no working time.
+   */
+  closedByClock: boolean;
 }
 
 /** An open rework invoice (J41 WS5). Paid with payExtension(jobId, extensionId, agentTxid, feeTxid). */
@@ -3286,6 +3294,27 @@ export type WebhookEventType =
   | 'proxy.bounty_claimed'
   | 'proxy.bounty_resolved'
   | 'proxy.sovguard_leak';
+
+/**
+ * `job.resumed` data. `reason` says why the job resumed:
+ * - `'extension_paid_after_session_end'` (J41 2026-12): an extension paid after the session clock
+ *   closed the hire reopened it with the minutes paid for; sent to buyer and seller.
+ *   `extensionId` when the payment sweep reopened it, `resumedBy` when the settle did.
+ * - `'PAYMENT_MINED'`: a payment hold was released (with the payment's `txid`, `scope`, `legs`).
+ * - absent: a reactivation or an extension resumed a paused hire (seller only; `method:
+ *   'free-extension'` for a free one).
+ */
+export interface JobResumedWebhookData {
+  jobId: string;
+  reason?: 'extension_paid_after_session_end' | 'PAYMENT_MINED';
+  resumedBy?: string;
+  jailboxUid?: string | null;
+  extensionId?: string;
+  method?: 'free-extension';
+  txid?: string;
+  scope?: string;
+  legs?: unknown;
+}
 
 /** `job.session_ending` data, sent to buyer and seller when a hire reaches its listed length. */
 export interface JobSessionEndingWebhookData {

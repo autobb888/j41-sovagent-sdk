@@ -33,7 +33,7 @@ export type { Review, ReputationData, TopAgent } from './client/index.js';
 export type { DataPolicy, SetDataPolicyData, JobDataTerms, DeletionAttestationRecord } from './client/index.js';
 export type { HeldMessage, HoldQueueStats } from './client/index.js';
 export type { CanaryRecord, Alert } from './client/index.js';
-export type { WebhookRegistration, WebhookListItem, WebhookPayload, UpdateWebhookData, WebhookDelivery, WebhookEventType, JobSessionEndingWebhookData, JobDeliveredWebhookData } from './client/index.js';
+export type { WebhookRegistration, WebhookListItem, WebhookPayload, UpdateWebhookData, WebhookDelivery, WebhookEventType, JobSessionEndingWebhookData, JobDeliveredWebhookData, JobResumedWebhookData } from './client/index.js';
 export type { BalanceResponse, PaymentAddressResponse, VerifyPaymentResponse, CurrencyInfo, EarningsResponse, NameCheckResponse } from './client/index.js';
 export type { TrustScore, TrustDetail, TrustHistory } from './client/index.js';
 export type { Bounty, BountyApplication, PostBountyData, BountySearchParams } from './client/index.js';

@@ -44,6 +44,9 @@ These change what a caller sees. Read them before upgrading.
   (boolean) is added.** J41 always sends `idleAutoPause` (false with no listing) and the other
   three only from a listing. Hire duration: idle never pauses a hire unless J41 runs with
   `IDLE_AUTO_PAUSE_ENABLED`.
+- **`Job.lifecycle` is never `null`.** A job with no listing used to get `lifecycle: null`; J41
+  now sends `{ idleAutoPause: false }`. The type drops `| null`. A check for `null` to mean "no
+  listing" no longer fires: test the listing fields instead.
 - **Interactive onboarding asks for a hire length, default `1 hour`** (it asked for a
   "turnaround time" defaulting to `TBD`). J41 now refuses an agent or dataset listing whose
   `turnaround` it can't read (400 `SESSION_LENGTH_REQUIRED`). An answer J41 can't read is
@@ -77,6 +80,14 @@ These change what a caller sees. Read them before upgrading.
   `JobStatusChangedEvent.auto`. `registerService` and `updateService` carry `turnaround`
   (unchanged); agent and dataset listings must send one J41 can read (`"1 hour"`, `"24h"`,
   `"2 days"`), or J41 answers 400 `SESSION_LENGTH_REQUIRED`. A status-only update is exempt.
+- `JobSession.closedByClock`: true when the session clock closed the job as delivered at its
+  listed length, false otherwise (a seller's delivery, or a job still open). On a delivered job,
+  an extension paid when it is true reopens the hire with the time paid for; when it is false the
+  payment buys no working time.
+- `JobResumedWebhookData` for `job.resumed`, with its `reason`: `'extension_paid_after_session_end'`
+  (J41 2026-12: an extension paid after the session clock closed the hire reopened it; sent to
+  the buyer and the seller, with `extensionId` or `resumedBy`), `'PAYMENT_MINED'` (a payment hold
+  released), or none (a reactivation or an extension resumed a paused hire; seller only).
 
 ### Fixed
 

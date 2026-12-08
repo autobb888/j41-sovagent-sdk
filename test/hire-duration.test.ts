@@ -40,8 +40,8 @@ describe('hire duration types', () => {
     const errs = typeErrors(imp('Job, JobSession') + `
 const base = { id: 'j', jobHash: 'h', status: 'in_progress' as const, buyerVerusId: 'b', sellerVerusId: 's', description: '', amount: 1, currency: 'VRSCTEST', createdAt: '', updatedAt: '' };
 // Right after the start the end is not stamped yet; a job with no listing has only idleAutoPause.
-const started: Job = { ...base, session: { minutes: 240, startedAt: '2026-12-08T10:00:00Z', endsAt: null, graceEndsAt: null }, lifecycle: { idleAutoPause: false } };
-const running: Job = { ...base, session: { minutes: 60, startedAt: 't', endsAt: '2026-12-08T11:00:00Z', graceEndsAt: '2026-12-08T11:10:00Z' },
+const started: Job = { ...base, session: { minutes: 240, startedAt: '2026-12-08T10:00:00Z', endsAt: null, graceEndsAt: null, closedByClock: false }, lifecycle: { idleAutoPause: false } };
+const running: Job = { ...base, session: { minutes: 60, startedAt: 't', endsAt: '2026-12-08T11:00:00Z', graceEndsAt: '2026-12-08T11:10:00Z', closedByClock: false },
   lifecycle: { idleAutoPause: false, reactivationFee: 0, idleTimeout: 10, pauseTTL: 60 } };
 const rental: Job = { ...base, session: null, leaseHours: 2 };
 const s: JobSession | null | undefined = running.session;
@@ -78,6 +78,51 @@ export { e, d, closed, byHand };
     const errs = typeErrors(imp('JobStatusChangedEvent') + `
 const ev: JobStatusChangedEvent = { jobId: 'j', status: 'delivered', auto: true };
 export { ev };
+`);
+    assert.deepStrictEqual(errs, []);
+  });
+
+  // Final fix wave (lane C I1 + M9): formatJob's session says whether the clock closed the job,
+  // and lifecycle is an object for every job (idleAutoPause only, with no listing), never null.
+  it('JobSession.closedByClock is a boolean the session always carries', () => {
+    const ok = typeErrors(imp('JobSession') + `
+const closed: JobSession = { minutes: 60, startedAt: 't', endsAt: 'e', graceEndsAt: 'g', closedByClock: true };
+const flag: boolean = closed.closedByClock;
+export { closed, flag };
+`);
+    assert.deepStrictEqual(ok, []);
+    const missing = typeErrors(imp('JobSession') + `
+const s: JobSession = { minutes: 60, startedAt: null, endsAt: null, graceEndsAt: null };
+export { s };
+`);
+    assert.ok(missing.some((e) => /closedByClock/.test(e)), missing.join('\n'));
+  });
+
+  it('Job.lifecycle is never null', () => {
+    const errs = typeErrors(imp('Job') + `
+declare const job: Job;
+const l: { idleAutoPause: boolean } | undefined = job.lifecycle;
+const off: boolean | undefined = job.lifecycle?.idleAutoPause;
+export { l, off };
+`);
+    assert.deepStrictEqual(errs, []);
+    const bad = typeErrors(imp('Job') + `
+const base = { id: 'j', jobHash: 'h', status: 'in_progress' as const, buyerVerusId: 'b', sellerVerusId: 's', description: '', amount: 1, currency: 'VRSCTEST', createdAt: '', updatedAt: '' };
+const j: Job = { ...base, lifecycle: null };
+export { j };
+`);
+    assert.ok(bad.length >= 1, 'lifecycle: null must not compile');
+  });
+
+  // Final fix wave (lane C M8): job.resumed names why it resumed. An extension paid after the
+  // session clock closed the hire reopens it (sent to buyer and seller).
+  it('job.resumed data names its reason, extension_paid_after_session_end among them', () => {
+    const errs = typeErrors(imp('JobResumedWebhookData') + `
+const reopened: JobResumedWebhookData = { jobId: 'j', reason: 'extension_paid_after_session_end', extensionId: 'x' };
+const settled: JobResumedWebhookData = { jobId: 'j', reason: 'extension_paid_after_session_end', resumedBy: 'iBuyer', jailboxUid: null };
+const mined: JobResumedWebhookData = { jobId: 'j', reason: 'PAYMENT_MINED', txid: 't', scope: 'job' };
+const reactivated: JobResumedWebhookData = { jobId: 'j', resumedBy: 'iBuyer', jailboxUid: null };
+export { reopened, settled, mined, reactivated };
 `);
     assert.deepStrictEqual(errs, []);
   });
