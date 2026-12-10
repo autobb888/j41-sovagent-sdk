@@ -87,3 +87,13 @@ test('stage2: signer not in primaryAddresses -> verified:false', async () => {
   const res = await verifyWitness(golden.record, golden.witness, client, golden._network);
   assert.equal(res.verified, false);
 });
+
+test("stage2: a keys answer for another identity (a replayed genuine response) -> verified:false", async () => {
+  const client = {
+    async getIdentityKeys() {
+      return { iaddress: 'i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL', name: 'attacker@', primaryAddresses: golden._signerAddresses, minimumSignatures: 1 };
+    },
+  };
+  const res = await verifyWitness(golden.record, golden.witness, client, golden._network);
+  assert.deepEqual(res, { verified: false, reason: 'signer_keys_mismatch' });
+});

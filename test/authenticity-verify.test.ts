@@ -32,25 +32,26 @@ const BUYER = golden.public.data.buyer;
 const PLATFORM_I = 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW';
 const OTHER_I = 'i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL';
 const TESTNET_CHAIN = 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq';
+const MAINNET_CHAIN = 'i5w5MuNik5NtLcYmNzcvaoixooEebB6MGV';
 const HEIGHT = 1_234_567;
 
 // ── an independent signdata signer for the test (not the SDK's code) ──────────
 const { fromBase58Check } = createRequire(import.meta.url)('@bitgo/utxo-lib/dist/src/address');
-function boundHash(identity: string, height: number, datahashHex: string): Buffer {
+function boundHash(identity: string, height: number, datahashHex: string, chain = TESTNET_CHAIN): Buffer {
   const h = Buffer.alloc(4); h.writeUInt32LE(height, 0);
   const prefix = Buffer.from('Verus signed data:\n', 'utf8');
   return createHash('sha256')
-    .update(Buffer.from(fromBase58Check(TESTNET_CHAIN).hash))
+    .update(Buffer.from(fromBase58Check(chain).hash))
     .update(h)
     .update(Buffer.from(fromBase58Check(identity).hash))
     .update(Buffer.concat([Buffer.from([prefix.length]), prefix]))
     .update(Buffer.from(datahashHex, 'hex'))
     .digest();
 }
-function signdata(wif: string, identity: string, datahashHex: string, height = HEIGHT, version = 2): string {
-  const net = utxolib.networks.verustest;
-  const sig = new utxolib.IdentitySignature(net, version, 5, height, null, TESTNET_CHAIN, identity);
-  sig.signHashOffline(boundHash(identity, height, datahashHex), utxolib.ECPair.fromWIF(wif, net));
+function signdata(wif: string, identity: string, datahashHex: string, height = HEIGHT, version = 2, chain = TESTNET_CHAIN): string {
+  const net = chain === TESTNET_CHAIN ? utxolib.networks.verustest : utxolib.networks.verus;
+  const sig = new utxolib.IdentitySignature(net, version, 5, height, null, chain, identity);
+  sig.signHashOffline(boundHash(identity, height, datahashHex, chain), utxolib.ECPair.fromWIF(wif, net));
   return sig.toBuffer().toString('base64');
 }
 
@@ -58,20 +59,22 @@ const platformKey = generateKeypair('verustest');
 const otherKey = generateKeypair('verustest');
 
 /** The golden snapshot, re-signed by `key` as `signedBy` (the served shape: signature + witness + signedPayload + datahash). */
-function signed(base = SELLER, opts: { key?: { wif: string }; signedBy?: string; bindAs?: string; height?: number; version?: number } = {}) {
+function signed(base = SELLER, opts: { key?: { wif: string }; signedBy?: string; bindAs?: string; height?: number; version?: number; chain?: string } = {}) {
   const s = JSON.parse(JSON.stringify(base));
   const datahash = authenticityDatahash(s);
-  const sig = signdata((opts.key ?? platformKey).wif, opts.bindAs ?? PLATFORM_I, datahash, opts.height ?? HEIGHT, opts.version ?? 2);
+  const sig = signdata((opts.key ?? platformKey).wif, opts.bindAs ?? PLATFORM_I, datahash, opts.height ?? HEIGHT, opts.version ?? 2, opts.chain);
   s.signature = sig;
+  s.signedPayload = authenticitySigningPayload(s);
+  s.datahash = datahash;
   s.witness = { schemaVersion: 1, signedBy: opts.signedBy ?? PLATFORM_I, signedByName: 'agentplatform@', signature: sig, signatureHeight: opts.height ?? HEIGHT, algorithm: 'verusid-signdata-sha256' };
   return s;
 }
 
-function resolver(addresses: string[] = [platformKey.address], iaddress = PLATFORM_I, minimumSignatures = 1) {
+function resolver(addresses: string[] = [platformKey.address], iaddress = PLATFORM_I, minimumSignatures = 1, name: string | null = 'agentplatform.VRSCTEST@') {
   const asked: string[] = [];
   return {
     asked,
-    async getIdentityKeys(id: string) { asked.push(id); return { iaddress, name: 'agentplatform@', primaryAddresses: addresses, minimumSignatures }; },
+    async getIdentityKeys(id: string) { asked.push(id); return { iaddress, name: name as string, primaryAddresses: addresses, minimumSignatures }; },
   };
 }
 const verify = (s: unknown, r = resolver(), extra: Record<string, unknown> = {}) =>
@@ -122,7 +125,7 @@ describe('verifyAuthenticitySnapshot', () => {
       assert.equal(res.verified, true, JSON.stringify(res));
       assert.equal(res.datahash, authenticityDatahash(base));
       assert.equal(res.signer, PLATFORM_I);
-      assert.deepEqual(r.asked, ['agentplatform@'], 'the keys are looked up for the PINNED identity, never for witness.signedBy');
+      assert.deepEqual(r.asked, [PLATFORM_I], 'the keys are looked up for the PINNED i-address, never for a name or witness.signedBy');
     }
   });
 
@@ -148,12 +151,92 @@ describe('verifyAuthenticitySnapshot', () => {
     assert.equal(res.verified, false);
   });
 
-  it('a signature whose signer also holds the other identity still needs the PLATFORM identity pinned', async () => {
-    // The caller pins another identity: the platform's signature no longer counts.
-    const r = resolver([platformKey.address], OTHER_I);
-    const res = await verify(signed(SELLER), r, { platformIdentity: 'someone-else@' });
+  // ── I-1: the keys answer must be the PINNED identity's ──
+  it("I-1: a MITM replaying another identity's genuine keys answer, with that identity's snapshot -> not verified", async () => {
+    // attacker@'s real (platform-signed) keys response, served for the platform lookup; the snapshot is signed by attacker@.
+    const attackerKey = generateKeypair('verustest');
+    const r = resolver([attackerKey.address], OTHER_I, 1, 'attacker.VRSCTEST@');
+    for (const signedBy of [OTHER_I, 'agentplatform@']) {
+      const forged = signed({ ...SELLER, tier: 'reputable', score: 95 }, { key: attackerKey, signedBy, bindAs: OTHER_I });
+      const res = await verify(forged, r);
+      assert.equal(res.verified, false, signedBy);
+      assert.equal(res.unavailable, undefined);
+    }
+    // And with the platform's own snapshot: the answer is not the platform's, so nothing verifies.
+    const res = await verify(signed(SELLER), resolver([platformKey.address], OTHER_I));
     assert.equal(res.verified, false);
-    assert.deepEqual(r.asked, ['someone-else@']);
+    assert.equal(res.reason, 'signer_keys_mismatch');
+  });
+
+  it("I-1: the keys answer names another identity although its i-address is the pin -> not verified", async () => {
+    const res = await verify(signed(SELLER), resolver([platformKey.address], PLATFORM_I, 1, 'attacker@'));
+    assert.equal(res.verified, false);
+    assert.equal(res.reason, 'signer_keys_mismatch');
+  });
+
+  it("I-1: the platform's name in any system spelling verifies; a keys answer without a name is checked by i-address", async () => {
+    for (const name of ['agentplatform@', 'agentplatform.VRSCTEST@', 'AgentPlatform.vrsctest@', null]) {
+      const res = await verify(signed(SELLER), resolver([platformKey.address], PLATFORM_I, 1, name));
+      assert.equal(res.verified, true, `${name}: ${JSON.stringify(res)}`);
+    }
+  });
+
+  it('I-1: mainnet has no constant pin: without platformIAddress it is a non-retryable config failure; with it, it verifies', async () => {
+    const r = resolver();
+    const a = await verify(signed(SELLER), r, { network: 'verus' });
+    assert.equal(a.verified, false);
+    assert.equal(a.unavailable, undefined);
+    assert.deepEqual(a.error, { code: 'PLATFORM_IADDRESS_REQUIRED', retryable: false });
+    assert.deepEqual(r.asked, [], 'no lookup without a pin');
+    const mainKey = generateKeypair('verus');
+    const b = await verify(signed(SELLER, { key: mainKey, chain: MAINNET_CHAIN }), resolver([mainKey.address], PLATFORM_I, 1, 'agentplatform.VRSC@'), { network: 'verus', platformIAddress: PLATFORM_I });
+    assert.equal(b.verified, true, JSON.stringify(b));
+  });
+
+  it('I-1: J41_PLATFORM_IADDRESS sets the pin', async () => {
+    process.env.J41_PLATFORM_IADDRESS = OTHER_I;
+    try {
+      const r = resolver();
+      const res = await verify(signed(SELLER), r);
+      assert.equal(res.verified, false, 'the platform key is no longer the pinned identity');
+      assert.equal(res.reason, 'signer_mismatch');
+    } finally {
+      delete process.env.J41_PLATFORM_IADDRESS;
+    }
+  });
+
+  // ── I-2: bound to what the caller asked ──
+  it('I-2: expect.role / expect.identity (i-address) mismatches -> not verified; matches verify', async () => {
+    assert.equal((await verify(signed(SELLER), resolver(), { expect: { role: 'buyer' } })).reason, 'role_mismatch');
+    assert.equal((await verify(signed(SELLER), resolver(), { expect: { identity: 'iGoldenSubject11111111111111111112' } })).reason, 'identity_mismatch');
+    const ok = await verify(signed(SELLER), resolver(), { expect: { identity: SELLER.identity, role: 'seller' } });
+    assert.equal(ok.verified, true, JSON.stringify(ok));
+    const buyer = await verify(signed(BUYER), resolver(), { expect: { identity: BUYER.identity, role: 'buyer' } });
+    assert.equal(buyer.verified, true, JSON.stringify(buyer));
+  });
+
+  it('I-2: expect.identity as a friendly name is resolved; another identity, or an unresolvable name, is not verified', async () => {
+    const SUBJECT_I = 'i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL';
+    const { signedPayload: _p, datahash: _d, ...rest } = SELLER;
+    const subjectSnap = { ...rest, identity: SUBJECT_I };
+    const resolverFor = (nameAnswer: { iaddress: string; name: string } | Error) => ({
+      asked: [] as string[],
+      async getIdentityKeys(id: string) {
+        this.asked.push(id);
+        if (id === 'alice@') { if (nameAnswer instanceof Error) throw nameAnswer; return { ...nameAnswer, primaryAddresses: [], minimumSignatures: 1 }; }
+        return { iaddress: PLATFORM_I, name: 'agentplatform.VRSCTEST@', primaryAddresses: [platformKey.address], minimumSignatures: 1 };
+      },
+    });
+    const ok = await verify(signed(subjectSnap), resolverFor({ iaddress: SUBJECT_I, name: 'alice.VRSCTEST@' }), { expect: { identity: 'alice@' } });
+    assert.equal(ok.verified, true, JSON.stringify(ok));
+    const other = await verify(signed(subjectSnap), resolverFor({ iaddress: PLATFORM_I, name: 'alice@' }), { expect: { identity: 'alice@' } });
+    assert.equal(other.reason, 'identity_mismatch');
+    const misnamed = await verify(signed(subjectSnap), resolverFor({ iaddress: SUBJECT_I, name: 'mallory@' }), { expect: { identity: 'alice@' } });
+    assert.equal(misnamed.verified, false);
+    const unknown = await verify(signed(subjectSnap), resolverFor(Object.assign(new Error('Identity not found'), { code: 'NOT_FOUND', statusCode: 404 })), { expect: { identity: 'alice@' } });
+    assert.equal(unknown.verified, false);
+    assert.equal(unknown.unavailable, undefined);
+    assert.equal(unknown.error?.retryable, false);
   });
 
   it('multisig: fewer matching keys than minimumSignatures -> not verified', async () => {
@@ -249,20 +332,41 @@ describe('verifyAuthenticitySnapshot', () => {
     assert.equal(res.unavailable, true);
   });
 
+  it('m-2: only a failure a retry can fix is unavailable; refusals are typed non-retryable', async () => {
+    const thrower = (e: unknown) => ({ async getIdentityKeys(): Promise<never> { throw e; } });
+    const err = (code: string, statusCode: number) => Object.assign(new Error(code), { code, statusCode });
+    for (const [e, retryable] of [
+      [err('PLATFORM_SIGNER_REQUIRED', 500), false],
+      [err('KEYS_BAD_SIGNATURE', 502), false],
+      [err('KEYS_UNSIGNED', 502), false],
+      [err('NOT_FOUND', 404), false],
+      [err('IDENTITY_REVOKED', 410), false],
+      [err('HTTP_ERROR', 503), true],
+      [err('RATE_LIMITED', 429), true],
+      [err('TIMEOUT', 408), true],
+      [new TypeError('fetch failed'), true],
+    ] as const) {
+      const res = await verify(signed(SELLER), thrower(e) as any);
+      assert.equal(res.verified, false);
+      assert.equal(res.unavailable, retryable ? true : undefined, (e as Error).message);
+      assert.equal(res.error?.retryable, retryable, (e as Error).message);
+    }
+  });
+
   it('the key lookup answering without keys or with a malformed i-address -> not verified', async () => {
     assert.equal((await verify(signed(SELLER), resolver([]))).verified, false);
     assert.equal((await verify(signed(SELLER), resolver([platformKey.address], 'not-an-i-address'))).verified, false);
   });
 
   it('the wrong network (another chain id bound into the hash) -> not verified', async () => {
-    const res = await verify(signed(SELLER), resolver(), { network: 'verus' });
+    const res = await verify(signed(SELLER), resolver(), { network: 'verus', platformIAddress: PLATFORM_I });
     assert.equal(res.verified, false);
   });
 
-  it('defaults the pinned identity to agentplatform@', async () => {
+  it("defaults the pin to agentplatform@'s testnet i-address", async () => {
     const r = resolver();
     const res = await verifyAuthenticitySnapshot(signed(SELLER), r, { network: 'verustest' });
     assert.equal(res.verified, true, JSON.stringify(res));
-    assert.deepEqual(r.asked, ['agentplatform@']);
+    assert.deepEqual(r.asked, [PLATFORM_I]);
   });
 });

@@ -190,13 +190,25 @@ export interface AuthenticityStatementPosted {
   note: string;
 }
 
-/** The result of verifying a snapshot. Only `verified: true` means the platform's signature checked out. */
+/**
+ * The result of verifying a snapshot. Only `verified: true` means the platform's signature checked out,
+ * and it proves origin (the platform signed these fields at `asOf`), not that the snapshot is current.
+ */
 export interface AuthenticityVerifyResult {
   verified: boolean;
   /** Why it did not verify (for logs; not a stable API). */
   reason?: string;
-  /** true when the signer's keys could not be fetched: neither valid nor invalid; try again later. */
+  /**
+   * true only when a key lookup failed in a way a retry can fix (network, timeout, 429, 5xx): neither
+   * valid nor invalid; try again later. Absent for every definitive failure.
+   */
   unavailable?: true;
+  /**
+   * A key lookup or configuration failure, typed: `retryable: false` for one a retry can't fix (mainnet
+   * without J41_PLATFORM_SIGNER / a platform i-address pin, a 4xx such as 404 or 410, a keys response that
+   * failed its platform signature).
+   */
+  error?: { code: string; statusCode?: number; retryable: boolean };
   /** The datahash recomputed from the snapshot's fields. */
   datahash?: string;
   /** The platform i-address the signature was checked against (on success). */

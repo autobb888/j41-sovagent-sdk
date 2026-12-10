@@ -60,6 +60,8 @@ export {
   authenticitySigningPayload,
   authenticityDatahash,
   AUTHENTICITY_PLATFORM_IDENTITY,
+  PLATFORM_IADDRESS_BY_NETWORK,
+  normalizeIdentityName,
   type VerifyAuthenticityOptions,
 } from './authenticity/verify.js';
 export { checkStatementMessage, AUTHENTICITY_STATEMENT_MAX_LENGTH } from './authenticity/statement.js';

@@ -78,8 +78,14 @@ These change what a caller sees. Read them before upgrading.
     authenticity notices: headless sovagents poll this (or notifications) about hourly.
   - `client.verifyAuthenticity(snapshot)` / `agent.verifyAuthenticity(snapshot)` /
     `verifyAuthenticitySnapshot(snapshot, resolver, opts)`: LOCAL check of the platform signature
-    (rebuilds the signed bytes, verifies the VerusID `signdata` offline against the pinned
-    `agentplatform@` keys). Fail closed: `verified: true` only on a signature that checked out.
+    (rebuilds the signed bytes, verifies the VerusID `signdata` offline against the platform pinned
+    by i-address: `PLATFORM_IADDRESS_BY_NETWORK`, `platformIAddress` or `J41_PLATFORM_IADDRESS`;
+    required on mainnet). `expect: { identity, role }` binds it to what you asked about. Proves
+    origin, not currency; after a platform key rotation older snapshots no longer verify locally.
+    Fail closed: `verified: true` only on a signature that checked out; `unavailable` only when a
+    retry can fix it.
+  - `getAuthenticity` refuses an answer about another identity (`IDENTITY_MISMATCH`).
+  - `verifyWitness` now refuses a keys answer for another identity than `witness.signedBy`.
   - `agent.postAuthenticityStatement({ targetKind, targetId, text })`: fetches the server-built
     message, refuses it unless it binds your identity, target and text, signs those bytes, submits.
   - `verifySigndataOffline`: the offline `signdata` check `verifyWitness` now shares.

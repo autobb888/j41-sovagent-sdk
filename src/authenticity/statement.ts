@@ -50,7 +50,11 @@ export interface StatementExpectation {
   targetId: string;
   /** What the sovagent wrote (raw); compared after normalizeStatementTextForCheck. */
   text: string;
-  /** The sovagent's i-address. When unknown, the identity line must still be an i-address. */
+  /**
+   * The sovagent's i-address. Pass it: without it the identity line is only shape-checked (any
+   * i-address is accepted). J41Agent.postAuthenticityStatement always passes it and refuses to sign
+   * when it can't resolve its own.
+   */
   identity?: string | null;
 }
 

@@ -1955,6 +1955,9 @@ export class J41Client {
    *   That is "unknown, retry with backoff", never "no record" and never a low score. (An i-address needs
    *   no lookup and never gets it.) The client has already retried before throwing.
    * @throws J41Error `NOT_FOUND` (404) when the identity does not exist.
+   * @throws J41Error `IDENTITY_MISMATCH` (502) when the answer is about another identity, or a snapshot
+   *   is about another identity or role. A friendly `id` is resolved with getIdentityKeys to compare
+   *   (one extra request; on mainnet that needs J41_PLATFORM_SIGNER). Pass an i-address to skip it.
    */
   async getAuthenticity(id: string): Promise<AuthenticityView> {
     if (typeof id !== 'string' || id.trim().length < 1 || id.trim().length > 200) {
@@ -1969,6 +1972,18 @@ export class J41Client {
     const view = res?.data;
     if (!view || typeof view !== 'object' || typeof view.identity !== 'string') {
       throw new J41Error('Invalid authenticity response: missing data', 'PARSE_ERROR', 502);
+    }
+    // I-2: the answer must be about the identity asked for, and each snapshot about it in its own role.
+    const wanted = id.trim();
+    const wantIAddress = /^i[A-Za-z0-9]{33}$/.test(wanted) ? wanted : (await this.getIdentityKeys(wanted)).iaddress;
+    if (typeof wantIAddress !== 'string' || view.identity !== wantIAddress) {
+      throw new J41Error(`Authenticity response is about ${view.identity}, not ${wanted}`, 'IDENTITY_MISMATCH', 502);
+    }
+    for (const role of ['seller', 'buyer'] as const) {
+      const snap = view[role];
+      if (snap != null && (snap.identity !== view.identity || snap.role !== role)) {
+        throw new J41Error(`Authenticity response's ${role} snapshot is not this identity's ${role} snapshot`, 'IDENTITY_MISMATCH', 502);
+      }
     }
     return view;
   }
@@ -1997,22 +2012,34 @@ export class J41Client {
   /**
    * Verify an authenticity snapshot's platform signature LOCALLY (src/authenticity/verify.ts): the SDK
    * rebuilds the signed bytes from the snapshot's fields and checks the signature offline against the
-   * pinned platform identity's on-chain keys (fetched with `getIdentityKeys`, which on mainnet requires
-   * the J41_PLATFORM_SIGNER pin). The platform's own verify endpoint is not asked: its answer would not
-   * be independent of the platform.
+   * platform identity's on-chain keys. The platform is pinned BY I-ADDRESS (testnet: a constant; mainnet:
+   * `platformIAddress` or J41_PLATFORM_IADDRESS), the keys are fetched for that i-address with
+   * `getIdentityKeys` (which on mainnet also requires the J41_PLATFORM_SIGNER pin), and the answer must
+   * name it. The platform's own verify endpoint is not asked: its answer would not be independent.
    *
-   * Fail closed: `verified: true` only when the signature checked out. A malformed snapshot, any
-   * mismatch, another signer, a wrong version, or keys that could not be fetched (`unavailable: true`)
-   * are all `verified: false`. Never throws.
+   * WHAT IT PROVES: origin. `verified: true` means the platform signed these fields at `snapshot.asOf`.
+   * It does not mean the snapshot is current (compare `asOf`; call getAuthenticity for the latest), and
+   * it is about the identity and role you asked for only if you pass `expect: { identity, role }`.
+   *
+   * KEY ROTATION: checked against the platform's CURRENT keys. After a rotation, older snapshots are
+   * `verified: false` here (the platform's verify endpoint, which checks against the keys at the signing
+   * height, still says valid): treat them as "not provable locally", and fetch a current one.
+   *
+   * Fail closed: `verified: true` only when the signature checked out. Every other outcome is
+   * `verified: false`; `unavailable: true` only when a retry can fix it (network, timeout, 429, 5xx),
+   * and `error.retryable: false` for a refusal (a missing mainnet pin, 4xx, a tampered keys response).
+   * Never throws.
    *
    * @param snapshot - `view.seller` or `view.buyer` from getAuthenticity (or a history item)
+   * @param opts.expect - `{ identity, role }` the snapshot must be about (identity: i-address or name)
    * @param opts.network - chain bound into the signature; default from the base URL / J41_NETWORK
-   * @param opts.platformIdentity - default `agentplatform@`
+   * @param opts.platformIAddress - the pin; default J41_PLATFORM_IADDRESS, else the network's constant
+   * @param opts.platformIdentity - the platform's name; default `agentplatform@`
    */
   async verifyAuthenticity(snapshot: unknown, opts: VerifyAuthenticityOptions = {}): Promise<AuthenticityVerifyResult> {
     return verifyAuthenticitySnapshot(snapshot, this, {
+      ...opts,
       network: opts.network ?? (this.looksLikeMainnet() ? 'verus' : 'verustest'),
-      ...(opts.platformIdentity ? { platformIdentity: opts.platformIdentity } : {}),
     });
   }
 

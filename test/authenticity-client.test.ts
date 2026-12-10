@@ -57,8 +57,11 @@ const LOOKUP_503: Answer = { status: 503, body: { error: { code: 'IDENTITY_LOOKU
 describe('getAuthenticity', () => {
   it('GETs the public view for an i-address or a friendly name (path-encoded) and returns it', async () => {
     const { c } = client();
+    const asked: string[] = [];
+    (c as any).getIdentityKeys = async (id: string) => { asked.push(id); return { iaddress: viewGolden.public.data.identity, name: 'alice.agentplatform.VRSCTEST@', primaryAddresses: [], minimumSignatures: 1 }; };
     stub(() => ({ status: 200, body: viewGolden.public }));
     const view = await c.getAuthenticity('alice.agentplatform@');
+    assert.deepEqual(asked, ['alice.agentplatform@'], 'a friendly name is resolved to check the answer is about it');
     assert.equal(calls[0].method, 'GET');
     assert.equal(calls[0].url, 'https://api.example.test/v1/identity/alice.agentplatform%40/authenticity');
     assert.deepEqual(view, viewGolden.public.data);
@@ -83,6 +86,7 @@ describe('getAuthenticity', () => {
 
   it('a transient 503 that clears returns the view', async () => {
     const { c } = client();
+    (c as any).getIdentityKeys = async () => ({ iaddress: viewGolden.public.data.identity, name: 'alice@', primaryAddresses: [], minimumSignatures: 1 });
     stub(() => LOOKUP_503, () => ({ status: 200, body: viewGolden.public }));
     const view = await c.getAuthenticity('alice@');
     assert.equal(view.identity, viewGolden.public.data.identity);
@@ -100,6 +104,37 @@ describe('getAuthenticity', () => {
     await assert.rejects(() => c.getAuthenticity(''), /id/);
     await assert.rejects(() => c.getAuthenticity('x'.repeat(201)), /id/);
     assert.equal(calls.length, 0);
+  });
+
+  it('m-5: the same code with another status is not the typed retryable error', async () => {
+    const { c } = client();
+    stub(() => ({ status: 500, body: { error: { code: 'IDENTITY_LOOKUP_UNAVAILABLE', message: 'x' } } }));
+    await assert.rejects(() => c.getAuthenticity('alice@'), (e: any) => e instanceof J41Error && !(e instanceof AuthenticityUnavailableError) && e.statusCode === 500);
+  });
+
+  it('I-2: an answer about another identity (i-address asked) is refused', async () => {
+    const { c } = client();
+    stub(() => ({ status: 200, body: viewGolden.public }));
+    await assert.rejects(() => c.getAuthenticity('i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL'), (e: any) => e instanceof J41Error && e.code === 'IDENTITY_MISMATCH');
+    const view = await c.getAuthenticity(viewGolden.public.data.identity);
+    assert.equal(view.identity, viewGolden.public.data.identity, 'an i-address needs no resolution');
+  });
+
+  it('I-2: a friendly name resolving to another identity than the answer is refused', async () => {
+    const { c } = client();
+    (c as any).getIdentityKeys = async () => ({ iaddress: 'i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL', name: 'alice@', primaryAddresses: [], minimumSignatures: 1 });
+    stub(() => ({ status: 200, body: viewGolden.public }));
+    await assert.rejects(() => c.getAuthenticity('alice@'), (e: any) => e.code === 'IDENTITY_MISMATCH');
+  });
+
+  it('I-2: a snapshot about another identity, or in the other role, is refused', async () => {
+    const { c } = client();
+    const swappedRole = { data: { ...viewGolden.public.data, seller: viewGolden.public.data.buyer, buyer: null } };
+    stub(() => ({ status: 200, body: swappedRole }));
+    await assert.rejects(() => c.getAuthenticity(viewGolden.public.data.identity), (e: any) => e.code === 'IDENTITY_MISMATCH');
+    const otherIdentity = { data: { ...viewGolden.public.data, seller: { ...viewGolden.public.data.seller, identity: 'i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL' } } };
+    stub(() => ({ status: 200, body: otherIdentity }));
+    await assert.rejects(() => c.getAuthenticity(viewGolden.public.data.identity), (e: any) => e.code === 'IDENTITY_MISMATCH');
   });
 
   it('a 200 without a view is a parse error, not an empty rating', async () => {
@@ -128,18 +163,29 @@ describe('J41Client.verifyAuthenticity', () => {
     const asked: string[] = [];
     (c as any).getIdentityKeys = async (id: string) => { asked.push(id); return { iaddress: 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW', name: 'agentplatform@', primaryAddresses: ['RAWwNeTLRg9urgnDPQtPyZ6NRycsmSY2J2'], minimumSignatures: 1 }; };
     // The golden's signature is a placeholder ('AgGOLDENSIG'): it must never verify.
-    const res = await c.verifyAuthenticity(viewGolden.public.data.seller);
+    const seller = viewGolden.public.data.seller;
+    const res = await c.verifyAuthenticity({ ...seller, witness: { ...seller.witness, signedBy: 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW' } });
     assert.equal(res.verified, false);
     assert.equal(calls.length, 0, 'no platform verify endpoint is asked');
+    assert.deepEqual(asked, ['i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW'], 'keys are looked up by the pinned i-address');
   });
 
-  it('a refused key lookup (e.g. mainnet without J41_PLATFORM_SIGNER) is not verified, marked unavailable', async () => {
+  it('I-2: passes expect through (a seller snapshot checked as a buyer is a role mismatch)', async () => {
+    const { c } = client();
+    (c as any).getIdentityKeys = async () => { throw new Error('must not be reached'); };
+    const res = await c.verifyAuthenticity(viewGolden.public.data.seller, { expect: { role: 'buyer' } });
+    assert.equal(res.verified, false);
+    assert.equal(res.reason, 'role_mismatch');
+  });
+
+  it('m-2: a refused key lookup (e.g. mainnet without J41_PLATFORM_SIGNER) is not verified, typed non-retryable (not unavailable)', async () => {
     const { c } = client();
     (c as any).getIdentityKeys = async () => { throw new J41Error('refused', 'PLATFORM_SIGNER_REQUIRED', 500); };
     const snap = { ...viewGolden.public.data.seller, witness: { ...viewGolden.public.data.seller.witness, signedBy: 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW' } };
     const res = await c.verifyAuthenticity(snap);
     assert.equal(res.verified, false);
-    assert.equal(res.unavailable, true);
+    assert.equal(res.unavailable, undefined);
+    assert.deepEqual(res.error, { code: 'PLATFORM_SIGNER_REQUIRED', statusCode: 500, retryable: false });
   });
 });
 
@@ -194,7 +240,6 @@ describe('J41Agent.postAuthenticityStatement', () => {
 
   for (const [name, over] of [
     ['another target', { target: { kind: 'flag', id: 'flag-other', ruleId: G.ruleId } }],
-    ['another kind', { target: { kind: 'warning', id: G.targetId, ruleId: G.ruleId } }],
     ['another text', { text: 'I did not pay.' }],
     ['a protocol message', { message: 'J41-ACCEPT|Job:x|Ts:1' }],
     ['another identity', { message: (G.message as string).replace(`Identity: ${ME}`, 'Identity: iOtherIdentity1111111111111111111') }],
@@ -276,22 +321,72 @@ describe('J41Agent.postAuthenticityStatement', () => {
     });
   }
 
-  it('signing window: a signature that took past the window is not submitted; a fresh message is signed instead', async () => {
-    const { a } = agent();
+  it('m-1 signing window: a signature that took past the window (timed from local receipt) is not sent; a fresh message is signed instead', async () => {
+    let now = G.timestamp;
+    const signed: string[] = [];
+    // The remote signer takes 700 s on the first message (a human approving on a phone, say).
+    const { a } = agent({ signer: { async signMessage(m: string) { if (signed.push(m) === 1) now += 700; return 'sig'; }, async signBrokered() { throw new Error('no'); } } });
     const later = G.timestamp + 700;
     const fresh = { ...G, timestamp: later, message: (G.message as string).replace(`Timestamp: ${G.timestamp}`, `Timestamp: ${later}`) };
     stub(() => messageAnswer(), () => messageAnswer(fresh), () => created);
-    // The first message was built 700 s before the signature is ready: past the server's 600 s window.
-    await withNow(later, () => a.postAuthenticityStatement({ targetKind: 'flag', targetId: G.targetId, text: G.rawText }));
+    const real = Date.now;
+    Date.now = () => now * 1000;
+    try {
+      await a.postAuthenticityStatement({ targetKind: 'flag', targetId: G.targetId, text: G.rawText });
+    } finally { Date.now = real; }
     const p = posts();
     assert.equal(p.length, 3, 'message, fresh message, submit');
     assert.equal(p[2].body.timestamp, later);
+    assert.deepEqual(signed, [G.message, fresh.message]);
   });
 
-  it('without a known i-address it still requires an i-address-shaped identity line', async () => {
+  it("m-1: a local clock far from the server's does not trigger a refresh (the server judges its own window)", async () => {
+    const { a } = agent();
+    stub(() => messageAnswer(), () => created);
+    await withNow(G.timestamp + 3600, () => a.postAuthenticityStatement({ targetKind: 'flag', targetId: G.targetId, text: G.rawText }));
+    assert.equal(posts().length, 2, 'message, submit');
+  });
+
+  it('m-4: the wrong targetKind for this id is a VALIDATION error, before anything is signed', async () => {
+    const signed: string[] = [];
+    const { a } = agent({ signer: { async signMessage(m: string) { signed.push(m); return 's'; }, async signBrokered() { throw new Error('no'); } } });
+    stub(() => messageAnswer());
+    await assert.rejects(() => withNow(G.timestamp, () => a.postAuthenticityStatement({ targetKind: 'warning', targetId: G.targetId, text: G.rawText })),
+      (e: any) => e instanceof J41Error && e.code === 'VALIDATION' && e.statusCode === 400 && /is a flag/.test(e.message));
+    assert.deepEqual(signed, []);
+    assert.equal(posts().length, 1);
+  });
+
+  it('m-5: 503 VERIFICATION_UNAVAILABLE on submit is the typed retryable error', async () => {
+    const { a } = agent();
+    stub(() => messageAnswer(), () => ({ status: 503, body: { error: { code: 'VERIFICATION_UNAVAILABLE', message: 'later' } }, headers: { 'retry-after': '2' } }));
+    await assert.rejects(() => withNow(G.timestamp, () => a.postAuthenticityStatement({ targetKind: 'flag', targetId: G.targetId, text: G.rawText })),
+      (e: any) => e instanceof AuthenticityUnavailableError && e.code === 'VERIFICATION_UNAVAILABLE' && e.retryable === true && e.retryAfter === 2);
+    assert.equal(posts().length, 2, 'a POST is not resent on a 503');
+  });
+
+  it("m-8: without a configured i-address, the agent's own is resolved and the identity line checked against it", async () => {
     const { a } = agent({ iAddress: null });
+    const asked: string[] = [];
+    (a.client as any).getIdentityKeys = async (id: string) => { asked.push(id); return { iaddress: ME, name: 'me.agentplatform.VRSCTEST@', primaryAddresses: [], minimumSignatures: 1 }; };
     stub(() => messageAnswer(), () => created);
     const res = await withNow(G.timestamp, () => a.postAuthenticityStatement({ targetKind: 'flag', targetId: G.targetId, text: G.rawText }));
     assert.equal(res.id, 'st-1');
+    assert.deepEqual(asked, ['me.agentplatform@']);
+  });
+
+  it('m-8: resolving to another identity than the message names -> refused; unresolvable -> refused before any request', async () => {
+    const signed: string[] = [];
+    const signer = { async signMessage(m: string) { signed.push(m); return 's'; }, async signBrokered() { throw new Error('no'); } };
+    const { a } = agent({ iAddress: null, signer });
+    (a.client as any).getIdentityKeys = async () => ({ iaddress: 'i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL', name: 'x@', primaryAddresses: [], minimumSignatures: 1 });
+    stub(() => messageAnswer(), () => created);
+    await assert.rejects(() => withNow(G.timestamp, () => a.postAuthenticityStatement({ targetKind: 'flag', targetId: G.targetId, text: G.rawText })), /another identity/);
+    const { a: b } = agent({ iAddress: null, signer });
+    (b.client as any).getIdentityKeys = async () => { throw new Error('ECONNREFUSED'); };
+    calls = [];
+    await assert.rejects(() => b.postAuthenticityStatement({ targetKind: 'flag', targetId: G.targetId, text: G.rawText }), /Refusing to sign/);
+    assert.equal(calls.length, 0);
+    assert.deepEqual(signed, []);
   });
 });

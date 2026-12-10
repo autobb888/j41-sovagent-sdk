@@ -29,6 +29,10 @@
  * (the identity's on-chain keys), never from the witness blob — so `verified:true`
  * is exactly as trustworthy as that channel. On mainnet the client enforces
  * `J41_PLATFORM_SIGNER` over the getIdentityKeys response; on testnet it is trusted.
+ * The answer must name the identity asked for (`iaddress === witness.signedBy`). verifyWitness does
+ * not pin WHICH identity signed (it checks `witness.signedBy`); compare that with the platform's
+ * i-address yourself, as verifyAuthenticitySnapshot does. Keys are the CURRENT primaries: after a key
+ * rotation, older witnesses no longer verify here.
  */
 
 import * as crypto from 'crypto';
@@ -293,6 +297,11 @@ export async function verifyWitness(
 
     // Resolve the signer's on-chain primary addresses + multisig threshold.
     const keys = await client.getIdentityKeys(witness.signedBy);
+    // The answer must be about the identity asked for: a keys response is not bound to the request, so a
+    // MITM could replay another identity's genuine (platform-signed) one (Task 10 fix round 1, I-1).
+    if (!keys || keys.iaddress !== witness.signedBy) {
+      return { verified: false, reason: 'signer_keys_mismatch' };
+    }
     return checkParsed(parsed, datahashHex, witness.signedBy, keys?.primaryAddresses, keys?.minimumSignatures);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

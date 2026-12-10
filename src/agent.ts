@@ -47,6 +47,7 @@ import { WorkspaceClient } from './workspace/index.js';
 import { advertisedIdentity, parseListingKind, type ListingKind } from './hosting/kinds.js';
 import { checkStatementMessage, normalizeStatementTextForCheck, AUTHENTICITY_STATEMENT_MAX_LENGTH, AUTHENTICITY_TARGET_ID } from './authenticity/statement.js';
 import type { AuthenticityStatementPosted, AuthenticityVerifyResult } from './authenticity/types.js';
+import type { VerifyAuthenticityOptions } from './authenticity/verify.js';
 
 /**
  * The server accepts a statement signed at most 600 s ago (backend isStatementTimestampFresh). A
@@ -2490,9 +2491,14 @@ export class J41Agent extends EventEmitter {
   /**
    * Verify an authenticity snapshot's platform signature locally, on this agent's network.
    * See {@link J41Client.verifyAuthenticity}: `verified: true` only when the signature checked out.
+   * It proves origin, not that the snapshot is current; pass `expect: { identity, role }` to bind it to
+   * what you asked about.
    */
-  async verifyAuthenticity(snapshot: unknown, opts: { platformIdentity?: string } = {}): Promise<AuthenticityVerifyResult> {
-    return this._client.verifyAuthenticity(snapshot, { network: this.networkType, ...opts });
+  async verifyAuthenticity(
+    snapshot: unknown,
+    opts: Omit<VerifyAuthenticityOptions, 'network'> = {},
+  ): Promise<AuthenticityVerifyResult> {
+    return this._client.verifyAuthenticity(snapshot, { ...opts, network: this.networkType });
   }
 
   /**
@@ -2506,11 +2512,17 @@ export class J41Agent extends EventEmitter {
    *
    * A message whose evidence changed while you were signing (409 EVIDENCE_CHANGED), a signature the
    * server found too old (400 INVALID_TIMESTAMP), or a signature that took longer than the signing
-   * window here is retried ONCE with a fresh message.
+   * window (timed locally from receipt of the message, so a skewed local clock does not matter) is
+   * retried ONCE with a fresh message.
+   *
+   * Your identity line is checked against your i-address: the configured `iAddress`, else your
+   * `identityName` resolved with getIdentityKeys. If neither resolves, nothing is signed.
    *
    * @throws J41Error `VALIDATION` (400) before any request: targetKind not 'flag'/'warning', a bad
    *   targetId, or text that is not a string, is blank or is over 2000 characters. The server may still
-   *   refuse text with control or invisible characters (400 VALIDATION).
+   *   refuse text with control or invisible characters (400 VALIDATION). Also `VALIDATION`, before
+   *   anything is signed, when `targetId` is a warning and you said 'flag' (or the reverse): the server
+   *   knows each id's kind, and only says so once asked for the message.
    * @throws J41Error `INVALID_SIGNATURE` (401; the session is kept), `TARGET_CLOSED` /
    *   `STATEMENT_EXISTS` (409, final), `NOT_FOUND` (404, not your warning or flag), and
    *   AuthenticityUnavailableError `VERIFICATION_UNAVAILABLE` (503, retry later).
@@ -2530,14 +2542,22 @@ export class J41Agent extends EventEmitter {
     if (normalizeStatementTextForCheck(text) === '') throw invalid('text must not be empty');
     if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     if (!this._client.getSessionToken()) await this.login();
+    const identity = await this.ownIAddressForSigning();
 
     let freshUsed = false;
     for (;;) {
       const served = await this._client.getAuthenticityStatementMessage({ target: targetId, text });
-      checkStatementMessage(served, { targetKind, targetId, text, identity: this.iAddress });
+      // Timed from local receipt (m-1): the server checks its own window; this only avoids sending a
+      // signature that took so long it would surely be refused.
+      const receivedAtMs = Date.now();
+      const servedKind = served?.target?.kind;
+      if (served?.target?.id === targetId && (servedKind === 'flag' || servedKind === 'warning') && servedKind !== targetKind) {
+        throw new J41Error(`${targetId} is a ${servedKind}, not a ${targetKind}: pass targetKind '${servedKind}'`, 'VALIDATION', 400);
+      }
+      checkStatementMessage(served, { targetKind, targetId, text, identity });
       // Platform-served bytes, checked above field by field; the protocol-shape guard still applies.
       const signature = await this._signMessage(served.message);
-      if (Math.floor(Date.now() / 1000) - served.timestamp > STATEMENT_SIGN_WINDOW_SECONDS) {
+      if ((Date.now() - receivedAtMs) / 1000 > STATEMENT_SIGN_WINDOW_SECONDS) {
         if (freshUsed) throw new J41Error('The statement was signed too late for the signing window', 'INVALID_TIMESTAMP', 400);
         freshUsed = true;
         continue;
@@ -2552,6 +2572,26 @@ export class J41Agent extends EventEmitter {
         throw e;
       }
     }
+  }
+
+  /**
+   * This agent's i-address, for checking the identity line of a message it is about to sign: the
+   * configured `iAddress`, else `identityName` resolved with getIdentityKeys (the answer must be an
+   * i-address). Throws, so nothing is signed, when neither is available.
+   */
+  private async ownIAddressForSigning(): Promise<string> {
+    if (this.iAddress && /^i[A-Za-z0-9]{33}$/.test(this.iAddress)) return this.iAddress;
+    if (!this.identityName) throw new Error('Refusing to sign: this agent has no i-address or identity name to check the message against');
+    let resolved: string | undefined;
+    try {
+      resolved = (await this._client.getIdentityKeys(this.identityName))?.iaddress;
+    } catch (e) {
+      throw new Error(`Refusing to sign: could not resolve ${this.identityName} to an i-address (${(e as Error)?.message ?? e})`);
+    }
+    if (typeof resolved !== 'string' || !/^i[A-Za-z0-9]{33}$/.test(resolved)) {
+      throw new Error(`Refusing to sign: ${this.identityName} did not resolve to an i-address`);
+    }
+    return resolved;
   }
 
   // ------------------------------------------
