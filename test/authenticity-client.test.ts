@@ -66,7 +66,7 @@ describe('getAuthenticity', () => {
     assert.equal(calls[0].url, 'https://api.example.test/v1/identity/alice.agentplatform%40/authenticity');
     assert.deepEqual(view, viewGolden.public.data);
     assert.equal(view.seller?.tier, 'mixed');
-    assert.equal(view.statementsTruncated, false);
+    assert.equal(view.statementsTruncated, true); // the golden public view is truncated (T9 N-2)
   });
 
   it('503 IDENTITY_LOOKUP_UNAVAILABLE -> AuthenticityUnavailableError (retryable, retryAfter), never a view', async () => {
