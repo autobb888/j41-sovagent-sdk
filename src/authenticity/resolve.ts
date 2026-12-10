@@ -17,9 +17,24 @@ import type { IdentityKeysResolver } from '../identity/witness-verify.js';
 /** An i-address's shape (34 alphanumerics starting with i). The answer is then compared with a served identity. */
 export const I_ADDRESS_SHAPE = /^i[A-Za-z0-9]{33}$/;
 
-/** A VerusID name compared without case, its trailing '@' or its system suffix ('agentplatform@' = 'agentplatform.VRSCTEST@'). */
-export function normalizeIdentityName(name: string): string {
-  return name.trim().toLowerCase().replace(/@$/, '').replace(/\.(vrsctest|vrsc)$/, '');
+export type SystemSuffix = 'vrsc' | 'vrsctest';
+
+/**
+ * A VerusID name compared without case, its trailing '@' or its system suffix ('agentplatform@' = 'agentplatform.VRSCTEST@').
+ * With `systemSuffix`, only that network's suffix is stripped (final review D M-9): on testnet `foo.vrsc@` is a sub-ID
+ * under a currency named vrsc, not `foo@`. Without it, either suffix is stripped (the platform-name comparisons).
+ */
+export function normalizeIdentityName(name: string, systemSuffix?: SystemSuffix): string {
+  const base = name.trim().toLowerCase().replace(/@$/, '');
+  if (systemSuffix === 'vrsc') return base.replace(/\.vrsc$/, '');
+  if (systemSuffix === 'vrsctest') return base.replace(/\.vrsctest$/, '');
+  return base.replace(/\.(vrsctest|vrsc)$/, '');
+}
+
+/** The system a fully qualified name ends in ('alice.VRSCTEST@' → 'vrsctest'), or undefined when it names none. */
+function systemSuffixOf(fullyQualified: string): SystemSuffix | undefined {
+  const m = /\.(vrsctest|vrsc)@?$/i.exec(fullyQualified.trim());
+  return m ? (m[1].toLowerCase() as SystemSuffix) : undefined;
 }
 
 /** The keys answer was about another identity than the name asked for (or named none): not retryable. */
@@ -42,7 +57,10 @@ export async function resolveIdentityName(resolver: IdentityKeysResolver, name: 
   if (!wanted) throw new IdentityNameMismatchError('No identity name to resolve');
   const answer = await resolver.getIdentityKeys(wanted);
   const answeredName = answer?.name as unknown;
-  if (typeof answeredName !== 'string' || normalizeIdentityName(answeredName) !== normalizeIdentityName(wanted)) {
+  // M-9: the answer is the daemon's fully qualified name, which ends in its own network's system (VRSC or VRSCTEST):
+  // only that suffix is stripped, from both names.
+  const suffix = typeof answeredName === 'string' ? systemSuffixOf(answeredName) : undefined;
+  if (typeof answeredName !== 'string' || normalizeIdentityName(answeredName, suffix) !== normalizeIdentityName(wanted, suffix)) {
     throw new IdentityNameMismatchError(
       `The key lookup for ${wanted} answered for ${typeof answeredName === 'string' ? answeredName : 'no name'}`,
     );

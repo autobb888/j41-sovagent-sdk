@@ -39,6 +39,21 @@ describe('resolveIdentityName', () => {
     await assert.rejects(() => resolveIdentityName({ async getIdentityKeys() { throw boom; } } as any, 'alice@'), (e: any) => e === boom);
   });
 
+  it("final review D M-9 (ruling F15): only the answer's own system suffix is stripped, so a sub-ID under a currency named vrsc resolves on testnet, and a different identity does not match", async () => {
+    // testnet: foo under a currency literally named vrsc; the daemon qualifies it as foo.vrsc.VRSCTEST@
+    const sub = answering({ iaddress: ALICE_I, name: 'foo.vrsc.VRSCTEST@', primaryAddresses: [], minimumSignatures: 1 });
+    assert.equal(await resolveIdentityName(sub, 'foo.vrsc@'), ALICE_I);
+    assert.equal(await resolveIdentityName(sub, 'foo.vrsc.vrsctest@'), ALICE_I);
+    // a genuine answer for foo@ (foo.VRSCTEST@) replayed for foo.vrsc@ on testnet: two identities, refused
+    const other = answering({ iaddress: ALICE_I, name: 'foo.VRSCTEST@', primaryAddresses: [], minimumSignatures: 1 });
+    await assert.rejects(() => resolveIdentityName(other, 'foo.vrsc@'), (e: any) => e.code === 'IDENTITY_MISMATCH');
+    // and the other network's suffix is not stripped from a request: alice.vrsctest@ is not alice.VRSC@
+    const mainnet = answering({ iaddress: ALICE_I, name: 'alice.VRSC@', primaryAddresses: [], minimumSignatures: 1 });
+    await assert.rejects(() => resolveIdentityName(mainnet, 'alice.vrsctest@'), (e: any) => e.code === 'IDENTITY_MISMATCH');
+    assert.equal(normalizeIdentityName('foo.vrsc.VRSCTEST@', 'vrsctest'), 'foo.vrsc');
+    assert.equal(normalizeIdentityName('foo.vrsc@', 'vrsctest'), 'foo.vrsc');
+  });
+
   it('normalizeIdentityName ignores case, the trailing @ and the system suffix only', () => {
     assert.equal(normalizeIdentityName(' AgentPlatform.VRSCTEST@ '), 'agentplatform');
     assert.equal(normalizeIdentityName('alice.agentplatform@'), 'alice.agentplatform');
