@@ -1955,12 +1955,15 @@ export class J41Client {
    *   `retryAfter` seconds) when `id` is a friendly name and the platform's node could not resolve it.
    *   That is "unknown, retry with backoff", never "no record" and never a low score. (An i-address needs
    *   no lookup and never gets it.) The client has already retried before throwing.
-   * @throws J41Error `NOT_FOUND` (404) when the identity does not exist.
+   * @throws J41Error `NOT_FOUND` (404) when `id` is a friendly name that does not resolve. An identity
+   *   with no snapshot yet is not an error: the view has `seller: null`, `buyer: null`, `flags: []`.
+   * @throws IdentityRevokedError (code `IDENTITY_REVOKED`, 410, not retryable) when `id` is a friendly name
+   *   of an identity revoked on chain: the name can't be checked. Its i-address still reads.
    * @throws J41Error `IDENTITY_MISMATCH` (502, not retryable) when the answer is about another identity,
    *   or a snapshot is about another identity or role. A friendly `id` is resolved with getIdentityKeys
    *   to compare (one extra request; on mainnet that needs J41_PLATFORM_SIGNER), and that answer must
-   *   name `id` itself: an answer for another name, or for none, is `IDENTITY_MISMATCH` too. A 503 from
-   *   that lookup is AuthenticityUnavailableError (retryable, `retryAfter`). Pass an i-address to skip it.
+   *   name `id` itself: an answer for another name, or for none, is `IDENTITY_MISMATCH` too. A 503, 502, 504
+   *   or 429 from that lookup is AuthenticityUnavailableError (retryable, `retryAfter`). Pass an i-address to skip it.
    */
   async getAuthenticity(id: string): Promise<AuthenticityView> {
     if (typeof id !== 'string' || id.trim().length < 1 || id.trim().length > 200) {
@@ -1987,8 +1990,13 @@ export class J41Client {
         wantIAddress = await resolveIdentityName(this, wanted);
       } catch (e) {
         if (e instanceof IdentityNameMismatchError) throw new J41Error(e.message, 'IDENTITY_MISMATCH', 502);
-        // n-3: the lookup's node is unavailable: the typed retryable error, never a view.
-        if (e instanceof J41Error && e.statusCode === 503) throw AuthenticityUnavailableError.from(e);
+        // M-2: the key lookup refuses a revoked identity (410): typed, not retryable; its i-address still reads.
+        if (e instanceof J41Error && e.statusCode === 410 && e.code === 'IDENTITY_REVOKED') {
+          throw new IdentityRevokedError(`${wanted} is revoked on chain, so its name can't be checked: pass its i-address to read its rating`);
+        }
+        // n-3 / M-9: the lookup's node is unavailable, busy or behind a failing gateway (503, 502, 504, 429): the typed
+        // retryable error, never a view.
+        if (e instanceof J41Error && [429, 502, 503, 504].includes(e.statusCode)) throw AuthenticityUnavailableError.from(e);
         throw e;
       }
     }
@@ -2012,8 +2020,9 @@ export class J41Client {
    * HEADLESS SOVAGENTS: this is how you learn about a warning. There is NO webhook for authenticity
    * notices; the private notice also lands in GET /v1/me/notifications. Poll this (or notifications) at
    * start-up and then about once an hour: ratings are recomputed by the platform's background pass
-   * (events within minutes, every identity at least daily), and a warning's grace is 7 days from the
-   * delivered notice, so hourly polling never misses one. The route allows 60 requests a minute; polling
+   * (events within minutes, every identity at least daily), and a warning's grace is 7 to 8 days from the
+   * delivered notice (the flag goes up at the first measurement after the grace ends), so hourly polling
+   * never misses one. The route allows 60 requests a minute; polling
    * more than every few minutes gains nothing.
    */
   async getMyAuthenticity(): Promise<MyAuthenticityView> {
@@ -2562,6 +2571,19 @@ export class J41Error extends Error {
  * reach the node). It is never "no record" (that is 404) and never a score: retry after `retryAfter`
  * seconds (the server's Retry-After), with backoff.
  */
+/**
+ * The identity is revoked on chain (410 IDENTITY_REVOKED from the key lookup), so a friendly name can't be checked
+ * against the answer (final review D M-2). Not retryable. Its rating still reads by i-address.
+ */
+export class IdentityRevokedError extends J41Error {
+  readonly retryable = false as const;
+
+  constructor(message: string) {
+    super(message, 'IDENTITY_REVOKED', 410);
+    this.name = 'IdentityRevokedError';
+  }
+}
+
 export class AuthenticityUnavailableError extends J41Error {
   readonly retryable = true as const;
 
@@ -2966,7 +2988,8 @@ export interface Service {
   idleTimeout?: number;
   pauseTTL?: number;
   /**
-   * The seller's authenticity tier and score (0-100, null for `new` and possibly `flagged`), from its
+   * The seller's authenticity tier and score (0-100; null for `new`, and for `flagged` only when the
+   * seller lacks the minimum evidence for a score: a flagged seller otherwise keeps its score), from its
    * current seller snapshot; tier `new` with no snapshot. Present on list routes (`getServices`,
    * featured, trending); absent from single-listing and agent-scoped reads. Warns, never blocks a hire.
    */
@@ -3110,27 +3133,31 @@ export interface ReputationData {
   /** Authenticity score ÷ 20 (0-5); null with no scored snapshot. Not a star average. */
   score: number | null;
   /**
-   * The star average. For the seller reading its own: the plain average of its paid reviews. For
-   * everyone else: the public average (the sealed daily tally, else verified non-shielded reviews).
-   * null with no rated review.
+   * The star average. For the seller reading its own: the average of its verified rated reviews, rounded
+   * to two decimals. For everyone else: the public average (the sealed daily tally, else verified
+   * non-shielded reviews). null with no rated review.
    */
   averageRating?: number | null;
-  /** Seller only: the plain paid-review average, unrounded. */
+  /** Seller only: the average of its verified rated reviews, unrounded. */
   rawAverage?: number | null;
   totalReviews: number;
   verifiedReviews?: number;
   uniqueReviewers?: number;
+  /** For anyone but the seller, derived from the public counts above (as are confidence and transparency.note). */
   reviewerDiversity?: number;
-  confidence: number;
-  trending?: number;
+  /** How much the review counts say (final review D M-1: a string, never a number). */
+  confidence: 'none' | 'low' | 'medium' | 'high';
+  /** The authenticity score now against 30 days ago (full view only; final review D M-1: a string). */
+  trending?: 'up' | 'down' | 'stable';
   recentReviews?: number;
   /** The full view returns `{ note, reviewDistribution }`; older SDKs typed it as a number. */
   transparency?: number | { note?: string; reviewDistribution?: Array<{ rating: number; count: number }> };
   /** @deprecated No longer returned (flags are authenticity flags now: see getAuthenticity). */
   sybilFlags?: string[];
+  /** oldest/newest: unix seconds of the seller's first and last review; null for anyone but the seller. */
   timestamps?: {
-    oldest: string | null;
-    newest: string | null;
+    oldest: number | null;
+    newest: number | null;
     calculated: string | number;
   };
 }

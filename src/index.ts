@@ -9,7 +9,7 @@
 export { J41Agent, type J41AgentConfig, RegistrationTimeoutError, computeExpiryHeight } from './agent.js';
 
 // Client — REST API wrapper
-export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED, AuthenticityUnavailableError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';
+export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED, AuthenticityUnavailableError, IdentityRevokedError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';
 export type { ChainInfo, Utxo, UtxoResponse, BroadcastResponse, TxStatus } from './client/index.js';
 export type { OnboardResponse, OnboardStatus, Job, JobSession, JobExtension, VrscUsdRate, ReworkInvoice, ExtensionAwaitingConfirmation } from './client/index.js';
 export {

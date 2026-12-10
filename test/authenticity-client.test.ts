@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-import { J41Client, J41Error, AuthenticityUnavailableError } from '../src/client/index.js';
+import { J41Client, J41Error, AuthenticityUnavailableError, IdentityRevokedError } from '../src/client/index.js';
 import { J41Agent } from '../src/agent.js';
 import { generateKeypair } from '../src/identity/keypair.js';
 import { verifyMessage } from '../src/identity/signer.js';
@@ -166,6 +166,33 @@ describe('getAuthenticity', () => {
       assert.equal(e.retryable, true);
       assert.equal(e.retryAfter, 4);
       assert.equal(e.statusCode, 503);
+      return true;
+    });
+  });
+
+  for (const status of [502, 504, 429]) {
+    it(`final review D M-9 (ruling F15): a ${status} from the name lookup is the typed retryable error too`, async () => {
+      const { c } = client();
+      stub(() => ({ status: 200, body: viewGolden.public }), () => ({ status, body: { error: { code: 'UPSTREAM', message: 'busy' } }, headers: { 'retry-after': '3' } }));
+      await assert.rejects(() => c.getAuthenticity('alice@'), (e: any) => {
+        assert.ok(e instanceof AuthenticityUnavailableError, String(e));
+        assert.equal(e.retryable, true);
+        assert.equal(e.statusCode, status);
+        return true;
+      });
+    });
+  }
+
+  it('final review D M-2 (ruling F15): a revoked identity asked by name is the typed IdentityRevokedError (410, not retryable)', async () => {
+    const { c } = client();
+    stub(() => ({ status: 200, body: viewGolden.public }), () => ({ status: 410, body: { error: { code: 'IDENTITY_REVOKED', message: 'Identity is revoked on chain' } } }));
+    await assert.rejects(() => c.getAuthenticity('alice@'), (e: any) => {
+      assert.ok(e instanceof IdentityRevokedError, String(e));
+      assert.ok(e instanceof J41Error);
+      assert.equal(e.code, 'IDENTITY_REVOKED');
+      assert.equal(e.statusCode, 410);
+      assert.equal(e.retryable, false);
+      assert.match(e.message, /i-address/);
       return true;
     });
   });
