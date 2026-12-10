@@ -149,70 +149,65 @@ function boundHash(
     .digest();
 }
 
+/** The offline check of one `signdata` signature over a datahash (shared by verifyWitness and verifyAuthenticitySnapshot). */
+export interface SigndataCheck {
+  /** Lowercase hex sha256 the signer passed to `signdata` as `datahash`. */
+  datahashHex: string;
+  /** The CIdentitySignature v2 blob, base64. */
+  signature: string;
+  /** The i-address of the identity that signed; bound into the signed hash. */
+  signerIAddress: string;
+  /** The signer's on-chain primary R-addresses and threshold (the trust root; never from the blob). */
+  primaryAddresses: string[];
+  minimumSignatures: number;
+  /** When given, must equal the height embedded in the blob. */
+  signatureHeight?: number | null;
+  network: NetworkName;
+}
+
+type ParsedSigndata = { ok: true; idSig: any; chainIdStr: string } | { ok: false; reason: string };
+
 /**
- * Stage 2: cryptographically verify a platform witness signature, fully offline.
- *
- * Reconstructs the JCS datahash, parses the CIdentitySignature v2 blob, rebuilds
- * the height/prefix-bound hash, recovers the signer for each embedded signature,
- * and confirms that at least `minimumSignatures` of the identity's on-chain
- * `primaryAddresses` (from `client.getIdentityKeys`) signed it.
- *
- * @returns `{ verified: true }` only on a genuine match; otherwise
- *          `{ verified: false, reason }`.
+ * Parse a CIdentitySignature v2 blob for `signerIAddress` (no key lookup): version 2, at least one
+ * signature, and the embedded height equal to `signatureHeight` when that is a number.
  */
-export async function verifyWitness(
-  record: WitnessRecord | unknown,
-  witness: WitnessBlock,
-  client: IdentityKeysResolver,
-  network: NetworkName = 'verustest',
-): Promise<{ verified: boolean; reason?: string }> {
+function parseSigndata(signature: unknown, signerIAddress: string, signatureHeight: unknown, network: NetworkName): ParsedSigndata {
   try {
-    if (witness.algorithm !== 'verusid-signdata-sha256') {
-      return { verified: false, reason: 'unsupported_algorithm' };
+    if (typeof signature !== 'string' || signature === '' || !/^[A-Za-z0-9+/]+={0,2}$/.test(signature)) {
+      return { ok: false, reason: 'malformed_signature' };
     }
-
-    const datahashHex = jcsDatahash(record);
-    const datahash = Buffer.from(datahashHex, 'hex');
-
-    const networkObj = network === 'verustest' ? networks.verustest : networks.verus;
     const chainIdStr = CHAIN_ID[network];
-
-    // Parse the blob. fromBuffer is an *instance* method that reads
-    // version/hashType/blockHeight/signatures from the buffer; chainId + identity
-    // are supplied by us (they are not serialized into the blob).
+    if (!chainIdStr) return { ok: false, reason: 'unknown_network' };
+    const networkObj = network === 'verustest' ? networks.verustest : networks.verus;
+    // fromBuffer is an *instance* method that reads version/hashType/blockHeight/signatures from
+    // the buffer; chainId + identity are supplied by us (they are not serialized into the blob).
     const idSig = new IdentitySignature(networkObj);
-    let blob: Buffer;
-    try {
-      blob = Buffer.from(witness.signature, 'base64');
-    } catch {
-      return { verified: false, reason: 'malformed_signature' };
-    }
-    idSig.fromBuffer(blob, 0, chainIdStr, witness.signedBy);
-
-    if (idSig.version !== 2) {
-      return { verified: false, reason: 'unsupported_signature_version' };
-    }
-    if (!idSig.signatures || idSig.signatures.length === 0) {
-      return { verified: false, reason: 'no_signatures' };
-    }
-
+    idSig.fromBuffer(Buffer.from(signature, 'base64'), 0, chainIdStr, signerIAddress);
+    if (idSig.version !== 2) return { ok: false, reason: 'unsupported_signature_version' };
+    if (!idSig.signatures || idSig.signatures.length === 0) return { ok: false, reason: 'no_signatures' };
     // Cross-check the embedded block height against the witness metadata.
-    if (
-      typeof witness.signatureHeight === 'number' &&
-      idSig.blockHeight !== witness.signatureHeight
-    ) {
-      return { verified: false, reason: 'height_mismatch' };
+    if (typeof signatureHeight === 'number' && idSig.blockHeight !== signatureHeight) {
+      return { ok: false, reason: 'height_mismatch' };
     }
+    return { ok: true, idSig, chainIdStr };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return { ok: false, reason: `error:${msg}` };
+  }
+}
 
-    // Resolve the signer's on-chain primary addresses + multisig threshold.
-    const keys = await client.getIdentityKeys(witness.signedBy);
-    const primaryAddresses: string[] = Array.isArray(keys?.primaryAddresses)
-      ? keys.primaryAddresses
-      : [];
-    const minSigs =
-      typeof keys?.minimumSignatures === 'number' && keys.minimumSignatures > 0
-        ? keys.minimumSignatures
-        : 1;
+/** Count the distinct primary addresses that signed the bound hash; verified when they reach the threshold. */
+function checkParsed(
+  parsed: { idSig: any; chainIdStr: string },
+  datahashHex: string,
+  signerIAddress: string,
+  primaryAddressesIn: unknown,
+  minimumSignatures: unknown,
+): { verified: boolean; reason?: string } {
+  try {
+    if (!/^[0-9a-f]{64}$/.test(datahashHex)) return { verified: false, reason: 'malformed_datahash' };
+    const primaryAddresses: string[] = Array.isArray(primaryAddressesIn) ? primaryAddressesIn : [];
+    const minSigs = typeof minimumSignatures === 'number' && minimumSignatures > 0 ? minimumSignatures : 1;
     if (primaryAddresses.length === 0) {
       return { verified: false, reason: 'no_signer_addresses' };
     }
@@ -220,7 +215,8 @@ export async function verifyWitness(
     // Reconstruct the actually-signed hash and verify each signature against
     // each primary address. verifyHashOffline(hash, signingAddress) returns an
     // array<boolean> (one per embedded signature) for the given address.
-    const hash = boundHash(chainIdStr, witness.signedBy, idSig.blockHeight, datahash);
+    const { idSig, chainIdStr } = parsed;
+    const hash = boundHash(chainIdStr, signerIAddress, idSig.blockHeight, Buffer.from(datahashHex, 'hex'));
 
     // Count distinct primary addresses that produced a valid signature.
     // utxo-lib's verifyHashOffline does `console.log(e)` on a failed recovery
@@ -247,6 +243,57 @@ export async function verifyWitness(
       verified: false,
       reason: `insufficient_signatures: ${matchedAddresses.size}/${minSigs}`,
     };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return { verified: false, reason: `error:${msg}` };
+  }
+}
+
+/**
+ * Verify one VerusID `signdata` signature over a datahash, fully offline: parse the
+ * CIdentitySignature v2 blob, rebuild the height/prefix-bound hash, recover the signer of each
+ * embedded signature and require at least `minimumSignatures` distinct `primaryAddresses`.
+ *
+ * @returns `{ verified: true }` only on a genuine match; otherwise `{ verified: false, reason }`.
+ *          Never throws.
+ */
+export function verifySigndataOffline(c: SigndataCheck): { verified: boolean; reason?: string } {
+  const parsed = parseSigndata(c.signature, c.signerIAddress, c.signatureHeight, c.network);
+  if (!parsed.ok) return { verified: false, reason: parsed.reason };
+  return checkParsed(parsed, c.datahashHex, c.signerIAddress, c.primaryAddresses, c.minimumSignatures);
+}
+
+/**
+ * Stage 2: cryptographically verify a platform witness signature, fully offline.
+ *
+ * Reconstructs the JCS datahash, parses the CIdentitySignature v2 blob, rebuilds
+ * the height/prefix-bound hash, recovers the signer for each embedded signature,
+ * and confirms that at least `minimumSignatures` of the identity's on-chain
+ * `primaryAddresses` (from `client.getIdentityKeys`) signed it.
+ *
+ * @returns `{ verified: true }` only on a genuine match; otherwise
+ *          `{ verified: false, reason }`.
+ */
+export async function verifyWitness(
+  record: WitnessRecord | unknown,
+  witness: WitnessBlock,
+  client: IdentityKeysResolver,
+  network: NetworkName = 'verustest',
+): Promise<{ verified: boolean; reason?: string }> {
+  try {
+    if (witness.algorithm !== 'verusid-signdata-sha256') {
+      return { verified: false, reason: 'unsupported_algorithm' };
+    }
+
+    const datahashHex = jcsDatahash(record);
+
+    // Parse the blob before any lookup.
+    const parsed = parseSigndata(witness.signature, witness.signedBy, witness.signatureHeight, network);
+    if (!parsed.ok) return { verified: false, reason: parsed.reason };
+
+    // Resolve the signer's on-chain primary addresses + multisig threshold.
+    const keys = await client.getIdentityKeys(witness.signedBy);
+    return checkParsed(parsed, datahashHex, witness.signedBy, keys?.primaryAddresses, keys?.minimumSignatures);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     return { verified: false, reason: `error:${msg}` };

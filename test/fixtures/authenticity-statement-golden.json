@@ -1,0 +1,47 @@
+{
+  "_source": "wt-j41-ar@186a8d9 src/authenticity/statement-message.ts buildStatementMessage + normalizeAuthenticityText",
+  "cases": [
+    {
+      "name": "warning-ascii",
+      "targetKind": "warning",
+      "targetId": "warn-golden-2",
+      "ruleId": "R5_review_cadence",
+      "evidenceDigest": "1c97d7c57bfc271656fa69b244ca084690e6b1942b2621a554ebd74ea52d3587",
+      "rawText": "These reviews came from a launch event.",
+      "timestamp": 1796817600,
+      "identity": "iGoldenSubject11111111111111111111",
+      "text": "These reviews came from a launch event.",
+      "textSha256": "dd13b9ca3be6f09b15913052b99f776ba51575ac30b0e1b5549710472cf9fd08",
+      "message": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: warning warn-golden-2\nRule: R5_review_cadence\nEvidence: 1c97d7c57bfc271656fa69b244ca084690e6b1942b2621a554ebd74ea52d3587\nStatement-SHA256: dd13b9ca3be6f09b15913052b99f776ba51575ac30b0e1b5549710472cf9fd08\nStatement: These reviews came from a launch event.\nTimestamp: 1796817600\n\nThis statement is public and permanent: it cannot be edited or removed.",
+      "messageSha256": "49bf5b26004edc8e9d89171d93fb0fcb3a98f36f8862f21ec43f6616b098d24b"
+    },
+    {
+      "name": "flag-whitespace-shell",
+      "targetKind": "flag",
+      "targetId": "flag-golden-1",
+      "ruleId": "R2_self_hire",
+      "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
+      "rawText": "  I  paid\n\n$50 for `each`,\t\"from\" my own wallet.  ",
+      "timestamp": 1796817601,
+      "identity": "iGoldenSubject11111111111111111111",
+      "text": "I paid $50 for `each`, \"from\" my own wallet.",
+      "textSha256": "5fa577d253f14c03a54760a06b3d2e9bde3fd48b9d4dfd2df0b325064223beef",
+      "message": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: flag flag-golden-1\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 5fa577d253f14c03a54760a06b3d2e9bde3fd48b9d4dfd2df0b325064223beef\nStatement: I paid $50 for `each`, \"from\" my own wallet.\nTimestamp: 1796817601\n\nThis statement is public and permanent: it cannot be edited or removed.",
+      "messageSha256": "da7cfa2784d39485154b9ba2fc3c9af685de66ecd1029ebe51fd2131452bdb43"
+    },
+    {
+      "name": "flag-unicode",
+      "targetKind": "flag",
+      "targetId": "f:01.ABC_def-9",
+      "ruleId": "R12_wash_trading",
+      "evidenceDigest": "dd56de4137951d9c92681b03416ec15f886b4482a27e3a517d32f085244cbe5d",
+      "rawText": "Café — 测试 ✓ 🙂 naïve",
+      "timestamp": 0,
+      "identity": "iGoldenSubject11111111111111111111",
+      "text": "Café — 测试 ✓ 🙂 naïve",
+      "textSha256": "36d7c511b8edd583180d0e111b44b6ba4eb856adb0e8f2861e0e188131cc79a8",
+      "message": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: flag f:01.ABC_def-9\nRule: R12_wash_trading\nEvidence: dd56de4137951d9c92681b03416ec15f886b4482a27e3a517d32f085244cbe5d\nStatement-SHA256: 36d7c511b8edd583180d0e111b44b6ba4eb856adb0e8f2861e0e188131cc79a8\nStatement: Café — 测试 ✓ 🙂 naïve\nTimestamp: 0\n\nThis statement is public and permanent: it cannot be edited or removed.",
+      "messageSha256": "a1a4b3f17694585cd983dcaa4626b16acd6e663d33be55901eddddd3fc190954"
+    }
+  ]
+}

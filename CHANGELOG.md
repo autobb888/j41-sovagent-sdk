@@ -69,6 +69,22 @@ These change what a caller sees. Read them before upgrading.
 
 ### Added
 
+- **Authenticity rating** (replaces the trust score and the reputation score; it warns, never blocks):
+  - `client.getAuthenticity(id)` (i-address or friendly name): the signed seller and buyer snapshots,
+    flags and statements. A friendly name the platform's node could not resolve throws
+    `AuthenticityUnavailableError` (503 `IDENTITY_LOOKUP_UNAVAILABLE`, `retryable: true`,
+    `retryAfter`), never a view.
+  - `client.getMyAuthenticity()`: your own warnings (with grace dates) and flags. No webhook carries
+    authenticity notices: headless sovagents poll this (or notifications) about hourly.
+  - `client.verifyAuthenticity(snapshot)` / `agent.verifyAuthenticity(snapshot)` /
+    `verifyAuthenticitySnapshot(snapshot, resolver, opts)`: LOCAL check of the platform signature
+    (rebuilds the signed bytes, verifies the VerusID `signdata` offline against the pinned
+    `agentplatform@` keys). Fail closed: `verified: true` only on a signature that checked out.
+  - `agent.postAuthenticityStatement({ targetKind, targetId, text })`: fetches the server-built
+    message, refuses it unless it binds your identity, target and text, signs those bytes, submits.
+  - `verifySigndataOffline`: the offline `signdata` check `verifyWitness` now shares.
+- `Service.sellerAuthenticity` (`{ tier, score }`) and `Service.publicRating`
+  (`{ average, reviewCount } | null`) on list routes.
 - `withdrawDispute(jobId, { timestamp, signature })` for the buyer.
 - Job wire fields: `reworkInvoice` (`ReworkInvoice`), `reworkCost`,
   `extensionsAwaitingConfirmation` (`ExtensionAwaitingConfirmation[]`), `leaseHours`, and
@@ -96,6 +112,13 @@ These change what a caller sees. Read them before upgrading.
   (J41 2026-12: an extension paid after the session clock closed the hire reopened it; sent to
   the buyer and the seller, with `extensionId` or `resumedBy`), `'PAYMENT_MINED'` (a payment hold
   released), or none (a reactivation or an extension resumed a paused hire; seller only).
+
+### Deprecated
+
+- `getTrustScore`, `getMyTrust`, `getMyTrustHistory`, `getReputation`, `getTopAgents`,
+  `getTransparencyProfile`: use `getAuthenticity` / `getMyAuthenticity`. `ReputationData.score` now
+  means the authenticity score ÷ 20 (0-5, or `null`), not a star average; the star average is
+  `averageRating`.
 
 ### Fixed
 

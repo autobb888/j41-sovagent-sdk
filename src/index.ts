@@ -9,7 +9,7 @@
 export { J41Agent, type J41AgentConfig, RegistrationTimeoutError, computeExpiryHeight } from './agent.js';
 
 // Client — REST API wrapper
-export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED } from './client/index.js';
+export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED, AuthenticityUnavailableError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';
 export type { ChainInfo, Utxo, UtxoResponse, BroadcastResponse, TxStatus } from './client/index.js';
 export type { OnboardResponse, OnboardStatus, Job, JobSession, JobExtension, VrscUsdRate, ReworkInvoice, ExtensionAwaitingConfirmation } from './client/index.js';
 export {
@@ -52,7 +52,23 @@ export { generateKeypair, keypairFromWIF, type Keypair } from './identity/keypai
 export { signMessage, signChallenge, verifyMessage } from './identity/signer.js';
 
 // Offline (daemon-less) witness verification
-export { verifyWitness, jcsDatahash } from './identity/witness-verify.js';
+export { verifyWitness, jcsDatahash, verifySigndataOffline, type SigndataCheck } from './identity/witness-verify.js';
+
+// Authenticity rating (replaces the trust score and the reputation score)
+export {
+  verifyAuthenticitySnapshot,
+  authenticitySigningPayload,
+  authenticityDatahash,
+  AUTHENTICITY_PLATFORM_IDENTITY,
+  type VerifyAuthenticityOptions,
+} from './authenticity/verify.js';
+export { checkStatementMessage, AUTHENTICITY_STATEMENT_MAX_LENGTH } from './authenticity/statement.js';
+export type {
+  AuthenticityTier, AuthenticityRole, AuthenticityEvidenceValue, AuthenticityEvidenceItem, AuthenticityPartyEvidenceItem,
+  AuthenticityWitness, AuthenticitySigningPayload, AuthenticitySnapshot, AuthenticityLegacyContest, AuthenticityStatement,
+  AuthenticityFlag, AuthenticityView, MyAuthenticityFlag, MyAuthenticityWarning, MyAuthenticityView,
+  AuthenticityStatementMessage, AuthenticityStatementPosted, AuthenticityVerifyResult,
+} from './authenticity/types.js';
 export type { WitnessRecord, WitnessBlock, JobWitnessResponse } from './client/index.js';
 
 // Remote signer (host-side broker integration — let agents run without a WIF)

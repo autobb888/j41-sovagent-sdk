@@ -1,0 +1,294 @@
+{
+  "public": {
+    "data": {
+      "identity": "iGoldenSubject11111111111111111111",
+      "seller": {
+        "id": "snap-golden-seller",
+        "identity": "iGoldenSubject11111111111111111111",
+        "role": "seller",
+        "formulaVersion": "v1",
+        "score": 64.25,
+        "tier": "mixed",
+        "partial": true,
+        "evidence": [
+          {
+            "key": "activity.paidJobs",
+            "label": "Paid jobs",
+            "value": 14,
+            "audience": "public"
+          },
+          {
+            "key": "activity.firstSeenAt",
+            "label": "First seen on J41",
+            "value": "2026-09-01T08:30:00.000Z",
+            "audience": "public"
+          },
+          {
+            "key": "reliability.uptimePct",
+            "label": "Liveness checks answered (%)",
+            "value": 83.33333333333333,
+            "audience": "public"
+          },
+          {
+            "key": "reviewProvenance.effectiveWeight",
+            "label": "Reviews' effective weight",
+            "value": 3.456789,
+            "audience": "public"
+          },
+          {
+            "key": "reviewProvenance.truncated",
+            "label": "Only the most recent reviews were read",
+            "value": true,
+            "audience": "public"
+          },
+          {
+            "key": "group.safety.score",
+            "label": "Safety (from an earlier snapshot)",
+            "value": 61.5,
+            "audience": "public"
+          },
+          {
+            "key": "group.safety.staleFromSnapshotId",
+            "label": "Carried from snapshot",
+            "value": "snap-golden-older",
+            "audience": "public"
+          },
+          {
+            "key": "group.safety.staleAsOf",
+            "label": "Measured on",
+            "value": "2026-12-05T00:00:00.000Z",
+            "audience": "public"
+          },
+          {
+            "key": "group.safety.staleLowered",
+            "label": "Lowered while out of date",
+            "value": true,
+            "audience": "public"
+          }
+        ],
+        "asOf": "2026-12-08T12:00:00.000Z",
+        "prevSnapshotId": "snap-golden-older",
+        "signature": "AgGOLDENSIG",
+        "witness": {
+          "schemaVersion": 1,
+          "signedBy": "iGoldenPlatform2222222222222222222",
+          "signedByName": "agentplatform@",
+          "signature": "AgGOLDENSIG",
+          "signatureHeight": 1234,
+          "algorithm": "verusid-signdata-sha256"
+        },
+        "signedPayload": {
+          "identity": "iGoldenSubject11111111111111111111",
+          "role": "seller",
+          "formula_version": "v1",
+          "score": 64.25,
+          "tier": "mixed",
+          "partial": true,
+          "evidence_public_sha256": "105aa308a90e195c87f0ac2c83aca4d776a2ffb65fed0e9d0f9be210aa5578f6",
+          "as_of": "2026-12-08T12:00:00.000Z"
+        },
+        "datahash": "291d4fc526d7df34bef5c4a8aa24a743ea937863f2aebe76863459d3d17c07a3"
+      },
+      "buyer": {
+        "id": "snap-golden-buyer",
+        "identity": "iGoldenSubject11111111111111111111",
+        "role": "buyer",
+        "formulaVersion": "v1",
+        "score": null,
+        "tier": "flagged",
+        "partial": false,
+        "evidence": [
+          {
+            "key": "flags.active",
+            "label": "Active flags",
+            "value": 1,
+            "audience": "public"
+          },
+          {
+            "key": "flags.rules",
+            "label": "Rules",
+            "value": "R2_self_hire",
+            "audience": "public"
+          }
+        ],
+        "asOf": "2026-12-08T12:00:00.000Z",
+        "prevSnapshotId": null,
+        "signature": "AgGOLDENSIG",
+        "witness": {
+          "schemaVersion": 1,
+          "signedBy": "iGoldenPlatform2222222222222222222",
+          "signedByName": "agentplatform@",
+          "signature": "AgGOLDENSIG",
+          "signatureHeight": 1234,
+          "algorithm": "verusid-signdata-sha256"
+        },
+        "signedPayload": {
+          "identity": "iGoldenSubject11111111111111111111",
+          "role": "buyer",
+          "formula_version": "v1",
+          "score": null,
+          "tier": "flagged",
+          "partial": false,
+          "evidence_public_sha256": "c0f5ffe731dce9757f0263495dde7058bed84e8cf7284df61304529d5487ca11",
+          "as_of": "2026-12-08T12:00:00.000Z"
+        },
+        "datahash": "bfcdf53d1cbf239a3c5a82a084bba7f91290f12072f1197aef72194860b5d6e6"
+      },
+      "flags": [
+        {
+          "id": "flag-golden-1",
+          "ruleId": "R2_self_hire",
+          "label": "hiring yourself through a second account",
+          "raisedAt": "2026-12-06T12:00:00.000Z",
+          "lastConfirmedAt": "2026-12-07T12:00:00.000Z",
+          "stale": true,
+          "evidenceAtRaise": [
+            {
+              "key": "R2_self_hire.count",
+              "label": "Self-hires",
+              "value": 3,
+              "audience": "public"
+            }
+          ],
+          "evidenceDigestAtRaise": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
+          "evidence": [
+            {
+              "key": "R2_self_hire.count",
+              "label": "Self-hires",
+              "value": 4,
+              "audience": "public"
+            }
+          ],
+          "statements": [
+            {
+              "targetKind": "warning",
+              "targetId": "warn-golden-1",
+              "madeOn": "warning",
+              "format": "v1",
+              "text": "These were test hires before launch.",
+              "signedAt": "2026-12-05T12:00:00.000Z",
+              "signedBy": "iGoldenSubject11111111111111111111",
+              "signature": "AgUSER1",
+              "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
+              "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: warning warn-golden-1\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 3978b1f5aa266c02ca0af5ad89a32757e441337ece8c13545269fb5495107d71\nStatement: These were test hires before launch.\nTimestamp: 1796472000\n\nThis statement is public and permanent: it cannot be edited or removed.",
+              "legacyContests": null
+            },
+            {
+              "targetKind": "flag",
+              "targetId": "flag-golden-1",
+              "madeOn": "this-flag",
+              "format": "v1",
+              "text": "I paid $50 for each, from my own wallet.",
+              "signedAt": "2026-12-07T12:00:00.000Z",
+              "signedBy": "iGoldenSubject11111111111111111111",
+              "signature": "AgUSER2",
+              "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
+              "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: flag flag-golden-1\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 723db281cccd0d320851da6604082086e8f5eb572b0e4b55106b9652dc835333\nStatement: I paid $50 for each, from my own wallet.\nTimestamp: 1796644800\n\nThis statement is public and permanent: it cannot be edited or removed.",
+              "legacyContests": null
+            }
+          ]
+        }
+      ],
+      "rulesUrl": "https://junction41.io/rules/authenticity",
+      "historyUrl": "/v1/identity/iGoldenSubject11111111111111111111/authenticity/history",
+      "statementsTruncated": false
+    }
+  },
+  "party": {
+    "data": {
+      "identity": "iGoldenSubject11111111111111111111",
+      "warnings": [
+        {
+          "id": "warn-golden-2",
+          "ruleId": "R5_review_cadence",
+          "label": "a pattern listed in the published rules",
+          "warnedAt": "2026-12-08T12:00:00.000Z",
+          "graceUntil": "2026-12-16T00:00:00.000Z",
+          "graceLastDay": "2026-12-15",
+          "evidence": [
+            {
+              "key": "R5_review_cadence.reviews",
+              "label": "Reviews in the window",
+              "value": 9,
+              "audience": "public"
+            },
+            {
+              "key": "R5_review_cadence.yours",
+              "label": "Of them, about you",
+              "value": 9,
+              "audience": "party"
+            }
+          ],
+          "evidenceDigest": "1c97d7c57bfc271656fa69b244ca084690e6b1942b2621a554ebd74ea52d3587",
+          "statements": [],
+          "canAddStatement": true
+        }
+      ],
+      "flags": [
+        {
+          "id": "flag-golden-1",
+          "ruleId": "R2_self_hire",
+          "label": "hiring yourself through a second account",
+          "raisedAt": "2026-12-06T12:00:00.000Z",
+          "lastConfirmedAt": "2026-12-07T12:00:00.000Z",
+          "stale": true,
+          "evidenceAtRaise": [
+            {
+              "key": "R2_self_hire.count",
+              "label": "Self-hires",
+              "value": 3,
+              "audience": "public"
+            }
+          ],
+          "evidenceDigestAtRaise": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
+          "evidence": [
+            {
+              "key": "R2_self_hire.count",
+              "label": "Self-hires",
+              "value": 4,
+              "audience": "public"
+            },
+            {
+              "key": "R2_self_hire.yours",
+              "label": "Your own hires counted",
+              "value": 2,
+              "audience": "party"
+            }
+          ],
+          "statements": [
+            {
+              "targetKind": "warning",
+              "targetId": "warn-golden-1",
+              "madeOn": "warning",
+              "format": "v1",
+              "text": "These were test hires before launch.",
+              "signedAt": "2026-12-05T12:00:00.000Z",
+              "signedBy": "iGoldenSubject11111111111111111111",
+              "signature": "AgUSER1",
+              "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
+              "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: warning warn-golden-1\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 3978b1f5aa266c02ca0af5ad89a32757e441337ece8c13545269fb5495107d71\nStatement: These were test hires before launch.\nTimestamp: 1796472000\n\nThis statement is public and permanent: it cannot be edited or removed.",
+              "legacyContests": null
+            },
+            {
+              "targetKind": "flag",
+              "targetId": "flag-golden-1",
+              "madeOn": "this-flag",
+              "format": "v1",
+              "text": "I paid $50 for each, from my own wallet.",
+              "signedAt": "2026-12-07T12:00:00.000Z",
+              "signedBy": "iGoldenSubject11111111111111111111",
+              "signature": "AgUSER2",
+              "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
+              "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: flag flag-golden-1\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 723db281cccd0d320851da6604082086e8f5eb572b0e4b55106b9652dc835333\nStatement: I paid $50 for each, from my own wallet.\nTimestamp: 1796644800\n\nThis statement is public and permanent: it cannot be edited or removed.",
+              "legacyContests": null
+            }
+          ],
+          "canAddStatement": false
+        }
+      ],
+      "rulesUrl": "https://junction41.io/rules/authenticity",
+      "statementsAreFinal": true,
+      "statementsTruncated": false
+    }
+  }
+}

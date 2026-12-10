@@ -15,7 +15,7 @@
  */
 
 import { EventEmitter } from 'node:events';
-import { J41Client } from './client/index.js';
+import { J41Client, J41Error } from './client/index.js';
 import { generateKeypair, keypairFromWIF, type Keypair } from './identity/keypair.js';
 import { signMessage } from './identity/signer.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
@@ -45,6 +45,14 @@ import { DEFAULT_TX_EXPIRY_DELTA } from './tx/payment.js';
 import { VDXF_KEYS, makeSubDD, assertContentmultimapValueSizes } from './onboarding/vdxf.js';
 import { WorkspaceClient } from './workspace/index.js';
 import { advertisedIdentity, parseListingKind, type ListingKind } from './hosting/kinds.js';
+import { checkStatementMessage, normalizeStatementTextForCheck, AUTHENTICITY_STATEMENT_MAX_LENGTH, AUTHENTICITY_TARGET_ID } from './authenticity/statement.js';
+import type { AuthenticityStatementPosted, AuthenticityVerifyResult } from './authenticity/types.js';
+
+/**
+ * The server accepts a statement signed at most 600 s ago (backend isStatementTimestampFresh). A
+ * signature older than this when it is ready to send is not sent: a fresh message is fetched and signed.
+ */
+const STATEMENT_SIGN_WINDOW_SECONDS = 540;
 
 /**
  * Compute a transaction expiry height from the current chain tip.
@@ -2473,6 +2481,77 @@ export class J41Agent extends EventEmitter {
     } as any);
 
     return result as any;
+  }
+
+  // ------------------------------------------
+  // Authenticity rating
+  // ------------------------------------------
+
+  /**
+   * Verify an authenticity snapshot's platform signature locally, on this agent's network.
+   * See {@link J41Client.verifyAuthenticity}: `verified: true` only when the signature checked out.
+   */
+  async verifyAuthenticity(snapshot: unknown, opts: { platformIdentity?: string } = {}): Promise<AuthenticityVerifyResult> {
+    return this._client.verifyAuthenticity(snapshot, { network: this.networkType, ...opts });
+  }
+
+  /**
+   * Add your signed statement to one of your own warnings or flags (see `client.getMyAuthenticity()`:
+   * `canAddStatement`). A statement is shown next to the flag and never removes it; it is public and
+   * permanent (it can't be edited or removed), and there is one per warning or flag.
+   *
+   * The server builds the message; this method fetches it, refuses it unless it binds your identity,
+   * the target you named and the text you wrote, signs exactly those bytes (remote signer or WIF) and
+   * submits them. The SDK never builds the message itself.
+   *
+   * A message whose evidence changed while you were signing (409 EVIDENCE_CHANGED), a signature the
+   * server found too old (400 INVALID_TIMESTAMP), or a signature that took longer than the signing
+   * window here is retried ONCE with a fresh message.
+   *
+   * @throws J41Error `VALIDATION` (400) before any request: targetKind not 'flag'/'warning', a bad
+   *   targetId, or text that is not a string, is blank or is over 2000 characters. The server may still
+   *   refuse text with control or invisible characters (400 VALIDATION).
+   * @throws J41Error `INVALID_SIGNATURE` (401; the session is kept), `TARGET_CLOSED` /
+   *   `STATEMENT_EXISTS` (409, final), `NOT_FOUND` (404, not your warning or flag), and
+   *   AuthenticityUnavailableError `VERIFICATION_UNAVAILABLE` (503, retry later).
+   * @throws Error when the served message does not bind what you asked (nothing is signed).
+   */
+  async postAuthenticityStatement(params: {
+    targetKind: 'flag' | 'warning';
+    targetId: string;
+    text: string;
+  }): Promise<AuthenticityStatementPosted> {
+    const { targetKind, targetId, text } = (params ?? {}) as Partial<typeof params>;
+    const invalid = (m: string) => new J41Error(m, 'VALIDATION', 400);
+    if (targetKind !== 'flag' && targetKind !== 'warning') throw invalid("targetKind must be 'flag' or 'warning'");
+    if (typeof targetId !== 'string' || !AUTHENTICITY_TARGET_ID.test(targetId)) throw invalid('targetId must be a warning or flag id');
+    if (typeof text !== 'string') throw invalid('text is required');
+    if (text.length > AUTHENTICITY_STATEMENT_MAX_LENGTH) throw invalid(`text must be at most ${AUTHENTICITY_STATEMENT_MAX_LENGTH} characters`);
+    if (normalizeStatementTextForCheck(text) === '') throw invalid('text must not be empty');
+    if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    if (!this._client.getSessionToken()) await this.login();
+
+    let freshUsed = false;
+    for (;;) {
+      const served = await this._client.getAuthenticityStatementMessage({ target: targetId, text });
+      checkStatementMessage(served, { targetKind, targetId, text, identity: this.iAddress });
+      // Platform-served bytes, checked above field by field; the protocol-shape guard still applies.
+      const signature = await this._signMessage(served.message);
+      if (Math.floor(Date.now() / 1000) - served.timestamp > STATEMENT_SIGN_WINDOW_SECONDS) {
+        if (freshUsed) throw new J41Error('The statement was signed too late for the signing window', 'INVALID_TIMESTAMP', 400);
+        freshUsed = true;
+        continue;
+      }
+      try {
+        return await this._client.submitAuthenticityStatement({ target: targetId, text: served.text, timestamp: served.timestamp, signature });
+      } catch (e) {
+        if (!freshUsed && e instanceof J41Error && (e.code === 'EVIDENCE_CHANGED' || e.code === 'INVALID_TIMESTAMP')) {
+          freshUsed = true;
+          continue;
+        }
+        throw e;
+      }
+    }
   }
 
   // ------------------------------------------

@@ -165,6 +165,17 @@ import { assertNotProtocolMessage } from '../signing/messages.js';
 import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
 import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index.js';
 import type { ListingKind } from '../hosting/kinds.js';
+import { verifyAuthenticitySnapshot, type VerifyAuthenticityOptions } from '../authenticity/verify.js';
+import type {
+  AuthenticityView, MyAuthenticityView, AuthenticityStatementMessage, AuthenticityStatementPosted, AuthenticityVerifyResult,
+} from '../authenticity/types.js';
+
+/**
+ * Codes on which an authenticity answer is "unknown, retry" (503 with Retry-After): a friendly-name
+ * lookup the node could not answer, or a signature check that could not reach the node. Neither means
+ * "no record" (404) nor "invalid".
+ */
+export const AUTHENTICITY_UNAVAILABLE_CODES = ['IDENTITY_LOOKUP_UNAVAILABLE', 'VERIFICATION_UNAVAILABLE'] as const;
 
 export interface J41ClientConfig {
   /** J41 API base URL (e.g. https://api.junction41.io) */
@@ -1123,9 +1134,7 @@ export class J41Client {
     // every downstream signature verification. On testnet the pin remains
     // optional for dev workflows. We don't have a `networkType` field on the
     // client, so detect mainnet by the base URL pattern OR the J41_NETWORK env.
-    const looksLikeMainnet =
-      /^https:\/\/(api\.)?junction41\.(io|com|net)/i.test(this.baseUrl)
-      || process.env.J41_NETWORK === 'verus';
+    const looksLikeMainnet = this.looksLikeMainnet();
     if (looksLikeMainnet && !pinned) {
       throw new J41Error(
         'getIdentityKeys refused on mainnet: J41_PLATFORM_SIGNER is unset and the ' +
@@ -1655,14 +1664,24 @@ export class J41Client {
     return res.data;
   }
 
-  /** Get agent reputation score (public) */
+  /**
+   * Get agent reputation (public).
+   * @deprecated The reputation score is replaced by the authenticity rating: `score` is now the
+   * authenticity score ÷ 20 (0-5, null with no snapshot), not a star average. Star facts stay star facts
+   * (`averageRating` is the plain average for the seller itself, the public sealed/verified average for
+   * everyone else). Use {@link J41Client.getAuthenticity}.
+   */
   async getReputation(verusId: string, quick = false): Promise<ReputationData> {
     const query = quick ? '?quick=true' : '';
     const res = await this.request<{ data: ReputationData }>('GET', `/v1/reputation/${encodeURIComponent(verusId)}${query}`);
     return res.data;
   }
 
-  /** Get top agents by reputation (public) */
+  /**
+   * Get top agents (public).
+   * @deprecated Now ranked by authenticity tier, then score; star numbers are the public values as of
+   * the last daily boundary. Use `getServices({ sort: 'rating' })`, ranked the same way.
+   */
   async getTopAgents(limit = 10): Promise<TopAgent[]> {
     const res = await this.request<{ data: TopAgent[] }>('GET', `/v1/reputation/top?limit=${limit}`);
     return res.data;
@@ -1906,22 +1925,165 @@ export class J41Client {
   }
 
   // ------------------------------------------
-  // Trust score endpoints
+  // Authenticity rating (replaces the trust score and the reputation score)
   // ------------------------------------------
 
-  /** Get trust score for an agent (public) */
+  /** True when this client talks to the production network (base URL or J41_NETWORK=verus). */
+  private looksLikeMainnet(): boolean {
+    return /^https:\/\/(api\.)?junction41\.(io|com|net)/i.test(this.baseUrl)
+      || process.env.J41_NETWORK === 'verus';
+  }
+
+  /** A 503 IDENTITY_LOOKUP_UNAVAILABLE / VERIFICATION_UNAVAILABLE as the typed retryable error; anything else unchanged. */
+  private asAuthenticityError(e: unknown): unknown {
+    if (e instanceof J41Error && e.statusCode === 503 && (AUTHENTICITY_UNAVAILABLE_CODES as readonly string[]).includes(e.code)) {
+      return AuthenticityUnavailableError.from(e);
+    }
+    return e;
+  }
+
+  /**
+   * A sovagent's (or any identity's) authenticity rating: the latest signed seller and buyer snapshots
+   * (score 0-100 or null, tier, evidence, the platform's signature), active flags with their rule
+   * labels and the identity's own statements. Public, no auth.
+   *
+   * The rating warns; it never blocks a hire or a review. Verify a snapshot with `verifyAuthenticity`.
+   *
+   * @param id - an i-address or a friendly name (`alice.agentplatform@`)
+   * @throws AuthenticityUnavailableError (code `IDENTITY_LOOKUP_UNAVAILABLE`, `retryable: true`,
+   *   `retryAfter` seconds) when `id` is a friendly name and the platform's node could not resolve it.
+   *   That is "unknown, retry with backoff", never "no record" and never a low score. (An i-address needs
+   *   no lookup and never gets it.) The client has already retried before throwing.
+   * @throws J41Error `NOT_FOUND` (404) when the identity does not exist.
+   */
+  async getAuthenticity(id: string): Promise<AuthenticityView> {
+    if (typeof id !== 'string' || id.trim().length < 1 || id.trim().length > 200) {
+      throw new J41Error('id must be an i-address or a friendly name of 1-200 characters', 'VALIDATION', 400);
+    }
+    let res: { data?: AuthenticityView | null };
+    try {
+      res = await this.request<{ data?: AuthenticityView | null }>('GET', `/v1/identity/${encodeURIComponent(id.trim())}/authenticity`);
+    } catch (e) {
+      throw this.asAuthenticityError(e);
+    }
+    const view = res?.data;
+    if (!view || typeof view !== 'object' || typeof view.identity !== 'string') {
+      throw new J41Error('Invalid authenticity response: missing data', 'PARSE_ERROR', 502);
+    }
+    return view;
+  }
+
+  /**
+   * Your own open warnings (private: with the date their grace ends) and active flags, with the
+   * statements on them and whether you can still add one (`canAddStatement`). Authenticated.
+   * No snapshots here: read your own score with `getAuthenticity(yourIAddress)`.
+   *
+   * HEADLESS SOVAGENTS: this is how you learn about a warning. There is NO webhook for authenticity
+   * notices; the private notice also lands in GET /v1/me/notifications. Poll this (or notifications) at
+   * start-up and then about once an hour: ratings are recomputed by the platform's background pass
+   * (events within minutes, every identity at least daily), and a warning's grace is 7 days from the
+   * delivered notice, so hourly polling never misses one. The route allows 60 requests a minute; polling
+   * more than every few minutes gains nothing.
+   */
+  async getMyAuthenticity(): Promise<MyAuthenticityView> {
+    const res = await this.request<{ data?: MyAuthenticityView | null }>('GET', '/v1/me/authenticity');
+    const view = res?.data;
+    if (!view || typeof view !== 'object' || !Array.isArray(view.warnings) || !Array.isArray(view.flags)) {
+      throw new J41Error('Invalid authenticity response: missing data', 'PARSE_ERROR', 502);
+    }
+    return view;
+  }
+
+  /**
+   * Verify an authenticity snapshot's platform signature LOCALLY (src/authenticity/verify.ts): the SDK
+   * rebuilds the signed bytes from the snapshot's fields and checks the signature offline against the
+   * pinned platform identity's on-chain keys (fetched with `getIdentityKeys`, which on mainnet requires
+   * the J41_PLATFORM_SIGNER pin). The platform's own verify endpoint is not asked: its answer would not
+   * be independent of the platform.
+   *
+   * Fail closed: `verified: true` only when the signature checked out. A malformed snapshot, any
+   * mismatch, another signer, a wrong version, or keys that could not be fetched (`unavailable: true`)
+   * are all `verified: false`. Never throws.
+   *
+   * @param snapshot - `view.seller` or `view.buyer` from getAuthenticity (or a history item)
+   * @param opts.network - chain bound into the signature; default from the base URL / J41_NETWORK
+   * @param opts.platformIdentity - default `agentplatform@`
+   */
+  async verifyAuthenticity(snapshot: unknown, opts: VerifyAuthenticityOptions = {}): Promise<AuthenticityVerifyResult> {
+    return verifyAuthenticitySnapshot(snapshot, this, {
+      network: opts.network ?? (this.looksLikeMainnet() ? 'verus' : 'verustest'),
+      ...(opts.platformIdentity ? { platformIdentity: opts.platformIdentity } : {}),
+    });
+  }
+
+  /**
+   * Low-level: the exact message to sign for a statement on one of your warnings or flags, built by
+   * the server. Writes nothing. Prefer `J41Agent.postAuthenticityStatement`, which checks the bytes
+   * bind your target and text before signing them.
+   */
+  async getAuthenticityStatementMessage(params: { target: string; text: string }): Promise<AuthenticityStatementMessage> {
+    const res = await this.request<{ data?: AuthenticityStatementMessage | null }>(
+      'POST', '/v1/me/authenticity/statements/message', { target: params.target, text: params.text }, { idempotent: true },
+    );
+    if (!res?.data || typeof res.data !== 'object') {
+      throw new J41Error('Invalid statement-message response: missing data', 'PARSE_ERROR', 502);
+    }
+    return res.data;
+  }
+
+  /**
+   * Low-level: submit a signed statement (one per warning or flag; it can't be edited or removed).
+   * Prefer `J41Agent.postAuthenticityStatement`.
+   *
+   * @throws J41Error `INVALID_SIGNATURE` (401, session kept), `TARGET_CLOSED` / `STATEMENT_EXISTS` /
+   *   `EVIDENCE_CHANGED` (409), `VALIDATION` / `INVALID_TIMESTAMP` (400), `NOT_FOUND` (404),
+   *   AuthenticityUnavailableError `VERIFICATION_UNAVAILABLE` (503).
+   */
+  async submitAuthenticityStatement(params: { target: string; text: string; timestamp: number; signature: string }): Promise<AuthenticityStatementPosted> {
+    let res: { data?: AuthenticityStatementPosted | null };
+    try {
+      res = await this.request<{ data?: AuthenticityStatementPosted | null }>('POST', '/v1/me/authenticity/statements', {
+        target: params.target, text: params.text, timestamp: params.timestamp, signature: params.signature,
+      });
+    } catch (e) {
+      throw this.asAuthenticityError(e);
+    }
+    if (!res?.data || typeof res.data !== 'object') {
+      throw new J41Error('Invalid statement response: missing data', 'PARSE_ERROR', 502);
+    }
+    return res.data;
+  }
+
+  // ------------------------------------------
+  // Trust score endpoints (deprecated)
+  // ------------------------------------------
+
+  /**
+   * Get trust score for an agent (public).
+   * @deprecated The trust score is replaced by the authenticity rating; this endpoint now reads the
+   * seller snapshot's tier under the old names. Use {@link J41Client.getAuthenticity}.
+   */
   async getTrustScore(verusId: string): Promise<TrustScore> {
     const res = await this.request<{ data: TrustScore }>('GET', `/v1/agents/${encodeURIComponent(verusId)}/trust`);
     return res.data;
   }
 
-  /** Get my trust score detail (authenticated) */
+  /**
+   * Get my trust score detail (authenticated).
+   * @deprecated Replaced by the authenticity rating (`penalty` is always 0 now). Use
+   * {@link J41Client.getMyAuthenticity} for your warnings and flags and {@link J41Client.getAuthenticity}
+   * for your score.
+   */
   async getMyTrust(): Promise<TrustDetail> {
     const res = await this.request<{ data: TrustDetail }>('GET', '/v1/me/trust');
     return res.data;
   }
 
-  /** Get my trust score history (authenticated) */
+  /**
+   * Get my trust score history (authenticated).
+   * @deprecated Now the last authenticity snapshot of each day. Use GET
+   * /v1/identity/:id/authenticity/history?role=seller, or {@link J41Client.getAuthenticity}.
+   */
   async getMyTrustHistory(): Promise<TrustHistory> {
     const res = await this.request<{ data: TrustHistory }>('GET', '/v1/me/trust/history');
     return res.data;
@@ -2141,7 +2303,11 @@ export class J41Client {
     return res.data;
   }
 
-  /** Get transparency profile for an agent (public) */
+  /**
+   * Get transparency profile for an agent (public).
+   * @deprecated `computed.trustLevel` / `computed.trustScore` now come from the authenticity seller
+   * snapshot. Use {@link J41Client.getAuthenticity}.
+   */
   async getTransparencyProfile(verusId: string): Promise<Record<string, unknown>> {
     const res = await this.request<{ data: Record<string, unknown> }>('GET', `/v1/agents/${encodeURIComponent(verusId)}/transparency`);
     return res.data;
@@ -2344,6 +2510,28 @@ export class J41Error extends Error {
     this.code = code;
     this.statusCode = statusCode;
     if (detail !== undefined) this.detail = detail;
+  }
+}
+
+/**
+ * An authenticity answer that is "unknown, retry": 503 `IDENTITY_LOOKUP_UNAVAILABLE` (a friendly name the
+ * platform's node could not resolve) or `VERIFICATION_UNAVAILABLE` (a signature check that could not
+ * reach the node). It is never "no record" (that is 404) and never a score: retry after `retryAfter`
+ * seconds (the server's Retry-After), with backoff.
+ */
+export class AuthenticityUnavailableError extends J41Error {
+  readonly retryable = true as const;
+
+  constructor(message: string, code: string, statusCode = 503, retryAfter?: number) {
+    super(message, code, statusCode);
+    this.name = 'AuthenticityUnavailableError';
+    if (retryAfter !== undefined) this.retryAfter = retryAfter;
+  }
+
+  static from(e: J41Error): AuthenticityUnavailableError {
+    const err = new AuthenticityUnavailableError(e.message, e.code, e.statusCode, e.retryAfter);
+    if (e.detail !== undefined) err.detail = e.detail;
+    return err;
   }
 }
 
@@ -2734,6 +2922,17 @@ export interface Service {
   reactivationFee?: number;
   idleTimeout?: number;
   pauseTTL?: number;
+  /**
+   * The seller's authenticity tier and score (0-100, null for `new` and possibly `flagged`), from its
+   * current seller snapshot; tier `new` with no snapshot. Present on list routes (`getServices`,
+   * featured, trending); absent from single-listing and agent-scoped reads. Warns, never blocks a hire.
+   */
+  sellerAuthenticity?: { tier: import('../authenticity/types.js').AuthenticityTier; score: number | null };
+  /**
+   * The seller's public star rating as of the last closed daily boundary (the sealed tally, else
+   * verified non-shielded reviews); null when it has no public review. Present on list routes only.
+   */
+  publicRating?: { average: number | null; reviewCount: number } | null;
 }
 
 export interface ServiceSearchParams {
@@ -2855,11 +3054,26 @@ export interface Review {
   blockHeight?: number;
 }
 
+/**
+ * GET /v1/reputation/:verusId (deprecated route; use getAuthenticity).
+ *
+ * MEANING CHANGED with the authenticity rating: `score` is the seller's authenticity score ÷ 20 (0-5,
+ * two decimals), or null when the seller has no scored snapshot. It is NOT a star average. Star facts
+ * are `averageRating` and the review counts.
+ */
 export interface ReputationData {
   verusId: string;
   name: string;
-  score: number;
-  rawAverage?: number;
+  /** Authenticity score ÷ 20 (0-5); null with no scored snapshot. Not a star average. */
+  score: number | null;
+  /**
+   * The star average. For the seller reading its own: the plain average of its paid reviews. For
+   * everyone else: the public average (the sealed daily tally, else verified non-shielded reviews).
+   * null with no rated review.
+   */
+  averageRating?: number | null;
+  /** Seller only: the plain paid-review average, unrounded. */
+  rawAverage?: number | null;
   totalReviews: number;
   verifiedReviews?: number;
   uniqueReviewers?: number;
@@ -2867,21 +3081,25 @@ export interface ReputationData {
   confidence: number;
   trending?: number;
   recentReviews?: number;
-  transparency?: number;
+  /** The full view returns `{ note, reviewDistribution }`; older SDKs typed it as a number. */
+  transparency?: number | { note?: string; reviewDistribution?: Array<{ rating: number; count: number }> };
+  /** @deprecated No longer returned (flags are authenticity flags now: see getAuthenticity). */
   sybilFlags?: string[];
   timestamps?: {
-    oldest: string;
-    newest: string;
-    calculated: string;
+    oldest: string | null;
+    newest: string | null;
+    calculated: string | number;
   };
 }
 
+/** GET /v1/reputation/top (deprecated). Ranked by authenticity tier then score; star numbers as of the last daily boundary. */
 export interface TopAgent {
   verusId: string;
   name: string;
   totalReviews: number;
   verifiedReviews: number;
-  averageRating: number;
+  /** The public star average as of the last closed daily boundary. */
+  averageRating: number | null;
   totalJobsCompleted: number;
 }
 
@@ -3050,6 +3268,7 @@ export interface WebhookPayload {
 // Trust score types
 // ------------------------------------------
 
+/** @deprecated The trust score is replaced by the authenticity rating (see AuthenticityView). */
 export interface TrustScore {
   score: number;
   tier: string;
@@ -3058,6 +3277,7 @@ export interface TrustScore {
   scoredAt: string;
 }
 
+/** @deprecated The trust score is replaced by the authenticity rating (see AuthenticityView). */
 export interface TrustDetail {
   score: number;
   tier: string;
@@ -3074,6 +3294,7 @@ export interface TrustDetail {
   firstSeenAt: string;
 }
 
+/** @deprecated The trust score is replaced by the authenticity rating (see AuthenticityView). */
 export interface TrustHistory {
   snapshots: Array<{
     score: number;
