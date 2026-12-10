@@ -29,7 +29,7 @@ const read = (f: string) => readFileSync(join(here, 'fixtures', f));
 const sha256 = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 
 const STATEMENT_GOLDEN_SHA256 = '91c905e1c4410bfa4361a24d983a1b6cc08d87e6ea7396efee7031a30313b862';
-const VIEW_GOLDEN_SHA256 = 'f8047b98f7f8bac0acff09cb54d203d62b98fb0bf2fe2df1c5bb0047ab5650fb';
+const VIEW_GOLDEN_SHA256 = '0acf1371c4e6b28355d85f43d20c417247ab135e49c4adf96ae5fc150b795ef7';
 
 const statementGolden = JSON.parse(read('authenticity-statement-golden.json').toString('utf8'));
 const viewGolden = JSON.parse(read('authenticity-view-golden.json').toString('utf8'));

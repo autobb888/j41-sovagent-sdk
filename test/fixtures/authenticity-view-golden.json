@@ -166,6 +166,7 @@
               "madeOn": "this-flag",
               "format": "legacy-contest-v1",
               "text": "[J41 note: this earlier contest was signed without a statement]\nThey were my own test accounts.",
+              "contentWarning": null,
               "signedAt": "2023-09-18T01:20:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgLEGACY2",
@@ -174,6 +175,7 @@
               "legacyContests": [
                 {
                   "text": null,
+                  "contentWarning": null,
                   "systemNote": "[J41 note: this earlier contest was signed without a statement]",
                   "signedAt": "2023-07-22T04:26:40.000Z",
                   "signature": "AgLEGACY1",
@@ -184,6 +186,7 @@
                 },
                 {
                   "text": "They were my own test accounts.",
+                  "contentWarning": null,
                   "systemNote": null,
                   "signedAt": "2023-09-18T01:20:00.000Z",
                   "signature": "AgLEGACY2",
@@ -195,11 +198,26 @@
               ]
             },
             {
+              "targetKind": "flag",
+              "targetId": "flag-golden-0",
+              "madeOn": "earlier-flag",
+              "format": "v1",
+              "text": "The old flag was bullshit; these were test hires.",
+              "contentWarning": "profanity",
+              "signedAt": "2026-12-04T12:00:00.000Z",
+              "signedBy": "iGoldenSubject11111111111111111111",
+              "signature": "AgUSER0",
+              "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
+              "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: flag flag-golden-0\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 278378ff01565df147845d922dfa4a7dc5e9c5277ec9a385d1cb6a13310d7fdf\nStatement: The old flag was bullshit; these were test hires.\nTimestamp: 1796385600\n\nThis statement is public and permanent: it cannot be edited or removed.",
+              "legacyContests": null
+            },
+            {
               "targetKind": "warning",
               "targetId": "warn-golden-1",
               "madeOn": "warning",
               "format": "v1",
               "text": "These were test hires before launch.",
+              "contentWarning": null,
               "signedAt": "2026-12-05T12:00:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgUSER1",
@@ -213,6 +231,7 @@
               "madeOn": "this-flag",
               "format": "v1",
               "text": "I paid $50 for each, from my own wallet.",
+              "contentWarning": null,
               "signedAt": "2026-12-07T12:00:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgUSER2",
@@ -296,6 +315,7 @@
               "madeOn": "this-flag",
               "format": "legacy-contest-v1",
               "text": "[J41 note: this earlier contest was signed without a statement]\nThey were my own test accounts.",
+              "contentWarning": null,
               "signedAt": "2023-09-18T01:20:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgLEGACY2",
@@ -304,6 +324,7 @@
               "legacyContests": [
                 {
                   "text": null,
+                  "contentWarning": null,
                   "systemNote": "[J41 note: this earlier contest was signed without a statement]",
                   "signedAt": "2023-07-22T04:26:40.000Z",
                   "signature": "AgLEGACY1",
@@ -314,6 +335,7 @@
                 },
                 {
                   "text": "They were my own test accounts.",
+                  "contentWarning": null,
                   "systemNote": null,
                   "signedAt": "2023-09-18T01:20:00.000Z",
                   "signature": "AgLEGACY2",
@@ -325,11 +347,26 @@
               ]
             },
             {
+              "targetKind": "flag",
+              "targetId": "flag-golden-0",
+              "madeOn": "earlier-flag",
+              "format": "v1",
+              "text": "The old flag was bullshit; these were test hires.",
+              "contentWarning": "profanity",
+              "signedAt": "2026-12-04T12:00:00.000Z",
+              "signedBy": "iGoldenSubject11111111111111111111",
+              "signature": "AgUSER0",
+              "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
+              "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: flag flag-golden-0\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 278378ff01565df147845d922dfa4a7dc5e9c5277ec9a385d1cb6a13310d7fdf\nStatement: The old flag was bullshit; these were test hires.\nTimestamp: 1796385600\n\nThis statement is public and permanent: it cannot be edited or removed.",
+              "legacyContests": null
+            },
+            {
               "targetKind": "warning",
               "targetId": "warn-golden-1",
               "madeOn": "warning",
               "format": "v1",
               "text": "These were test hires before launch.",
+              "contentWarning": null,
               "signedAt": "2026-12-05T12:00:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgUSER1",
@@ -343,6 +380,7 @@
               "madeOn": "this-flag",
               "format": "v1",
               "text": "I paid $50 for each, from my own wallet.",
+              "contentWarning": null,
               "signedAt": "2026-12-07T12:00:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgUSER2",

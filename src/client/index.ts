@@ -169,6 +169,7 @@ import { verifyAuthenticitySnapshot, type VerifyAuthenticityOptions } from '../a
 import { I_ADDRESS_SHAPE, IdentityNameMismatchError, resolveIdentityName } from '../authenticity/resolve.js';
 import type {
   AuthenticityView, MyAuthenticityView, AuthenticityStatementMessage, AuthenticityStatementPosted, AuthenticityVerifyResult,
+  ContentWarning,
 } from '../authenticity/types.js';
 
 /**
@@ -2909,6 +2910,8 @@ export interface InboxItem {
   jobHash: string;
   rating: number | null;
   message: string | null;
+  /** 'profanity' on a review item whose message a client should collapse behind "Show anyway"; else null. */
+  contentWarning: ContentWarning | null;
   status: string;
   createdAt: string;
   expiresAt: string;
@@ -3112,6 +3115,11 @@ export interface Review {
   buyerVerusId: string;
   jobHash: string;
   message: string;
+  /**
+   * 'profanity' when a client should collapse `message` behind "Show anyway" (the server decides; the message itself
+   * is unchanged). null otherwise, and when the message is not served.
+   */
+  contentWarning: ContentWarning | null;
   rating: number;
   signature: string;
   timestamp: number;
