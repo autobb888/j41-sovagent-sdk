@@ -87,6 +87,12 @@ export interface JobRecordInput {
   amount: number;
   currency: string;
   completedAt: number;
+  /**
+   * The buyer's completion signature as the platform serves it (`signatures.completion`). A plain `signmessage`
+   * signature over the J41-COMPLETE line, or, when the buyer confirmed from Verus Mobile, a wallet data signature
+   * prefixed `dp1:`: check that one with `verifysignature` over sha256(J41-COMPLETE line), not `verifymessage`.
+   * Copy it verbatim.
+   */
   completionSignature: string;
   paymentTxid?: string;
   hasWorkspace?: boolean;
