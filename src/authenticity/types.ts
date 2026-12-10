@@ -84,8 +84,8 @@ export type ContentWarning = 'profanity';
 /** The text of an old flag contest inside a migrated (`legacy-contest-v1`) statement. */
 export interface AuthenticityLegacyContest {
   text: string | null;
-  /** 'profanity': collapse `text` behind "Show anyway"; null otherwise. */
-  contentWarning: ContentWarning | null;
+  /** 'profanity': collapse `text` behind "Show anyway"; null otherwise. Absent from older backends (read as null). */
+  contentWarning?: ContentWarning | null;
   systemNote: string | null;
   signedAt: string;
   signature: string;
@@ -102,8 +102,8 @@ export interface AuthenticityStatement {
   madeOn: 'this-flag' | 'earlier-flag' | 'this-warning' | 'warning';
   format: 'v1' | 'legacy-contest-v1';
   text: string;
-  /** 'profanity': collapse `text` behind "Show anyway"; null otherwise. `text` and `signedMessage` are unchanged. */
-  contentWarning: ContentWarning | null;
+  /** 'profanity': collapse `text` behind "Show anyway"; null otherwise (absent from older backends). `text` and `signedMessage` are unchanged. */
+  contentWarning?: ContentWarning | null;
   signedAt: string;
   signedBy: string;
   signature: string;
@@ -194,8 +194,8 @@ export interface AuthenticityStatementPosted {
   targetKind: 'flag' | 'warning';
   targetId: string;
   text: string;
-  /** 'profanity' when the stored text will be collapsed for readers; null otherwise. */
-  contentWarning: ContentWarning | null;
+  /** 'profanity' when the stored text will be collapsed for readers; null otherwise. Absent from older backends. */
+  contentWarning?: ContentWarning | null;
   signedAt: string;
   evidenceDigest: string;
   signedMessage: string;

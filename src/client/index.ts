@@ -2910,8 +2910,8 @@ export interface InboxItem {
   jobHash: string;
   rating: number | null;
   message: string | null;
-  /** 'profanity' on a review item whose message a client should collapse behind "Show anyway"; else null. */
-  contentWarning: ContentWarning | null;
+  /** 'profanity' on a review item whose message a client should collapse behind "Show anyway"; else null. Absent from older backends. */
+  contentWarning?: ContentWarning | null;
   status: string;
   createdAt: string;
   expiresAt: string;
@@ -3117,9 +3117,9 @@ export interface Review {
   message: string;
   /**
    * 'profanity' when a client should collapse `message` behind "Show anyway" (the server decides; the message itself
-   * is unchanged). null otherwise, and when the message is not served.
+   * is unchanged). null otherwise, and when the message is not served. Absent from older backends (read as null).
    */
-  contentWarning: ContentWarning | null;
+  contentWarning?: ContentWarning | null;
   rating: number;
   signature: string;
   timestamp: number;
