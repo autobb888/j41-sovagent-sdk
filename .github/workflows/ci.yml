@@ -25,5 +25,10 @@ jobs:
       - name: TypeScript build
         run: yarn build
 
+      # Final review D I-2 (ruling F13): the suite, including the backend golden pins (view and statement goldens) and
+      # the authenticity verifier's mutation tests, which were run by hand only.
+      - name: Tests
+        run: yarn test
+
       - name: Postinstall patches
         run: node scripts/postinstall.js
