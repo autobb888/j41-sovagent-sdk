@@ -45,7 +45,7 @@ import { DEFAULT_TX_EXPIRY_DELTA } from './tx/payment.js';
 import { VDXF_KEYS, makeSubDD, assertContentmultimapValueSizes } from './onboarding/vdxf.js';
 import { WorkspaceClient } from './workspace/index.js';
 import { advertisedIdentity, parseListingKind, type ListingKind } from './hosting/kinds.js';
-import { checkStatementMessage, normalizeStatementTextForCheck, AUTHENTICITY_STATEMENT_MAX_LENGTH, AUTHENTICITY_TARGET_ID } from './authenticity/statement.js';
+import { checkStatementMessage, normalizeStatementTextForCheck, authenticityStatementTextForbidden, AUTHENTICITY_STATEMENT_MAX_LENGTH, AUTHENTICITY_TARGET_ID } from './authenticity/statement.js';
 import type { AuthenticityStatementPosted, AuthenticityVerifyResult } from './authenticity/types.js';
 import type { VerifyAuthenticityOptions } from './authenticity/verify.js';
 import { resolveIdentityName } from './authenticity/resolve.js';
@@ -2520,8 +2520,8 @@ export class J41Agent extends EventEmitter {
    * `identityName` resolved with getIdentityKeys. If neither resolves, nothing is signed.
    *
    * @throws J41Error `VALIDATION` (400) before any request: targetKind not 'flag'/'warning', a bad
-   *   targetId, or text that is not a string, is blank or is over 2000 characters. The server may still
-   *   refuse text with control or invisible characters (400 VALIDATION). Also `VALIDATION`, before
+   *   targetId, or text that is not a string, is blank, is over 2000 characters, or holds a control or
+   *   invisible character (AUTHENTICITY_STATEMENT_FORBIDDEN, the server's own rule). Also `VALIDATION`, before
    *   anything is signed, when `targetId` is a warning and you said 'flag' (or the reverse): the server
    *   knows each id's kind, and only says so once asked for the message.
    * @throws J41Error `INVALID_SIGNATURE` (401; the session is kept), `TARGET_CLOSED` /
@@ -2541,6 +2541,7 @@ export class J41Agent extends EventEmitter {
     if (typeof text !== 'string') throw invalid('text is required');
     if (text.length > AUTHENTICITY_STATEMENT_MAX_LENGTH) throw invalid(`text must be at most ${AUTHENTICITY_STATEMENT_MAX_LENGTH} characters`);
     if (normalizeStatementTextForCheck(text) === '') throw invalid('text must not be empty');
+    if (authenticityStatementTextForbidden(text)) throw invalid('text contains control or invisible characters');
     if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     if (!this._client.getSessionToken()) await this.login();
     const identity = await this.ownIAddressForSigning();

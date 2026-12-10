@@ -64,7 +64,7 @@ export {
   normalizeIdentityName,
   type VerifyAuthenticityOptions,
 } from './authenticity/verify.js';
-export { checkStatementMessage, AUTHENTICITY_STATEMENT_MAX_LENGTH } from './authenticity/statement.js';
+export { checkStatementMessage, authenticityStatementTextForbidden, AUTHENTICITY_STATEMENT_FORBIDDEN, AUTHENTICITY_STATEMENT_MAX_LENGTH } from './authenticity/statement.js';
 export { resolveIdentityName, classifyLookupError, IdentityNameMismatchError, type LookupFailure } from './authenticity/resolve.js';
 export type {
   AuthenticityTier, AuthenticityRole, AuthenticityEvidenceValue, AuthenticityEvidenceItem, AuthenticityPartyEvidenceItem,

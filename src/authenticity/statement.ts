@@ -28,6 +28,25 @@ const MAX_MESSAGE_LENGTH = 16 * 1024;
 const sha256Hex = (s: string) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 
 /**
+ * = backend STATEMENT_FORBIDDEN_CHARACTERS (src/authenticity/statement-message.ts; final review C I-1, ruling F9), the
+ * exact pattern: every control (\p{Cc}, C0, DEL and C1) except \n, \r and \t (the normalizer collapses those), every
+ * format character (\p{Cf}: BiDi marks and isolates, zero-width characters, U+00AD, U+061C, U+180E, U+FEFF, the tag
+ * block), private use (\p{Co}) and U+2028/2029. The server refuses such text (400 VALIDATION); the SDK refuses it
+ * before any request, and refuses to sign a served text that holds one.
+ */
+export const AUTHENTICITY_STATEMENT_FORBIDDEN =
+  /[^\P{Cc}\n\r\t]|[\p{Cf}\p{Co}\u2028\u2029\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u{E0000}-\u{E007F}]/u;
+
+/**
+ * True when the statement text holds a character the server refuses: AUTHENTICITY_STATEMENT_FORBIDDEN, the Unicode
+ * specials block (U+FFF0 to U+FFFF) or a lone surrogate (= backend normalizeAuthenticityText).
+ */
+export function authenticityStatementTextForbidden(text: string): boolean {
+  return AUTHENTICITY_STATEMENT_FORBIDDEN.test(text)
+    || /[\uFFF0-\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(text);
+}
+
+/**
  * The whitespace normalization the server applies to a statement's text (line breaks and runs of
  * whitespace become one space, trimmed). Used ONLY to compare the server's `text` with what the
  * sovagent wrote; the SDK submits the server's text.
@@ -75,6 +94,9 @@ export function checkStatementMessage(served: ServedStatementMessage, want: Stat
   const { text, timestamp, evidenceDigest } = served;
   const target = served.target ?? {};
   if (typeof text !== 'string' || text === '' || /[\r\n]/.test(text)) refuse('the served text is not a single line');
+  if (authenticityStatementTextForbidden(text as string) || authenticityStatementTextForbidden(String(want.text))) {
+    refuse('the text holds a control or invisible character');
+  }
   if (!Number.isSafeInteger(timestamp) || (timestamp as number) < 0) refuse('no timestamp');
   if (typeof evidenceDigest !== 'string' || !HEX64.test(evidenceDigest)) refuse('no evidence digest');
   if (typeof target.ruleId !== 'string' || !RULE.test(target.ruleId)) refuse('no rule');
