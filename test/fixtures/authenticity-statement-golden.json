@@ -1,5 +1,5 @@
 {
-  "_source": "wt-j41-ar@186a8d9 src/authenticity/statement-message.ts buildStatementMessage + normalizeAuthenticityText",
+  "_source": "wt-j41-ar test/authenticity/statement-golden.ts: src/authenticity/statement-message.ts buildStatementMessage + normalizeAuthenticityText",
   "cases": [
     {
       "name": "warning-ascii",
