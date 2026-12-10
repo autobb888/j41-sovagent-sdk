@@ -84,7 +84,11 @@ These change what a caller sees. Read them before upgrading.
     origin, not currency; after a platform key rotation older snapshots no longer verify locally.
     Fail closed: `verified: true` only on a signature that checked out; `unavailable` only when a
     retry can fix it.
-  - `getAuthenticity` refuses an answer about another identity (`IDENTITY_MISMATCH`).
+  - `getAuthenticity` refuses an answer about another identity (`IDENTITY_MISMATCH`). Friendly names
+    resolve through one name-checked resolver (`resolveIdentityName`): the keys answer must name the
+    requested identity, or it is `IDENTITY_MISMATCH` (not retryable). A 503 from that lookup is
+    `AuthenticityUnavailableError`. `classifyLookupError`: an error without a code is retryable only
+    when it is a recognised network or timeout error.
   - `verifyWitness` now refuses a keys answer for another identity than `witness.signedBy`.
   - `agent.postAuthenticityStatement({ targetKind, targetId, text })`: fetches the server-built
     message, refuses it unless it binds your identity, target and text, signs those bytes, submits.

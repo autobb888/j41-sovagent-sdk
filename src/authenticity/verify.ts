@@ -44,6 +44,9 @@ import * as crypto from 'crypto';
 import { canonicalize } from 'json-canonicalize';
 import { verifySigndataOffline, type IdentityKeysResolver, type NetworkName } from '../identity/witness-verify.js';
 import type { AuthenticitySigningPayload, AuthenticityVerifyResult } from './types.js';
+import { I_ADDRESS_SHAPE, classifyLookupError, normalizeIdentityName, resolveIdentityName } from './resolve.js';
+
+export { normalizeIdentityName } from './resolve.js';
 
 // @ts-ignore - VerusCoin fork, no bundled types
 const { fromBase58Check } = require('@bitgo/utxo-lib/dist/src/address');
@@ -159,9 +162,6 @@ export interface VerifyAuthenticityOptions {
   expect?: { identity?: string; role?: 'seller' | 'buyer' };
 }
 
-/** An i-address's shape (34 alphanumerics starting with i). */
-const I_ADDRESS_SHAPE = /^i[A-Za-z0-9]{33}$/;
-
 function isIAddress(v: unknown): v is string {
   if (typeof v !== 'string' || !/^i[1-9A-HJ-NP-Za-km-z]{33}$/.test(v)) return false;
   try {
@@ -169,11 +169,6 @@ function isIAddress(v: unknown): v is string {
   } catch {
     return false;
   }
-}
-
-/** A VerusID name compared without case, its trailing '@' or its system suffix ('agentplatform@' = 'agentplatform.VRSCTEST@'). */
-export function normalizeIdentityName(name: string): string {
-  return name.trim().toLowerCase().replace(/@$/, '').replace(/\.(vrsctest|vrsc)$/, '');
 }
 
 function readWitness(w: unknown): { signedBy: string; signature: string; signatureHeight: unknown } | null {
@@ -184,23 +179,14 @@ function readWitness(w: unknown): { signedBy: string; signature: string; signatu
   return { signedBy: r.signedBy, signature: r.signature, signatureHeight: r.signatureHeight };
 }
 
-/** Codes a key lookup throws that a retry can't fix (J41Client.getIdentityKeys): config or tampering. */
-const DEFINITIVE_LOOKUP_CODES = new Set(['PLATFORM_SIGNER_REQUIRED', 'KEYS_UNSIGNED', 'KEYS_BAD_SIGNATURE']);
-
-/** A failed key lookup as a result: `unavailable` only when a retry can fix it (network, timeout, 429, 5xx). */
+/** A failed key lookup as a result: `unavailable` only when a retry can fix it (classifyLookupError). */
 function lookupFailure(e: unknown, what: string, datahash?: string): AuthenticityVerifyResult {
-  const err = (e ?? {}) as { code?: unknown; statusCode?: unknown; message?: unknown };
-  const code = typeof err.code === 'string' ? err.code : 'NETWORK_ERROR';
-  const statusCode = typeof err.statusCode === 'number' ? err.statusCode : undefined;
-  const retryable = !DEFINITIVE_LOOKUP_CODES.has(code) && (
-    statusCode === undefined || statusCode === 0 || statusCode === 408 || statusCode === 429 || statusCode >= 500 || code === 'TIMEOUT'
-  );
-  const reason = `${what}_${retryable ? 'unavailable' : 'refused'}: ${code}${typeof err.message === 'string' ? ` ${err.message}` : ''}`;
+  const f = classifyLookupError(e);
   return {
     verified: false,
-    reason,
-    ...(retryable ? { unavailable: true as const } : {}),
-    error: { code, ...(statusCode !== undefined ? { statusCode } : {}), retryable },
+    reason: `${what}_${f.retryable ? 'unavailable' : 'refused'}: ${f.code} ${f.message}`,
+    ...(f.retryable ? { unavailable: true as const } : {}),
+    error: { code: f.code, ...(f.statusCode !== undefined ? { statusCode: f.statusCode } : {}), retryable: f.retryable },
     ...(datahash ? { datahash } : {}),
   };
 }
@@ -261,17 +247,12 @@ export async function verifyAuthenticitySnapshot(
       if (I_ADDRESS_SHAPE.test(want)) {
         wantIAddress = want;
       } else {
-        let resolved: Awaited<ReturnType<IdentityKeysResolver['getIdentityKeys']>>;
+        // N-1: the shared resolver checks the answer is about `want` (a replayed answer for another name is refused).
         try {
-          resolved = await resolver.getIdentityKeys(want);
+          wantIAddress = await resolveIdentityName(resolver, want);
         } catch (e) {
           return lookupFailure(e, 'expected_identity', datahash);
         }
-        if (!resolved || !isIAddress(resolved.iaddress)) return { verified: false, reason: 'expected_identity_unresolved', datahash };
-        if (typeof resolved.name === 'string' && normalizeIdentityName(resolved.name) !== normalizeIdentityName(want)) {
-          return { verified: false, reason: 'expected_identity_unresolved', datahash };
-        }
-        wantIAddress = resolved.iaddress;
       }
       if (payload.identity !== wantIAddress) return { verified: false, reason: 'identity_mismatch', datahash };
     }

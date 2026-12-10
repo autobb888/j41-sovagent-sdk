@@ -233,6 +233,12 @@ describe('verifyAuthenticitySnapshot', () => {
     assert.equal(other.reason, 'identity_mismatch');
     const misnamed = await verify(signed(subjectSnap), resolverFor({ iaddress: SUBJECT_I, name: 'mallory@' }), { expect: { identity: 'alice@' } });
     assert.equal(misnamed.verified, false);
+    assert.deepEqual(misnamed.error, { code: 'IDENTITY_MISMATCH', retryable: false });
+    assert.equal(misnamed.unavailable, undefined);
+    // N-1: an answer naming no identity is not accepted either.
+    const unnamed = await verify(signed(subjectSnap), resolverFor({ iaddress: SUBJECT_I, name: null as any }), { expect: { identity: 'alice@' } });
+    assert.equal(unnamed.verified, false);
+    assert.deepEqual(unnamed.error, { code: 'IDENTITY_MISMATCH', retryable: false });
     const unknown = await verify(signed(subjectSnap), resolverFor(Object.assign(new Error('Identity not found'), { code: 'NOT_FOUND', statusCode: 404 })), { expect: { identity: 'alice@' } });
     assert.equal(unknown.verified, false);
     assert.equal(unknown.unavailable, undefined);
@@ -326,7 +332,7 @@ describe('verifyAuthenticitySnapshot', () => {
   });
 
   it('the key lookup failing -> not verified, marked unavailable (neither valid nor invalid)', async () => {
-    const r = { async getIdentityKeys() { throw new Error('ECONNREFUSED'); } };
+    const r = { async getIdentityKeys() { throw Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }); } };
     const res = await verifyAuthenticitySnapshot(signed(SELLER), r, { network: 'verustest' });
     assert.equal(res.verified, false);
     assert.equal(res.unavailable, true);
@@ -345,6 +351,8 @@ describe('verifyAuthenticitySnapshot', () => {
       [err('RATE_LIMITED', 429), true],
       [err('TIMEOUT', 408), true],
       [new TypeError('fetch failed'), true],
+      [new Error('boom'), false],
+      [new Error('ECONNREFUSED'), false],
     ] as const) {
       const res = await verify(signed(SELLER), thrower(e) as any);
       assert.equal(res.verified, false);

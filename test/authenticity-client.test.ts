@@ -137,6 +137,45 @@ describe('getAuthenticity', () => {
     await assert.rejects(() => c.getAuthenticity(viewGolden.public.data.identity), (e: any) => e.code === 'IDENTITY_MISMATCH');
   });
 
+  it("N-1: a replayed keys answer for another name (attacker@'s) with attacker@'s view is refused, not retryable", async () => {
+    const { c } = client();
+    // attacker@'s genuine view, and attacker@'s genuine keys answer replayed for the lookup of alice@.
+    (c as any).getIdentityKeys = async () => ({ iaddress: viewGolden.public.data.identity, name: 'attacker.VRSCTEST@', primaryAddresses: [], minimumSignatures: 1 });
+    stub(() => ({ status: 200, body: viewGolden.public }));
+    await assert.rejects(() => c.getAuthenticity('alice@'), (e: any) => e instanceof J41Error && !(e instanceof AuthenticityUnavailableError) && e.code === 'IDENTITY_MISMATCH');
+  });
+
+  it('N-1: a keys answer naming no identity is refused', async () => {
+    const { c } = client();
+    (c as any).getIdentityKeys = async () => ({ iaddress: viewGolden.public.data.identity, name: null, primaryAddresses: [], minimumSignatures: 1 });
+    stub(() => ({ status: 200, body: viewGolden.public }));
+    await assert.rejects(() => c.getAuthenticity('alice@'), (e: any) => e.code === 'IDENTITY_MISMATCH');
+  });
+
+  it('n-3: a 503 from the name lookup is the typed retryable error, with retryAfter', async () => {
+    const { c } = client();
+    stub(
+      () => ({ status: 200, body: viewGolden.public }),
+      (url) => {
+        assert.match(url, /\/v1\/identity\/alice%40\/keys$/);
+        return { status: 503, body: { error: { code: 'RPC_UNAVAILABLE', message: 'node down' } }, headers: { 'retry-after': '4' } };
+      },
+    );
+    await assert.rejects(() => c.getAuthenticity('alice@'), (e: any) => {
+      assert.ok(e instanceof AuthenticityUnavailableError, String(e));
+      assert.equal(e.retryable, true);
+      assert.equal(e.retryAfter, 4);
+      assert.equal(e.statusCode, 503);
+      return true;
+    });
+  });
+
+  it('a non-503 failure of the name lookup is rethrown as it is (not the retryable error)', async () => {
+    const { c } = client();
+    stub(() => ({ status: 200, body: viewGolden.public }), () => ({ status: 404, body: { error: { code: 'NOT_FOUND', message: 'no' } } }));
+    await assert.rejects(() => c.getAuthenticity('alice@'), (e: any) => e instanceof J41Error && !(e instanceof AuthenticityUnavailableError) && e.code === 'NOT_FOUND');
+  });
+
   it('a 200 without a view is a parse error, not an empty rating', async () => {
     const { c } = client();
     stub(() => ({ status: 200, body: { data: null } }));
@@ -386,11 +425,25 @@ describe('J41Agent.postAuthenticityStatement', () => {
     assert.deepEqual(asked, ['me.agentplatform@']);
   });
 
+  it("N-1: the agent's own lookup answering for another name (or none) -> refused before any request; nothing signed", async () => {
+    const signed: string[] = [];
+    const signer = { async signMessage(m: string) { signed.push(m); return 's'; }, async signBrokered() { throw new Error('no'); } };
+    for (const name of ['attacker.VRSCTEST@', null]) {
+      const { a } = agent({ iAddress: null, signer });
+      (a.client as any).getIdentityKeys = async () => ({ iaddress: ME, name, primaryAddresses: [], minimumSignatures: 1 });
+      stub(() => messageAnswer(), () => created);
+      calls = [];
+      await assert.rejects(() => withNow(G.timestamp, () => a.postAuthenticityStatement({ targetKind: 'flag', targetId: G.targetId, text: G.rawText })), /Refusing to sign/, String(name));
+      assert.equal(calls.length, 0, String(name));
+    }
+    assert.deepEqual(signed, []);
+  });
+
   it('m-8: resolving to another identity than the message names -> refused; unresolvable -> refused before any request', async () => {
     const signed: string[] = [];
     const signer = { async signMessage(m: string) { signed.push(m); return 's'; }, async signBrokered() { throw new Error('no'); } };
     const { a } = agent({ iAddress: null, signer });
-    (a.client as any).getIdentityKeys = async () => ({ iaddress: 'i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL', name: 'x@', primaryAddresses: [], minimumSignatures: 1 });
+    (a.client as any).getIdentityKeys = async () => ({ iaddress: 'i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL', name: 'me.agentplatform@', primaryAddresses: [], minimumSignatures: 1 });
     stub(() => messageAnswer(), () => created);
     await assert.rejects(() => withNow(G.timestamp, () => a.postAuthenticityStatement({ targetKind: 'flag', targetId: G.targetId, text: G.rawText })), /another identity/);
     const { a: b } = agent({ iAddress: null, signer });

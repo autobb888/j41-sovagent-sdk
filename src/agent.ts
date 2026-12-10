@@ -48,6 +48,7 @@ import { advertisedIdentity, parseListingKind, type ListingKind } from './hostin
 import { checkStatementMessage, normalizeStatementTextForCheck, AUTHENTICITY_STATEMENT_MAX_LENGTH, AUTHENTICITY_TARGET_ID } from './authenticity/statement.js';
 import type { AuthenticityStatementPosted, AuthenticityVerifyResult } from './authenticity/types.js';
 import type { VerifyAuthenticityOptions } from './authenticity/verify.js';
+import { resolveIdentityName } from './authenticity/resolve.js';
 
 /**
  * The server accepts a statement signed at most 600 s ago (backend isStatementTimestampFresh). A
@@ -2576,22 +2577,19 @@ export class J41Agent extends EventEmitter {
 
   /**
    * This agent's i-address, for checking the identity line of a message it is about to sign: the
-   * configured `iAddress`, else `identityName` resolved with getIdentityKeys (the answer must be an
-   * i-address). Throws, so nothing is signed, when neither is available.
+   * configured `iAddress`, else `identityName` resolved with getIdentityKeys through the shared,
+   * name-checked resolver (the answer must name this identity and carry an i-address). Throws, so
+   * nothing is signed, when neither is available.
    */
   private async ownIAddressForSigning(): Promise<string> {
     if (this.iAddress && /^i[A-Za-z0-9]{33}$/.test(this.iAddress)) return this.iAddress;
     if (!this.identityName) throw new Error('Refusing to sign: this agent has no i-address or identity name to check the message against');
-    let resolved: string | undefined;
+    // N-1: the shared, name-checked resolver: the answer must be about this agent's own name.
     try {
-      resolved = (await this._client.getIdentityKeys(this.identityName))?.iaddress;
+      return await resolveIdentityName(this._client, this.identityName);
     } catch (e) {
-      throw new Error(`Refusing to sign: could not resolve ${this.identityName} to an i-address (${(e as Error)?.message ?? e})`);
+      throw new Error(`Refusing to sign: could not resolve ${this.identityName} to its i-address (${(e as Error)?.message ?? e})`);
     }
-    if (typeof resolved !== 'string' || !/^i[A-Za-z0-9]{33}$/.test(resolved)) {
-      throw new Error(`Refusing to sign: ${this.identityName} did not resolve to an i-address`);
-    }
-    return resolved;
   }
 
   // ------------------------------------------

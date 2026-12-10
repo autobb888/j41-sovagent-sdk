@@ -166,6 +166,7 @@ import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
 import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index.js';
 import type { ListingKind } from '../hosting/kinds.js';
 import { verifyAuthenticitySnapshot, type VerifyAuthenticityOptions } from '../authenticity/verify.js';
+import { I_ADDRESS_SHAPE, IdentityNameMismatchError, resolveIdentityName } from '../authenticity/resolve.js';
 import type {
   AuthenticityView, MyAuthenticityView, AuthenticityStatementMessage, AuthenticityStatementPosted, AuthenticityVerifyResult,
 } from '../authenticity/types.js';
@@ -1955,9 +1956,11 @@ export class J41Client {
    *   That is "unknown, retry with backoff", never "no record" and never a low score. (An i-address needs
    *   no lookup and never gets it.) The client has already retried before throwing.
    * @throws J41Error `NOT_FOUND` (404) when the identity does not exist.
-   * @throws J41Error `IDENTITY_MISMATCH` (502) when the answer is about another identity, or a snapshot
-   *   is about another identity or role. A friendly `id` is resolved with getIdentityKeys to compare
-   *   (one extra request; on mainnet that needs J41_PLATFORM_SIGNER). Pass an i-address to skip it.
+   * @throws J41Error `IDENTITY_MISMATCH` (502, not retryable) when the answer is about another identity,
+   *   or a snapshot is about another identity or role. A friendly `id` is resolved with getIdentityKeys
+   *   to compare (one extra request; on mainnet that needs J41_PLATFORM_SIGNER), and that answer must
+   *   name `id` itself: an answer for another name, or for none, is `IDENTITY_MISMATCH` too. A 503 from
+   *   that lookup is AuthenticityUnavailableError (retryable, `retryAfter`). Pass an i-address to skip it.
    */
   async getAuthenticity(id: string): Promise<AuthenticityView> {
     if (typeof id !== 'string' || id.trim().length < 1 || id.trim().length > 200) {
@@ -1975,8 +1978,21 @@ export class J41Client {
     }
     // I-2: the answer must be about the identity asked for, and each snapshot about it in its own role.
     const wanted = id.trim();
-    const wantIAddress = /^i[A-Za-z0-9]{33}$/.test(wanted) ? wanted : (await this.getIdentityKeys(wanted)).iaddress;
-    if (typeof wantIAddress !== 'string' || view.identity !== wantIAddress) {
+    let wantIAddress: string;
+    if (I_ADDRESS_SHAPE.test(wanted)) {
+      wantIAddress = wanted;
+    } else {
+      // N-1: the shared, name-checked resolver (a replayed keys answer for another name is refused).
+      try {
+        wantIAddress = await resolveIdentityName(this, wanted);
+      } catch (e) {
+        if (e instanceof IdentityNameMismatchError) throw new J41Error(e.message, 'IDENTITY_MISMATCH', 502);
+        // n-3: the lookup's node is unavailable: the typed retryable error, never a view.
+        if (e instanceof J41Error && e.statusCode === 503) throw AuthenticityUnavailableError.from(e);
+        throw e;
+      }
+    }
+    if (view.identity !== wantIAddress) {
       throw new J41Error(`Authenticity response is about ${view.identity}, not ${wanted}`, 'IDENTITY_MISMATCH', 502);
     }
     for (const role of ['seller', 'buyer'] as const) {
