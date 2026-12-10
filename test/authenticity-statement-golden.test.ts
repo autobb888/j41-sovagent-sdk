@@ -23,13 +23,14 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import { checkStatementMessage, normalizeStatementTextForCheck } from '../src/authenticity/statement.js';
+import type { AuthenticitySignatureScheme, AuthenticityStatement } from '../src/index.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (f: string) => readFileSync(join(here, 'fixtures', f));
 const sha256 = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 
 const STATEMENT_GOLDEN_SHA256 = '91c905e1c4410bfa4361a24d983a1b6cc08d87e6ea7396efee7031a30313b862';
-const VIEW_GOLDEN_SHA256 = '0acf1371c4e6b28355d85f43d20c417247ab135e49c4adf96ae5fc150b795ef7';
+const VIEW_GOLDEN_SHA256 = '08a74088edb443d9585b70f0fab793c2e8415d27a09ef047a1664a7818359788';
 
 const statementGolden = JSON.parse(read('authenticity-statement-golden.json').toString('utf8'));
 const viewGolden = JSON.parse(read('authenticity-view-golden.json').toString('utf8'));
@@ -87,6 +88,18 @@ describe('authenticity statement golden (backend bytes)', () => {
       const ruleId = /\nRule: (\S+)\n/.exec(s.signedMessage)![1];
       const timestamp = Date.parse(s.signedAt) / 1000;
       assert.equal(expectedBytes({ identity: s.signedBy, targetKind: s.targetKind, targetId: s.targetId, ruleId, evidenceDigest: s.evidenceDigest, text: s.text, timestamp }), s.signedMessage);
+    }
+  });
+
+  it('Task 5 fix round 1 (m-6): each served statement says its signatureScheme, and dp1: is the phone data signature', () => {
+    const statements: AuthenticityStatement[] = [
+      ...viewGolden.public.data.flags.flatMap((f: any) => f.statements),
+      ...viewGolden.party.data.flags.flatMap((f: any) => f.statements),
+    ];
+    const schemes = new Set<AuthenticitySignatureScheme | undefined>(statements.map((s) => s.signatureScheme));
+    assert.deepEqual([...schemes].sort(), ['datapacket-sha256', 'signmessage'], 'the golden carries both kinds');
+    for (const s of statements) {
+      assert.equal(s.signatureScheme, s.signature.startsWith('dp1:') ? 'datapacket-sha256' : 'signmessage', s.signature);
     }
   });
 

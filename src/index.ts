@@ -70,7 +70,7 @@ export type {
   AuthenticityTier, AuthenticityRole, AuthenticityEvidenceValue, AuthenticityEvidenceItem, AuthenticityPartyEvidenceItem,
   AuthenticityWitness, AuthenticitySigningPayload, AuthenticitySnapshot, AuthenticityLegacyContest, AuthenticityStatement,
   AuthenticityFlag, AuthenticityView, MyAuthenticityFlag, MyAuthenticityWarning, MyAuthenticityView,
-  AuthenticityStatementMessage, AuthenticityStatementPosted, AuthenticityVerifyResult, ContentWarning,
+  AuthenticityStatementMessage, AuthenticityStatementPosted, AuthenticityVerifyResult, ContentWarning, AuthenticitySignatureScheme,
 } from './authenticity/types.js';
 export type { WitnessRecord, WitnessBlock, JobWitnessResponse } from './client/index.js';
 

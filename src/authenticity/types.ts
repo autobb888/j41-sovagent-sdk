@@ -107,11 +107,22 @@ export interface AuthenticityStatement {
   signedAt: string;
   signedBy: string;
   signature: string;
+  /**
+   * How `signature` was made (absent from older backends: read it as 'signmessage').
+   *   'signmessage'        verifymessage over signedMessage (the desktop path, and every legacy contest).
+   *   'datapacket-sha256'  signed with Verus Mobile: `signature` is 'dp1:' + a wallet data signature; check with
+   *                        verifysignature, datahash = sha256 hex of signedMessage's UTF-8 bytes, the signature after
+   *                        'dp1:' (pass datahash, never message).
+   */
+  signatureScheme?: AuthenticitySignatureScheme;
   evidenceDigest: string | null;
   /** The exact bytes that were signed; null when they can't be rebuilt. */
   signedMessage: string | null;
   legacyContests: AuthenticityLegacyContest[] | null;
 }
+
+/** How a statement's signature was made (AuthenticityStatement.signatureScheme). */
+export type AuthenticitySignatureScheme = 'signmessage' | 'datapacket-sha256';
 
 /** An active flag, public. */
 export interface AuthenticityFlag {

@@ -170,6 +170,7 @@
               "signedAt": "2023-09-18T01:20:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgLEGACY2",
+              "signatureScheme": "signmessage",
               "evidenceDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
               "signedMessage": "Junction41 Flag Contest\n===========================\nAgent: iGoldenSubject11111111111111111111\nFlag: old-golden-1\nReason: seller_payout_trace\nModel: p1-payout-trace-1\nEvidence: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\nStatement: They were my own test accounts.\nTimestamp: 1695000000\n\nI contest this transparency flag.",
               "legacyContests": [
@@ -207,6 +208,7 @@
               "signedAt": "2026-12-04T12:00:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgUSER0",
+              "signatureScheme": "signmessage",
               "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
               "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: flag flag-golden-0\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 278378ff01565df147845d922dfa4a7dc5e9c5277ec9a385d1cb6a13310d7fdf\nStatement: The old flag was bullshit; these were test hires.\nTimestamp: 1796385600\n\nThis statement is public and permanent: it cannot be edited or removed.",
               "legacyContests": null
@@ -220,7 +222,8 @@
               "contentWarning": null,
               "signedAt": "2026-12-05T12:00:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
-              "signature": "AgUSER1",
+              "signature": "dp1:AgPHONE1",
+              "signatureScheme": "datapacket-sha256",
               "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
               "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: warning warn-golden-1\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 3978b1f5aa266c02ca0af5ad89a32757e441337ece8c13545269fb5495107d71\nStatement: These were test hires before launch.\nTimestamp: 1796472000\n\nThis statement is public and permanent: it cannot be edited or removed.",
               "legacyContests": null
@@ -235,6 +238,7 @@
               "signedAt": "2026-12-07T12:00:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgUSER2",
+              "signatureScheme": "signmessage",
               "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
               "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: flag flag-golden-1\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 723db281cccd0d320851da6604082086e8f5eb572b0e4b55106b9652dc835333\nStatement: I paid $50 for each, from my own wallet.\nTimestamp: 1796644800\n\nThis statement is public and permanent: it cannot be edited or removed.",
               "legacyContests": null
@@ -319,6 +323,7 @@
               "signedAt": "2023-09-18T01:20:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgLEGACY2",
+              "signatureScheme": "signmessage",
               "evidenceDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
               "signedMessage": "Junction41 Flag Contest\n===========================\nAgent: iGoldenSubject11111111111111111111\nFlag: old-golden-1\nReason: seller_payout_trace\nModel: p1-payout-trace-1\nEvidence: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\nStatement: They were my own test accounts.\nTimestamp: 1695000000\n\nI contest this transparency flag.",
               "legacyContests": [
@@ -356,6 +361,7 @@
               "signedAt": "2026-12-04T12:00:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgUSER0",
+              "signatureScheme": "signmessage",
               "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
               "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: flag flag-golden-0\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 278378ff01565df147845d922dfa4a7dc5e9c5277ec9a385d1cb6a13310d7fdf\nStatement: The old flag was bullshit; these were test hires.\nTimestamp: 1796385600\n\nThis statement is public and permanent: it cannot be edited or removed.",
               "legacyContests": null
@@ -369,7 +375,8 @@
               "contentWarning": null,
               "signedAt": "2026-12-05T12:00:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
-              "signature": "AgUSER1",
+              "signature": "dp1:AgPHONE1",
+              "signatureScheme": "datapacket-sha256",
               "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
               "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: warning warn-golden-1\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 3978b1f5aa266c02ca0af5ad89a32757e441337ece8c13545269fb5495107d71\nStatement: These were test hires before launch.\nTimestamp: 1796472000\n\nThis statement is public and permanent: it cannot be edited or removed.",
               "legacyContests": null
@@ -384,6 +391,7 @@
               "signedAt": "2026-12-07T12:00:00.000Z",
               "signedBy": "iGoldenSubject11111111111111111111",
               "signature": "AgUSER2",
+              "signatureScheme": "signmessage",
               "evidenceDigest": "4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf",
               "signedMessage": "Junction41 Authenticity Statement\n===========================\nIdentity: iGoldenSubject11111111111111111111\nTarget: flag flag-golden-1\nRule: R2_self_hire\nEvidence: 4ba1ba7606ec80c603091f7693d57b6d81e1f51cedaa237881bfff454a7a5ebf\nStatement-SHA256: 723db281cccd0d320851da6604082086e8f5eb572b0e4b55106b9652dc835333\nStatement: I paid $50 for each, from my own wallet.\nTimestamp: 1796644800\n\nThis statement is public and permanent: it cannot be edited or removed.",
               "legacyContests": null
