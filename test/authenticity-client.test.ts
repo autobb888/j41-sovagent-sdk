@@ -189,6 +189,17 @@ describe('J41Client.verifyAuthenticity', () => {
   });
 });
 
+describe('J41Agent.verifyAuthenticity', () => {
+  it('I-2: forwards expect (and its own network) to the client', async () => {
+    const kp = generateKeypair('verustest');
+    const a = new J41Agent({ apiUrl: 'https://api.example.test', wif: kp.wif, network: 'verustest' } as any);
+    (a.client as any).getIdentityKeys = async () => { throw new Error('must not be reached'); };
+    const res = await a.verifyAuthenticity(viewGolden.public.data.seller, { expect: { role: 'buyer' } });
+    assert.equal(res.verified, false);
+    assert.equal(res.reason, 'role_mismatch');
+  });
+});
+
 // ── the statement flow ─────────────────────────────────────────────────────
 
 const G = statementGolden.cases[1]; // a flag; the backend normalized its whitespace
