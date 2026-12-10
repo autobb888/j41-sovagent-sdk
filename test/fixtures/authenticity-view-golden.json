@@ -161,6 +161,40 @@
           ],
           "statements": [
             {
+              "targetKind": "flag",
+              "targetId": "flag-golden-1",
+              "madeOn": "this-flag",
+              "format": "legacy-contest-v1",
+              "text": "[J41 note: this earlier contest was signed without a statement]\nThey were my own test accounts.",
+              "signedAt": "2023-09-18T01:20:00.000Z",
+              "signedBy": "iGoldenSubject11111111111111111111",
+              "signature": "AgLEGACY2",
+              "evidenceDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "signedMessage": "Junction41 Flag Contest\n===========================\nAgent: iGoldenSubject11111111111111111111\nFlag: old-golden-1\nReason: seller_payout_trace\nModel: p1-payout-trace-1\nEvidence: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\nStatement: They were my own test accounts.\nTimestamp: 1695000000\n\nI contest this transparency flag.",
+              "legacyContests": [
+                {
+                  "text": null,
+                  "systemNote": "[J41 note: this earlier contest was signed without a statement]",
+                  "signedAt": "2023-07-22T04:26:40.000Z",
+                  "signature": "AgLEGACY1",
+                  "evidenceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "signedMessage": "Junction41 Flag Contest\n===========================\nAgent: iGoldenSubject11111111111111111111\nFlag: old-golden-1\nReason: seller_payout_trace\nModel: p1-payout-trace-1\nEvidence: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nStatement: No statement\nTimestamp: 1690000000\n\nI contest this transparency flag.",
+                  "modelVersion": "p1-payout-trace-1",
+                  "modelVersionDerived": true
+                },
+                {
+                  "text": "They were my own test accounts.",
+                  "systemNote": null,
+                  "signedAt": "2023-09-18T01:20:00.000Z",
+                  "signature": "AgLEGACY2",
+                  "evidenceDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "signedMessage": "Junction41 Flag Contest\n===========================\nAgent: iGoldenSubject11111111111111111111\nFlag: old-golden-1\nReason: seller_payout_trace\nModel: p1-payout-trace-1\nEvidence: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\nStatement: They were my own test accounts.\nTimestamp: 1695000000\n\nI contest this transparency flag.",
+                  "modelVersion": "p1-payout-trace-1",
+                  "modelVersionDerived": true
+                }
+              ]
+            },
+            {
               "targetKind": "warning",
               "targetId": "warn-golden-1",
               "madeOn": "warning",
@@ -191,7 +225,7 @@
       ],
       "rulesUrl": "https://junction41.io/rules/authenticity",
       "historyUrl": "/v1/identity/iGoldenSubject11111111111111111111/authenticity/history",
-      "statementsTruncated": false
+      "statementsTruncated": true
     }
   },
   "party": {
@@ -256,6 +290,40 @@
             }
           ],
           "statements": [
+            {
+              "targetKind": "flag",
+              "targetId": "flag-golden-1",
+              "madeOn": "this-flag",
+              "format": "legacy-contest-v1",
+              "text": "[J41 note: this earlier contest was signed without a statement]\nThey were my own test accounts.",
+              "signedAt": "2023-09-18T01:20:00.000Z",
+              "signedBy": "iGoldenSubject11111111111111111111",
+              "signature": "AgLEGACY2",
+              "evidenceDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "signedMessage": "Junction41 Flag Contest\n===========================\nAgent: iGoldenSubject11111111111111111111\nFlag: old-golden-1\nReason: seller_payout_trace\nModel: p1-payout-trace-1\nEvidence: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\nStatement: They were my own test accounts.\nTimestamp: 1695000000\n\nI contest this transparency flag.",
+              "legacyContests": [
+                {
+                  "text": null,
+                  "systemNote": "[J41 note: this earlier contest was signed without a statement]",
+                  "signedAt": "2023-07-22T04:26:40.000Z",
+                  "signature": "AgLEGACY1",
+                  "evidenceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "signedMessage": "Junction41 Flag Contest\n===========================\nAgent: iGoldenSubject11111111111111111111\nFlag: old-golden-1\nReason: seller_payout_trace\nModel: p1-payout-trace-1\nEvidence: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nStatement: No statement\nTimestamp: 1690000000\n\nI contest this transparency flag.",
+                  "modelVersion": "p1-payout-trace-1",
+                  "modelVersionDerived": true
+                },
+                {
+                  "text": "They were my own test accounts.",
+                  "systemNote": null,
+                  "signedAt": "2023-09-18T01:20:00.000Z",
+                  "signature": "AgLEGACY2",
+                  "evidenceDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "signedMessage": "Junction41 Flag Contest\n===========================\nAgent: iGoldenSubject11111111111111111111\nFlag: old-golden-1\nReason: seller_payout_trace\nModel: p1-payout-trace-1\nEvidence: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\nStatement: They were my own test accounts.\nTimestamp: 1695000000\n\nI contest this transparency flag.",
+                  "modelVersion": "p1-payout-trace-1",
+                  "modelVersionDerived": true
+                }
+              ]
+            },
             {
               "targetKind": "warning",
               "targetId": "warn-golden-1",
