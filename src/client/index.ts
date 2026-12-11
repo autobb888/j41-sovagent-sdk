@@ -3418,6 +3418,9 @@ export interface RawIdentityData {
     systemid?: string;
     version?: number;
     flags?: number;
+    /** The identity's private (Sapling z) address, when it has one. */
+    privateaddress?: string;
+    timelock?: number;
   };
   txid: string | null;
   blockHeight: number;

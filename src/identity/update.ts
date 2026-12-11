@@ -168,6 +168,11 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
     systemid: identityData.identity.systemid || identityData.identity.parent,
     timelock: 0,
   };
+  // The identity's private (Sapling) address is part of the identity, not of the contentmultimap: an update that
+  // leaves it out removes it on chain. Carry it as read (owner round 2026-12-11, Task 3 review I-1).
+  if (typeof identityData.identity.privateaddress === 'string' && identityData.identity.privateaddress) {
+    idJson.privateaddress = identityData.identity.privateaddress;
+  }
 
   // 3. Create Identity object and get output script
   const identity = Identity.fromJson(idJson);
