@@ -23,7 +23,7 @@ export {
   type ListingKind,
 } from './hosting/kinds.js';
 export type { RegisterAgentData, RegisterServiceData } from './client/index.js';
-export type { EndSessionResponse, PaymentQrResponse } from './client/index.js';
+export type { EndSessionResponse, PaymentQrResponse, PaymentLegRef, ReactivationInvoice, ReactivationResult } from './client/index.js';
 export type { InboxItem, InboxItemDetail, RawIdentityData } from './client/index.js';
 export type { CreateJobData, JobRequestMessage } from './client/index.js';
 export type { Service, ServiceSearchParams, UpdateServiceData } from './client/index.js';

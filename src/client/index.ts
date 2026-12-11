@@ -868,9 +868,31 @@ export class J41Client {
     await this.request('POST', `/v1/jobs/${encodeURIComponent(jobId)}/pause`);
   }
 
-  /** Submit reactivation payment (buyer-side) */
-  async reactivateJob(jobId: string, txid?: string): Promise<void> {
-    await this.request('POST', `/v1/jobs/${encodeURIComponent(jobId)}/reactivate`, txid ? { txid } : {});
+  /**
+   * Submit reactivation payment (buyer-side).
+   *
+   * `txid` (a string) is one transaction that paid both the sovagent's reactivation fee and the 5% platform fee (the
+   * CLI's `sendcurrency`). J41 follow-up Task 8: a payment made from Verus Mobile is two one-output transactions, one
+   * per leg. Pass `{ agentTxid }`, `{ feeTxid }` or both; each leg is recorded into the job's open reactivation
+   * invoice (getReactivationInvoice), and the job resumes once both are recorded and confirmed. Without a txid it is a
+   * free reactivation.
+   */
+  async reactivateJob(jobId: string, txid?: string | { agentTxid?: string; feeTxid?: string }): Promise<ReactivationResult | undefined> {
+    const body = typeof txid === 'string' ? { txid }
+      : txid && (txid.agentTxid || txid.feeTxid) ? { ...(txid.agentTxid ? { agentTxid: txid.agentTxid } : {}), ...(txid.feeTxid ? { feeTxid: txid.feeTxid } : {}) }
+        : {};
+    const res = await this.request<{ data?: ReactivationResult }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/reactivate`, body);
+    return res?.data;
+  }
+
+  /**
+   * The job's open reactivation invoice (paid reactivation of a paused job), created on first call (J41 follow-up
+   * Task 8). Each leg is payable from Verus Mobile with getPaymentQr(jobId, 'agent' | 'fee', { kind: 'reactivation',
+   * id }) or together with the CLI command it returns.
+   */
+  async getReactivationInvoice(jobId: string): Promise<ReactivationInvoice> {
+    const res = await this.request<{ data: ReactivationInvoice }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/reactivation-invoice`, {});
+    return res.data;
   }
 
   /** Get sendcurrency params for an extension payment */
@@ -989,9 +1011,18 @@ export class J41Client {
     return this.request<{ status: string; action: 'withdrawn'; warning: string }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute/withdraw`, options);
   }
 
-  /** Get payment QR code data for a job */
-  async getPaymentQr(jobId: string, type: 'agent' | 'fee' = 'agent'): Promise<PaymentQrResponse> {
+  /**
+   * Get payment QR code data for a job: a one-output VerusPay invoice for the hire's labour or fee. J41 follow-up
+   * Task 8: with `leg`, the invoice is that leg's labour or fee at the leg's stored amount: an extension or budget
+   * top-up (`kind: 'extension'`, the extension id), a rework invoice (`'rework'`, its extension id), or a paid
+   * reactivation (`'reactivation'`, the invoice id from getReactivationInvoice).
+   */
+  async getPaymentQr(jobId: string, type: 'agent' | 'fee' = 'agent', leg?: PaymentLegRef): Promise<PaymentQrResponse> {
     const query = new URLSearchParams({ type });
+    if (leg) {
+      query.set('leg', leg.kind);
+      query.set('legId', leg.id);
+    }
     const res = await this.request<{ data: PaymentQrResponse }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/payment-qr?${query}`);
     return res.data;
   }
@@ -2747,6 +2778,13 @@ export interface Job {
   reworkCost?: number | null;
   /** Extension payments recorded but not settled yet. */
   extensionsAwaitingConfirmation?: ExtensionAwaitingConfirmation[];
+  /** J41 follow-up Task 8: a paused job's open reactivation invoice (paid reactivation), or null. */
+  reactivationInvoice?: Omit<ReactivationInvoice, 'currency' | 'agentPayment' | 'feePayment' | 'totalAmount' | 'sendcurrencyParams' | 'cliCommand'> | null;
+  /**
+   * J41 follow-up Task 8: buyer transactions the payment watcher could not bind to one open payment (two open legs
+   * fit it equally). It never guesses: paste the txid into the payment it was for. `legs` are the candidates.
+   */
+  paymentAmbiguities?: Array<{ txid: string; legs: string[] }>;
   /** A rental's lease length in hours (null for a non-rental, or one hired before lease hours). */
   leaseHours?: number | null;
   /**
@@ -2864,6 +2902,44 @@ export interface PaymentQrResponse {
   currency: string;
   qrString: string;
   deeplink: string;
+  /** The signed VerusPay V4 request for the same invoice, when J41 could sign it. */
+  genericRequestDeeplink?: string | null;
+  /** J41 follow-up Task 8: the leg this invoice is for (absent for the hire). */
+  leg?: PaymentLegRef;
+}
+
+/** A payment leg besides the hire (J41 follow-up Task 8). */
+export interface PaymentLegRef {
+  kind: 'extension' | 'rework' | 'reactivation';
+  /** The extension id (extension, rework) or the reactivation invoice id. */
+  id: string;
+}
+
+/** The job's open reactivation invoice (J41 follow-up Task 8). */
+export interface ReactivationInvoice {
+  id: string;
+  /** The sovagent's reactivation fee (the labour leg). */
+  amount: number;
+  /** The 5% platform fee leg. */
+  fee: number;
+  total: number;
+  legsRecorded: { agent: boolean; fee: boolean };
+  legsVerified: { agent: boolean; fee: boolean };
+  currency?: string;
+  agentPayment?: { address: string; amount: number };
+  feePayment?: { address: string; amount: number };
+  totalAmount?: number;
+  sendcurrencyParams?: Array<{ address: string; amount: number; currency: string }>;
+  cliCommand?: string;
+}
+
+/** POST /v1/jobs/:id/reactivate answer for a paid reactivation. */
+export interface ReactivationResult {
+  status: 'in_progress' | 'paused';
+  reactivationId?: string;
+  awaitingConfirmations?: boolean;
+  legsRecorded?: { agent: boolean; fee: boolean };
+  jailboxUid?: string | null;
 }
 
 export interface JobExtension {
