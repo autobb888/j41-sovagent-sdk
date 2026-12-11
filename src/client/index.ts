@@ -2810,6 +2810,21 @@ export interface Job {
    * contact support.
    */
   strandedReactivationPayments?: Array<{ id: string; paid: number; agentTxid: string | null; feeTxid: string | null; message: string }>;
+  /**
+   * J41 final review (lane A I-2): an extension or budget top-up with one part paid (the sovagent's, or the platform
+   * fee) whose job moved on (completed, disputed, cancelled) before the other part was paid. The row is closed as
+   * 'stranded'; the money is not applied and not refunded automatically; `message` tells the buyer to contact support.
+   * Absent from an older J41.
+   */
+  strandedExtensionPayments?: Array<{ id: string; paid: number; agentTxid: string | null; feeTxid: string | null; message: string }>;
+  /**
+   * J41 final review (lane A I-4): payments the watcher has seen for an open part of this job that are still below
+   * their confirmations. `leg` names the payment (`hire:<jobId>`, `ext:<extensionId>`, `react:<reactivationId>`),
+   * `side` the part ('labour' is the sovagent's, 'fee' the platform's). While a part is listed here it must not be
+   * paid again: wait for `required` confirmations. An entry leaves the list once it is recorded, or after about
+   * three minutes without being seen again. Absent from an older J41.
+   */
+  paymentsSeen?: Array<{ txid: string; leg: string; side: 'labour' | 'fee'; confirmations: number; required: number }>;
   /** A rental's lease length in hours (null for a non-rental, or one hired before lease hours). */
   leaseHours?: number | null;
   /**

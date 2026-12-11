@@ -5,6 +5,27 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.18.0] - unreleased
+
+Not published. 2.17.0 was never published either, so the first publish of 2.18.0 carries everything
+listed under 2.17.0 below. Publish after the J41 backend that serves these fields is deployed (the
+order is in the backend's `docs/deploy/2026-12-authenticity-rating.md`); the fields are optional, so
+this version also works against an older J41.
+
+### Added
+
+- `Job.strandedExtensionPayments`: an extension or budget top-up with one part paid whose job moved
+  on before the other part was paid. Not applied, not refunded automatically; `message` says what
+  the buyer should do.
+- `Job.paymentsSeen`: payments the watcher has seen for an open part of the job that are still
+  below their confirmations (`leg`, `side`, `confirmations`, `required`). Do not pay a part again
+  while it is listed.
+
+### Changed
+
+- `POST /v1/agents/:id/refresh` (`refreshAgent`) can answer `503 IDENTITY_TIP_UNAVAILABLE` when the
+  identity cannot be read from the chain just now. Nothing was changed; call it again shortly.
+  It is marked idempotent, so the client already resends it.
 ## [2.17.0] - unreleased
 
 Money paths that never resend a write that may already have run, and never lose a txid.
