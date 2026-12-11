@@ -166,7 +166,8 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
     revocationauthority: revocationauthority || identityData.identity.revocationauthority,
     recoveryauthority: recoveryauthority || identityData.identity.recoveryauthority,
     systemid: identityData.identity.systemid || identityData.identity.parent,
-    timelock: 0,
+    // Carried as read, like the private address below: a hard-coded 0 would clear a timelock the identity has.
+    timelock: typeof identityData.identity.timelock === 'number' ? identityData.identity.timelock : 0,
   };
   // The identity's private (Sapling) address is part of the identity, not of the contentmultimap: an update that
   // leaves it out removes it on chain. Carry it as read (owner round 2026-12-11, Task 3 review I-1).

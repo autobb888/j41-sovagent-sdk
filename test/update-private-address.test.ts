@@ -64,3 +64,25 @@ test('an identity without a private address gets none', () => {
   script.fromBuffer(utxolib.Transaction.fromHex(hex, net).outs[0].script);
   assert.equal(script.getIdentity().toJson().privateaddress, undefined);
 });
+
+test('an identity update keeps the timelock', () => {
+  const net = utxolib.networks.verustest;
+  const kp = utxolib.ECPair.makeRandom({ network: net });
+  const R = kp.getAddress();
+  const parent = 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq';
+  const identity = {
+    version: 3, flags: 0, minimumsignatures: 1, primaryaddresses: [R], parent, name: 'tlock', contentmap: {}, contentmultimap: {},
+    revocationauthority: parent, recoveryauthority: parent, systemid: parent, timelock: 1440,
+  };
+  const scriptHex = IdentityScript.fromIdentity(Identity.fromJson(identity)).toBuffer().toString('hex');
+  const hex = buildIdentityUpdateTx({
+    wif: kp.toWIF(),
+    identityData: { identity: identity as any, txid: null, blockHeight: 10, prevOutput: { txid: '11'.repeat(32), vout: 0, scriptHex, value: 0 } },
+    utxos: [{ txid: '22'.repeat(32), vout: 0, satoshis: 50000, address: R } as any],
+    vdxfAdditions: { [VDXF_KEYS.agent.status]: [makeSubDD(VDXF_KEYS.agent.status, 'active')] },
+    network: 'verustest',
+  });
+  const script = new IdentityScript();
+  script.fromBuffer(utxolib.Transaction.fromHex(hex, net).outs[0].script);
+  assert.equal(script.getIdentity().toJson().timelock, 1440);
+});
