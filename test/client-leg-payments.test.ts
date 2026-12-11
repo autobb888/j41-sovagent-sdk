@@ -54,3 +54,24 @@ describe('Client — one-output leg payments', () => {
     assert.deepStrictEqual(got, { status: 'paused', reactivationId: 'r1', awaitingConfirmations: true });
   });
 });
+
+// J41 follow-up Task 8, fix round 1: an issued reactivation invoice is never re-priced; the legs may name the invoice
+// they pay (reactivationId). A retry of an already-settled payment answers alreadyPaid.
+describe('Client — leg payments, fix round 1', () => {
+  it('reactivateJob sends reactivationId with the legs when given', async () => {
+    const { client, calls } = stubClient({ status: 'paused', reactivationId: 'r1' });
+    await client.reactivateJob('j1', { agentTxid: A, reactivationId: 'r1' });
+    await client.reactivateJob('j1', { feeTxid: B });
+    assert.deepStrictEqual(calls.map((c) => c.body), [{ agentTxid: A, reactivationId: 'r1' }, { feeTxid: B }]);
+  });
+  it('reactivateJob with only a reactivationId and no txid is a free reactivation (no id sent)', async () => {
+    const { client, calls } = stubClient({ status: 'in_progress' });
+    await client.reactivateJob('j1', { reactivationId: 'r1' });
+    assert.deepStrictEqual(calls[0].body, {});
+  });
+  it('payExtension returns alreadyPaid from a replay', async () => {
+    const { client } = stubClient({ id: 'e1', status: 'paid', alreadyPaid: true });
+    const r = await client.payExtension('j1', 'e1', A, A);
+    assert.strictEqual(r.alreadyPaid, true);
+  });
+});

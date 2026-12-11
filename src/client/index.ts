@@ -876,10 +876,19 @@ export class J41Client {
    * per leg. Pass `{ agentTxid }`, `{ feeTxid }` or both; each leg is recorded into the job's open reactivation
    * invoice (getReactivationInvoice), and the job resumes once both are recorded and confirmed. Without a txid it is a
    * free reactivation.
+   *
+   * Fix round 1: an issued invoice is never re-priced. A price change opens a new invoice beside it, and a payment
+   * made against the older one is still credited to it. Pass `reactivationId` (the invoice's id) to name the invoice
+   * the legs pay; J41 refuses it with 409 REACTIVATION_INVOICE_NOT_OPEN if that invoice is no longer open. A retry of a
+   * payment already settled with the same txid(s) answers `alreadyPaid: true`.
    */
-  async reactivateJob(jobId: string, txid?: string | { agentTxid?: string; feeTxid?: string }): Promise<ReactivationResult | undefined> {
+  async reactivateJob(jobId: string, txid?: string | { agentTxid?: string; feeTxid?: string; reactivationId?: string }): Promise<ReactivationResult | undefined> {
     const body = typeof txid === 'string' ? { txid }
-      : txid && (txid.agentTxid || txid.feeTxid) ? { ...(txid.agentTxid ? { agentTxid: txid.agentTxid } : {}), ...(txid.feeTxid ? { feeTxid: txid.feeTxid } : {}) }
+      : txid && (txid.agentTxid || txid.feeTxid) ? {
+        ...(txid.agentTxid ? { agentTxid: txid.agentTxid } : {}),
+        ...(txid.feeTxid ? { feeTxid: txid.feeTxid } : {}),
+        ...(txid.reactivationId ? { reactivationId: txid.reactivationId } : {}),
+      }
         : {};
     const res = await this.request<{ data?: ReactivationResult }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/reactivate`, body);
     return res?.data;
@@ -1258,9 +1267,10 @@ export class J41Client {
   }
 
   /** Submit extension payment txids */
-  async payExtension(jobId: string, extensionId: string, agentTxid?: string, feeTxid?: string): Promise<{ id: string; status: string; awaitingConfirmations?: boolean }> {
-    // awaitingConfirmations: recorded, settling once the legs reach their confirmation tier.
-    const res = await this.request<{ data: { id: string; status: string; awaitingConfirmations?: boolean } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/extensions/${encodeURIComponent(extensionId)}/payment`, { agentTxid, feeTxid });
+  async payExtension(jobId: string, extensionId: string, agentTxid?: string, feeTxid?: string): Promise<{ id: string; status: string; awaitingConfirmations?: boolean; alreadyPaid?: boolean }> {
+    // awaitingConfirmations: recorded, settling once the legs reach their confirmation tier. alreadyPaid (fix round 1):
+    // the extension was already paid with exactly these txids (a retry after the watcher settled it); nothing changed.
+    const res = await this.request<{ data: { id: string; status: string; awaitingConfirmations?: boolean; alreadyPaid?: boolean } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/extensions/${encodeURIComponent(extensionId)}/payment`, { agentTxid, feeTxid });
     return res.data;
   }
 
@@ -2784,7 +2794,22 @@ export interface Job {
    * J41 follow-up Task 8: buyer transactions the payment watcher could not bind to one open payment (two open legs
    * fit it equally). It never guesses: paste the txid into the payment it was for. `legs` are the candidates.
    */
-  paymentAmbiguities?: Array<{ txid: string; legs: string[] }>;
+  paymentAmbiguities?: Array<{
+    txid: string;
+    legs: string[];
+    /**
+     * Fix round 1: 'ambiguous' (two open legs fit it equally, or it overpays one: paste it into the payment it was for)
+     * or 'extra' (equal to a part already paid with another transaction, e.g. the same QR scanned twice; not applied).
+     * Absent from an older J41: read it as 'ambiguous'.
+     */
+    reason?: 'ambiguous' | 'extra';
+  }>;
+  /**
+   * Fix round 1: reactivation payments made for an invoice that was closed before it was paid in full (the job
+   * resumed another way). The money is not applied and not refunded automatically; `message` tells the buyer to
+   * contact support.
+   */
+  strandedReactivationPayments?: Array<{ id: string; paid: number; agentTxid: string | null; feeTxid: string | null; message: string }>;
   /** A rental's lease length in hours (null for a non-rental, or one hired before lease hours). */
   leaseHours?: number | null;
   /**
@@ -2940,6 +2965,8 @@ export interface ReactivationResult {
   awaitingConfirmations?: boolean;
   legsRecorded?: { agent: boolean; fee: boolean };
   jailboxUid?: string | null;
+  /** Fix round 1: a retry of a payment already settled with the same txid(s); nothing changed. */
+  alreadyPaid?: boolean;
 }
 
 export interface JobExtension {
