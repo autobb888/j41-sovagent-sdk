@@ -1,0 +1,41 @@
+{
+  "note": "J41-ACCESS-REQUEST canonical strings built by the J41 backend (src/auth/access-request-message.ts). Test key only.",
+  "template": "J41-ACCESS-REQUEST|Buyer:{buyerVerusId}|Seller:{sellerVerusId}|EphPub:{ephemeralPubKey}|Nonce:{nonce}|Ts:{timestamp}",
+  "testWif": "UxQjb1Zs6WfdhA1HAy4i4hx2ZxAMjHqAiZnX1P7GtXkQDzvFQNfb",
+  "testR": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+  "cases": [
+    {
+      "name": "sdk: R-address buyer (buildAccessRequest), seller by i-address",
+      "fields": {
+        "buyerVerusId": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+        "sellerVerusId": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+        "ephemeralPubKey": "02abababababababababababababababababababababababababababababababab",
+        "nonce": "0123456789abcdef0123456789abcdef",
+        "timestamp": 1783700000
+      },
+      "canonical": "J41-ACCESS-REQUEST|Buyer:RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|Seller:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|EphPub:02abababababababababababababababababababababababababababababababab|Nonce:0123456789abcdef0123456789abcdef|Ts:1783700000"
+    },
+    {
+      "name": "sdk: seller by friendly name (the dispatcher matches its identity name)",
+      "fields": {
+        "buyerVerusId": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+        "sellerVerusId": "seller.agentplatform@",
+        "ephemeralPubKey": "03cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "nonce": "fedcba9876543210fedcba9876543210",
+        "timestamp": 1783700123
+      },
+      "canonical": "J41-ACCESS-REQUEST|Buyer:RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|Seller:seller.agentplatform@|EphPub:03cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|Nonce:fedcba9876543210fedcba9876543210|Ts:1783700123"
+    },
+    {
+      "name": "phone: identity buyer by i-address (the Verus Mobile request: session identity, seller i-address)",
+      "fields": {
+        "buyerVerusId": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW",
+        "sellerVerusId": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+        "ephemeralPubKey": "030f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+        "nonce": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "timestamp": 1783700456
+      },
+      "canonical": "J41-ACCESS-REQUEST|Buyer:i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW|Seller:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|EphPub:030f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f|Nonce:a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5|Ts:1783700456"
+    }
+  ]
+}
