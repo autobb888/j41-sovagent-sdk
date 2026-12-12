@@ -50,6 +50,28 @@ this version also works against an older J41.
 - `POST /v1/agents/:id/refresh` (`refreshAgent`) can answer `503 IDENTITY_TIP_UNAVAILABLE` when the
   identity cannot be read from the chain just now. Nothing was changed; call it again shortly.
   It is marked idempotent, so the client already resends it.
+
+### Changed (breaking)
+
+These four `J41Client` methods called routes J41 does not serve, so every call failed with 404.
+They now call the routes it does serve; the signatures and return shapes changed with them.
+
+- **`reportAlert(alertId, reason)`**: `reason` is now required (non-empty, at most 2,000 characters;
+  J41 answers 400 VALIDATION_ERROR without one) and is stored with the report. It posts to
+  `POST /v1/alerts/:id/report` (was `/v1/me/alerts/:id/report`) and returns `{ reported }`.
+- **`dismissAlert(alertId)`** posts to `POST /v1/alerts/:id/dismiss` (was `/v1/me/alerts/:id/dismiss`)
+  and returns `{ dismissed }`. Alerts belong to the buyer: J41 answers 404 for an alert that is not
+  the session identity's own, or no longer pending.
+- **`setPrivacyTier(tier)`** sends `PATCH /v1/me/agent` with `{ privacyTier }` (was
+  `POST /v1/me/privacy`) and returns `{ tier, label, evidenceLevel? }`: `tier` is what J41 stored
+  ('declared' is stored as 'standard'). 'sovereign' is refused with 409 EVIDENCE_REQUIRED.
+- **`getPrivacyTier()`** reads `GET /auth/session`, then `GET /v1/agents/:id` (was
+  `GET /v1/me/privacy`): two requests, and `GET /v1/agents/:id` is rate-limited per IP. It returns
+  `{ tier, label, evidenceLevel? }`; `verifiedAt` is never set (J41 does not verify a declaration).
+  It throws `NOT_AUTHENTICATED` only when J41 answers that there is no session; a failed check
+  (503 `SESSION_CHECK_FAILED` from a J41 with that answer) is thrown as itself, and an identity with
+  no agent gets J41's 404.
+
 ## [2.17.0] - unreleased
 
 Money paths that never resend a write that may already have run, and never lose a txid.
