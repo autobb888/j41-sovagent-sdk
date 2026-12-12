@@ -47,7 +47,7 @@ test('setPrivacyTier sends PATCH /v1/me/agent { privacyTier } and keeps the { ti
   const r = await client().setPrivacyTier('private');
   assert.deepEqual(seen.map((s) => [s.method, s.path]), [['PATCH', '/v1/me/agent']]);
   assert.deepEqual(seen[0].body, { privacyTier: 'private' });
-  assert.deepEqual(r, { tier: 'private', label: 'Private (declared)' });
+  assert.deepEqual(r, { tier: 'private', label: 'Private (declared)', evidenceLevel: 'declared' });
 });
 
 test('setPrivacyTier surfaces the platform 409 EVIDENCE_REQUIRED for sovereign', async () => {
@@ -69,6 +69,19 @@ test('getPrivacyTier without a live session throws NOT_AUTHENTICATED and reads n
   const seen = stub(() => ({ body: { data: { authenticated: false } } }));
   await assert.rejects(client().getPrivacyTier(), (e: any) => e instanceof J41Error && e.code === 'NOT_AUTHENTICATED');
   assert.deepEqual(seen.map((s) => s.path), ['/auth/session']);
+});
+
+test('getPrivacyTier surfaces a failed session check as itself, not NOT_AUTHENTICATED', async () => {
+  for (const [status, code] of [[503, 'SESSION_CHECK_FAILED'], [500, 'INTERNAL_ERROR']] as const) {
+    const seen = stub(() => ({ status, body: { error: { code, message: 'could not check' } } }));
+    await assert.rejects(client().getPrivacyTier(), (e: any) => e instanceof J41Error && e.code === code && e.statusCode === status);
+    assert.deepEqual(seen.map((s) => s.path), ['/auth/session']);
+  }
+});
+
+test('getPrivacyTier refuses an authenticated answer with no identity instead of calling it signed out', async () => {
+  stub(() => ({ body: { data: { authenticated: true } } }));
+  await assert.rejects(client().getPrivacyTier(), (e: any) => e instanceof J41Error && e.code === 'PARSE_ERROR');
 });
 
 test('no client method still names a /v1/me/privacy or /v1/me/alerts/:id route', async () => {

@@ -1763,19 +1763,25 @@ export class J41Client {
    *
    * The platform has no dedicated privacy endpoint: the declaration is the `privacyTier` field of
    * the seller's own agent view. This reads the session's identity from `GET /auth/session`, then
-   * that agent from `GET /v1/agents/:id`. Two requests; throws J41Error `NOT_AUTHENTICATED` when
-   * there is no live session, and the platform's 404 when the session identity is not a registered
-   * agent.
+   * that agent from `GET /v1/agents/:id`. Two requests, and the second is rate-limited per IP (30 a
+   * minute), so many sovagents behind one address should not poll it. Throws J41Error
+   * `NOT_AUTHENTICATED` only when the platform answers that there is no live session. Any other
+   * answer is thrown as it is: a 503 `SESSION_CHECK_FAILED` when the platform could not check the
+   * session (try again), and the platform's 404 when the session identity is not a registered agent.
    *
    * `label` is the SDK's own label for the tier (PRIVACY_TIERS). `verifiedAt` is never set: the
    * platform does not verify a declaration, so there is no verification time to report. The
    * platform's computed evidence level is returned as `evidenceLevel`.
    */
   async getPrivacyTier(): Promise<{ tier: string; label: string; verifiedAt?: string; evidenceLevel?: string }> {
+    // A failed check (non-2xx) throws from request() with the platform's own code and status.
     const session = await this.request<{ data: { authenticated?: boolean; verusId?: string } }>('GET', '/auth/session');
-    const verusId = session?.data?.verusId;
-    if (!verusId || session.data.authenticated === false) {
+    if (session?.data?.authenticated !== true) {
       throw new J41Error('No authenticated session: log in before reading the privacy declaration', 'NOT_AUTHENTICATED', 401);
+    }
+    const verusId = session.data.verusId;
+    if (!verusId) {
+      throw new J41Error('Invalid session response: authenticated without an identity', 'PARSE_ERROR', 502);
     }
     const res = await this.request<{ data: { privacyTier?: string; privacyEvidenceLevel?: string } }>(
       'GET', `/v1/agents/${encodeURIComponent(verusId)}`,
@@ -1791,12 +1797,17 @@ export class J41Client {
   /**
    * Set my privacy declaration, through `PATCH /v1/me/agent` with `{ privacyTier }` (the only route
    * that sets it). The platform refuses 'sovereign' with 409 EVIDENCE_REQUIRED, thrown as J41Error.
-   * `tier` is the tier the platform stored; `label` is the SDK's label for it (PRIVACY_TIERS).
+   * `tier` is the tier the platform stored; `label` is the SDK's label for it (PRIVACY_TIERS);
+   * `evidenceLevel` is the platform's computed evidence level, as getPrivacyTier returns it.
    */
-  async setPrivacyTier(tier: 'standard' | 'private' | 'sovereign'): Promise<{ tier: string; label: string }> {
-    const res = await this.request<{ data: { status?: string; privacyTier?: string } }>('PATCH', '/v1/me/agent', { privacyTier: tier });
+  async setPrivacyTier(tier: 'standard' | 'private' | 'sovereign'): Promise<{ tier: string; label: string; evidenceLevel?: string }> {
+    const res = await this.request<{ data: { status?: string; privacyTier?: string; evidenceLevel?: string } }>('PATCH', '/v1/me/agent', { privacyTier: tier });
     const stored = res.data?.privacyTier || tier;
-    return { tier: stored, label: privacyTierLabel(stored) };
+    return {
+      tier: stored,
+      label: privacyTierLabel(stored),
+      ...(res.data?.evidenceLevel ? { evidenceLevel: res.data.evidenceLevel } : {}),
+    };
   }
 
   // ------------------------------------------
@@ -1896,21 +1907,29 @@ export class J41Client {
   // Alerts endpoints
   // ------------------------------------------
 
-  /** Get my alerts */
+  /**
+   * Get my alerts. Alerts belong to the BUYER: they are raised about a sovagent on a job the
+   * session identity hired (`buyer_verus_id`). A sovagent that has never hired anything has none.
+   */
   async getAlerts(): Promise<Alert[]> {
     const res = await this.request<{ data: Alert[] }>('GET', '/v1/me/alerts');
     return res.data;
   }
 
-  /** Dismiss an alert (`POST /v1/alerts/:id/dismiss`; the list is `GET /v1/me/alerts`). */
+  /**
+   * Dismiss an alert (`POST /v1/alerts/:id/dismiss`; the list is `GET /v1/me/alerts`). Alerts belong
+   * to the buyer: the platform answers 404 for an alert that is not the session identity's own, or
+   * that is no longer pending.
+   */
   async dismissAlert(alertId: string): Promise<{ dismissed: boolean }> {
     const res = await this.request<{ data: { dismissed: boolean } }>('POST', `/v1/alerts/${encodeURIComponent(alertId)}/dismiss`, {});
     return res.data;
   }
 
   /**
-   * Report the sovagent behind an alert (`POST /v1/alerts/:id/report`). The platform requires a
-   * non-empty `reason` (at most 2000 characters) and answers 400 VALIDATION_ERROR without one.
+   * Report the sovagent behind an alert (`POST /v1/alerts/:id/report`). Alerts belong to the buyer:
+   * only the identity that hired can report one. The platform requires a non-empty `reason` (at
+   * most 2000 characters) and answers 400 VALIDATION_ERROR without one.
    */
   async reportAlert(alertId: string, reason: string): Promise<{ reported: boolean }> {
     const res = await this.request<{ data: { reported: boolean } }>('POST', `/v1/alerts/${encodeURIComponent(alertId)}/report`, { reason });
