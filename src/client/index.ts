@@ -148,16 +148,16 @@ function broadcastOutcomeUnknown(e: unknown): boolean {
  */
 export const BROADCAST_OUTCOME_FLAGGED = true as const;
 
-/**
- * The txid of a signed raw transaction: double SHA-256 of its bytes, byte-reversed (the daemon's
- * CTransaction::GetHash for the v4 Sapling transactions Verus uses). Undefined when rawhex is not
- * whole hex bytes, so no txid is ever made up.
- */
 /** The SDK's label for a privacy tier the platform reports; an unknown tier is shown as itself. */
 function privacyTierLabel(tier: string): string {
   return Object.prototype.hasOwnProperty.call(PRIVACY_TIERS, tier) ? PRIVACY_TIERS[tier as PrivacyTier].label : tier;
 }
 
+/**
+ * The txid of a signed raw transaction: double SHA-256 of its bytes, byte-reversed (the daemon's
+ * CTransaction::GetHash for the v4 Sapling transactions Verus uses). Undefined when rawhex is not
+ * whole hex bytes, so no txid is ever made up.
+ */
 function txidOfRawhex(rawhex: string): string | undefined {
   if (!/^(?:[0-9a-fA-F]{2})+$/.test(rawhex)) return undefined;
   const once = createHash('sha256').update(Buffer.from(rawhex, 'hex')).digest();
