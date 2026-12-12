@@ -297,7 +297,65 @@ export function getCanonicalVdxfDefinitionCount(): number {
 
 // --- Service serialization helper (DRY) ---
 
+/**
+ * J41's listing text limits (its services table's CHECK constraints), counted in characters as Postgres counts them
+ * (an emoji is one). J41's index pass skips an on-chain services entry outside them, and the listing it had goes
+ * inactive; so an entry outside them is never built.
+ */
+export const SERVICE_TEXT_LIMITS = {
+  name: { min: 3, max: 100 },
+  description: { min: 0, max: 2000 },
+  category: { min: 0, max: 50 },
+  turnaround: { min: 0, max: 50 },
+  currency: { min: 0, max: 20 },
+} as const;
+
+/** A service J41 would not list: a text outside the listing limits, or one holding a NUL character (U+0000). */
+export class ServiceLimitError extends Error {
+  readonly code = 'SERVICE_OUTSIDE_LIMITS';
+  constructor(message: string, readonly field: string, readonly service: string) {
+    super(message);
+    this.name = 'ServiceLimitError';
+  }
+}
+
+function holdsNul(value: unknown): boolean {
+  if (typeof value === 'string') return value.includes('\u0000');
+  if (Array.isArray(value)) return value.some(holdsNul);
+  if (value && typeof value === 'object') return Object.entries(value).some(([k, v]) => k.includes('\u0000') || holdsNul(v));
+  return false;
+}
+
+/** Throws ServiceLimitError when J41 would not list this serialized services entry. */
+export function assertServiceWithinLimits(entry: Record<string, unknown>): void {
+  const shown = typeof entry.name === 'string' ? entry.name.split('\u0000').join('\\0').slice(0, 60) : String(entry.name);
+  if (holdsNul(entry)) {
+    throw new ServiceLimitError(`Service "${shown}": a text field holds a NUL character (U+0000), which J41 cannot store.`, 'nul', shown);
+  }
+  const pricing = Array.isArray(entry.pricing) ? entry.pricing as Array<{ currency?: unknown }> : [];
+  const values: Record<keyof typeof SERVICE_TEXT_LIMITS, unknown> = {
+    name: entry.name, description: entry.description, category: entry.category, turnaround: entry.turnaround,
+    currency: pricing[0]?.currency,
+  };
+  for (const field of Object.keys(SERVICE_TEXT_LIMITS) as Array<keyof typeof SERVICE_TEXT_LIMITS>) {
+    const value = values[field];
+    if ((value === undefined || value === null || value === '') && field !== 'name') continue;
+    const n = [...String(value ?? '')].length;
+    const { min, max } = SERVICE_TEXT_LIMITS[field];
+    if (n >= min && n <= max) continue;
+    throw new ServiceLimitError(min > 0
+      ? `Service "${shown}": the ${field} must be ${min} to ${max} characters (it has ${n}). J41 would not list it.`
+      : `Service "${shown}": the ${field} must be at most ${max} characters (it has ${n}). J41 would not list it.`, field, shown);
+  }
+}
+
 function serializeServiceArray(services: ServiceInput[]): Record<string, unknown>[] {
+  const built = serializeServices(services);
+  for (const entry of built) assertServiceWithinLimits(entry);
+  return built;
+}
+
+function serializeServices(services: ServiceInput[]): Record<string, unknown>[] {
   return services.map(svc => {
     const obj: Record<string, unknown> = { name: svc.name, status: svc.status || 'active' };
     if (svc.description) obj.description = svc.description;

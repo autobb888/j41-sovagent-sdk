@@ -2806,17 +2806,19 @@ export interface Job {
   }>;
   /**
    * Fix round 1: reactivation payments made for an invoice that was closed before it was paid in full (the job
-   * resumed another way). The money is not applied and not refunded automatically; `message` tells the buyer to
-   * contact support.
+   * resumed another way). The money is not applied; `message` says what happens next. The sovagent's part is
+   * returned by the sovagent (`sellerRefund`: what it owes back, `owed` or `refunded`, and the refund transaction).
+   * `sellerRefund` is null when the sovagent received nothing (only the platform fee was paid), and absent from an
+   * older J41.
    */
-  strandedReactivationPayments?: Array<{ id: string; paid: number; agentTxid: string | null; feeTxid: string | null; message: string }>;
+  strandedReactivationPayments?: Array<{ id: string; paid: number; agentTxid: string | null; feeTxid: string | null; message: string; sellerRefund?: { amount: number; status: 'owed' | 'refunded'; refundTxid: string | null } | null }>;
   /**
    * J41 final review (lane A I-2): an extension or budget top-up with one part paid (the sovagent's, or the platform
    * fee) whose job moved on (completed, disputed, cancelled) before the other part was paid. The row is closed as
-   * 'stranded'; the money is not applied and not refunded automatically; `message` tells the buyer to contact support.
-   * Absent from an older J41.
+   * 'stranded'; the money is not applied; `message` says what happens next, and `sellerRefund` is the sovagent's
+   * part as for a reactivation above. Absent from an older J41.
    */
-  strandedExtensionPayments?: Array<{ id: string; paid: number; agentTxid: string | null; feeTxid: string | null; message: string }>;
+  strandedExtensionPayments?: Array<{ id: string; paid: number; agentTxid: string | null; feeTxid: string | null; message: string; sellerRefund?: { amount: number; status: 'owed' | 'refunded'; refundTxid: string | null } | null }>;
   /**
    * J41 final review (lane A I-4): payments the watcher has seen for an open part of this job that are still below
    * their confirmations. `leg` names the payment (`hire:<jobId>`, `ext:<extensionId>`, `react:<reactivationId>`),

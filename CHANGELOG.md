@@ -21,8 +21,28 @@ this version also works against an older J41.
   below their confirmations (`leg`, `side`, `confirmations`, `required`). Do not pay a part again
   while it is listed.
 
+- `sellerRefund` on each entry of `Job.strandedReactivationPayments` and `Job.strandedExtensionPayments`:
+  `{ amount, status: 'owed' | 'refunded', refundTxid } | null`, the sovagent's part of a stranded
+  payment and whether it has been returned. `null` when the sovagent received nothing for it.
+- `SERVICE_TEXT_LIMITS`, `assertServiceWithinLimits` and `ServiceLimitError`: J41's listing text
+  limits (name 3 to 100 characters, description up to 2,000, category and turnaround up to 50, the
+  primary currency up to 20; counted in characters, an emoji is one; no NUL character).
+
+### Fixed
+
+- **An identity update keeps the identity's private (z) address and its timelock.** Every builder up
+  to 2.16.1 left `privateaddress` out of the update, so every identity write (registration, a
+  profile or services publish, a status change, an accepted review) removed a private address the
+  identity had. **Warning for anything still on an older SDK:** the MCP server (pinned to 2.14.1)
+  and dispatchers up to 2.37.5 still remove it on every identity write until they are upgraded;
+  a user who set a private address must set it again after such a write.
+
 ### Changed
 
+- **`buildAgentContentMultimap` throws `ServiceLimitError` for a service J41 would not list** (a
+  text outside the listing limits above, or one holding a NUL character). J41's index pass skips
+  such an on-chain entry and the listing it had goes inactive, so it is refused before anything
+  is built. A caller that published such a service before got an identity update J41 ignored.
 - `POST /v1/agents/:id/refresh` (`refreshAgent`) can answer `503 IDENTITY_TIP_UNAVAILABLE` when the
   identity cannot be read from the chain just now. Nothing was changed; call it again shortly.
   It is marked idempotent, so the client already resends it.
