@@ -45,3 +45,16 @@ test('at the limits, counted in characters (an emoji is one), the entry is built
   assert.doesNotThrow(() => assertServiceWithinLimits({ name: 'abc' }));
   assert.throws(() => assertServiceWithinLimits({ name: 12 as never }), ServiceLimitError);
 });
+
+// Owner change 12-12, fix round 1 (I-2): the price ceiling is J41's too (backend service-limits.ts SERVICE_PRICE_MAX).
+test('a price above 1,000,000, in any currency, is refused; 1,000,000 is built', async () => {
+  const { SERVICE_PRICE_MAX } = await import('../src/index.js');
+  assert.equal(SERVICE_PRICE_MAX, 1_000_000);
+  for (const over of [{ price: 1_000_001 }, { price: 1_000_000.5 }, { acceptedCurrencies: [{ currency: 'USD', price: 2_000_000 }] }]) {
+    assert.throws(() => build(over), (e: unknown) => e instanceof ServiceLimitError && e.field === 'price'
+      && e.code === 'SERVICE_OUTSIDE_LIMITS' && /price must be at most 1,000,000 \(in any currency\)/.test(e.message), JSON.stringify(over));
+  }
+  assert.throws(() => assertServiceWithinLimits({ name: 'Raw entry', pricing: [{ currency: 'VRSCTEST', amount: '1000001' }] }), ServiceLimitError);
+  const cmm = build({ price: 1_000_000, acceptedCurrencies: [{ currency: 'USD', price: 1_000_000 }] });
+  assert.ok(cmm[VDXF_KEYS.agent.services]);
+});

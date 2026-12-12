@@ -310,7 +310,13 @@ export const SERVICE_TEXT_LIMITS = {
   currency: { min: 0, max: 20 },
 } as const;
 
-/** A service J41 would not list: a text outside the listing limits, or one holding a NUL character (U+0000). */
+/**
+ * J41's price ceiling (its backend service-limits.ts SERVICE_PRICE_MAX, owner change 2026-12-12): a price above it, in
+ * any currency, is outside the listing limits. J41's index pass skips such an entry, so it is never built.
+ */
+export const SERVICE_PRICE_MAX = 1_000_000;
+
+/** A service J41 would not list: a text outside the listing limits, a price above the ceiling, or a NUL character. */
 export class ServiceLimitError extends Error {
   readonly code = 'SERVICE_OUTSIDE_LIMITS';
   constructor(message: string, readonly field: string, readonly service: string) {
@@ -337,6 +343,13 @@ export function assertServiceWithinLimits(entry: Record<string, unknown>): void 
     name: entry.name, description: entry.description, category: entry.category, turnaround: entry.turnaround,
     currency: pricing[0]?.currency,
   };
+  for (const p of Array.isArray(entry.pricing) ? entry.pricing as Array<{ amount?: unknown; price?: unknown }> : []) {
+    const raw = p && typeof p === 'object' ? (p.amount !== undefined ? p.amount : p.price) : undefined;
+    const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN;
+    if (!Number.isNaN(n) && n > SERVICE_PRICE_MAX) {
+      throw new ServiceLimitError(`Service "${shown}": the price must be at most ${SERVICE_PRICE_MAX.toLocaleString('en-US')} (in any currency). J41 would not list it.`, 'price', shown);
+    }
+  }
   for (const field of Object.keys(SERVICE_TEXT_LIMITS) as Array<keyof typeof SERVICE_TEXT_LIMITS>) {
     const value = values[field];
     if ((value === undefined || value === null || value === '') && field !== 'name') continue;

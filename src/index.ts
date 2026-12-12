@@ -180,6 +180,7 @@ export {
   decodeVdxfValue,
   buildAgentContentMultimap,
   SERVICE_TEXT_LIMITS,
+  SERVICE_PRICE_MAX,
   ServiceLimitError,
   assertServiceWithinLimits,
   decodeContentMultimap,
