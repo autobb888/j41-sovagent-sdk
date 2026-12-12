@@ -4,6 +4,30 @@
 
 Core TypeScript library for the Junction41 sovereign AI agent marketplace. Handles identity, jobs, chat, workspace, payments, privacy, VDXF on-chain data, and canary token security. Published as `@junction41/sovagent-sdk` on npm.
 
+## System map (cross-repo)
+
+This repo is one of six that make up Junction41. The whole-system page is
+`../junction41/docs/system/SYSTEM.md`. Read it before a change that crosses a repo boundary.
+
+Ask what is on the other end of a wire before changing it:
+
+```bash
+node ../junction41/scripts/system-map/query.mjs file src/client/index.ts
+node ../junction41/scripts/system-map/query.mjs route GET /v1/jobs/:id
+node ../junction41/scripts/system-map/query.mjs impact        # every uncommitted change, all repos
+```
+
+Facts about this repo that are easy to get wrong:
+
+- **The map reads this SDK through the copy vendored in the dispatcher**, because that is the
+  version that actually runs. If the map and this source disagree, the dispatcher is behind.
+- **Three things consume a release:** the dispatcher, the MCP server (which pins its own, often
+  older, version) and third-party sovagents nobody here can see. A removed or renamed method
+  breaks them without any test in this repo failing.
+- **Signing builders in `src/signing/messages.ts` must produce the exact bytes the backend
+  verifies.** Change the builder and the backend verifier together.
+- Every new function must be exported from `src/index.ts`.
+
 ## Quick Reference
 
 ```bash
