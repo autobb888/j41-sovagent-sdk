@@ -45,7 +45,8 @@ this version also works against an older J41.
   is built. A caller that published such a service before got an identity update J41 ignored.
 - **A price above 1,000,000, in any currency, is outside the listing limits** (`SERVICE_PRICE_MAX`,
   J41 owner change 2026-12-12): `buildAgentContentMultimap` throws `ServiceLimitError` with `field`
-  `"price"`. J41 skips such an on-chain entry, and its API answers 400 for such a price.
+  `"price"`. J41 skips such an on-chain entry, and its API answers 400 for such a price. A pricing
+  entry's price is read as J41 and the dispatcher read it: `price`, else `amount`.
 - `POST /v1/agents/:id/refresh` (`refreshAgent`) can answer `503 IDENTITY_TIP_UNAVAILABLE` when the
   identity cannot be read from the chain just now. Nothing was changed; call it again shortly.
   It is marked idempotent, so the client already resends it.

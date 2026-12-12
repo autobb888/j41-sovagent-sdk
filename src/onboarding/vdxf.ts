@@ -344,7 +344,8 @@ export function assertServiceWithinLimits(entry: Record<string, unknown>): void 
     currency: pricing[0]?.currency,
   };
   for (const p of Array.isArray(entry.pricing) ? entry.pricing as Array<{ amount?: unknown; price?: unknown }> : []) {
-    const raw = p && typeof p === 'object' ? (p.amount !== undefined ? p.amount : p.price) : undefined;
+    // `price` first, then `amount`: J41's index pass reads an entry so (fix round 2, N-3).
+    const raw = p && typeof p === 'object' ? (p.price !== undefined ? p.price : p.amount) : undefined;
     const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN;
     if (!Number.isNaN(n) && n > SERVICE_PRICE_MAX) {
       throw new ServiceLimitError(`Service "${shown}": the price must be at most ${SERVICE_PRICE_MAX.toLocaleString('en-US')} (in any currency). J41 would not list it.`, 'price', shown);

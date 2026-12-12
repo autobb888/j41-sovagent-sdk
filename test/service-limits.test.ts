@@ -58,3 +58,10 @@ test('a price above 1,000,000, in any currency, is refused; 1,000,000 is built',
   const cmm = build({ price: 1_000_000, acceptedCurrencies: [{ currency: 'USD', price: 1_000_000 }] });
   assert.ok(cmm[VDXF_KEYS.agent.services]);
 });
+
+// Fix round 2 (N-3): one reading of a pricing entry, as J41's index pass and the dispatcher: `price` first, then `amount`.
+test('an entry holding both `price` and `amount` is checked by its `price`', () => {
+  assert.throws(() => assertServiceWithinLimits({ name: 'Raw entry', pricing: [{ currency: 'USD', amount: '5', price: '2000000' }] }),
+    (e: unknown) => e instanceof ServiceLimitError && e.field === 'price');
+  assert.doesNotThrow(() => assertServiceWithinLimits({ name: 'Raw entry', pricing: [{ currency: 'USD', amount: '2000000', price: '5' }] }));
+});
