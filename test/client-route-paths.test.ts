@@ -1,0 +1,79 @@
+// test/client-route-paths.test.ts
+// Pins the exact (method, path) of client methods that once called routes no server serves.
+// The system map found them: dismissAlert/reportAlert called /v1/me/alerts/:id/..., and
+// getPrivacyTier/setPrivacyTier called /v1/me/privacy. The backend serves POST /v1/alerts/:id/
+// dismiss|report and sets the tier through PATCH /v1/me/agent { privacyTier }; the tier is read
+// from the seller's own agent view, GET /v1/agents/:id (src/api/routes/agents.ts privacyTier).
+import { test, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { J41Client, J41Error } from '../src/client/index.js';
+
+type Seen = { method: string; path: string; body: unknown };
+const origFetch = globalThis.fetch;
+afterEach(() => { globalThis.fetch = origFetch; });
+
+/** Stub fetch: record every request, answer from `reply(path, method)`. */
+function stub(reply: (path: string, method: string) => { status?: number; body: unknown }): Seen[] {
+  const seen: Seen[] = [];
+  globalThis.fetch = (async (url: string, init: any = {}) => {
+    const u = new URL(url);
+    const method = (init.method || 'GET').toUpperCase();
+    seen.push({ method, path: u.pathname, body: init.body ? JSON.parse(init.body) : undefined });
+    const r = reply(u.pathname, method);
+    return new Response(JSON.stringify(r.body), { status: r.status ?? 200, headers: { 'content-type': 'application/json' } });
+  }) as any;
+  return seen;
+}
+
+const client = () => new J41Client({ apiUrl: 'https://api.example.test', sessionToken: 'tok', maxRetries: 0 } as any);
+
+test('dismissAlert posts to /v1/alerts/:id/dismiss (not /v1/me/alerts)', async () => {
+  const seen = stub(() => ({ body: { data: { dismissed: true } } }));
+  const r = await client().dismissAlert('a/1');
+  assert.deepEqual(seen.map((s) => [s.method, s.path]), [['POST', '/v1/alerts/a%2F1/dismiss']]);
+  assert.deepEqual(r, { dismissed: true });
+});
+
+test('reportAlert posts the required reason to /v1/alerts/:id/report', async () => {
+  const seen = stub(() => ({ body: { data: { reported: true } } }));
+  const r = await client().reportAlert('a1', 'impersonation');
+  assert.deepEqual(seen.map((s) => [s.method, s.path]), [['POST', '/v1/alerts/a1/report']]);
+  assert.deepEqual(seen[0].body, { reason: 'impersonation' });
+  assert.deepEqual(r, { reported: true });
+});
+
+test('setPrivacyTier sends PATCH /v1/me/agent { privacyTier } and keeps the { tier, label } shape', async () => {
+  const seen = stub(() => ({ body: { data: { status: 'updated', privacyTier: 'private', evidenceLevel: 'declared' } } }));
+  const r = await client().setPrivacyTier('private');
+  assert.deepEqual(seen.map((s) => [s.method, s.path]), [['PATCH', '/v1/me/agent']]);
+  assert.deepEqual(seen[0].body, { privacyTier: 'private' });
+  assert.deepEqual(r, { tier: 'private', label: 'Private (declared)' });
+});
+
+test('setPrivacyTier surfaces the platform 409 EVIDENCE_REQUIRED for sovereign', async () => {
+  stub(() => ({ status: 409, body: { error: { code: 'EVIDENCE_REQUIRED', message: 'needs evidence' } } }));
+  await assert.rejects(client().setPrivacyTier('sovereign'), (e: any) => e instanceof J41Error && e.code === 'EVIDENCE_REQUIRED');
+});
+
+test('getPrivacyTier reads the session identity, then its agent view; no /v1/me/privacy', async () => {
+  const seen = stub((path) => (path === '/auth/session'
+    ? { body: { data: { authenticated: true, verusId: 'iSeller111', identityName: 'seller@' } } }
+    : { body: { data: { id: 'iSeller111', privacyTier: 'private', privacyEvidenceLevel: 'declared' } } }));
+  const r = await client().getPrivacyTier();
+  assert.deepEqual(seen.map((s) => [s.method, s.path]), [['GET', '/auth/session'], ['GET', '/v1/agents/iSeller111']]);
+  assert.deepEqual(r, { tier: 'private', label: 'Private (declared)', evidenceLevel: 'declared' });
+  assert.equal('verifiedAt' in r, false, 'the platform never verifies a declaration');
+});
+
+test('getPrivacyTier without a live session throws NOT_AUTHENTICATED and reads no agent', async () => {
+  const seen = stub(() => ({ body: { data: { authenticated: false } } }));
+  await assert.rejects(client().getPrivacyTier(), (e: any) => e instanceof J41Error && e.code === 'NOT_AUTHENTICATED');
+  assert.deepEqual(seen.map((s) => s.path), ['/auth/session']);
+});
+
+test('no client method still names a /v1/me/privacy or /v1/me/alerts/:id route', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8');
+  assert.equal(/['`]\/v1\/me\/privacy/.test(src), false);
+  assert.equal(/\/v1\/me\/alerts\/\$\{/.test(src), false);
+});

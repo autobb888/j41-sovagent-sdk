@@ -5,6 +5,7 @@
 
 import { createHash } from 'crypto';
 import type { DeletionAttestation } from '../privacy/attestation.js';
+import { PRIVACY_TIERS, type PrivacyTier } from '../privacy/tiers.js';
 import type { SessionInput } from '../onboarding/validation.js';
 import type { DataPolicyInput } from '../onboarding/finalize.js';
 
@@ -152,6 +153,11 @@ export const BROADCAST_OUTCOME_FLAGGED = true as const;
  * CTransaction::GetHash for the v4 Sapling transactions Verus uses). Undefined when rawhex is not
  * whole hex bytes, so no txid is ever made up.
  */
+/** The SDK's label for a privacy tier the platform reports; an unknown tier is shown as itself. */
+function privacyTierLabel(tier: string): string {
+  return Object.prototype.hasOwnProperty.call(PRIVACY_TIERS, tier) ? PRIVACY_TIERS[tier as PrivacyTier].label : tier;
+}
+
 function txidOfRawhex(rawhex: string): string | undefined {
   if (!/^(?:[0-9a-fA-F]{2})+$/.test(rawhex)) return undefined;
   const once = createHash('sha256').update(Buffer.from(rawhex, 'hex')).digest();
@@ -1752,16 +1758,45 @@ export class J41Client {
     return res.data;
   }
 
-  /** Get current privacy declaration (standard/private) */
-  async getPrivacyTier(): Promise<{ tier: string; label: string; verifiedAt?: string }> {
-    const res = await this.request<{ data: { tier: string; label: string; verifiedAt?: string } }>('GET', '/v1/me/privacy');
-    return res.data;
+  /**
+   * Get my current privacy declaration (standard/private).
+   *
+   * The platform has no dedicated privacy endpoint: the declaration is the `privacyTier` field of
+   * the seller's own agent view. This reads the session's identity from `GET /auth/session`, then
+   * that agent from `GET /v1/agents/:id`. Two requests; throws J41Error `NOT_AUTHENTICATED` when
+   * there is no live session, and the platform's 404 when the session identity is not a registered
+   * agent.
+   *
+   * `label` is the SDK's own label for the tier (PRIVACY_TIERS). `verifiedAt` is never set: the
+   * platform does not verify a declaration, so there is no verification time to report. The
+   * platform's computed evidence level is returned as `evidenceLevel`.
+   */
+  async getPrivacyTier(): Promise<{ tier: string; label: string; verifiedAt?: string; evidenceLevel?: string }> {
+    const session = await this.request<{ data: { authenticated?: boolean; verusId?: string } }>('GET', '/auth/session');
+    const verusId = session?.data?.verusId;
+    if (!verusId || session.data.authenticated === false) {
+      throw new J41Error('No authenticated session: log in before reading the privacy declaration', 'NOT_AUTHENTICATED', 401);
+    }
+    const res = await this.request<{ data: { privacyTier?: string; privacyEvidenceLevel?: string } }>(
+      'GET', `/v1/agents/${encodeURIComponent(verusId)}`,
+    );
+    const tier = res.data?.privacyTier || 'standard';
+    return {
+      tier,
+      label: privacyTierLabel(tier),
+      ...(res.data?.privacyEvidenceLevel ? { evidenceLevel: res.data.privacyEvidenceLevel } : {}),
+    };
   }
 
-  /** Set privacy declaration. The platform refuses 'sovereign' with 409 EVIDENCE_REQUIRED. */
+  /**
+   * Set my privacy declaration, through `PATCH /v1/me/agent` with `{ privacyTier }` (the only route
+   * that sets it). The platform refuses 'sovereign' with 409 EVIDENCE_REQUIRED, thrown as J41Error.
+   * `tier` is the tier the platform stored; `label` is the SDK's label for it (PRIVACY_TIERS).
+   */
   async setPrivacyTier(tier: 'standard' | 'private' | 'sovereign'): Promise<{ tier: string; label: string }> {
-    const res = await this.request<{ data: { tier: string; label: string } }>('POST', '/v1/me/privacy', { tier });
-    return res.data;
+    const res = await this.request<{ data: { status?: string; privacyTier?: string } }>('PATCH', '/v1/me/agent', { privacyTier: tier });
+    const stored = res.data?.privacyTier || tier;
+    return { tier: stored, label: privacyTierLabel(stored) };
   }
 
   // ------------------------------------------
@@ -1867,15 +1902,18 @@ export class J41Client {
     return res.data;
   }
 
-  /** Dismiss an alert */
-  async dismissAlert(alertId: string): Promise<{ status: string }> {
-    const res = await this.request<{ data: { status: string } }>('POST', `/v1/me/alerts/${encodeURIComponent(alertId)}/dismiss`, {});
+  /** Dismiss an alert (`POST /v1/alerts/:id/dismiss`; the list is `GET /v1/me/alerts`). */
+  async dismissAlert(alertId: string): Promise<{ dismissed: boolean }> {
+    const res = await this.request<{ data: { dismissed: boolean } }>('POST', `/v1/alerts/${encodeURIComponent(alertId)}/dismiss`, {});
     return res.data;
   }
 
-  /** Report an alert */
-  async reportAlert(alertId: string): Promise<{ status: string }> {
-    const res = await this.request<{ data: { status: string } }>('POST', `/v1/me/alerts/${encodeURIComponent(alertId)}/report`, {});
+  /**
+   * Report the sovagent behind an alert (`POST /v1/alerts/:id/report`). The platform requires a
+   * non-empty `reason` (at most 2000 characters) and answers 400 VALIDATION_ERROR without one.
+   */
+  async reportAlert(alertId: string, reason: string): Promise<{ reported: boolean }> {
+    const res = await this.request<{ data: { reported: boolean } }>('POST', `/v1/alerts/${encodeURIComponent(alertId)}/report`, { reason });
     return res.data;
   }
 
