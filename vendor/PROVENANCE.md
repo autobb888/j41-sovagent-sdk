@@ -69,3 +69,36 @@ Two clean builds produced identical bytes (2026-12-13).
 
 The newer 2.x / 0.5+ releases are ESM-only, and `@noble/curves` 2.x breaks the SDK's existing
 `src/identity/verus-message.ts`. Moving the SDK to them is a separate change.
+
+## Interop with verusd (scripts/seal-v2-interop.ts, testnet verusd 1.3.0, 2026-12-13)
+
+| Check | Result |
+|---|---|
+| 1. `z_getencryptionaddress` = `generateSealKeys` (address and `ivk`, index 0 and a random index, fresh throwaway seed, agentplatform@ → vari1.agentplatform@) | **PASS** |
+| 2. Stock `decryptdata` opens the Verus half of a wrap | **FAIL** |
+
+**About check 2.** Every form we tried was refused with "Invalid data descriptor or cannot decrypt":
+- `ivk` or `evk`;
+- the `ivk` inside the descriptor (flags 13);
+- a VDXF-wrapped descriptor;
+- reversed byte orders;
+- `objectdata` as a hex string, `serializedhex` or `messagehex`;
+- raw and text plaintexts.
+
+The SDK opens its own wraps (all tests). What isn't shown is that a Verus wallet or daemon can open the Verus half,
+which rev5 §6.1 assumes. This is open for the owner and the outside reviewer. The opposite direction (daemon
+encrypts with `signdata` + `encrypttoaddress`, library decrypts) was not tried, because it signs with a wallet key.
+
+## Cost (scripts/seal-v2-bench.ts, 2026-12-13)
+
+Node v22.16.0 on an Intel Xeon E5-2690 at 2.90 GHz. Single thread, median of 50 to 300 runs:
+
+| Operation | ms |
+|---|---|
+| `generateSealKeys` | 30.0 |
+| `wrapSecret` + `unwrapSecret` | 10.0 |
+| `sealFrame` + encode + decode + `openFrame`, 256 B | 5.7 |
+| the same, 16 KB (16,350 B plaintext) | 8.3 |
+
+The frame cost is mostly the pure-JS Ed25519 signing and verifying. One model call is two frames, so seal v2 adds
+about 6–9 ms per side per call on this machine. That's the number for the stage 1 load test.
