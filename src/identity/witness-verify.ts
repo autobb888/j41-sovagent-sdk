@@ -175,7 +175,7 @@ type ParsedSigndata = { ok: true; idSig: any; chainIdStr: string } | { ok: false
  * Parse a CIdentitySignature v2 blob for `signerIAddress` (no key lookup): version 2, at least one
  * signature, and the embedded height equal to `signatureHeight` when that is a number.
  */
-function parseSigndata(signature: unknown, signerIAddress: string, signatureHeight: unknown, network: NetworkName): ParsedSigndata {
+function parseSigndata(signature: unknown, signerIAddress: string, signatureHeight: unknown, network: NetworkName, version: 1 | 2 = 2): ParsedSigndata {
   try {
     if (typeof signature !== 'string' || signature === '' || !/^[A-Za-z0-9+/]+={0,2}$/.test(signature)) {
       return { ok: false, reason: 'malformed_signature' };
@@ -187,7 +187,7 @@ function parseSigndata(signature: unknown, signerIAddress: string, signatureHeig
     // the buffer; chainId + identity are supplied by us (they are not serialized into the blob).
     const idSig = new IdentitySignature(networkObj);
     idSig.fromBuffer(Buffer.from(signature, 'base64'), 0, chainIdStr, signerIAddress);
-    if (idSig.version !== 2) return { ok: false, reason: 'unsupported_signature_version' };
+    if (idSig.version !== version) return { ok: false, reason: 'unsupported_signature_version' };
     if (!idSig.signatures || idSig.signatures.length === 0) return { ok: false, reason: 'no_signatures' };
     // Cross-check the embedded block height against the witness metadata.
     if (typeof signatureHeight === 'number' && idSig.blockHeight !== signatureHeight) {
@@ -251,6 +251,49 @@ function checkParsed(
     const msg = e instanceof Error ? e.message : String(e);
     return { verified: false, reason: `error:${msg}` };
   }
+}
+
+/** One VerusID `signmessage` signature (a CIdentitySignature v1 blob) over a text, to check offline. */
+export interface IdentityMessageCheck {
+  message: string;
+  /** The CIdentitySignature v1 blob, base64, as verusd's `signmessage` returns it for an identity. */
+  signature: string;
+  signerIAddress: string;
+  /** The signer's primary R-addresses and threshold at the height checked (the trust root; never from the blob). */
+  primaryAddresses: string[];
+  minimumSignatures: number;
+  /** When given, must equal the height embedded in the blob. */
+  signatureHeight?: number | null;
+  network: NetworkName;
+}
+
+/**
+ * Verify an identity's `signmessage` signature offline: parse the v1 blob, check each embedded signature against
+ * each primary address with utxo-lib's verifyMessageOffline, and require `minimumSignatures` distinct addresses
+ * (the rule verifySigndataOffline applies). Never throws.
+ */
+export function verifyIdentityMessageOffline(c: IdentityMessageCheck): { verified: boolean; reason?: string } {
+  const parsed = parseSigndata(c.signature, c.signerIAddress, c.signatureHeight, c.network, 1);
+  if (!parsed.ok) return { verified: false, reason: parsed.reason };
+  if (typeof c.message !== 'string') return { verified: false, reason: 'malformed_message' };
+  const primaryAddresses: string[] = Array.isArray(c.primaryAddresses) ? c.primaryAddresses : [];
+  if (primaryAddresses.length === 0) return { verified: false, reason: 'no_signer_addresses' };
+  const minSigs = typeof c.minimumSignatures === 'number' && c.minimumSignatures > 0 ? c.minimumSignatures : 1;
+  const matched = new Set<string>();
+  const origConsoleLog = console.log;
+  console.log = () => {};
+  try {
+    for (const addr of primaryAddresses) {
+      const results: boolean[] = parsed.idSig.verifyMessageOffline(c.message, addr);
+      if (Array.isArray(results) && results.some((r) => r === true)) matched.add(addr);
+    }
+  } catch (e) {
+    return { verified: false, reason: `error:${e instanceof Error ? e.message : String(e)}` };
+  } finally {
+    console.log = origConsoleLog;
+  }
+  if (matched.size >= minSigs) return { verified: true };
+  return { verified: false, reason: `insufficient_signatures: ${matched.size}/${minSigs}` };
 }
 
 /**
