@@ -110,7 +110,7 @@ function requireLength(x: Uint8Array, n: number, code: 'SEAL_SEED' | 'SEAL_SCOPE
 }
 
 /** encryptionIndex masked below 2^31 (a larger value panics the module). */
-function maskIndex(index: number): number {
+export function maskEncryptionIndex(index: number): number {
   if (!Number.isSafeInteger(index) || index < 0) {
     throw new SealError('SEAL_SCOPE', 'encryptionIndex must be a non-negative integer.');
   }
@@ -140,7 +140,7 @@ export async function loadVerusLib(opts: LoadVerusLibOptions = {}): Promise<Veru
       requireLength(seed, SEED_BYTES, 'SEAL_SEED', 'The seal seed');
       requireLength(fromId, ID_BYTES, 'SEAL_SCOPE', 'fromId');
       requireLength(toId, ID_BYTES, 'SEAL_SCOPE', 'toId');
-      const idx = maskIndex(index);
+      const idx = maskEncryptionIndex(index);
       return call((r) => {
         const res = r.z_get_encryptionaddress(
           new Uint8Array(seed), undefined, undefined, idx, new Uint8Array(fromId), new Uint8Array(toId), false,
@@ -176,4 +176,17 @@ export async function loadVerusLib(opts: LoadVerusLibOptions = {}): Promise<Veru
       return call((r) => bytes(r.decrypt_v_data(new Uint8Array(ivk), new Uint8Array(epk), new Uint8Array(objectdata)), undefined, 'plaintext'));
     },
   };
+}
+
+let shared: Promise<VerusLib> | undefined;
+
+/** One process-wide instance of the pinned library. It re-initialises itself after any throw. */
+export function sharedVerusLib(): Promise<VerusLib> {
+  if (!shared) {
+    shared = loadVerusLib().catch((e) => {
+      shared = undefined;
+      throw e;
+    });
+  }
+  return shared;
 }
