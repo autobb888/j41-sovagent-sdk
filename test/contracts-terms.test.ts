@@ -1,0 +1,67 @@
+/**
+ * Stage 1B Task 1: the standing-access terms a listing carries, parsed and hashed exactly as the backend does.
+ * test/fixtures/contract-terms-goldens.json is shared with the backend (test/fixtures/, same bytes). Its expected
+ * objects and hashes come from an independent canonicaliser, not from either implementation.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseContractTerms, termsHash, SUPPORTED_TOKENIZERS, type ContractTerms } from '../src/contracts/terms.js';
+
+const golden = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'contract-terms-goldens.json'), 'utf8')) as {
+  cases: { name: string; kind: string; raw: unknown; expected: ContractTerms | null; termsHash: string | null }[];
+};
+
+for (const c of golden.cases) {
+  test(`golden: ${c.name}`, () => {
+    const parsed = parseContractTerms(c.raw, c.kind as any);
+    assert.deepEqual(parsed, c.expected);
+    if (parsed) assert.equal(termsHash(parsed), c.termsHash);
+  });
+}
+
+test('the first supported tokenizer is j41-utf8-4', () => {
+  assert.deepEqual([...SUPPORTED_TOKENIZERS], ['j41-utf8-4']);
+});
+
+test('a malformed entry never throws', () => {
+  const junk: unknown[] = [undefined, 0, true, {}, { modes: 'pass' }, { modes: [1] }, { modes: ['pass'], termOptions: 'x' },
+    { modes: ['pass'], termOptions: [null] }, { modes: ['pass'], capacity: [] }, { modes: ['pass'], fairUse: 7 },
+    { modes: ['per_request'], unitPrice: {} }, { modes: ['per_request'], unitPrice: Infinity }, { modes: ['per_request'], unitPrice: NaN }];
+  for (const raw of junk) assert.doesNotThrow(() => parseContractTerms(raw, 'model'));
+});
+
+test('termsHash changes when any single field changes', () => {
+  const base = golden.cases[0].expected as ContractTerms;
+  const variants: ContractTerms[] = [
+    { ...base, modes: ['pass'] },
+    { ...base, unit: 'query' },
+    { ...base, unitPrice: '0.0002' },
+    { ...base, termOptions: [{ days: 2, passPrice: '1' }, { days: 30, passPrice: '20' }] },
+    { ...base, termOptions: [{ days: 1, passPrice: '1.5' }, { days: 30, passPrice: '20' }] },
+    { ...base, fairUse: { ...base.fairUse, rps: 3 } },
+    { ...base, fairUse: { ...base.fairUse, concurrent: 3 } },
+    { ...base, fairUse: { ...base.fairUse, dailyUnits: 1 } },
+    { ...base, capacity: { ...base.capacity, maxContracts: 11 } },
+    { ...base, capacity: { ...base.capacity, maxConcurrent: 9 } },
+    { ...base, uptimeTarget: 96 },
+    { ...base, minDeposit: '6' },
+    { ...base, tokenizer: null },
+  ];
+  const seen = new Set([termsHash(base)]);
+  for (const v of variants) {
+    const h = termsHash(v);
+    assert.ok(!seen.has(h), `variant ${JSON.stringify(v)} collides`);
+    seen.add(h);
+  }
+});
+
+test('the parsed prices are always decimal strings', () => {
+  const t = parseContractTerms({ modes: ['metered_term'], unitPrice: 0.1, minDeposit: 2, termOptions: [{ days: 1 }],
+    capacity: { maxContracts: 1, maxConcurrent: 1 }, tokenizer: 'j41-utf8-4' }, 'model');
+  assert.ok(t);
+  assert.equal(t!.unitPrice, '0.1');
+  assert.equal(t!.minDeposit, '2');
+  assert.equal(t!.termOptions[0].passPrice, '0');
+});
