@@ -267,6 +267,39 @@ export function verifySigndataOffline(c: SigndataCheck): { verified: boolean; re
   return checkParsed(parsed, c.datahashHex, c.signerIAddress, c.primaryAddresses, c.minimumSignatures);
 }
 
+/** CIdentitySignature hashType SHA256 (utxo-lib identity_signature.js; verusd reports it as hashtype 5). */
+const HASH_SHA256 = 5;
+
+/** The inputs of one offline `signdata` signature over a datahash. */
+export interface SigndataSign {
+  /** The signing key's WIF; one of the identity's primary addresses. */
+  wif: string;
+  /** The i-address of the identity that signs; bound into the signed hash. */
+  signerIAddress: string;
+  /** Lowercase hex sha256, the `datahash` verusd's `signdata` takes. */
+  datahashHex: string;
+  /** The chain height bound into the signature (verusd uses its tip); verifiers check the identity at this height. */
+  blockHeight: number;
+  network: NetworkName;
+}
+
+/**
+ * Sign a datahash offline as verusd's `signdata {address: <identity>, datahash}` does: a CIdentitySignature v2 blob
+ * (hashType SHA256) over the height/prefix-bound hash, base64. verifySigndataOffline and verusd's `verifysignature`
+ * accept it. One key signs; an identity needing more signatures needs each key's blob merged (not done here).
+ */
+export function signDatahashOffline(s: SigndataSign): string {
+  if (typeof s.datahashHex !== 'string' || !/^[0-9a-f]{64}$/.test(s.datahashHex)) throw new Error('signDatahashOffline: datahash must be 64 lowercase hex');
+  if (!Number.isInteger(s.blockHeight) || s.blockHeight < 0 || s.blockHeight > 0xffffffff) throw new Error('signDatahashOffline: bad block height');
+  const chainIdStr = Object.prototype.hasOwnProperty.call(CHAIN_ID, s.network) ? CHAIN_ID[s.network] : undefined;
+  if (!chainIdStr) throw new Error('signDatahashOffline: unknown network');
+  const networkObj = s.network === 'verustest' ? networks.verustest : networks.verus;
+  const keyPair = utxolib.ECPair.fromWIF(s.wif, networkObj);
+  const idSig = new IdentitySignature(networkObj, 2, HASH_SHA256, s.blockHeight, [], chainIdStr, s.signerIAddress);
+  idSig.signHashOffline(boundHash(chainIdStr, s.signerIAddress, s.blockHeight, Buffer.from(s.datahashHex, 'hex')), keyPair);
+  return Buffer.from(idSig.toBuffer()).toString('base64');
+}
+
 /**
  * Stage 2: cryptographically verify a platform witness signature, fully offline.
  *

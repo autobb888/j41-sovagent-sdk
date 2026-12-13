@@ -52,7 +52,7 @@ export { generateKeypair, keypairFromWIF, type Keypair } from './identity/keypai
 export { signMessage, signChallenge, verifyMessage } from './identity/signer.js';
 
 // Offline (daemon-less) witness verification
-export { verifyWitness, jcsDatahash, verifySigndataOffline, type SigndataCheck } from './identity/witness-verify.js';
+export { verifyWitness, jcsDatahash, verifySigndataOffline, signDatahashOffline, type SigndataCheck, type SigndataSign } from './identity/witness-verify.js';
 
 // Authenticity rating (replaces the trust score and the reputation score)
 export {
