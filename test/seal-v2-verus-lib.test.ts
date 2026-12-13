@@ -181,3 +181,63 @@ test('J41 build behaves identically to the shipped v1 library (200 random cases)
     assert.deepEqual(Buffer.from(d2), Buffer.from(msg), `J41→v1 ${i}`);
   }
 });
+
+// Forced GC, so memory is measured after garbage is gone (review C1).
+import v8 from 'node:v8';
+import vm from 'node:vm';
+v8.setFlagsFromString('--expose_gc');
+const forceGc = vm.runInNewContext('gc') as () => void;
+function externalAfterGc(): number {
+  forceGc();
+  forceGc();
+  return process.memoryUsage().external;
+}
+const MB = 2 ** 20;
+
+test('an ordinary refusal keeps the module instance; only a trap (WebAssembly.RuntimeError) replaces it', async () => {
+  let loads = 0;
+  let trap = false;
+  const lib = await loadVerusLib({
+    rawFactory: () => {
+      loads++;
+      const real = loadVendoredRaw();
+      return {
+        z_get_encryptionaddress: (s, sk, hd, idx, f, t, rs) => real.z_get_encryptionaddress(s, sk, hd, idx, f, t, rs),
+        encrypt_v_data: (a, d, r) => real.encrypt_v_data(a, d, r),
+        decrypt_v_data: (i, e, d, s) => {
+          if (trap) throw new WebAssembly.RuntimeError('unreachable');
+          return real.decrypt_v_data(i, e, d, s);
+        },
+      };
+    },
+  });
+  const k = lib.zGetEncryptionAddress(SEED, ID_A, ID_B, 0);
+  const c = lib.encryptData(k.address, new Uint8Array(32).fill(9));
+  c.objectdata[0] ^= 1;
+  assert.throws(() => lib.decryptData(k.ivk, c.epk, c.objectdata), (e) => code(e) === 'SEAL_LIB');
+  assert.equal(loads, 1, 'an ordinary refusal must not reload the module');
+  trap = true;
+  assert.throws(() => lib.decryptData(k.ivk, c.epk, c.objectdata), (e) => code(e) === 'SEAL_LIB');
+  assert.equal(loads, 2, 'a trap must reload the module');
+});
+
+test('a thousand refused decryptions leave memory flat (review C1)', async () => {
+  const lib = await loadVerusLib();
+  const k = lib.zGetEncryptionAddress(SEED, ID_A, ID_B, 0);
+  const c = lib.encryptData(k.address, new Uint8Array(32).fill(9));
+  c.objectdata[0] ^= 1;
+  const refuse = () => assert.throws(() => lib.decryptData(k.ivk, c.epk, c.objectdata), (e) => code(e) === 'SEAL_LIB');
+  for (let i = 0; i < 20; i++) refuse();
+  const before = externalAfterGc();
+  for (let i = 0; i < 1000; i++) refuse();
+  const grown = externalAfterGc() - before;
+  assert.ok(grown < 64 * MB, `external memory grew ${(grown / MB).toFixed(0)} MB`);
+});
+
+test('reloading the library 200 times leaves memory flat: a dropped instance is released (review C1)', () => {
+  for (let i = 0; i < 5; i++) loadVendoredRaw();
+  const before = externalAfterGc();
+  for (let i = 0; i < 200; i++) loadVendoredRaw();
+  const grown = externalAfterGc() - before;
+  assert.ok(grown < 64 * MB, `external memory grew ${(grown / MB).toFixed(0)} MB`);
+});

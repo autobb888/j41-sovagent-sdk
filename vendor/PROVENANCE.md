@@ -39,9 +39,14 @@ source.
 - **Image:** `rust:1.94.0@sha256:f17e723020f87c1b4ac4ff6d73c9dfbb7d5cb978754c76641e47337d65f61e12`.
 - **Build:** `cargo build --release --target wasm32-unknown-unknown --locked --no-default-features --features
   console_error_panic_hook`. Leaving out the default features drops `wee_alloc` (RUSTSEC-2022-0054, unmaintained).
-- **Bindings:** `wasm-bindgen-cli 0.2.114 --target nodejs`. With the CommonJS glue, the loader can drop a module
-  instance trapped by a panic and load a fresh one, without leaking the old WASM memory. A browser build (`--target
-  web`) will be added when the dashboard adopts seal v2.
+- **Bindings:** `wasm-bindgen-cli 0.2.114 --target nodejs`. The loader doesn't `require` the glue. It hashes both
+  files, then runs the glue source it hashed with `vm.compileFunction`, handing it the WASM bytes it hashed.
+  - A trapped instance (a `WebAssembly.RuntimeError`) is dropped and a fresh one made. Measured: 200 reloads leave
+    memory flat.
+  - An ordinary refusal keeps the instance.
+  - Loading through `require` leaked every instance, because Node keeps each required module in its parent's
+    `children` (review C1, fixed).
+  - A browser build (`--target web`) will be added when the dashboard adopts seal v2.
 
 ### Output (pinned in `verus-lib.ts`)
 

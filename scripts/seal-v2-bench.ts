@@ -46,7 +46,7 @@ async function main() {
     const pt = new Uint8Array(randomBytes(size));
     results[`sealFrame + wire + openFrame, ${label}`] = (await time(300, (i) => {
       const f = sealFrame({ key: keys.b2s, signSecret, header: { channel: 'bench', dir: 'b2s', seq: i, requestId: `r${i}` }, plaintext: pt });
-      openFrame(decodeFrame(encodeFrame(f)), { key: keys.b2s, senderPub, window: new ReplayWindow(64) });
+      openFrame(decodeFrame(encodeFrame(f)), { key: keys.b2s, senderPub, window: new ReplayWindow(64), expect: { channel: 'bench', dir: 'b2s' } });
       void window;
     })).toFixed(2);
   }

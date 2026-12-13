@@ -20,10 +20,13 @@ export {
   deriveDirectionKeys,
   sealFrame,
   openFrame,
+  verifyFrank,
   ReplayWindow,
   MAX_FRAME_PLAINTEXT,
   type Frame,
   type FrameDir,
   type FrameHeader,
+  type OpenFrameOptions,
+  type OpenedFrame,
 } from './frame';
 export { encodeFrame, decodeFrame } from './wire';

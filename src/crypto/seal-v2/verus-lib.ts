@@ -13,6 +13,7 @@
 import { createHash, webcrypto } from 'crypto';
 import { readFileSync } from 'fs';
 import * as path from 'path';
+import * as vm from 'vm';
 import { SealError } from './errors';
 
 /** sha256 of vendor/veruszsupport/veruszsupport_bg.wasm (J41's build; see PROVENANCE.md). */
@@ -81,13 +82,30 @@ export function loadVendoredRaw(dir: string = VENDOR_DIR): RawVerusLib {
     throw new SealError('SEAL_LIB_HASH', 'The Verus library does not match its pinned hash; refusing to load it.');
   }
   if (!(globalThis as any).crypto) (globalThis as any).crypto = webcrypto;
-  const resolved = require.resolve(gluePath);
-  // A fresh instance each time: the previous one may be trapped mid-call. Dropping it from the
-  // cache lets its WASM memory be collected.
-  delete require.cache[resolved];
-  const raw = require(resolved) as RawVerusLib;
-  delete require.cache[resolved];
-  return raw;
+  // Run the glue source that was hashed, against the WASM bytes that were hashed, without
+  // `require`. Node keeps every required module in its parent's `children` for the life of the
+  // process, so a module per instance would never be released (review C1); and `require` would
+  // re-read both files after the hash check. The glue asks only for `fs`, to read the .wasm.
+  const glueRequire = (id: string): unknown => {
+    if (id !== 'fs') throw new SealError('SEAL_LIB', 'The Verus library glue asked for an unexpected module.');
+    return {
+      readFileSync: (p: string) => {
+        if (path.basename(String(p)) !== WASM) throw new SealError('SEAL_LIB', 'The Verus library glue asked for an unexpected file.');
+        return wasm;
+      },
+    };
+  };
+  const mod = { exports: {} as Record<string, unknown> };
+  const run = vm.compileFunction(glue.toString('utf8'), ['exports', 'require', 'module', '__filename', '__dirname'], {
+    filename: gluePath,
+  });
+  run(mod.exports, glueRequire, mod, gluePath, dir);
+  return mod.exports as unknown as RawVerusLib;
+}
+
+/** A trap leaves the instance mid-call and unusable; an ordinary refusal (a thrown string) does not. */
+function isTrap(e: unknown): boolean {
+  return e instanceof WebAssembly.RuntimeError;
 }
 
 function bytes(x: unknown, want: number | undefined, what: string): Uint8Array {
@@ -118,8 +136,9 @@ export function maskEncryptionIndex(index: number): number {
 }
 
 /**
- * Load the pinned Verus library. Every call through the returned object that throws
- * becomes a SealError, and the next call runs on a fresh module instance.
+ * Load the pinned Verus library. Every call through the returned object that throws becomes a
+ * SealError. After a trap the next call runs on a fresh module instance; an ordinary refusal
+ * keeps the instance, which is still healthy (and re-initialising on it would add time).
  */
 export async function loadVerusLib(opts: LoadVerusLibOptions = {}): Promise<VerusLib> {
   const make = opts.rawFactory ?? (() => loadVendoredRaw(opts.dir ?? VENDOR_DIR));
@@ -130,7 +149,7 @@ export async function loadVerusLib(opts: LoadVerusLibOptions = {}): Promise<Veru
       return fn(raw);
     } catch (e) {
       if (e instanceof SealError) throw e;
-      raw = make();
+      if (isTrap(e)) raw = make();
       throw new SealError('SEAL_LIB', 'The Verus library refused the input.');
     }
   }
@@ -180,7 +199,7 @@ export async function loadVerusLib(opts: LoadVerusLibOptions = {}): Promise<Veru
 
 let shared: Promise<VerusLib> | undefined;
 
-/** One process-wide instance of the pinned library. It re-initialises itself after any throw. */
+/** One process-wide instance of the pinned library. It re-initialises itself after a trap. */
 export function sharedVerusLib(): Promise<VerusLib> {
   if (!shared) {
     shared = loadVerusLib().catch((e) => {

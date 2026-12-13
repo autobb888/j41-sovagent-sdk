@@ -151,30 +151,77 @@ export function checkFrameShape(f: { nonce: unknown; ct: unknown; sig: unknown }
   if (!(f.ct instanceof Uint8Array) || !BUCKETS.includes(f.ct.length - TAG_BYTES)) throw wireError('ciphertext size');
 }
 
-export function openFrame(
-  f: Frame,
-  o: { key: Uint8Array; senderPub: Uint8Array; window: ReplayWindow },
-): { header: FrameHeader; plaintext: Uint8Array } {
-  const header = checkHeader(f && f.header);
-  checkFrameShape(f);
+export interface OpenFrameOptions {
+  key: Uint8Array;
+  senderPub: Uint8Array;
+  window: ReplayWindow;
+  /**
+   * The channel and direction `window` belongs to. A frame labelled for any other is refused:
+   * direction keys are shared by every channel of a contract, so without this a relay could
+   * replay a frame from one channel into another (review I2).
+   */
+  expect: { channel: string; dir: FrameDir };
+}
+
+export interface OpenedFrame {
+  header: FrameHeader;
+  plaintext: Uint8Array;
+  /**
+   * The franking key. Revealing it with the plaintext lets a third party check what the sender
+   * sent (verifyFrank) without the direction key, which would open every frame (review I3).
+   */
+  kf: Uint8Array;
+}
+
+function verifySignature(f: Frame, header: FrameHeader, senderPub: Uint8Array): void {
   let ok = false;
   try {
-    ok = ed25519.verify(f.sig, signingDigest(header, f.nonce, f.ct), o.senderPub, { zip215: false });
+    ok = ed25519.verify(f.sig, signingDigest(header, f.nonce, f.ct), senderPub, { zip215: false });
   } catch {
     ok = false;
   }
   if (!ok) throw new SealError('SEAL_SIGNATURE', 'The frame signature is not the sender’s.');
+}
+
+export function openFrame(f: Frame, o: OpenFrameOptions): OpenedFrame {
+  const header = checkHeader(f && f.header);
+  if (!o || !o.expect || header.channel !== o.expect.channel || header.dir !== o.expect.dir) {
+    throw new SealError('SEAL_REPLAY', 'This frame belongs to a different channel or direction.');
+  }
+  checkFrameShape(f);
+  verifySignature(f, header, o.senderPub);
   if (!o.window.check(header.seq)) throw new SealError('SEAL_REPLAY', 'This frame was already accepted or is too old.');
   const body = unpad(aeadOpen(o.key, f.nonce, f.ct, headerBytes(header)));
   if (body.length < KF_BYTES) throw openFailed();
-  const kf = body.subarray(0, KF_BYTES);
+  const kf = body.slice(0, KF_BYTES);
   const plaintext = body.slice(KF_BYTES);
   const commit = fromB64u(header.commit) as Uint8Array;
   const matches = equalBytes(frankCommit(kf, plaintext), commit);
   body.fill(0);
-  if (!matches) throw new SealError('SEAL_COMMIT', 'The frame commitment does not match its content.');
+  if (!matches) {
+    kf.fill(0);
+    throw new SealError('SEAL_COMMIT', 'The frame commitment does not match its content.');
+  }
   o.window.accept(header.seq);
-  return { header, plaintext };
+  return { header, plaintext, kf };
+}
+
+/**
+ * Third-party check of a revealed frame: the sender signed this frame, and its commitment opens
+ * to `plaintext` under `kf`. Throws a SealError otherwise. `kf` must be exactly 32 bytes: HMAC
+ * zero-pads a shorter key, so kf and kf‖00 would give the same commitment.
+ */
+export function verifyFrank(f: Frame, senderPub: Uint8Array, kf: Uint8Array, plaintext: Uint8Array): void {
+  const header = checkHeader(f && f.header);
+  checkFrameShape(f);
+  if (!(kf instanceof Uint8Array) || kf.length !== KF_BYTES) {
+    throw new SealError('SEAL_KEY', `The franking key must be ${KF_BYTES} bytes.`);
+  }
+  if (!(plaintext instanceof Uint8Array)) throw wireError('plaintext');
+  verifySignature(f, header, senderPub);
+  if (!equalBytes(frankCommit(kf, plaintext), fromB64u(header.commit) as Uint8Array)) {
+    throw new SealError('SEAL_COMMIT', 'The frame commitment does not match this content.');
+  }
 }
 
 const MIN_WINDOW = 64;

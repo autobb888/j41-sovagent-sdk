@@ -49,7 +49,8 @@ Every failure surfaces at the DEM as `SEAL_OPEN_FAILED`.
 - **G3. Frames.** A frame:
   - is confidential and integral under the direction key;
   - is unforgeable by anyone without the sender's Ed25519 key, including the platform relaying it;
-  - is accepted at most once (the replay window);
+  - is accepted at most once per (channel, direction), provided the caller keeps that window, including across
+    restarts;
   - commits the sender to one plaintext (franking).
 
 ## 3. Assumptions
@@ -62,7 +63,7 @@ Every failure surfaces at the DEM as `SEAL_OPEN_FAILED`.
 | A4. ML-KEM-768 is IND-CCA (FIPS 203) | `K_M` |
 | A5. XChaCha20-Poly1305 with random 192-bit nonces is an AEAD (IND-CPA and INT-CTXT) | DEM, frames |
 | A6. Ed25519 under strict RFC 8032 verification is SUF-CMA | frames |
-| A7. HMAC-SHA256 is collision- and second-preimage-resistant as a keyed hash | franking |
+| A7. HMAC-SHA256, as a function of both its 32-byte key and its message, is collision-resistant (this reduces to SHA-256 collision resistance) | franking |
 | A8. BLAKE2b-256 (Sapling KDF) is a random oracle | `K_V` |
 
 ## 4. Argument for G1 (KEM-DEM plus the either-or combiner)
@@ -92,11 +93,25 @@ check that our differences don't break it.
   uniform except at points the adversary asks `H` (≤ `q_H · 2^-256`).
 - **The fallback matters here.** Because a failed Verus half doesn't stop decapsulation, the decryption oracle
   never reveals *why* a query failed, and `B` can simulate the failure with `dk_R` alone.
+- **The code matches.**
+  - `unwrapSecret` always calls the library, always computes the fallback, and picks `r` with a mask, not a branch.
+  - A test pins that unwrap time doesn't depend on whether the Verus half opened.
+  - The first build re-initialised the library on every refusal. That made a failed Verus half about 2.4 ms
+    slower, which is an oracle (review I1, fixed).
+  - Finer-grained constant time is out of scope (§6).
 
 ### 4.2 Case B: `K_M` is IND-CCA; the Verus layer may be broken (for example, a quantum attacker)
 
-- This is symmetric. `B` generates the Verus key itself from a seed, so it knows `ivk_R` and can run `K_V`
-  decapsulation and the fallback.
+- `B` generates the Verus key itself, so it knows `ivk_R` and can run `K_V` decapsulation.
+- **The fallback needs a step of its own.** `B` cannot compute the fallback
+  `r' = H("j41/v2/r-fallback", dk_R, lp(epk, C_V))`, because `dk_R` belongs to the ML-KEM challenger.
+  - In the random-oracle model, `B` answers fallback values with a lazily sampled random function of
+    `(epk, C_V)`. This is consistent unless the adversary queries `H` with `dk_R` as the key material.
+  - `B` tests every candidate it sees there against `ek_R`, by decapsulating a ciphertext it encapsulated itself.
+    So such a query hands `B` the decapsulation key and wins its game.
+  - The loss is bounded by `Adv^{ind-cca}_{K_M}`.
+  - A fallback secret independent of both layers (a third HKDF output of the seal secret) would remove this step.
+    The code follows rev5 and uses `dk_R`. The packet (question 3) asks the reviewer which they prefer.
 - It embeds the ML-KEM challenge `(ct_M*, k_b)`. Queries with `ct_M ≠ ct_M*` use the ML-KEM decapsulation oracle.
   Queries with `ct_M = ct_M*` and a different `info` are answered by programming `H`, as above.
 - **Why `epk`, `C_V`, `A_R` and `H(ek_R)` must be in `info`.** An adversary who has broken the Verus layer knows
@@ -110,11 +125,23 @@ check that our differences don't break it.
 ### 4.3 Small-order `epk`
 
 A small-order `epk` makes `ss` the identity under every `ivk`, so `K_V` loses all security for that ciphertext.
-That was shown live: such a forged `C_V` opens under any `ivk` in the library. `K_H` refuses the 8 small-order
-encodings (and non-canonical ones) **before** decapsulation, by taking the fallback.
+That was shown live: such a forged `C_V` opens under any `ivk` in the library.
 
-In the reductions, this keeps `K_V`'s decryption oracle inside the prime-order subgroup, where A1 applies. Test:
-"each of the eight small-order epk encodings is refused, even in an otherwise consistent wrap".
+`K_H` refuses these encodings by taking the fallback:
+- the ten encodings of the eight small-order points (two of them, `x = 0` with the sign bit set, are
+  non-canonical);
+- any `y ≥ q`.
+
+Test: "each of the eight small-order epk encodings is refused, even in an otherwise consistent wrap".
+
+What the check guarantees is that `ss` is never the identity. That is the one case where `ss` doesn't depend on
+`ivk`. It does **not** restrict `epk` to the prime-order subgroup: a mixed-order `epk` (an honest point plus a torsion
+point) passes the check, and it doesn't need to fail it.
+- Decapsulation clears the cofactor, so a torsion shift leaves `ss` unchanged.
+- The KDF hashes the `epk` bytes, so a shifted `epk` gives a different `k_V`, and the original `C_V` doesn't open
+  under it. The reviewer measured that the library refuses one.
+- Only the holder of `esk` can make a new `C_V` for a shifted `epk`. Since `epk` and `C_V` are in `info`, that
+  changes `W`.
 
 ## 5. Argument for G3 (frames)
 
@@ -123,16 +150,26 @@ In the reductions, this keeps `K_V`'s decryption oracle inside the prime-order s
 - **Authenticity.** The sender signs `SHA-256(lp("j41/v2/frame", header, nonce‖ct))` with Ed25519 (A6, strict
   verification). The header includes `seq`, `dir`, `channel`, `requestId` and `commit`. The platform can drop or
   delay frames but can't forge or alter them.
-- **Replay.** A per-direction sliding window of 64 to 4,096 accepts each `seq` at most once. A frame advances the
-  window only after its signature, AEAD and commitment all check.
+- **Replay.** A sliding window of 64 to 4,096 accepts each `seq` at most once.
+  - A frame advances the window only after its signature, AEAD and commitment all check.
+  - Direction keys are shared by every channel of a contract, so a window belongs to one (channel, direction).
+    `openFrame` refuses a frame labelled for another (review I2).
+  - Persisting the window across restarts is the caller's job.
 - **Franking.**
   - `commit = HMAC-SHA256(k_f, lp("j41/v2/frank", m))`, with `k_f` fresh inside the ciphertext and `commit` in the
     signed header.
-  - The recipient refuses a mismatch. To prove content to a third party (a dispute), the recipient reveals
-    `(k_f, m)`, and the third party checks `commit` and the signature.
+  - The recipient refuses a mismatch.
+  - To prove content to a third party (a dispute), the recipient reveals `(k_f, m)` with the frame. `openFrame`
+    returns `k_f`. The third party runs `verifyFrank`, which checks two things:
+    - the sender's signature over the header;
+    - `commit = HMAC(k_f, lp(label, m))`, with `k_f` exactly 32 bytes. HMAC zero-pads a shorter key, so `k_f‖00`
+      would otherwise give the same `commit`.
+
+    The direction key is never revealed.
   - **Sender binding:** opening to a different `m'` later needs `HMAC(k_f', m') = commit`, a collision (A7).
-  - **Receiver binding:** a receiver framing the sender with `m'` needs a second preimage under the known `k_f`
-    (A7).
+  - **Receiver binding:** a receiver who wants to show `m' ≠ m` may pick any key `k_f'`. It needs
+    `HMAC(k_f', lp(label, m')) = commit` for the honest `(k_f, m)` it holds. That is a second preimage over both
+    arguments, which A7 rules out.
   - Poly1305 isn't key-committing. That doesn't matter here: each frame has one key, so the ciphertext opens to one
     plaintext, and franking binds that plaintext.
 

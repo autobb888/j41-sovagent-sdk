@@ -162,18 +162,25 @@ export async function unwrapSecret(w: Wrap, me: SealKeyPair, ctx: WrapContext): 
     throw openFailed();
   }
   const lib = await sharedVerusLib();
-  const fallback = () => hkdf32('j41/v2/r-fallback', me.dk, lp(w.epk, w.cV));
-  let r: Uint8Array;
-  if (isUnsafeEpk(w.epk)) {
-    r = fallback();
-  } else {
-    try {
-      r = lib.decryptData(me.ivk, w.epk, w.cV);
-      if (r.length !== SECRET_BYTES) r = fallback();
-    } catch {
-      r = fallback();
-    }
+  // One path for every input (review I1): the library is always called, the fallback is always
+  // computed, and r is picked with a mask rather than a branch, so neither the error nor the time
+  // says whether the Verus half opened. A small-order epk is still called, and its result dropped.
+  const unsafe = isUnsafeEpk(w.epk);
+  const fallback = hkdf32('j41/v2/r-fallback', me.dk, lp(w.epk, w.cV));
+  let opened: Uint8Array;
+  try {
+    opened = lib.decryptData(me.ivk, w.epk, w.cV);
+  } catch {
+    opened = new Uint8Array(0);
   }
+  const got = new Uint8Array(SECRET_BYTES);
+  if (opened.length === SECRET_BYTES) got.set(opened);
+  const keep = -Number(!unsafe && opened.length === SECRET_BYTES) & 0xff;
+  const r = new Uint8Array(SECRET_BYTES);
+  for (let i = 0; i < SECRET_BYTES; i++) r[i] = (got[i] & keep) | (fallback[i] & ~keep & 0xff);
+  opened.fill(0);
+  got.fill(0);
+  fallback.fill(0);
   const ssM = ml_kem768.decapsulate(w.ctM, me.dk);
   const W = deriveWrapKey({ ssM, r, ctM: w.ctM, epk: w.epk, cV: w.cV, verusAddress: me.pub.verusAddress, ek: me.pub.ek, context });
   r.fill(0);

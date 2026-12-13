@@ -65,7 +65,7 @@ test('frame vector (decrypt side) and its signing digest', () => {
   const f = decodeFrame(V.frames.wire);
   assert.equal(hex(signingDigest(f.header, f.nonce, f.ct)), V.frames.signingDigest);
   const keys = deriveDirectionKeys(h(V.frames.contractKey));
-  const out = openFrame(f, { key: keys.b2s, senderPub: h(V.frames.senderPub), window: new ReplayWindow(64) });
+  const out = openFrame(f, { key: keys.b2s, senderPub: h(V.frames.senderPub), window: new ReplayWindow(64), expect: { channel: 'contract-vector', dir: 'b2s' } });
   assert.equal(Buffer.from(out.plaintext).toString('utf8'), V.frames.expectedPlaintext);
   assert.equal(out.header.seq, 7);
 });

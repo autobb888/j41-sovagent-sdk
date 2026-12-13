@@ -91,6 +91,11 @@ replacement is reserved as `j41-seal-v3` (rev5 §6.21).
 - Frames verify the signature before decrypting. A failed frame never advances the replay window. The wire decoder
   accepts only the exact canonical encoding.
 - Ed25519 verification is strict (`zip215: false`).
+- `openFrame` takes the expected channel and direction, and refuses a frame labelled for another.
+- `openFrame` returns the franking key, and `verifyFrank` lets a third party check a revealed frame. A frame's
+  content can be proved without the direction key.
+- The library is re-initialised only after a trap, and `unwrapSecret` runs one path for every input. These came
+  from the internal review: a leak and a timing oracle, both fixed with tests.
 
 ## 6. Questions for you
 

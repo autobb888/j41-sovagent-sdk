@@ -172,3 +172,30 @@ test('wrapSecret refuses a bad recipient key before sealing anything', async () 
   await assert.rejects(wrapSecret(new Uint8Array(32), k.pub, { ...ctxFor(k), recipientKeyId: new Uint8Array(32) }), (e) => code(e) === 'SEAL_KEY');
   await assert.rejects(wrapSecret(new Uint8Array(31), k.pub, ctxFor(k)), (e) => code(e) === 'SEAL_KEY');
 });
+
+test('unwrap time does not show whether the Verus half opened (review I1)', async () => {
+  const k = await keys(1);
+  const ctx = ctxFor(k);
+  const w = await wrapSecret(new Uint8Array(randomBytes(32)), k.pub, ctx);
+  const flip = (b: Uint8Array) => {
+    const c = new Uint8Array(b);
+    c[0] ^= 1;
+    return c;
+  };
+  const classes: Array<[string, Wrap]> = [
+    ['Verus half opens, sealed flipped', { ...w, sealed: flip(w.sealed) }],
+    ['Verus half fails', { ...w, cV: flip(w.cV) }],
+    ['small-order epk', { ...w, epk: EIGHT[2] }],
+  ];
+  const times = new Map<string, number[]>();
+  for (let round = 0; round < 50; round++) {
+    for (const [name, x] of classes) {
+      const t = process.hrtime.bigint();
+      await assert.rejects(unwrapSecret(x, k, ctx), isOpenFailed);
+      if (round >= 5) times.set(name, [...(times.get(name) ?? []), Number(process.hrtime.bigint() - t)]);
+    }
+  }
+  const medians = [...times].map(([name, xs]) => [name, [...xs].sort((a, b) => a - b)[xs.length >> 1] / 1e6] as const);
+  const ms = medians.map(([, m]) => m);
+  assert.ok(Math.max(...ms) / Math.min(...ms) < 1.5, `median ms: ${JSON.stringify(Object.fromEntries(medians))}`);
+});
