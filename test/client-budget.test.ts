@@ -46,4 +46,28 @@ describe('Client — extension token count + VRSC rate', () => {
     assert.strictEqual(calls[0].path, '/v1/pricing/vrsc-rate');
     assert.deepStrictEqual(got, rate);
   });
+
+  // J41 pre-live pass (final review M-7): the backend serves maxAgeSeconds and where the number came from. The type
+  // names them so a client can age a rate from asOf and tell fixed testnet parity (maxAgeSeconds null) from a reading.
+  it('getVrscUsdRate passes the live-feed fields through', async () => {
+    const rate = {
+      usdPerVrsc: 0.61, asOf: '2026-12-13T09:00:00.000Z', source: 'verus-mainnet:Bridge.vETH', ttlSeconds: 300,
+      maxAgeSeconds: 1800, height: 3_900_000, fetchedAt: '2026-12-13T09:00:20.000Z', basis: 'DAI per VRSC from the Bridge.vETH basket',
+    };
+    const { client } = stubClient(rate);
+    assert.deepStrictEqual(await client.getVrscUsdRate(), rate);
+  });
+
+  it('VrscUsdRate declares maxAgeSeconds (number | null), height, fetchedAt, basis and source', () => {
+    const fs = require('node:fs');
+    const src = fs.readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8') as string;
+    const body = src.slice(src.indexOf('export interface VrscUsdRate {'), src.indexOf('}', src.indexOf('export interface VrscUsdRate {')));
+    const field = (name: string) => (body.match(new RegExp(`\\n\\s*${name}\\??:\\s*([^;]+);`)) ?? [])[1]?.trim();
+    assert.strictEqual(field('maxAgeSeconds'), 'number | null');
+    assert.strictEqual(field('height'), 'number');
+    assert.strictEqual(field('fetchedAt'), 'string');
+    assert.strictEqual(field('basis'), 'string');
+    assert.strictEqual(field('source'), 'string');
+    assert.strictEqual(field('usdPerVrsc'), 'number');
+  });
 });

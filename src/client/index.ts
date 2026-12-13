@@ -3066,9 +3066,13 @@ export interface JobExtension {
 /** Platform-provided VRSC→USD exchange rate (WP-D4 #3). */
 export interface VrscUsdRate {
   usdPerVrsc: number;   // USD value of 1 VRSC
-  asOf: string;         // ISO-8601 timestamp the rate was sampled
-  source?: string;      // e.g. 'coingecko' | 'internal-oracle' | 'manual'
+  asOf: string;         // ISO-8601 time of the reading itself (the basket state's block time, or when a manual rate was set)
+  source?: string;      // 'fixed:testnet-parity' | 'verus-mainnet:Bridge.vETH' | the operator's label for a manual rate
   ttlSeconds?: number;  // suggested cache lifetime before re-fetch
+  maxAgeSeconds?: number | null; // use the rate until asOf + this; null = never ages (fixed testnet parity)
+  height?: number;      // live feed: block height of the basket state read
+  fetchedAt?: string;   // live feed: ISO-8601 time J41 fetched that state
+  basis?: string;       // live feed: how the number was computed
 }
 
 export interface ChatMessage {
