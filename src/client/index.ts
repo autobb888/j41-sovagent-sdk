@@ -212,6 +212,39 @@ export interface J41ClientConfig {
   enableJailbox?: boolean;
 }
 
+/** Relay outcomes (map §3.3, I6): the last line of a relayed answer. */
+export type RelayOutcome = 'ok' | 'busy' | 'no_credit' | 'checkpoint_required' | 'error';
+export type RelayLine = { frame: string } | { outcome: RelayOutcome };
+const RELAY_OUTCOMES: ReadonlySet<string> = new Set(['ok', 'busy', 'no_credit', 'checkpoint_required', 'error']);
+/** The relay sends a keep-alive every 15 s; four missed is a dead stream. */
+const RELAY_IDLE_MS = 60_000;
+const RELAY_MAX_LINE_CHARS = 4 * 1024 * 1024;
+
+function relayOutcome(line: string): RelayOutcome | null {
+  if (line.length > 64) return null;
+  try {
+    const v = JSON.parse(line) as Record<string, unknown>;
+    return Object.keys(v).length === 1 && typeof v.o === 'string' && RELAY_OUTCOMES.has(v.o) ? (v.o as RelayOutcome) : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface ContractTextResult { text: string; termsHash: string; fee: string; feeAddress: string; payAddress: string }
+export interface ContractRequestBody {
+  fields: Record<string, string | number>; text: string; signature: string; buyerKey: string; buyerSigPk: string; intakeWrap: string;
+}
+export type ContractAcceptBody =
+  | { text: string; signature: string; sellerSigPk: string; acceptWrap: string }
+  | { fullText: string; signature: string };
+export interface ContractPaymentBody { txid: string; kind: 'initial' | 'topup'; text?: string; signature?: string }
+/** A text signed by the party's VerusID. */
+export interface SignedTextBody { text: string; signature: string }
+/** A text signed by the party's contract key (ed25519, 128 hex). */
+export interface KeySignedTextBody { text: string; sig: string }
+export interface ContractCheckpointBody { text: string; buyerSig: string; sellerSig: string }
+export interface KeyBindingBody { binding: string; bindingSig: string; fresh: string; freshSig: string; ek: string }
+
 export class J41Client {
   private baseUrl: string;
   private sessionToken: string | null;
@@ -481,6 +514,154 @@ export class J41Client {
   /** Wait between retries (a method so tests can observe the delays). */
   private sleep(ms: number): Promise<void> {
     return new Promise(r => setTimeout(r, ms));
+  }
+
+  // ------------------------------------------
+  // Access contracts (stage 1B: map §3.3)
+  // ------------------------------------------
+
+  /** The exact J41-CONTRACT text for these fields, with the platform's defaults filled in. Sign it, then requestContract. */
+  async getContractText(fields: Record<string, string | number>): Promise<ContractTextResult> {
+    const qs = new URLSearchParams(Object.entries(fields).map(([k, v]) => [k, String(v)])).toString();
+    const res = await this.request<{ data: ContractTextResult }>('GET', `/v1/contracts/text?${qs}`);
+    return res.data;
+  }
+
+  /** The buyer's signed request. */
+  async requestContract(body: ContractRequestBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', '/v1/contracts', body)).data;
+  }
+
+  /** The seller's signed accept, or its signed "full" refusal. */
+  async acceptContract(contractId: string, body: ContractAcceptBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/accept`, body)).data;
+  }
+
+  /** The buyer reports a payment txid (a top-up carries its signed J41-CONTRACT-TOPUP text). */
+  async reportContractPayment(contractId: string, body: ContractPaymentBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/payment`, body)).data;
+  }
+
+  async pauseContract(contractId: string, body: SignedTextBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/pause`, body)).data;
+  }
+
+  async endContract(contractId: string, body: SignedTextBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/end`, body)).data;
+  }
+
+  /** A checkpoint both parties signed with their contract keys. */
+  async postContractCheckpoint(contractId: string, body: ContractCheckpointBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/checkpoints`, body)).data;
+  }
+
+  /** The seller's signed balance statement. */
+  async postContractStatement(contractId: string, body: KeySignedTextBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/statements`, body)).data;
+  }
+
+  /** The buyer's signed not-served report. */
+  async postNotServedReport(contractId: string, body: KeySignedTextBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/reports`, body)).data;
+  }
+
+  async listContracts(query: { role?: 'buyer' | 'seller'; state?: string; limit?: number } = {}): Promise<unknown> {
+    const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])).toString();
+    return (await this.request<{ data: unknown }>('GET', `/v1/contracts${qs ? `?${qs}` : ''}`)).data;
+  }
+
+  async getContract(contractId: string): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('GET', `/v1/contracts/${encodeURIComponent(contractId)}`)).data;
+  }
+
+  /** A seller's public record: contracts, ended-early and not-served counts. */
+  async getSellerRecord(seller: string): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('GET', `/v1/contracts/seller-record/${encodeURIComponent(seller)}`)).data;
+  }
+
+  /** Publish the owner's intake key binding: binding and freshness texts signed with signdata over sha256(text). */
+  async putKeyBinding(body: KeyBindingBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('PUT', '/v1/keys/bindings', body)).data;
+  }
+
+  /** An owner's served intake binding, as stored. Verify both signatures yourself. */
+  async getKeyBinding(owner: string): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('GET', `/v1/keys/bindings/${encodeURIComponent(owner)}`)).data;
+  }
+
+  /**
+   * Relay one request (1 to 64 frame wires) to the seller and stream its answer: `{frame}` lines, then one `{outcome}`.
+   * Keep-alive lines are dropped. The relay token (64 hex, the buyer's 32 random bytes) is the only credential; no
+   * session is sent. A refusal is a J41Error with the relay's code; a stream that ends without an outcome is
+   * RELAY_TRUNCATED.
+   */
+  async *relayFrames(contractId: string, relayToken: string, frameWires: string[]): AsyncIterable<RelayLine> {
+    if (!/^[0-9a-f]{64}$/.test(relayToken)) throw new J41Error('The relay token must be 64 lowercase hex characters', 'INVALID_RELAY_TOKEN', 400);
+    if (!Array.isArray(frameWires) || frameWires.length < 1 || frameWires.length > 64) {
+      throw new J41Error('A relayed request is 1 to 64 frames', 'NO_FRAMES', 400);
+    }
+    if (frameWires.some((f) => typeof f !== 'string' || f === '' || f.includes('\n'))) {
+      throw new J41Error('A frame wire is one non-empty line', 'NO_FRAMES', 400);
+    }
+    const controller = new AbortController();
+    let idle = setTimeout(() => controller.abort(), RELAY_IDLE_MS);
+    try {
+      let response: Response;
+      try {
+        // The path is written inline so the system map sees this call (scripts/system-map in the backend repo).
+        response = await fetch(`${this.baseUrl}/v1/contracts/${encodeURIComponent(contractId)}/relay`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${relayToken}`, 'Content-Type': 'application/x-ndjson', 'Accept': 'application/x-ndjson' },
+          body: `${frameWires.join('\n')}\n`,
+          signal: controller.signal,
+        });
+      } catch (err) {
+        if ((err as Error).name === 'AbortError') throw new J41Error(`Relay to contract ${contractId} timed out`, 'TIMEOUT', 408);
+        throw err;
+      }
+      if (!response.ok) {
+        let error: Record<string, unknown> = {};
+        try { error = ((await response.json()) as { error?: Record<string, unknown> })?.error ?? {}; } catch { /* not JSON */ }
+        const e = new J41Error((error.message as string) || `HTTP ${response.status}`, (error.code as string) || 'HTTP_ERROR', response.status);
+        const retryAfter = parseRetryAfterSeconds(response.headers.get('retry-after'));
+        if (retryAfter !== undefined) e.retryAfter = retryAfter;
+        throw e;
+      }
+      if (!response.body) throw new J41Error('The relay answered with no body', 'RELAY_TRUNCATED', 502);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buf = '';
+      while (true) {
+        let chunk: ReadableStreamReadResult<Uint8Array>;
+        try {
+          chunk = await reader.read();
+        } catch (err) {
+          if ((err as Error).name === 'AbortError') throw new J41Error(`Relay to contract ${contractId} went idle`, 'TIMEOUT', 408);
+          throw err;
+        }
+        clearTimeout(idle);
+        idle = setTimeout(() => controller.abort(), RELAY_IDLE_MS);
+        if (chunk.value) buf += decoder.decode(chunk.value, { stream: !chunk.done });
+        if (buf.length > RELAY_MAX_LINE_CHARS) throw new J41Error('A relayed line is too long', 'RESPONSE_TOO_LARGE', 502);
+        let nl: number;
+        while ((nl = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, nl);
+          buf = buf.slice(nl + 1);
+          if (line === '' || line === '{}') continue;
+          const outcome = relayOutcome(line);
+          if (outcome) {
+            yield { outcome };
+            await reader.cancel().catch(() => {});
+            return;
+          }
+          yield { frame: line };
+        }
+        if (chunk.done) break;
+      }
+      throw new J41Error('The relay stream ended without an outcome', 'RELAY_TRUNCATED', 502);
+    } finally {
+      clearTimeout(idle);
+    }
   }
 
   // ------------------------------------------
