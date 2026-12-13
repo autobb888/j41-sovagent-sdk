@@ -1,0 +1,71 @@
+# Provenance of vendored code (j41-seal-v2)
+
+## vendor/veruszsupport/ — the Verus encryption library
+
+**What it is.** Verus's Sapling encryption, as `z_getencryptionaddress`, `encryptData` and `decryptData`, compiled to
+WebAssembly. Seal v2 uses it for the Verus half of the hybrid wrap. It is loaded only by
+`src/crypto/seal-v2/verus-lib.ts`, which hashes both files before every load and refuses a mismatch.
+
+**Audit.** `/home/bigbox/code/junction41/docs/audit/veruszsupportlib-audit-2026-12-13.md`, done 2026-12-13. It found:
+- key derivation identical to verusd 1.3.0;
+- forks that change visibility only;
+- no network, file or `unsafe` access, and no added key material.
+
+The author's published binary could not be reproduced byte for byte, so J41 ships its own build from the same pinned
+source.
+
+### Source
+
+| Part | Repository | Commit |
+|---|---|---|
+| Wrapper crate `veruszsupport` 0.2.0 (`veruszsupportweb/`) | iamahmedshahh/zsupportextension | `6ccbb85f382ad4ddc1d632e94a973c6947ab8185` |
+| `librustzcash` (verus_zfunc) | iamahmedshahh/librustzcash, branch `ka_agree-security-fixes` | `fe06017ddcc2adcebdf15bd6f605d9698afca625` |
+| `librustzcash` | who-biz/librustzcash, branch `ka_agree` | `5848de8c00d14ddb1c32e97d32de30b89bc16687` |
+| `sapling-crypto` | who-biz/sapling-crypto | `4452a3162aad02d6d69b1c7525a98a921307f870` |
+| `zcash_note_encryption` | who-biz/zcash_note_encryption | `96207730586d85bd02aa9199dbf32cebb24bc7a5` |
+| `orchard` | who-biz/orchard | `ba828a341af01c827a64891393fce6bd128c7754` |
+
+- **Mirror:** `github.com/autobb888/veruszsupport-mirror` holds all six commits, one branch each, named
+  `pin/<owner>-<repo>-<sha8>`.
+- **How the build uses it:** the build clones the wrapper from the mirror. Cargo fetches the five git dependencies
+  at the commits `Cargo.lock` pins, and `--locked` refuses any drift. A commit hash names its content, so a
+  rewritten branch can't change what is built; at worst it makes a commit unreachable.
+- **If an upstream fork disappears,** point that dependency at the mirror with a `[patch]` section, using the same
+  commit.
+
+### Recipe
+
+`scripts/build-veruszsupport.sh`:
+- **Image:** `rust:1.94.0@sha256:f17e723020f87c1b4ac4ff6d73c9dfbb7d5cb978754c76641e47337d65f61e12`.
+- **Build:** `cargo build --release --target wasm32-unknown-unknown --locked --no-default-features --features
+  console_error_panic_hook`. Leaving out the default features drops `wee_alloc` (RUSTSEC-2022-0054, unmaintained).
+- **Bindings:** `wasm-bindgen-cli 0.2.114 --target nodejs`. With the CommonJS glue, the loader can drop a module
+  instance trapped by a panic and load a fresh one, without leaking the old WASM memory. A browser build (`--target
+  web`) will be added when the dashboard adopts seal v2.
+
+### Output (pinned in `verus-lib.ts`)
+
+| File | Bytes | sha256 |
+|---|---|---|
+| `veruszsupport_bg.wasm` | 229,682 | `c13568dde37dce899f24dbb5dd19d90bf1c8a077311e08d63454f7864d34da4b` |
+| `veruszsupport.js` | 13,955 | `30059450ca6b03f8333ad4bc6e819681c0e3a0590e0064cdf46a78fa043a6718` |
+
+Two clean builds produced identical bytes (2026-12-13).
+
+### Checks (`test/seal-v2-verus-lib.test.ts`)
+- **Equivalence:** in 200 random cases the build behaves identically to the shipped v1 library (the dispatcher's
+  `src/vendor/veruszsupportlib/index.mjs`, sha256 `bccefc1471f74cf5…`, copied to `test/fixtures/`). That covers
+  derivation of the address and `ivk`, and cross-decryption in both directions.
+- **verusd:** for a fixed throwaway seed, the address (indexes 0 and 5) and the `ivk` match testnet verusd 1.3.0.
+
+## @noble packages
+
+| Package | Version | Why this version |
+|---|---|---|
+| `@noble/post-quantum` | 0.4.1 | ML-KEM-768 (FIPS 203 final). No independent audit exists for any version. Correctness is carried by the FIPS 203 vectors and the miketout/ml-kem cross-check (Task 3). |
+| `@noble/ciphers` | 1.3.0 | XChaCha20-Poly1305. Same line as the Cure53 audit (1.0.0, 2024). |
+| `@noble/hashes` | 1.8.0 | SHA-256, HKDF, HMAC. Already in the SDK through other packages. |
+| `@noble/curves` | 1.9.7 | Ed25519. Already used by the SDK (`secp256k1`). |
+
+The newer 2.x / 0.5+ releases are ESM-only, and `@noble/curves` 2.x breaks the SDK's existing
+`src/identity/verus-message.ts`. Moving the SDK to them is a separate change.

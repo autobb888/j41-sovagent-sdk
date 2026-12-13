@@ -6,6 +6,7 @@
   "types": "dist/index.d.ts",
   "files": [
     "dist",
+    "vendor",
     "bin",
     "scripts/postinstall.js",
     "LICENSE",
@@ -44,6 +45,10 @@
   "packageManager": "yarn@1.22.22",
   "dependencies": {
     "@bitgo/utxo-lib": "github:VerusCoin/BitGoJS#5e82f4fda2975ca1af7f2b01590093b4a1439dc9",
+    "@noble/ciphers": "1.3.0",
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0",
+    "@noble/post-quantum": "0.4.1",
     "bn.js": "^5.2.0",
     "bs58check": "2.0.0",
     "json-canonicalize": "2.0.0",
