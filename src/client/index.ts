@@ -574,6 +574,35 @@ export class J41Client {
     return (await this.request<{ data: unknown }>('GET', `/v1/contracts/${encodeURIComponent(contractId)}`)).data;
   }
 
+  // ── 1F: contract disputes and reviews. Each body carries the signed text the SDK builders make
+  // (buildContractDisputeText, buildContractDisputeAnswerText, buildContractReviewText) and its identity signature. ──
+
+  /** The buyer disputes a paused contract; `evidence` is the revealed receipts the text's Evidence hash names. */
+  async openContractDispute(contractId: string, body: SignedTextBody & { evidence: { frame: string; kf: string; plaintext: string }[] }): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/dispute`, body)).data;
+  }
+
+  /** The seller accepts or rejects an open count dispute. */
+  async answerContractDispute(contractId: string, body: SignedTextBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/dispute/answer`, body)).data;
+  }
+
+  /** The contract's latest dispute (either party). */
+  async getContractDispute(contractId: string): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('GET', `/v1/contracts/${encodeURIComponent(contractId)}/dispute`)).data;
+  }
+
+  /** The buyer's signed end-of-contract review, once the contract has ended. */
+  async submitContractReview(contractId: string, body: SignedTextBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/review`, body)).data;
+  }
+
+  /** A seller's contract reviews, newest first; pass the previous page's `next` as `before`. */
+  async listContractReviews(seller: string, query: { limit?: number; before?: string } = {}): Promise<unknown> {
+    const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])).toString();
+    return (await this.request<{ data: unknown }>('GET', `/v1/contracts/seller-record/${encodeURIComponent(seller)}/reviews${qs ? `?${qs}` : ''}`)).data;
+  }
+
   /** A seller's public record: contracts, ended-early and not-served counts. */
   async getSellerRecord(seller: string): Promise<unknown> {
     return (await this.request<{ data: unknown }>('GET', `/v1/contracts/seller-record/${encodeURIComponent(seller)}`)).data;

@@ -47,6 +47,12 @@ test('each contract and key-binding method hits its route with its body', async 
     [c.putKeyBinding({ binding: 'B', bindingSig: 'BS', fresh: 'F', freshSig: 'FS', ek: 'E' }), 'PUT', '/v1/keys/bindings',
       { binding: 'B', bindingSig: 'BS', fresh: 'F', freshSig: 'FS', ek: 'E' }],
     [c.getKeyBinding('iOwner'), 'GET', '/v1/keys/bindings/iOwner', undefined],
+    // 1F: disputes and reviews
+    [c.openContractDispute('c/1', { text: 'T', signature: 'S', evidence: [{ frame: 'F', kf: H64, plaintext: 'P' }] }), 'POST', '/v1/contracts/c%2F1/dispute',
+      { text: 'T', signature: 'S', evidence: [{ frame: 'F', kf: H64, plaintext: 'P' }] }],
+    [c.answerContractDispute('c1', signed), 'POST', '/v1/contracts/c1/dispute/answer', signed],
+    [c.getContractDispute('c1'), 'GET', '/v1/contracts/c1/dispute', undefined],
+    [c.submitContractReview('c1', signed), 'POST', '/v1/contracts/c1/review', signed],
   ];
   for (const [p] of calls) assert.deepEqual(await p, { ok: true });
   assert.deepEqual(seen.map((s) => [s.method, s.path, s.body]), calls.map(([, m, p, b]) => [m, p, b]));
@@ -112,4 +118,14 @@ test('relayFrames: a refusal is a J41Error with its code; a stream with no outco
   assert.deepEqual(got, [{ frame: '{"v":2}' }]);
   await assert.rejects(async () => { for await (const _ of client().relayFrames('c1', 'nothex', ['A'])) { /* none */ } }, /relay token/);
   await assert.rejects(async () => { for await (const _ of client().relayFrames('c1', H64, [])) { /* none */ } }, /1 to 64/);
+});
+
+test('1F: listContractReviews pages the seller record\'s reviews', async () => {
+  const seen = stub(() => ({ body: { data: { reviews: [], next: null } } }));
+  assert.deepEqual(await client().listContractReviews('seller@'), { reviews: [], next: null });
+  await client().listContractReviews('iS', { limit: 5, before: '2026-12-14T00:00:00.000Z|c1' });
+  assert.deepEqual(seen.map((x) => [x.method, x.path, x.search]), [
+    ['GET', '/v1/contracts/seller-record/seller%40/reviews', ''],
+    ['GET', '/v1/contracts/seller-record/iS/reviews', '?limit=5&before=2026-12-14T00%3A00%3A00.000Z%7Cc1'],
+  ]);
 });
