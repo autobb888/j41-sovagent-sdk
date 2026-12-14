@@ -286,6 +286,16 @@
    "ref": "624ec83f0277d594a8f9ed8e294c457250e47dbcb1dd6cbd8d5ef99db4eb60e3"
   },
   {
+   "builder": "buildContractDisputeWithdrawText",
+   "name": "withdraw",
+   "params": {
+    "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "ts": 1765700000
+   },
+   "expected": "J41-CONTRACT-DISPUTE-WITHDRAW|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Ts:1765700000",
+   "ref": "d03d2bf289ac44c97cf7248d75e26e2bdc998fcf4e8bbdd15b1d555e5b34e665"
+  },
+  {
    "builder": "buildContractReviewText",
    "name": "rated 4",
    "params": {

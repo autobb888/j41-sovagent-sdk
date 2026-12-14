@@ -575,7 +575,7 @@ export class J41Client {
   }
 
   // ── 1F: contract disputes and reviews. Each body carries the signed text the SDK builders make
-  // (buildContractDisputeText, buildContractDisputeAnswerText, buildContractReviewText) and its identity signature. ──
+  // (buildContractDisputeText, buildContractDisputeAnswerText, buildContractDisputeWithdrawText, buildContractReviewText) and its identity signature. ──
 
   /** The buyer disputes a paused contract; `evidence` is the revealed receipts the text's Evidence hash names. */
   async openContractDispute(contractId: string, body: SignedTextBody & { evidence: { frame: string; kf: string; plaintext: string }[] }): Promise<unknown> {
@@ -585,6 +585,11 @@ export class J41Client {
   /** The seller accepts or rejects an open count dispute. */
   async answerContractDispute(contractId: string, body: SignedTextBody): Promise<unknown> {
     return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/dispute/answer`, body)).data;
+  }
+
+  /** Owner round: the buyer withdraws its open dispute (buildContractDisputeWithdrawText). Ending a contract does not. */
+  async withdrawContractDispute(contractId: string, body: SignedTextBody): Promise<unknown> {
+    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/dispute/withdraw`, body)).data;
   }
 
   /** The contract's latest dispute (either party). */

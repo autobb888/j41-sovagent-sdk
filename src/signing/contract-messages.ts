@@ -214,6 +214,11 @@ export function buildContractDisputeAnswerText(p: { nonce: string; answer: (type
     `Answer:${oneOf('answer', p.answer, CONTRACT_DISPUTE_ANSWERS)}`, `Ts:${uint('ts', p.ts)}`].join('|');
 }
 
+/** 1F owner round: the buyer withdraws its open dispute (ending a contract no longer does). */
+export function buildContractDisputeWithdrawText(p: { nonce: string; ts: number }): string {
+  return ['J41-CONTRACT-DISPUTE-WITHDRAW', 'v:1', `Nonce:${hex64('nonce', p.nonce)}`, `Ts:${uint('ts', p.ts)}`].join('|');
+}
+
 /** 1F: the buyer dispatcher's end-of-contract review. Rating 0 means the harness gave none. */
 export function buildContractReviewText(p: {
   nonce: string; calls: number; p50Ms: number; p95Ms: number; errors: number; timeouts: number; rating: number; ts: number;

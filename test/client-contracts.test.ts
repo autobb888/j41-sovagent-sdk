@@ -51,6 +51,7 @@ test('each contract and key-binding method hits its route with its body', async 
     [c.openContractDispute('c/1', { text: 'T', signature: 'S', evidence: [{ frame: 'F', kf: H64, plaintext: 'P' }] }), 'POST', '/v1/contracts/c%2F1/dispute',
       { text: 'T', signature: 'S', evidence: [{ frame: 'F', kf: H64, plaintext: 'P' }] }],
     [c.answerContractDispute('c1', signed), 'POST', '/v1/contracts/c1/dispute/answer', signed],
+    [c.withdrawContractDispute('c1', signed), 'POST', '/v1/contracts/c1/dispute/withdraw', signed],
     [c.getContractDispute('c1'), 'GET', '/v1/contracts/c1/dispute', undefined],
     [c.submitContractReview('c1', signed), 'POST', '/v1/contracts/c1/review', signed],
   ];
