@@ -71,3 +71,32 @@ test('hex fields must be 64 lowercase hex characters', () => {
   assert.throws(() => M.buildContractText({ ...base, nonce: 'A'.repeat(64) } as any));
   assert.throws(() => M.buildContractText({ ...base, termsHash: 'a'.repeat(63) } as any));
 });
+
+// ── 1F: the dispute, dispute-answer and review texts ──
+const g1f = golden as unknown as { evidence: { packs: { frame: string; kf: string; plaintext: string }[]; expected: string } };
+const N1F = 'a1'.repeat(32);
+
+test('1F golden: the evidence hash over the packs, in order', () => {
+  assert.equal((M as any).contractEvidenceHash(g1f.evidence.packs), g1f.evidence.expected);
+  assert.notEqual((M as any).contractEvidenceHash([...g1f.evidence.packs].reverse()), g1f.evidence.expected);
+});
+
+test('1F: a pack with a newline, a short kf or a missing field is refused by the evidence hash', () => {
+  const p = g1f.evidence.packs[0];
+  for (const bad of [{ ...p, frame: 'a\nb' }, { ...p, plaintext: 'a\nb' }, { ...p, kf: 'ab' }, { frame: p.frame, kf: p.kf }]) {
+    assert.throws(() => (M as any).contractEvidenceHash([bad]), /contract text: invalid/);
+  }
+  assert.throws(() => (M as any).contractEvidenceHash([]), /contract text: invalid/);
+});
+
+test('1F: an unknown basis or answer, a rating of 6 or a bad nonce or evidence is refused', () => {
+  const d = { nonce: N1F, basis: 'proof', buyerUnits: 1, sellerUnits: 2, evidence: 'b2'.repeat(32), ts: 1 };
+  assert.throws(() => (M as any).buildContractDisputeText({ ...d, basis: 'guess' }), /contract text: invalid/);
+  assert.throws(() => (M as any).buildContractDisputeText({ ...d, evidence: 'zz' }), /contract text: invalid/);
+  assert.throws(() => (M as any).buildContractDisputeText({ ...d, nonce: 'x'.repeat(64) }), /contract text: invalid/);
+  assert.throws(() => (M as any).buildContractDisputeText({ ...d, buyerUnits: -1 }), /contract text: invalid/);
+  assert.throws(() => (M as any).buildContractDisputeAnswerText({ nonce: N1F, answer: 'maybe', ts: 1 }), /contract text: invalid/);
+  const r = { nonce: N1F, calls: 1, p50Ms: 1, p95Ms: 2, errors: 0, timeouts: 0, rating: 5, ts: 1 };
+  assert.doesNotThrow(() => (M as any).buildContractReviewText(r));
+  for (const rating of [6, -1, 2.5, '3']) assert.throws(() => (M as any).buildContractReviewText({ ...r, rating }), /contract text: invalid rating/);
+});

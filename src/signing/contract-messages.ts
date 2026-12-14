@@ -181,6 +181,49 @@ export function buildContractNotServedText(p: {
 }
 
 /** rev5 §6.3's binding, in its field order. `addr` is the 43-byte Sapling address in hex; `ekHash` is sha256(ek). */
+/** 1F: how a contract dispute is argued, and the seller's answers to one argued by count. */
+export const CONTRACT_DISPUTE_BASES = ['proof', 'count'] as const;
+export const CONTRACT_DISPUTE_ANSWERS = ['accept', 'reject'] as const;
+
+/**
+ * 1F: SHA-256 hex over each revealed receipt pack, in order: frame, kf and plaintext, each followed by a newline.
+ * No JSON canonical form is involved. Frames and plaintexts are printable ASCII (base64 and its URL-safe form).
+ */
+export function contractEvidenceHash(packs: { frame: string; kf: string; plaintext: string }[]): string {
+  if (!Array.isArray(packs) || packs.length === 0) bad('evidence');
+  const h = createHash('sha256');
+  for (const p of packs) {
+    if (!p || typeof p.frame !== 'string' || typeof p.plaintext !== 'string' || !/^[\x21-\x7e]+$/.test(p.frame) || !/^[\x21-\x7e]+$/.test(p.plaintext)) {
+      bad('evidence');
+    }
+    h.update(`${p.frame}\n${hex64('evidence kf', p.kf)}\n${p.plaintext}\n`, 'utf8');
+  }
+  return h.digest('hex');
+}
+
+export function buildContractDisputeText(p: {
+  nonce: string; basis: (typeof CONTRACT_DISPUTE_BASES)[number]; buyerUnits: number; sellerUnits: number; evidence: string; ts: number;
+}): string {
+  return ['J41-CONTRACT-DISPUTE', 'v:1', `Nonce:${hex64('nonce', p.nonce)}`, `Basis:${oneOf('basis', p.basis, CONTRACT_DISPUTE_BASES)}`,
+    `BuyerUnits:${uint('buyerUnits', p.buyerUnits)}`, `SellerUnits:${uint('sellerUnits', p.sellerUnits)}`,
+    `Evidence:${hex64('evidence', p.evidence)}`, `Ts:${uint('ts', p.ts)}`].join('|');
+}
+
+export function buildContractDisputeAnswerText(p: { nonce: string; answer: (typeof CONTRACT_DISPUTE_ANSWERS)[number]; ts: number }): string {
+  return ['J41-CONTRACT-DISPUTE-ANSWER', 'v:1', `Nonce:${hex64('nonce', p.nonce)}`,
+    `Answer:${oneOf('answer', p.answer, CONTRACT_DISPUTE_ANSWERS)}`, `Ts:${uint('ts', p.ts)}`].join('|');
+}
+
+/** 1F: the buyer dispatcher's end-of-contract review. Rating 0 means the harness gave none. */
+export function buildContractReviewText(p: {
+  nonce: string; calls: number; p50Ms: number; p95Ms: number; errors: number; timeouts: number; rating: number; ts: number;
+}): string {
+  if (!Number.isInteger(p.rating) || p.rating < 0 || p.rating > 5) bad('rating');
+  return ['J41-CONTRACT-REVIEW', 'v:1', `Nonce:${hex64('nonce', p.nonce)}`, `Calls:${uint('calls', p.calls)}`,
+    `P50ms:${uint('p50Ms', p.p50Ms)}`, `P95ms:${uint('p95Ms', p.p95Ms)}`, `Errors:${uint('errors', p.errors)}`,
+    `Timeouts:${uint('timeouts', p.timeouts)}`, `Rating:${p.rating}`, `Ts:${uint('ts', p.ts)}`].join('|');
+}
+
 export function buildKeyBindingText(p: {
   kind: KeyBindingKind; suite: string; owner: string; scope?: string | null; epoch: number; addr: string;
   ekHash: string; caps: string; exp: number; ts: number;
