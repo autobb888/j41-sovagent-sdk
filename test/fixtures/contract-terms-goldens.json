@@ -963,6 +963,175 @@
    "raw": [],
    "expected": null,
    "termsHash": null
+  },
+  {
+   "name": "data per_request, unit query",
+   "kind": "data",
+   "raw": {
+    "modes": [
+     "per_request"
+    ],
+    "unit": "query",
+    "unitPrice": "0.0020",
+    "minDeposit": "1.50",
+    "capacity": {
+     "maxContracts": 50,
+     "maxConcurrent": 4
+    },
+    "fairUse": {
+     "rps": 5
+    }
+   },
+   "expected": {
+    "modes": [
+     "per_request"
+    ],
+    "unit": "query",
+    "unitPrice": "0.002",
+    "termOptions": [],
+    "fairUse": {
+     "rps": 5,
+     "concurrent": 2,
+     "dailyUnits": null
+    },
+    "capacity": {
+     "maxContracts": 50,
+     "maxConcurrent": 4
+    },
+    "uptimeTarget": 95,
+    "minDeposit": "1.5",
+    "tokenizer": null
+   },
+   "termsHash": "5b9a4aebae15f4ac69eb98ce447172bfcadbf6cb3d77d9baf985f50a1d98997b"
+  },
+  {
+   "name": "data metered_term, a tokenizer is not read",
+   "kind": "data",
+   "raw": {
+    "modes": [
+     "metered_term"
+    ],
+    "unitPrice": 0.001,
+    "termOptions": [
+     {
+      "days": 30
+     },
+     {
+      "days": 7
+     }
+    ],
+    "minDeposit": 2,
+    "capacity": {
+     "maxContracts": 20,
+     "maxConcurrent": 2
+    },
+    "tokenizer": "j41-utf8-4",
+    "uptimeTarget": 99
+   },
+   "expected": {
+    "modes": [
+     "metered_term"
+    ],
+    "unit": "query",
+    "unitPrice": "0.001",
+    "termOptions": [
+     {
+      "days": 7,
+      "passPrice": "0"
+     },
+     {
+      "days": 30,
+      "passPrice": "0"
+     }
+    ],
+    "fairUse": {
+     "rps": 2,
+     "concurrent": 2,
+     "dailyUnits": null
+    },
+    "capacity": {
+     "maxContracts": 20,
+     "maxConcurrent": 2
+    },
+    "uptimeTarget": 99,
+    "minDeposit": "2",
+    "tokenizer": null
+   },
+   "termsHash": "25c55a957128eda9729aaee5a10c584b6d340acf0ad30f85ae0cbd8678efe21d"
+  },
+  {
+   "name": "data pass, a daily query cap",
+   "kind": "data",
+   "raw": {
+    "modes": [
+     "pass"
+    ],
+    "termOptions": [
+     {
+      "days": 30,
+      "passPrice": "25"
+     },
+     {
+      "days": 1,
+      "passPrice": "1.25"
+     }
+    ],
+    "fairUse": {
+     "dailyUnits": 5000,
+     "concurrent": 1
+    },
+    "capacity": {
+     "maxContracts": 100,
+     "maxConcurrent": 10
+    }
+   },
+   "expected": {
+    "modes": [
+     "pass"
+    ],
+    "unit": "query",
+    "unitPrice": "0",
+    "termOptions": [
+     {
+      "days": 1,
+      "passPrice": "1.25"
+     },
+     {
+      "days": 30,
+      "passPrice": "25"
+     }
+    ],
+    "fairUse": {
+     "rps": 2,
+     "concurrent": 1,
+     "dailyUnits": 5000
+    },
+    "capacity": {
+     "maxContracts": 100,
+     "maxConcurrent": 10
+    },
+    "uptimeTarget": 95,
+    "minDeposit": "0",
+    "tokenizer": null
+   },
+   "termsHash": "b359bde5e1bb6766db693f8cf4f67faa6c1b16604a8b89647b75978cbe50f736"
+  },
+  {
+   "name": "data sold in tokens is refused",
+   "kind": "data",
+   "raw": {
+    "modes": [
+     "per_request"
+    ],
+    "unit": "token",
+    "unitPrice": "0.002",
+    "capacity": {
+     "maxContracts": 5,
+     "maxConcurrent": 1
+    }
+   },
+   "expected": null,
+   "termsHash": null
   }
  ]
 }

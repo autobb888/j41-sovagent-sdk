@@ -7,11 +7,28 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import * as M from '../src/signing/messages.js';
 
-const golden = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'contract-text-goldens.json'), 'utf8')) as {
+const raw = readFileSync(join(__dirname, 'fixtures', 'contract-text-goldens.json'));
+const golden = JSON.parse(raw.toString('utf8')) as {
   texts: { builder: string; name: string; params: Record<string, unknown>; expected: string; ref: string }[];
 };
+
+// Stage 2B Task 1: the backend's test/fixtures/contract-text-goldens.json is the same bytes (its text-golden.test.ts pins
+// the same sha256). New cases are appended by the backend's test/fixtures/contract-goldens-2b.py; existing ones never change.
+test('the shared fixture is the backend\'s', () => {
+  assert.equal(createHash('sha256').update(raw).digest('hex'), '2b05ab79754235a27bcea7177c5571b445d0f05d93d6fa0025d2d94e03319979');
+});
+
+test('stage 2B: a data contract signs Kind:data and Dataset:<id>, for each mode', () => {
+  const data = golden.texts.filter((c) => c.builder === 'buildContractText' && c.params.kind === 'data');
+  assert.deepEqual(data.map((c) => c.params.mode).sort(), ['metered_term', 'pass', 'per_request']);
+  for (const c of data) {
+    assert.match(c.params.dataset as string, /^[a-z0-9-]{1,48}$/);
+    assert.ok(c.expected.includes(`|Dataset:${c.params.dataset}|Kind:data|Mode:${c.params.mode}|`), c.name);
+  }
+});
 const build = (name: string, p: Record<string, unknown>): string => (M as any)[name](p);
 
 for (const c of golden.texts) {
