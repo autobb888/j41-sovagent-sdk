@@ -3,6 +3,7 @@
 // Each method is pinned to the backend's exact (method, path) and body; relayFrames to the relay's NDJSON stream.
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { J41Client, J41Error } from '../src/client/index.js';
 
 type Seen = { method: string; path: string; search: string; body: unknown; headers: Record<string, string> };
@@ -129,4 +130,55 @@ test('1F: listContractReviews pages the seller record\'s reviews', async () => {
     ['GET', '/v1/contracts/seller-record/seller%40/reviews', ''],
     ['GET', '/v1/contracts/seller-record/iS/reviews', '?limit=5&before=2026-12-14T00%3A00%3A00.000Z%7Cc1'],
   ]);
+});
+
+// ── 2B wiring fix wave (W2): a payment report's answer, and a relay call the consumer stops early ──
+
+test('reportContractPayment: what Junction41 did with the payment is on the record (a 202 to report again, a refund filed)', async () => {
+  const record = { id: 'c1', state: 'expired_unpaid' };
+  const answers = [
+    { status: 202, body: { status: 'awaiting_confirmations', confirmations: 0, required: 1, data: record } },
+    { status: 200, body: { refundFiled: true, data: record } },
+    { status: 200, body: { data: { id: 'c1', state: 'active' } } },
+  ];
+  stub(() => answers.shift()!);
+  const c = client();
+  const body = { txid: H64, kind: 'initial' as const };
+  assert.deepEqual(await c.reportContractPayment('c1', body), { ...record, paymentReport: { status: 'awaiting_confirmations', confirmations: 0, required: 1 } });
+  assert.deepEqual(await c.reportContractPayment('c1', body), { ...record, paymentReport: { status: 'refund_filed' } });
+  assert.deepEqual(await c.reportContractPayment('c1', body), { id: 'c1', state: 'active' }, 'a credited payment is the record as it was');
+});
+
+/** A relay on loopback that answers one frame and then keeps its stream open. `closed` resolves when its connection does. */
+async function openRelay(): Promise<{ url: string; closed: Promise<string>; stop: () => void }> {
+  let onClose!: (how: string) => void;
+  const closed = new Promise<string>((r) => { onClose = r; });
+  const server = http.createServer((req, res) => {
+    req.resume();
+    res.on('close', () => onClose(res.writableEnded ? 'ended' : 'closed'));
+    res.writeHead(200, { 'content-type': 'application/x-ndjson' });
+    res.write('FRAME-1\n');
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const { port } = server.address() as { port: number };
+  return { url: `http://127.0.0.1:${port}`, closed, stop: () => { server.closeAllConnections(); server.close(); } };
+}
+const within = <T>(p: Promise<T>, ms: number): Promise<T | 'still open'> => Promise.race([p, new Promise<'still open'>((r) => { setTimeout(() => r('still open'), ms).unref(); })]);
+
+test('relayFrames: a consumer that stops early closes the relay call at the server', async () => {
+  const relay = await openRelay();
+  try {
+    const c = new J41Client({ apiUrl: relay.url, sessionToken: 'tok', maxRetries: 0 } as any);
+    for await (const l of c.relayFrames('c1', H64, ['A'])) { assert.deepEqual(l, { frame: 'FRAME-1' }); break; }
+    assert.equal(await within(relay.closed, 2000), 'closed');
+  } finally { relay.stop(); }
+});
+
+test('relayFrames: a consumer that throws on a frame closes the relay call at the server', async () => {
+  const relay = await openRelay();
+  try {
+    const c = new J41Client({ apiUrl: relay.url, sessionToken: 'tok', maxRetries: 0 } as any);
+    await assert.rejects(async () => { for await (const _ of c.relayFrames('c1', H64, ['A'])) throw new Error('a bad frame'); }, /a bad frame/);
+    assert.equal(await within(relay.closed, 2000), 'closed');
+  } finally { relay.stop(); }
 });

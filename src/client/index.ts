@@ -238,6 +238,10 @@ export type ContractAcceptBody =
   | { text: string; signature: string; sellerSigPk: string; acceptWrap: string }
   | { fullText: string; signature: string };
 export interface ContractPaymentBody { txid: string; kind: 'initial' | 'topup'; text?: string; signature?: string }
+/** What Junction41 did with a reported payment it did not credit (reportContractPayment's record carries it). */
+export type ContractPaymentReport =
+  | { status: 'awaiting_confirmations'; confirmations?: number; required?: number }
+  | { status: 'refund_filed' };
 /** A text signed by the party's VerusID. */
 export interface SignedTextBody { text: string; signature: string }
 /** A text signed by the party's contract key (ed25519, 128 hex). */
@@ -537,9 +541,18 @@ export class J41Client {
     return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/accept`, body)).data;
   }
 
-  /** The buyer reports a payment txid (a top-up carries its signed J41-CONTRACT-TOPUP text). */
+  /**
+   * The buyer reports a payment txid (a top-up carries its signed J41-CONTRACT-TOPUP text). Returns the contract record.
+   * When Junction41 did not credit the payment, the record also says what it did (`paymentReport`): it has too few
+   * confirmations (a 202), or it was filed as a refund owed to the buyer. A payment for a contract that already ended or
+   * expired is recorded nowhere while it has none: report it again until the refund is filed.
+   */
   async reportContractPayment(contractId: string, body: ContractPaymentBody): Promise<unknown> {
-    return (await this.request<{ data: unknown }>('POST', `/v1/contracts/${encodeURIComponent(contractId)}/payment`, body)).data;
+    const r = await this.request<{ data: unknown; status?: string; confirmations?: number; required?: number; refundFiled?: boolean }>(
+      'POST', `/v1/contracts/${encodeURIComponent(contractId)}/payment`, body);
+    const paymentReport: ContractPaymentReport | null = r.refundFiled === true ? { status: 'refund_filed' }
+      : r.status === 'awaiting_confirmations' ? { status: 'awaiting_confirmations', confirmations: r.confirmations, required: r.required } : null;
+    return paymentReport ? { ...(r.data as object), paymentReport } : r.data;
   }
 
   async pauseContract(contractId: string, body: SignedTextBody): Promise<unknown> {
@@ -695,6 +708,9 @@ export class J41Client {
       throw new J41Error('The relay stream ended without an outcome', 'RELAY_TRUNCATED', 502);
     } finally {
       clearTimeout(idle);
+      // A consumer that stops early (a break, a throw on a frame) or an error above leaves the stream open: the relay
+      // call is closed, or it would hold one of the seller's connections at Junction41 until the seller ends it.
+      controller.abort();
     }
   }
 
