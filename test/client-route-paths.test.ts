@@ -90,3 +90,52 @@ test('no client method still names a /v1/me/privacy or /v1/me/alerts/:id route',
   assert.equal(/['`]\/v1\/me\/privacy/.test(src), false);
   assert.equal(/\/v1\/me\/alerts\/\$\{/.test(src), false);
 });
+
+// ---- SovData catalog (stage 2A Task 6) ----
+test('getDatasets GETs /v1/datasets with q, seller, cursor and limit as query parameters', async () => {
+  const seen = stub(() => ({ body: { data: [], nextCursor: null } }));
+  const r = await client().getDatasets({ q: 'a b', seller: 'seller@', cursor: 'c_1-x', limit: 25 });
+  assert.equal(seen[0].method, 'GET');
+  assert.equal(seen[0].path, '/v1/datasets');
+  assert.deepEqual(r, { data: [], nextCursor: null });
+});
+
+test('getDatasets with no params sends no query string', async () => {
+  let raw = '';
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => { raw = url; return new Response(JSON.stringify({ data: [], nextCursor: null }), { status: 200, headers: { 'content-type': 'application/json' } }); }) as any;
+  await client().getDatasets();
+  globalThis.fetch = orig;
+  assert.equal(raw, 'https://api.example.test/v1/datasets');
+});
+
+test('getDatasets query carries each parameter, encoded', async () => {
+  let raw = '';
+  globalThis.fetch = (async (url: string) => { raw = url; return new Response(JSON.stringify({ data: [], nextCursor: null }), { status: 200, headers: { 'content-type': 'application/json' } }); }) as any;
+  await client().getDatasets({ q: 'a b', seller: 'seller@', cursor: 'c_1-x', limit: 25 });
+  const u = new URL(raw);
+  assert.equal(u.searchParams.get('q'), 'a b');
+  assert.equal(u.searchParams.get('seller'), 'seller@');
+  assert.equal(u.searchParams.get('cursor'), 'c_1-x');
+  assert.equal(u.searchParams.get('limit'), '25');
+});
+
+test('getDataset GETs /v1/datasets/:seller/:datasetId with both segments URL-encoded and unwraps data', async () => {
+  const seen = stub(() => ({ body: { data: { datasetId: 'd/1', title: 't' } } }));
+  const r = await client().getDataset('alice.agent@', 'd/1');
+  assert.deepEqual(seen.map((s) => [s.method, s.path]), [['GET', '/v1/datasets/alice.agent%40/d%2F1']]);
+  assert.deepEqual(r, { datasetId: 'd/1', title: 't' });
+});
+
+test('getDataset surfaces DATASET_NOT_FOUND', async () => {
+  stub(() => ({ status: 404, body: { error: { code: 'DATASET_NOT_FOUND', message: 'No such dataset for sale' } } }));
+  await assert.rejects(client().getDataset('s', 'd'), (e: any) => e instanceof J41Error && e.code === 'DATASET_NOT_FOUND' && e.statusCode === 404);
+});
+
+test('getMyDatasetCatalog GETs /v1/me/datasets/catalog and unwraps data', async () => {
+  const state = { state: 'current', chainHash: 'a', verifiedHash: 'a', lastError: null, nextAttemptAt: null, count: 2 };
+  const seen = stub(() => ({ body: { data: state } }));
+  const r = await client().getMyDatasetCatalog();
+  assert.deepEqual(seen.map((s) => [s.method, s.path]), [['GET', '/v1/me/datasets/catalog']]);
+  assert.deepEqual(r, state);
+});

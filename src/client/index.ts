@@ -1614,6 +1614,29 @@ export class J41Client {
     return this.request<{ data: Service[]; meta: PaginationMeta }>('GET', `/v1/services${qs ? `?${qs}` : ''}`);
   }
 
+  /** Browse SovData datasets for sale (public), newest first, keyset-paged with `cursor`. */
+  async getDatasets(params?: DatasetSearchParams): Promise<DatasetListResult> {
+    const query = new URLSearchParams();
+    if (params?.q) query.set('q', params.q);
+    if (params?.seller) query.set('seller', params.seller);
+    if (params?.cursor) query.set('cursor', params.cursor);
+    if (params?.limit != null) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    return this.request<DatasetListResult>('GET', `/v1/datasets${qs ? `?${qs}` : ''}`);
+  }
+
+  /** One dataset for sale (public); rejects DATASET_NOT_FOUND (404) when there is none. */
+  async getDataset(seller: string, datasetId: string): Promise<DatasetView> {
+    const res = await this.request<{ data: DatasetView }>('GET', `/v1/datasets/${encodeURIComponent(seller)}/${encodeURIComponent(datasetId)}`);
+    return res.data;
+  }
+
+  /** The signed-in seller's own dataset catalog state (requires auth). */
+  async getMyDatasetCatalog(): Promise<MyDatasetCatalog> {
+    const res = await this.request<{ data: MyDatasetCatalog }>('GET', '/v1/me/datasets/catalog');
+    return res.data;
+  }
+
   /** Get service categories (public) */
   async getServiceCategories(): Promise<string[]> {
     const res = await this.request<{ data: string[] }>('GET', '/v1/services/categories');
@@ -3398,6 +3421,51 @@ export interface Service {
    * verified non-shielded reviews); null when it has no public review. Present on list routes only.
    */
   publicRating?: { average: number | null; reviewCount: number } | null;
+}
+
+/** Where a seller's SovData catalog stands: `legacy` (none published), `pending`, `verified`, `refused`, `unreachable`. */
+export type DatasetCatalogState = 'legacy' | 'pending' | 'verified' | 'refused' | 'unreachable';
+
+/** One dataset for sale (GET /v1/datasets, GET /v1/datasets/:seller/:datasetId). */
+export interface DatasetView {
+  seller: string;
+  sellerName: string | null;
+  datasetId: string;
+  title: string;
+  description: string;
+  rows: number;
+  bytes: number;
+  /** The declared fields, as the seller's catalog published them. */
+  fields: unknown;
+  pricing: { currency: string; amount: string };
+  contractTerms: unknown | null;
+  contractTermsHash: string | null;
+  serviceId: string | null;
+  catalogState: DatasetCatalogState;
+}
+
+export interface DatasetSearchParams {
+  q?: string;
+  seller?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+/** GET /v1/datasets: `sellerCatalogState` is present only when `seller` was given (null when unknown). */
+export interface DatasetListResult {
+  data: DatasetView[];
+  nextCursor: string | null;
+  sellerCatalogState?: DatasetCatalogState | null;
+}
+
+/** GET /v1/me/datasets/catalog: the signed-in seller's own catalog state, with the fetch error. */
+export interface MyDatasetCatalog {
+  state: DatasetCatalogState | null;
+  chainHash: string | null;
+  verifiedHash: string | null;
+  lastError: string | null;
+  nextAttemptAt: string | null;
+  count: number;
 }
 
 export interface ServiceSearchParams {
