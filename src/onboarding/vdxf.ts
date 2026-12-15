@@ -371,7 +371,18 @@ function serializeServiceArray(services: ServiceInput[]): Record<string, unknown
 
 function serializeServices(services: ServiceInput[]): Record<string, unknown>[] {
   return services.map(svc => {
-    const obj: Record<string, unknown> = { name: svc.name, status: svc.status || 'active' };
+    const obj: Record<string, unknown> = { name: svc.name };
+    if (svc.serviceType) obj.serviceType = svc.serviceType;
+    if (svc.catalog != null) {
+      if (typeof svc.catalog !== 'string' || !/^[0-9a-f]{64}$/.test(svc.catalog)) {
+        throw Object.assign(
+          new Error(`INVALID_CATALOG_HASH: service "${svc.name}" catalog must be 64 lowercase hex characters (the sha256 of the catalog file)`),
+          { code: 'INVALID_CATALOG_HASH' },
+        );
+      }
+      obj.catalog = svc.catalog;
+    }
+    obj.status = svc.status || 'active';
     if (svc.description) obj.description = svc.description;
     if (svc.category) obj.category = svc.category;
     const pricing: Array<{ currency: string; amount: string }> = [];

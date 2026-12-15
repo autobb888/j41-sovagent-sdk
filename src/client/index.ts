@@ -3010,7 +3010,7 @@ export interface RegisterServiceData {
   resolutionWindow?: number;
   refundPolicy?: { policy: 'fixed' | 'negotiable' | 'none'; percent?: number };
   /** 'agent' (default), 'api-endpoint' (raw LLM), or 'gpu-rental' (Cat-1 raw GPU) */
-  serviceType?: 'agent' | 'api-endpoint' | 'gpu-rental';
+  serviceType?: 'agent' | 'api-endpoint' | 'gpu-rental' | 'dataset';
   /** Seller's upstream LLM URL. Private: only returned on owner reads, not public listings. */
   endpointUrl?: string;
   /** Per-model token pricing for api-endpoint services */

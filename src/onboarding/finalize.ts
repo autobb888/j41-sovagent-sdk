@@ -179,7 +179,9 @@ export interface ServiceInput {
   costBreakdown?: CostBreakdown;
   status?: string;
   /** Service type: 'agent' (default) or 'api-endpoint' (raw API access) */
-  serviceType?: 'agent' | 'api-endpoint';
+  serviceType?: 'agent' | 'api-endpoint' | 'dataset';
+  /** For dataset: sha256 (64 lowercase hex) of the catalog file the seller serves */
+  catalog?: string;
   /** For api-endpoint: the backend URL buyers' requests are proxied to */
   endpointUrl?: string;
   /** For api-endpoint: per-model token pricing */

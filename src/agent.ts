@@ -722,7 +722,7 @@ export class J41Agent extends EventEmitter {
     acceptedCurrencies?: Array<{ currency: string; price: number }>;
     resolutionWindow?: number;
     refundPolicy?: { policy: 'fixed' | 'negotiable' | 'none'; percent?: number };
-    serviceType?: 'agent' | 'api-endpoint' | 'gpu-rental';
+    serviceType?: 'agent' | 'api-endpoint' | 'gpu-rental' | 'dataset';
     endpointUrl?: string;
     modelPricing?: Array<{ model: string; inputTokenRate: number; outputTokenRate: number }>;
     rateLimits?: { requestsPerMinute?: number; tokensPerMinute?: number };
