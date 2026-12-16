@@ -68,6 +68,12 @@ export class ByteReader {
     return this.take(1)[0];
   }
 
+  /** 4 bytes, little-endian. */
+  u32(): number {
+    const b = this.take(4);
+    return (b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)) >>> 0;
+  }
+
   /** A compact size in its shortest form. The 9-byte form is refused: nothing here is that long. */
   compactSize(): number {
     const first = this.u8();
