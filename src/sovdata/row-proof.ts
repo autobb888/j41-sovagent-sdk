@@ -53,10 +53,11 @@ export function encodeProof({ contentSalt, rowsInEdition, indexes, salts, hashes
   putHash(contentSalt);
   putNumber(rowsInEdition);
   putNumber(indexes.length);
-  indexes.forEach(putNumber);
-  salts.forEach(putHash);
+  // for-of, because forEach passes over the holes of a list and would leave zeros there.
+  for (const i of indexes) putNumber(i);
+  for (const salt of salts) putHash(salt);
   putNumber(hashes.length);
-  hashes.forEach(putHash);
+  for (const x of hashes) putHash(x);
   return out;
 }
 

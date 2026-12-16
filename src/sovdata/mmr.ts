@@ -43,6 +43,8 @@ function isHashList(list: unknown): list is Uint8Array[] {
 }
 
 export function rowLeaf(line: Uint8Array, salt: Uint8Array, h: Hashes): Uint8Array {
+  // Text would become a line of zeros, and the root would stand for rows nobody has.
+  if (!(line instanceof Uint8Array)) throw new TypeError('A line must be bytes.');
   // With a salt of another length, bytes could move between the line and the salt without changing the leaf.
   if (!(salt instanceof Uint8Array) || salt.length !== HASH_BYTES) throw new TypeError('A salt must be 32 bytes.');
   return h.sha256(concat(line, salt));
@@ -168,9 +170,10 @@ export function proveRows(readNode: (layer: number, i: number) => Uint8Array, n:
 export function rootFromRows(n: number, rows: number[], leaves: Uint8Array[], proof: Uint8Array[], h: Hashes): Uint8Array | null {
   if (!isRowCount(n) || !isRowList(rows, n) || !isHashList(leaves) || !isHashList(proof)) return null;
   if (leaves.length !== rows.length) return null;
+  // The same way up without hashing, so that a proof of the wrong length costs next to nothing.
+  let needed = 0;
+  climb<void>(n, rows, [], () => { needed += 1; }, () => {});
+  if (needed !== proof.length) return null;
   let used = 0;
-  // Once the proof has run out any bytes do: the result is dropped below.
-  const missing = () => proof[used++] ?? leaves[0];
-  const peaks = climb(n, rows, leaves, missing, (left, right) => hashPair(left, right, h));
-  return used === proof.length ? joinPeaks(peaks, h) : null;
+  return joinPeaks(climb(n, rows, leaves, () => proof[used++], (left, right) => hashPair(left, right, h)), h);
 }

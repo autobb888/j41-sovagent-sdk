@@ -1,6 +1,6 @@
 /**
  * One root over an edition's rows, and one proof for some of them. The root is compared with the Verus primitives and
- * with a root that a Verus node gave: test/fixtures/sovdata-row-root.json holds the request and the node's answer.
+ * with two roots that a Verus node gave: test/fixtures/sovdata-row-root.json holds the request and the node's answers.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -79,6 +79,11 @@ test('a leaf is the sha256 of the line and its salt, and a pair is hashed as Ver
   for (const bad of [salt.subarray(1), concat(salt, salt), new Uint8Array(0), Array.from(salt) as any, 'x'.repeat(32) as any]) {
     assert.throws(() => rowLeaf(line, bad, H), TypeError);
   }
+  // Text would become a line of zeros, and every row would have the same leaf.
+  for (const bad of ['{"id":1}', Array.from(line), undefined, null]) assert.throws(() => rowLeaf(bad as Uint8Array, salt, H), TypeError);
+  const long = new Uint8Array(262144);
+  const leaf = toHex(rowLeaf(long, salt, H));
+  for (const at of [100, 70000, 262143]) assert.notEqual(toHex(rowLeaf(long.with(at, 1), salt, H)), leaf, `byte ${at} counts`);
   const [l, r] = [hash('l'), hash('r')];
   const verus = new MMRNode(Buffer.from(l)).createParentNode(new MMRNode(Buffer.from(r))).hash;
   assert.equal(toHex(hashPair(l, r, H)), toHex(verus));
@@ -110,13 +115,17 @@ test("the root is the primitives' root, and the tree holds every node of theirs"
   }
 });
 
-test('the root a Verus node gave for seven rows', () => {
-  const { answer } = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sovdata-row-root.json'), 'utf8'));
-  assert.equal(answer.rows.length, 7);
-  const leaves = answer.rows.map((r: { message: string; salt: string }) => rowLeaf(utf8(r.message), fromHex(r.salt), H));
-  const t = treeOf(leaves);
-  assert.equal(toHex(t.root), answer.root);
-  for (let row = 0; row < 7; row++) assert.ok(isRoot(t.root, rootFromRows(7, [row], [leaves[row]], t.prove([row]), H)), `row ${row}`);
+test('the roots a Verus node gave for 7 rows and for 15', () => {
+  const { answers } = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sovdata-row-root.json'), 'utf8'));
+  assert.deepEqual(answers.map((a: any) => a.rows.length), [7, 15]);
+  for (const { rows, root } of answers) {
+    const leaves = rows.map((r: { message: string; salt: string }) => rowLeaf(utf8(r.message), fromHex(r.salt), H));
+    const t = treeOf(leaves);
+    assert.equal(toHex(t.root), root);
+    for (let row = 0; row < rows.length; row++) {
+      assert.ok(isRoot(t.root, rootFromRows(rows.length, [row], [leaves[row]], t.prove([row]), H)), `row ${row} of ${rows.length}`);
+    }
+  }
 });
 
 test('a tree of bytes that are no hashes, or of another size, has no root', () => {
@@ -267,6 +276,19 @@ test('anything that is not a list of hashes is refused, and nothing throws', () 
   isNull(rows, [...good, good[0]], proof);
 });
 
+test('a proof of the wrong length is refused before anything is hashed', () => {
+  const t = treeOf(leavesOf(300));
+  const rows = [3, 77, 250];
+  const proof = t.prove(rows);
+  let hashed = 0;
+  const counting: Hashes = { ...H, blake2b: (b) => { hashed += 1; return H.blake2b(b); } };
+  assert.ok(isRoot(t.root, rootFromRows(300, rows, t.of(rows), proof, counting)));
+  assert.ok(hashed > 0);
+  hashed = 0;
+  for (const wrong of [[], proof.slice(1), [...proof, proof[0]]]) assert.equal(rootFromRows(300, rows, t.of(rows), wrong, counting), null);
+  assert.equal(hashed, 0);
+});
+
 test('a root does not say how many rows it is over: the count is for the caller to compare', () => {
   const t = treeOf(leavesOf(3));
   const asTwoRows = rootFromRows(2, [1], [t.leaves[2]], [t.node(1, 0)], H);
@@ -385,6 +407,10 @@ test('only a proof that reads back can be written', () => {
     ['a row above 32 bits', { indexes: [9, 2 ** 32] }],
     ['a count above 32 bits', { rowsInEdition: 2 ** 32 }],
     ['a negative count', { rowsInEdition: -1 }],
+    // A hole is easily passed over, and would leave zeros in its place.
+    ['a hole in the rows', { indexes: [9, , ] }],
+    ['a hole in the salts', { salts: [p.salts[0], , ] }],
+    ['a hole in the hashes', { hashes: [p.hashes[0], , ] }],
     ['salts without a root', { rowsInEdition: 0, hashes: [] }],
     ['hashes without a root', { rowsInEdition: 0, salts: [] }],
   ];
