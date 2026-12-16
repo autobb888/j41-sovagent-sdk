@@ -64,8 +64,11 @@ const Q = /^[a-z0-9](?:[a-z0-9 _.,:;!?'"()-]{0,198}[a-z0-9?!])?$/;
 const UNSAFE_TEXT = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\ud800-\udfff]/u;
 const UNSAFE_MESSAGE = 'holds a control character, a line or paragraph separator, or a lone surrogate.';
 
-/** ASCII and the Western European letters. All that have a case are in CASED, so such a text can be lowered at once. */
-const LATIN_1 = /^[\0-\xff]*$/;
+/**
+ * Everything up to the Armenian capitals, and the usual dashes and quotes. All letters here that have a case are in CASED,
+ * so a text of these can be lowered at once, several times faster: whoever asks a price makes a seller's machine do this.
+ */
+const LOWERED_AT_ONCE = /^[\0-\u0556\u2000-\u206f]*$/;
 /** Latin, Greek, Cyrillic, Armenian and full-width Latin. */
 const CASED = /[A-Z\u00c0-\u00de\u0100-\u024f\u0370-\u03ff\u0400-\u052f\u0531-\u0556\u1e00-\u1eff\u1f00-\u1fff\uff21-\uff3a]+/g;
 
@@ -75,8 +78,8 @@ const CASED = /[A-Z\u00c0-\u00de\u0100-\u024f\u0370-\u03ff\u0400-\u052f\u0531-\u
  * programs would pick different rows.
  */
 export function ignoreCase(text: string): string {
-  if (LATIN_1.test(text)) return text.toLowerCase();
-  return text.replace(CASED, (letters) => letters.toLowerCase()).replace(/\u03c2/g, '\u03c3');
+  const lower = LOWERED_AT_ONCE.test(text) ? text.toLowerCase() : text.replace(CASED, (letters) => letters.toLowerCase());
+  return lower.replace(/\u03c2/g, '\u03c3');
 }
 
 type JsonObject = Record<string, unknown>;
