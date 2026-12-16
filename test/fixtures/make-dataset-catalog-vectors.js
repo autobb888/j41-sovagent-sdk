@@ -30,6 +30,8 @@ const addGen = (name, gen, expect) => {
   const buf = Buffer.from(gen.kind === 'pad' ? text + ' '.repeat(gen.size - Buffer.byteLength(text)) : text, 'utf8');
   vectors.push({ name, gen, sha256: sha(buf), expect: expect.ok ? { ...expect, hash: sha(buf) } : expect });
 };
+/** Rows have a root, from 1 to 2000000 of them. */
+const rooted = ({ kind = 'rows', rows = 1200 } = {}) => kind === 'rows' && rows >= 1 && rows <= 2000000;
 const ds = (id, over) => ({
   datasetId: id,
   title: `Dataset ${id}`,
@@ -44,7 +46,7 @@ const ds = (id, over) => ({
     { name: 'ok', type: 'boolean' },
   ],
   pricing: { currency: 'VRSC', amount: '0.0005' },
-  edition: { number: 3, date: '2026-12-16', sha256: SHA },
+  edition: { number: 3, date: '2026-12-16', sha256: SHA, ...(rooted(over) && { rowsRoot: ROOT }) },
   status: 'active',
   ...over,
 });
@@ -97,7 +99,7 @@ add('version_missing', JSON.stringify({ datasets: [] }), bad('BAD_VERSION', 'the
 add('datasets_not_array', '{"v":1,"datasets":{}}', bad('BAD_RECORD', 'datasets must be a list'));
 add('duplicate_field_name', one({ fields: [{ name: 'color', type: 'string' }, { name: 'color', type: 'number' }] }), bad('BAD_RECORD', 'fields[1] name "color" is declared twice'));
 add('rows_1e3', one().replace('"rows":1200', '"rows":1e3'), good(1));
-add('rows_negative_zero', one().replace('"rows":1200', '"rows":-0'), good(1));
+add('rows_negative_zero', one({ rows: 0 }).replace('"rows":0', '"rows":-0'), good(1));
 add('rows_1_point_0', one().replace('"rows":1200', '"rows":1.0'), good(1));
 add('title_80_four_byte_chars', one({ title: '\u{1F600}'.repeat(80) }), good(1));
 add('title_81_four_byte_chars', one({ title: '\u{1F600}'.repeat(81) }), bad('BAD_RECORD', 'title must be 1 to 80 characters'));
@@ -199,7 +201,7 @@ add('key_of_64_is_shown_whole', one({ ['k'.repeat(64)]: 1 }), bad('BAD_RECORD', 
 
 // Kinds, editions and prices for the whole (2026-12-16). A record in the form before them is refused.
 const without = (key, over) => one({ [key]: undefined, ...over });
-const edition = (over) => one({ edition: { number: 3, date: '2026-12-16', sha256: SHA, ...over } });
+const edition = (over) => one({ edition: { number: 3, date: '2026-12-16', sha256: SHA, rowsRoot: ROOT, ...over } });
 const PRICE = { currency: 'VRSC', amount: '25' };
 const file = (over) => one({ kind: 'file', rows: 0, fields: [], pricing: undefined, wholePrice: PRICE, fileName: 'field-guide.pdf', mediaType: 'application/pdf', ...over });
 const TERMS = { modes: ['per_request'], unit: 'query', unitPrice: '0.001', capacity: { maxContracts: 10, maxConcurrent: 5 } };
@@ -246,6 +248,11 @@ add('rows_root_over_2000000_ok', one({ rows: 2000000, edition: { number: 3, date
 add('rows_root_over_2000001', one({ rows: 2000001, edition: { number: 3, date: '2026-12-16', sha256: SHA, rowsRoot: ROOT } }), bad('BAD_RECORD', 'edition rowsRoot is for 1 to 2000000 rows'));
 add('rows_root_over_none', one({ rows: 0, edition: { number: 3, date: '2026-12-16', sha256: SHA, rowsRoot: ROOT } }), bad('BAD_RECORD', 'edition rowsRoot is for 1 to 2000000 rows'));
 add('rows_2000001_without_root_ok', one({ rows: 2000001 }), good(1));
+// Without a root nobody can tell an invented row from a real one, so a seller can't leave it out.
+const noRoot = { number: 3, date: '2026-12-16', sha256: SHA };
+for (const n of [1, 1200, 2000000]) add(`rows_${n}_without_root`, one({ rows: n, edition: noRoot }), bad('BAD_RECORD', 'datasets[0] edition needs a rowsRoot: only a dataset of 0 rows, or of more than 2000000, has none'));
+add('retired_without_root', one({ status: 'retired', edition: noRoot }), bad('BAD_RECORD', 'datasets[0] edition needs a rowsRoot'));
+add('whole_only_without_root', one({ pricing: undefined, wholePrice: PRICE, edition: noRoot }), bad('BAD_RECORD', 'datasets[0] edition needs a rowsRoot'));
 // The whole can be bought only if there is something to deliver, and not more than a delivery holds.
 const whole = (over) => one({ wholePrice: PRICE, ...over });
 add('whole_price_100mb_ok', whole({ bytes: 104857600 }), good(1));

@@ -78,7 +78,7 @@ function bytesOf(v: Vector): Uint8Array {
 }
 
 test('every catalog of the vectors gets its verdict, for its reason', () => {
-  assert.equal(VECTORS.length, 307);
+  assert.equal(VECTORS.length, 312);
   for (const v of VECTORS) {
     const bytes = bytesOf(v);
     const r = check(bytes);

@@ -23,7 +23,10 @@ export interface Price {
   amount: string;
 }
 
-/** `sha256` is over the bytes that a whole purchase delivers, `rowsRoot` over the rows (mmr.ts). */
+/**
+ * `sha256` is over the bytes that a whole purchase delivers, `rowsRoot` over the rows (mmr.ts). Only a file, and a
+ * dataset of 0 rows or of more than MAX_ROOT_ROWS, has no root.
+ */
 export interface Edition {
   number: number;
   /** YYYY-MM-DD */
@@ -186,6 +189,8 @@ function checkRows(d: JsonObject, at: string): string | null {
   if (d.fileName !== undefined || d.mediaType !== undefined) return `${at} is not a file, and only a file has a fileName and a mediaType`;
   const { rows, pricing, wholePrice, edition } = d as unknown as CatalogDataset;
   if (edition.rowsRoot !== undefined && !isCount(rows, MAX_ROOT_ROWS)) return `${at} edition rowsRoot is for 1 to ${MAX_ROOT_ROWS} rows`;
+  // Without a root nobody can tell an invented row from a real one, so it can't be left out.
+  if (edition.rowsRoot === undefined && isCount(rows, MAX_ROOT_ROWS)) return `${at} edition needs a rowsRoot: only a dataset of 0 rows, or of more than ${MAX_ROOT_ROWS}, has none`;
   if (!pricing && !wholePrice) return `${at} needs a price: pricing, wholePrice or both`;
   if (pricing && wholePrice && pricing.currency !== wholePrice.currency) return `${at} pricing and wholePrice must be in one currency`;
   return null;
