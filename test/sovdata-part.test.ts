@@ -119,7 +119,6 @@ test("another sale's key does not open it", async () => {
   const lib = await sharedVerusLib();
   const part = sealPart(lib, sale(lib, 1).address, random(100));
   refuses(() => openPart(lib, sale(lib, 2).ivk, part), 'SEAL_OPEN_FAILED', 'sale 2');
-  refuses(() => openPart(lib, new Uint8Array(31), part), 'SEAL_OPEN_FAILED', 'a 31-byte key');
   const changed = part.slice();
   changed[10] ^= 1;
   refuses(() => openPart(lib, sale(lib, 1).ivk, changed), 'SEAL_OPEN_FAILED', 'one changed byte');
@@ -207,6 +206,25 @@ test('keyFitsAddress: true for its own key, false for another, false (no throw) 
   // A library that opens to something else is not a match.
   const liar: VerusLib = { ...lib, decryptData: () => new Uint8Array(32) };
   assert.equal(keyFitsAddress(liar, key.address, key.ivk), false);
+});
+
+test('an address or key that is not bytes of the right length is refused before the library sees it', () => {
+  // The library walks whatever claims a length: this one would keep it busy for minutes.
+  const endless = { length: 2 ** 31 };
+  // keyFitsAddress turns every throw into false, so this library says yes to whatever reaches it.
+  const agrees: VerusLib = { ...untouched, encryptData: (_a, data) => ({ epk: data, objectdata: data }), decryptData: (_i, _e, data) => data };
+  assert.equal(keyFitsAddress(agrees, new Uint8Array(43), new Uint8Array(32)), true);
+  const part = partOf(5, new Uint8Array(16), new Uint8Array(32).fill(9));
+  const addresses = [endless, undefined, null, 'ab', new Array(43).fill(1), new ArrayBuffer(43), new Uint8Array(42), new Uint8Array(44)];
+  const keys = [endless, undefined, null, 'ab', new Array(32).fill(1), new ArrayBuffer(32), new Uint8Array(31), new Uint8Array(33)];
+  for (const [i, address] of addresses.entries()) {
+    refuses(() => sealPart(untouched, address as never, bytes(1)), 'SEAL_KEY', `address ${i}`);
+    assert.equal(keyFitsAddress(agrees, address as never, new Uint8Array(32)), false, `address ${i}`);
+  }
+  for (const [i, key] of keys.entries()) {
+    refuses(() => openPart(untouched, key as never, part), 'SEAL_KEY', `key ${i}`);
+    assert.equal(keyFitsAddress(agrees, new Uint8Array(43), key as never), false, `key ${i}`);
+  }
 });
 
 test('compact sizes: written and read at every width, and only in their shortest form', () => {

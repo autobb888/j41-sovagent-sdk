@@ -36,7 +36,7 @@ replacement is reserved as `j41-seal-v3` (rev5 §6.21).
 | Strict wire decoding | `src/crypto/seal-v2/wire.ts` |
 | Security argument (draft) | `docs/crypto/seal-v2-proof.md` |
 | Build recipe and provenance of the Verus library and the `@noble` versions | `scripts/build-veruszsupport.sh`, `vendor/PROVENANCE.md` |
-| Tests | `test/seal-v2-*.test.ts` |
+| Tests | `test/seal-v2-*.test.ts`, `test/sovdata-part.test.ts` |
 | Vectors | `test/vectors/seal-v2.json`, `fips203-mlkem768.json`, `miketout-mlkem768.json` |
 
 ## 3. Threat model (from rev5)

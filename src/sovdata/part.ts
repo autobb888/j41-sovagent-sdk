@@ -23,6 +23,8 @@ const FLAGS_ENCRYPTED = 5;
 const FLAGS_SALTED = 2;
 const SALT_BYTES = 32;
 const EPK_BYTES = 32;
+const ADDRESS_BYTES = 43;
+const IVK_BYTES = 32;
 /** A part holding MAX_PART_CONTENT: the content, 66 bytes of form, a 16-byte tag and 40 bytes around them. */
 const MAX_PART_BYTES = MAX_PART_CONTENT + 66 + 16 + 40;
 
@@ -36,6 +38,17 @@ function tooLarge(): SealError {
 
 function wireError(what: string): SealError {
   return new SealError('SEAL_WIRE', `Part refused: ${what}.`);
+}
+
+/** Checked here because the library walks anything that claims a length, for minutes if it claims a large one. */
+function requireAddress(address: Uint8Array): void {
+  if (!(address instanceof Uint8Array) || address.length !== ADDRESS_BYTES) {
+    throw new SealError('SEAL_KEY', 'The Verus address must be 43 bytes.');
+  }
+}
+
+function requireViewingKey(ivk: Uint8Array): void {
+  if (!(ivk instanceof Uint8Array) || ivk.length !== IVK_BYTES) throw new SealError('SEAL_KEY', 'The viewing key must be 32 bytes.');
 }
 
 export function nodeForm(data: Uint8Array, salt: Uint8Array): Uint8Array {
@@ -62,15 +75,17 @@ export function readNodeForm(plain: Uint8Array): Uint8Array {
 }
 
 export function sealPart(lib: VerusLib, address: Uint8Array, content: Uint8Array, salt: Uint8Array = randomBytes(SALT_BYTES)): Uint8Array {
+  requireAddress(address);
   const { epk, objectdata } = lib.encryptData(address, nodeForm(content, salt));
   return concat(Uint8Array.of(VERSION, FLAGS_ENCRYPTED), compactSize(objectdata.length), objectdata, compactSize(EPK_BYTES), epk);
 }
 
 /**
  * The content of a part. SEAL_WIRE, SEAL_EPK or SEAL_TOO_LARGE: the part isn't one `sealPart` makes.
- * SEAL_OPEN_FAILED: another key, or changed bytes.
+ * SEAL_OPEN_FAILED: another key, or changed bytes. SEAL_KEY: the key isn't 32 bytes.
  */
 export function openPart(lib: VerusLib, ivk: Uint8Array, part: Uint8Array): Uint8Array {
+  requireViewingKey(ivk);
   const r = new ByteReader(part);
   if (part.length > MAX_PART_BYTES) throw tooLarge();
   if (r.varint() !== VERSION) throw wireError('version');
@@ -94,6 +109,8 @@ export function openPart(lib: VerusLib, ivk: Uint8Array, part: Uint8Array): Uint
 export function keyFitsAddress(lib: VerusLib, address: Uint8Array, ivk: Uint8Array): boolean {
   const probe = randomBytes(32);
   try {
+    requireAddress(address);
+    requireViewingKey(ivk);
     const { epk, objectdata } = lib.encryptData(address, probe);
     return equalBytes(lib.decryptData(ivk, epk, objectdata), probe);
   } catch {
