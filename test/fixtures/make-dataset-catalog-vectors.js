@@ -190,7 +190,7 @@ add('currency_64_ok', currency('V'.repeat(64)), good(1));
 add('currency_one_space_ok', currency('Bridge.vETH 2'), good(1));
 for (const [what, text] of Object.entries({
   space_first: ' VRSC', space_last: 'VRSC ', only_space: ' ', two_spaces: 'VRSC  2', nbsp: 'VRSC\u00a0', newline: 'VRSC\nPrice: 1', rlo: 'VR\u202eSC', lrm: 'VRSC\u200e', zero_width_space: 'VR\u200bSC',
-  three_marks: 'VRSC\u0301\u0301\u0301',
+  five_marks: 'VRSC\u0301\u0301\u0301\u0301\u0301',
 })) add(`currency_${what}`, currency(text), bad('BAD_RECORD', 'pricing currency must not have a space at either end'));
 add('currency_lone_surrogate', one().replace('"currency":"VRSC"', '"currency":"VR\\ud800"'), bad('BAD_RECORD', 'pricing currency must not have a space at either end'));
 add('currency_65', currency('V'.repeat(65)), bad('BAD_RECORD', 'pricing currency must be 1 to 64 characters'));
@@ -331,12 +331,13 @@ add('file_name_241_bytes', file({ fileName: '\u82f9'.repeat(78) + 'abc.pdf' }), 
 add('file_name_120_of_4_bytes', file({ fileName: '\u{1F600}'.repeat(116) + '.pdf' }), bad('BAD_RECORD', 'fileName must be at most 240 bytes in UTF-8'));
 add('file_name_121', file({ fileName: '\u{1F600}'.repeat(117) + '.pdf' }), bad('BAD_RECORD', 'fileName must be 1 to 120 characters'));
 add('file_name_spaces_and_dots_ok', file({ fileName: "Field guide, 2nd ed. (v2) & 'more' #1 100%.pdf" }), good(1));
+add('file_name_four_marks_ok', file({ fileName: '\u1019\u103c\u102d\u102f\u1037.pdf' }), good(1));
 add('file_name_two_marks_ok', file({ fileName: 'Vie\u0302\u0323t \u82f9\u679c.pdf' }), good(1));
 for (const [what, name] of Object.entries({
   slash: 'etc/x.pdf', backslash: 'a\\b.pdf', leading_dot: '.profile', parent: '..', nul: 'a.pdf\u0000.txt', newline: 'a\nb.pdf', tab: 'a\tb.pdf', del: 'a\u007f.pdf',
   c1: 'a\u0085.pdf', line_separator: 'a\u2028.pdf', rlo: 'a\u202efdp.exe', lri: 'a\u2066.pdf', lrm: 'a\u200e.pdf', rlm: 'a\u200f.pdf', alm: 'a\u061c.pdf',
   colon: 'a:b.pdf', star: 'a*.pdf', question_mark: 'a?.pdf', quote: 'a".pdf', less: 'a<.pdf', greater: 'a>.pdf', bar: 'a|b.pdf',
-  space_first: ' a.pdf', space_last: 'a.pdf ', two_spaces: 'a.pdf  .pdf', nbsp: 'a\u00a0b.pdf', zero_width_joiner: 'a\u200db.pdf', blank_letter: 'a\u3164.pdf', three_marks: 'a\u0301\u0301\u0301.pdf',
+  space_first: ' a.pdf', space_last: 'a.pdf ', two_spaces: 'a.pdf  .pdf', nbsp: 'a\u00a0b.pdf', zero_width_joiner: 'a\u200db.pdf', blank_letter: 'a\u3164.pdf', five_marks: 'a\u0301\u0301\u0301\u0301\u0301.pdf',
 })) add(`file_name_${what}`, file({ fileName: name }), bad('BAD_RECORD', 'fileName must not start with a dot'));
 add('file_name_lone_surrogate', file().replace('"field-guide.pdf"', '"a\\ud800.pdf"'), bad('BAD_RECORD', 'fileName must not start with a dot'));
 add('rows_with_file_name', one({ fileName: 'a.csv' }), bad('BAD_RECORD', 'datasets[0] is not a file, and only a file has a fileName and a mediaType'));

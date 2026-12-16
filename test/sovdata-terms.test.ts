@@ -299,22 +299,22 @@ test('what is written out because nobody sees it', () => {
   assert.equal(visible('a  b   c d '), 'a \\u0020b \\u0020\\u0020c d ');
 });
 
-test('of marks in a row, two are shown and the others are written out', () => {
+test('of marks in a row, four are shown and the others are written out', () => {
   const escaped = (s: string) => s.split('').map((u) => `\\u${u.charCodeAt(0).toString(16).padStart(4, '0')}`).join('');
   const { unicode } = process.versions;
   let marks = 0;
   for (let c = 0; c <= 0x10ffff; c++) {
     const char = String.fromCodePoint(c);
     if (visible(char) !== char) continue;
-    const shown = visible(`a${char.repeat(4)}`);
-    const isMark = shown !== `a${char.repeat(4)}` && char !== ' ';
-    if (isMark) assert.equal(shown, `a${char.repeat(2)}${escaped(char.repeat(2))}`);
+    const shown = visible(`a${char.repeat(6)}`);
+    const isMark = shown !== `a${char.repeat(6)}` && char !== ' ';
+    if (isMark) assert.equal(shown, `a${char.repeat(4)}${escaped(char.repeat(2))}`);
     marks += Number(isMark);
     // The list is that of Unicode 16. An older Node doesn't know all of it yet, and a newer one knows more.
     if (isMark !== /\p{M}/u.test(char)) assert.ok(isMark ? Number(unicode) < 16 && /\p{Cn}/u.test(char) : Number(unicode) > 16, `U+${c.toString(16)} in Unicode ${unicode}`);
   }
   assert.equal(marks, 2501 - 263, 'all but those that nobody sees, such as the variation selectors');
-  assert.equal(visible('\u0301\u0323\u0903b\u0301\u0323'), '\u0301\u0323\\u0903b\u0301\u0323', 'different marks are one row, and a letter ends it');
+  assert.equal(visible('\u0301\u0323\u0302\u0331\u0903b\u0301\u0323'), '\u0301\u0323\u0302\u0331\\u0903b\u0301\u0323', 'different marks are one row, and a letter ends it');
 });
 
 /** Numbers below n, the same on every run. */

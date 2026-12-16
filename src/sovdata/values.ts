@@ -31,14 +31,14 @@ export function isHex(x: unknown, digits: number): x is string {
 }
 
 /**
- * The text with all of UNSEEN, and every combining mark after the second in a row, written as \uXXXX. In JSON text that
+ * The text with all of UNSEEN, and every combining mark after the fourth in a row, written as \uXXXX. In JSON text that
  * changes nothing of what it says. UNSEEN goes first, and some of it are marks too: written as letters, they end a row.
  */
 export function visible(text: string): string {
   const escaped = (s: string) => s.replace(/[^]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`);
   return text
     .replace(UNSEEN, (found) => (found[0] === ' ' ? ` ${escaped(found.slice(1))}` : escaped(found)))
-    .replace(PILE, (_, two: string, more: string) => two + escaped(more));
+    .replace(PILE, (_, four: string, more: string) => four + escaped(more));
 }
 
 /** Nothing in the text has to be written out, and no space stands at either end. */
@@ -47,7 +47,7 @@ export function isClear(text: string): boolean {
 }
 
 /** What isClear refuses, in words. */
-export const UNCLEAR = "a space at either end, two spaces or three combining marks in a row, or a character that can't be seen";
+export const UNCLEAR = "a space at either end, two spaces or five combining marks in a row, or a character that can't be seen";
 
 /** An object's key for a message: in quotation marks, and cut if it is long. */
 export function shownKey(key: string): string {

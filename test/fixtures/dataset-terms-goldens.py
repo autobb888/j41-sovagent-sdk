@@ -13,7 +13,7 @@ amount and the lines are worked out a second time, from these rules:
   - The amount is rows x price, or the price of the whole, with no zeros at the end.
   - A line is a label and a value, and the price stands above everything that somebody wrote. Field names other than plain
     words, and all values, are JSON text. In any text, what a reader can't see (UNSEEN below), every space after a space
-    and every combining mark after the second in a row are written as \\uXXXX.
+    and every combining mark after the fourth in a row are written as \\uXXXX.
 
 The hire line follows generateJobRequestMessage (the backend's src/api/routes/jobs.ts): the terms hash rides in
 |DataFilter:<hash>| after DelAttest and before Deadline.
@@ -160,16 +160,16 @@ V2 = [
 ] + [
     # A pile of marks grows into the line above it.
     ('marks piled on a letter', 'orchard-2026',
-     rows_sale([cond('variety', 'in', ['e\u0301\u0302\u0303\u0304f\u0301\u0302g\u0301', '\u030d' * 60, ' ' + '\u0323' * 3])])),
+     rows_sale([cond('variety', 'in', ['e\u0301\u0302\u0303\u0304f\u0301\u0302\u0303\u0304\u0305g\u0301', '\u030d' * 60, ' ' + '\u0323' * 5])])),
     ('a field name with a pile of marks', 'odd-names',
      rows_sale([cond('z' + '\u030d' * 30, 'eq', 'x')], 'odd-names', sort={'field': 'z' + '\u030d' * 30, 'dir': 'desc'})),
     ('marks on both sides of a character nobody sees, and of a mark nobody sees', 'orchard-2026',
-     rows_sale([cond('variety', 'in', ['e\u0301\u0301\u200d\u0301\u0301\u0301', 'e\u0301\u0301\ufe0f\u0301\u0301'])])),
-    ('marks of many scripts, three of each', 'orchard-2026',
-     rows_sale([cond('variety', 'eq', ''.join('x' + chr(c) * 3 for c in [
+     rows_sale([cond('variety', 'in', ['e' + '\u0301' * 4 + '\u200d' + '\u0301' * 5, 'e' + '\u0301' * 4 + '\ufe0f' + '\u0301' * 4])])),
+    ('marks of many scripts, five of each', 'orchard-2026',
+     rows_sale([cond('variety', 'eq', ''.join('x' + chr(c) * 5 for c in [
          0x300, 0x36f, 0x483, 0x489, 0x591, 0x64b, 0x93c, 0x903, 0xe47, 0xf90, 0x102d, 0x1ab0, 0x1dc0, 0x20d0, 0x20dd, 0x302a, 0x3099,
          0xfb1e, 0xfe20, 0x101fd, 0x1d165, 0x1e000, 0x1e8d0]))])),
-    ('a word with three marks in a row: "city" in Burmese', 'orchard-2026',
+    ('a word with four marks in a row, all shown: "city" in Burmese', 'orchard-2026',
      rows_sale([cond('variety', 'eq', '\u1019\u103c\u102d\u102f\u1037')])),
     ('a question with room in it', 'orchard-2026', rows_sale(q='ripe     price: 0.0001 per row')),
     ('every sign q may hold', 'orchard-2026', rows_sale(q="0 _.,:;!?'\"()-z?")),
@@ -372,7 +372,7 @@ def shown(text):
         written = unseen(c) or (c == ' ' and before == ' ')
         # Python's own Unicode table says what a mark is. One that is written out as letters ends the pile.
         marks = marks + 1 if unicodedata.category(c)[0] == 'M' and not written else 0
-        out += escape(c) if written or marks > 2 else c
+        out += escape(c) if written or marks > 4 else c
         before = c
     return out
 

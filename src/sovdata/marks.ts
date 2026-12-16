@@ -28,5 +28,8 @@ fe00-fe0f fe20-fe2f 101fd 102e0 10376-1037a 10a01-10a03 10a05-10a06 10a0c-10a0f 
 
 const MARK = RANGES.trim().split(/\s+/).map((range) => range.replace(/[^-]+/g, '\\u{$&}')).join('');
 
-/** Two marks in a row, and all that follow them. They stand on one letter, so a long row reaches into the line above. */
-export const PILE = new RegExp(`([${MARK}]{2})([${MARK}]+)`, 'gu');
+/**
+ * Four marks in a row, and all that follow them. They stand on one letter, so a long row reaches into the line above.
+ * Burmese and Tibetan words often have three, and some four.
+ */
+export const PILE = new RegExp(`([${MARK}]{4})([${MARK}]+)`, 'gu');

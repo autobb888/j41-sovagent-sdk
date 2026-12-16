@@ -1068,9 +1068,9 @@
       "field": "variety",
       "op": "in",
       "value": [
-       "é̂̃̄f́̂ǵ",
+       "é̂̃̄f́̂̃̄̅ǵ",
        "̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍",
-       " ̣̣̣"
+       " ̣̣̣̣̣"
       ]
      }
     ],
@@ -1079,15 +1079,15 @@
     "sale": 1734330000,
     "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590"
    },
-   "canonical": "{\"buy\":\"rows\",\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"0.001\",\"rows\":100,\"sale\":1734330000,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":2,\"where\":[{\"field\":\"variety\",\"op\":\"in\",\"value\":[\"é̂̃̄f́̂ǵ\",\"̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍\",\" ̣̣̣\"]}]}",
-   "hash": "d51c8c368a945887c3bd619c25de97b49502bc0afcebd5b75575505cf7b8b988",
+   "canonical": "{\"buy\":\"rows\",\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"0.001\",\"rows\":100,\"sale\":1734330000,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":2,\"where\":[{\"field\":\"variety\",\"op\":\"in\",\"value\":[\"é̂̃̄f́̂̃̄̅ǵ\",\"̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍̍\",\" ̣̣̣̣̣\"]}]}",
+   "hash": "e564440f4296d23739f74985aa36336c082b4bf64d093efd89c53330afd0d959",
    "amount": "0.1",
    "lines": [
     "Dataset: orchard-2026",
     "Edition: 3",
     "Rows: 100",
     "Price: 0.001 per row",
-    "Where: variety in [\"é̂\\u0303\\u0304f́̂ǵ\",\"̍̍\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\",\" ̣̣\\u0323\"]"
+    "Where: variety in [\"é̂̃̄f́̂̃̄\\u0305ǵ\",\"̍̍̍̍\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\",\" ̣̣̣̣\\u0323\"]"
    ]
   },
   {
@@ -1123,8 +1123,8 @@
     "Edition: 3",
     "Rows: 100",
     "Price: 0.001 per row",
-    "Where: \"z̍̍\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\" eq \"x\"",
-    "Sort: \"z̍̍\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\" desc"
+    "Where: \"z̍̍̍̍\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\" eq \"x\"",
+    "Sort: \"z̍̍̍̍\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\\u030d\" desc"
    ]
   },
   {
@@ -1141,8 +1141,8 @@
       "field": "variety",
       "op": "in",
       "value": [
-       "é́\u200d́́́",
-       "é́\ufe0f́́"
+       "é́́́\u200d́́́́́",
+       "é́́́\ufe0f́́́́"
       ]
      }
     ],
@@ -1151,19 +1151,19 @@
     "sale": 1734330000,
     "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590"
    },
-   "canonical": "{\"buy\":\"rows\",\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"0.001\",\"rows\":100,\"sale\":1734330000,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":2,\"where\":[{\"field\":\"variety\",\"op\":\"in\",\"value\":[\"é́\u200d́́́\",\"é́\ufe0f́́\"]}]}",
-   "hash": "f68cc2f14ef2566e084f728db85b1f7b7238a36ef3b279b847512d2d4aec065f",
+   "canonical": "{\"buy\":\"rows\",\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"0.001\",\"rows\":100,\"sale\":1734330000,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":2,\"where\":[{\"field\":\"variety\",\"op\":\"in\",\"value\":[\"é́́́\u200d́́́́́\",\"é́́́\ufe0f́́́́\"]}]}",
+   "hash": "ba1c087f362e53ad46de86d0bfaff58061db38f717b223dbcb6588debd17e1d8",
    "amount": "0.1",
    "lines": [
     "Dataset: orchard-2026",
     "Edition: 3",
     "Rows: 100",
     "Price: 0.001 per row",
-    "Where: variety in [\"é́\\u200d́́\\u0301\",\"é́\\ufe0f́́\"]"
+    "Where: variety in [\"é́́́\\u200d́́́́\\u0301\",\"é́́́\\ufe0f́́́́\"]"
    ]
   },
   {
-   "name": "marks of many scripts, three of each",
+   "name": "marks of many scripts, five of each",
    "record": "orchard-2026",
    "input": {
     "v": 2,
@@ -1175,7 +1175,7 @@
      {
       "field": "variety",
       "op": "eq",
-      "value": "x̀̀̀xͯͯͯx҃҃҃x҉҉҉x֑֑֑xًًًx़़़xःःःx็็็xྐྐྐxိိိx᪰᪰᪰x᷀᷀᷀x⃐⃐⃐x⃝⃝⃝x〪〪〪x゙゙゙xﬞﬞﬞx︠︠︠x𐇽𐇽𐇽x𝅥𝅥𝅥x𞀀𞀀𞀀x𞣐𞣐𞣐"
+      "value": "x̀̀̀̀̀xͯͯͯͯͯx҃҃҃҃҃x҉҉҉҉҉x֑֑֑֑֑xًًًًًx़़़़़xःःःःःx็็็็็xྐྐྐྐྐxိိိိိx᪰᪰᪰᪰᪰x᷀᷀᷀᷀᷀x⃐⃐⃐⃐⃐x⃝⃝⃝⃝⃝x〪〪〪〪〪x゙゙゙゙゙xﬞﬞﬞﬞﬞx︠︠︠︠︠x𐇽𐇽𐇽𐇽𐇽x𝅥𝅥𝅥𝅥𝅥x𞀀𞀀𞀀𞀀𞀀x𞣐𞣐𞣐𞣐𞣐"
      }
     ],
     "rows": 100,
@@ -1183,19 +1183,19 @@
     "sale": 1734330000,
     "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590"
    },
-   "canonical": "{\"buy\":\"rows\",\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"0.001\",\"rows\":100,\"sale\":1734330000,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":2,\"where\":[{\"field\":\"variety\",\"op\":\"eq\",\"value\":\"x̀̀̀xͯͯͯx҃҃҃x҉҉҉x֑֑֑xًًًx़़़xःःःx็็็xྐྐྐxိိိx᪰᪰᪰x᷀᷀᷀x⃐⃐⃐x⃝⃝⃝x〪〪〪x゙゙゙xﬞﬞﬞx︠︠︠x𐇽𐇽𐇽x𝅥𝅥𝅥x𞀀𞀀𞀀x𞣐𞣐𞣐\"}]}",
-   "hash": "1b2acc6af1bd12d3d70110fdc3b751b463b5bf7e13129abca411956a630caddd",
+   "canonical": "{\"buy\":\"rows\",\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"0.001\",\"rows\":100,\"sale\":1734330000,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":2,\"where\":[{\"field\":\"variety\",\"op\":\"eq\",\"value\":\"x̀̀̀̀̀xͯͯͯͯͯx҃҃҃҃҃x҉҉҉҉҉x֑֑֑֑֑xًًًًًx़़़़़xःःःःःx็็็็็xྐྐྐྐྐxိိိိိx᪰᪰᪰᪰᪰x᷀᷀᷀᷀᷀x⃐⃐⃐⃐⃐x⃝⃝⃝⃝⃝x〪〪〪〪〪x゙゙゙゙゙xﬞﬞﬞﬞﬞx︠︠︠︠︠x𐇽𐇽𐇽𐇽𐇽x𝅥𝅥𝅥𝅥𝅥x𞀀𞀀𞀀𞀀𞀀x𞣐𞣐𞣐𞣐𞣐\"}]}",
+   "hash": "7285486cd2086b1d57f870b03d272daff3edf8b00964d3d6d15d97913a0a010d",
    "amount": "0.1",
    "lines": [
     "Dataset: orchard-2026",
     "Edition: 3",
     "Rows: 100",
     "Price: 0.001 per row",
-    "Where: variety eq \"x̀̀\\u0300xͯͯ\\u036fx҃҃\\u0483x҉҉\\u0489x֑֑\\u0591xًً\\u064bx़़\\u093cxःः\\u0903x็็\\u0e47xྐྐ\\u0f90xိိ\\u102dx᪰᪰\\u1ab0x᷀᷀\\u1dc0x⃐⃐\\u20d0x⃝⃝\\u20ddx〪〪\\u302ax゙゙\\u3099xﬞﬞ\\ufb1ex︠︠\\ufe20x𐇽𐇽\\ud800\\uddfdx𝅥𝅥\\ud834\\udd65x𞀀𞀀\\ud838\\udc00x𞣐𞣐\\ud83a\\udcd0\""
+    "Where: variety eq \"x̀̀̀̀\\u0300xͯͯͯͯ\\u036fx҃҃҃҃\\u0483x҉҉҉҉\\u0489x֑֑֑֑\\u0591xًًًً\\u064bx़़़़\\u093cxःःःः\\u0903x็็็็\\u0e47xྐྐྐྐ\\u0f90xိိိိ\\u102dx᪰᪰᪰᪰\\u1ab0x᷀᷀᷀᷀\\u1dc0x⃐⃐⃐⃐\\u20d0x⃝⃝⃝⃝\\u20ddx〪〪〪〪\\u302ax゙゙゙゙\\u3099xﬞﬞﬞﬞ\\ufb1ex︠︠︠︠\\ufe20x𐇽𐇽𐇽𐇽\\ud800\\uddfdx𝅥𝅥𝅥𝅥\\ud834\\udd65x𞀀𞀀𞀀𞀀\\ud838\\udc00x𞣐𞣐𞣐𞣐\\ud83a\\udcd0\""
    ]
   },
   {
-   "name": "a word with three marks in a row: \"city\" in Burmese",
+   "name": "a word with four marks in a row, all shown: \"city\" in Burmese",
    "record": "orchard-2026",
    "input": {
     "v": 2,
@@ -1223,7 +1223,7 @@
     "Edition: 3",
     "Rows: 100",
     "Price: 0.001 per row",
-    "Where: variety eq \"မြိ\\u102f\\u1037\""
+    "Where: variety eq \"မြို့\""
    ]
   },
   {
