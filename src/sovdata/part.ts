@@ -17,7 +17,7 @@ import type { VerusLib } from './verus-raw.js';
 /** The most content in one part: 16 MB. */
 export const MAX_PART_CONTENT = 16777216;
 
-const DATA_DESCRIPTOR_KEY = fromHex('08a2ebb2c55f83a8e2a426a53320ed4d42124f4d');
+export const DATA_DESCRIPTOR_KEY = fromHex('08a2ebb2c55f83a8e2a426a53320ed4d42124f4d');
 const VERSION = 1;
 const FLAGS_ENCRYPTED = 5;
 const FLAGS_SALTED = 2;
@@ -47,7 +47,7 @@ function requireAddress(address: Uint8Array): void {
   }
 }
 
-function requireViewingKey(ivk: Uint8Array): void {
+export function requireViewingKey(ivk: Uint8Array): void {
   if (!(ivk instanceof Uint8Array) || ivk.length !== IVK_BYTES) throw new SealError('SEAL_KEY', 'The viewing key must be 32 bytes.');
 }
 
