@@ -15,6 +15,7 @@
   "type": "commonjs",
   "exports": {
     ".": "./dist/index.js",
+    "./sovdata": "./dist/sovdata/index.js",
     "./dist/*": "./dist/*"
   },
   "scripts": {

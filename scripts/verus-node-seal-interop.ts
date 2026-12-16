@@ -3,7 +3,7 @@
  * signed or broadcast. Prints PASS or FAIL for each check:
  *   1. The node seals (`signdata` with `encrypttoaddress`, no signing identity); our library opens it, and the plaintext
  *      is exactly the form `nodeForm` builds.
- *   2. Our library seals `nodeForm(data)`, built here from scratch; the node's `decryptdata` opens it.
+ *   2. Our library seals `nodeForm(data)` (src/sovdata/part.ts); the node's `decryptdata` opens it.
  *   3. The node refuses the same data sealed without that form (why the 2026-12-13 check failed).
  *
  * The form: the 20-byte DataDescriptor key, version 1, the compact-size length, then a DataDescriptor
@@ -16,8 +16,7 @@
 import { execFileSync } from 'child_process';
 import { randomBytes } from 'crypto';
 import { sharedVerusLib } from '../src/crypto/seal-v2/verus-lib';
-
-const DATA_DESCRIPTOR_KEY = Buffer.from('08a2ebb2c55f83a8e2a426a53320ed4d42124f4d', 'hex');
+import { nodeForm } from '../src/sovdata/part';
 
 function credential(name: string): string {
   return process.env[name] || execFileSync('docker', ['exec', 'junction41', 'printenv', name], { encoding: 'utf8' }).trim();
@@ -34,17 +33,6 @@ async function rpc(method: string, params: unknown[]): Promise<any> {
   const body = (await res.json()) as { result?: unknown; error?: { message?: string } | null };
   if (body.error) throw new Error(`${method}: ${body.error.message ?? 'error'}`);
   return body.result;
-}
-
-function compactSize(n: number): Buffer {
-  if (n < 253) return Buffer.from([n]);
-  if (n < 0x10000) { const b = Buffer.alloc(3); b[0] = 253; b.writeUInt16LE(n, 1); return b; }
-  const b = Buffer.alloc(5); b[0] = 254; b.writeUInt32LE(n, 1); return b;
-}
-
-export function nodeForm(data: Buffer, salt: Buffer): Buffer {
-  const dd = Buffer.concat([Buffer.from([1, 2]), compactSize(data.length), data, Buffer.from([32]), salt]);
-  return Buffer.concat([DATA_DESCRIPTOR_KEY, Buffer.from([1]), compactSize(dd.length), dd]);
 }
 
 const CH = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
@@ -72,7 +60,7 @@ async function main(): Promise<void> {
   const plain = Buffer.from(lib.decryptData(ivk, Buffer.from(sealed.epk, 'hex'), Buffer.from(sealed.objectdata, 'hex')));
   report('1. our library opens what the node sealed, in the form nodeForm builds', plain.equals(nodeForm(Buffer.from(text), plain.subarray(-32))));
 
-  const ask = (data: Buffer) => {
+  const ask = (data: Uint8Array) => {
     const e = lib.encryptData(address, data);
     return rpc('decryptdata', [{ datadescriptor: { version: 1, flags: 5, objectdata: Buffer.from(e.objectdata).toString('hex'), epk: Buffer.from(e.epk).toString('hex') }, ivk: key.ivk }]);
   };

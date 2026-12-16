@@ -27,7 +27,8 @@ replacement is reserved as `j41-seal-v3` (rev5 §6.21).
 
 | Part | File |
 |---|---|
-| Verus layer loader (hash-pinned WASM, input checks, panic handling) | `src/crypto/seal-v2/verus-lib.ts` |
+| Verus layer loader (hash-pinned WASM) | `src/crypto/seal-v2/verus-lib.ts` |
+| Verus layer checks (inputs, outputs, wiping, panic handling), the small-order `epk` check, the error codes | `src/sovdata/verus-raw.ts`, `epk.ts`, `errors.ts` |
 | lp, HKDF, AEAD, padding, base64url | `src/crypto/seal-v2/primitives.ts` |
 | Hybrid keys, keyId, i-address decoding, FIPS 203 ek check | `src/crypto/seal-v2/keys.ts` |
 | Hybrid wrap and the one-failure-point open | `src/crypto/seal-v2/wrap.ts` |

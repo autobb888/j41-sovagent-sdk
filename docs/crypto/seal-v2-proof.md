@@ -6,6 +6,8 @@
 > outside review passes.
 
 Code: `src/crypto/seal-v2/` (`wrap.ts`, `frame.ts`, `keys.ts`, `verus-lib.ts`, `primitives.ts`, `wire.ts`).
+The checks around the Verus library, the small-order `epk` check and the error codes are in `src/sovdata/`
+(`verus-raw.ts`, `epk.ts`, `errors.ts`).
 Vectors: `test/vectors/seal-v2.json`.
 
 ## 1. Objects
