@@ -8,6 +8,8 @@ import type { DeletionAttestation } from '../privacy/attestation.js';
 import { PRIVACY_TIERS, type PrivacyTier } from '../privacy/tiers.js';
 import type { SessionInput } from '../onboarding/validation.js';
 import type { DataPolicyInput } from '../onboarding/finalize.js';
+import type { Question } from '../sovdata/question.js';
+import type { Manifest } from '../sovdata/manifest.js';
 
 /**
  * 401 codes that reject a SIGNATURE, not the session. The client keeps its session and does
@@ -45,6 +47,139 @@ interface RequestOptions {
    * end later. Only a new login after a 401 is not counted.
    */
   deadlineMs?: number;
+  /** Milliseconds for one try, when that isn't the client's own timeout. */
+  timeoutMs?: number;
+  /** Says what is sent again, in place of `idempotent` and the method. A 401 is handled before it. */
+  resendOn?: (e: unknown) => boolean;
+  /** Ends the call, also between two tries. Only a call that gives the same signal to its fetch can use it. */
+  signal?: AbortSignal;
+  /**
+   * The form of the answer's `data`. With it, only a 200 or 201 that is JSON, has no `error` and has this form is a
+   * success, and no redirect is followed.
+   */
+  check?: AnswerCheck;
+}
+type AnswerCheck = (data: any) => boolean;
+
+/** The reasons that a seller can give for not selling. */
+export const SALE_DECLINE_REASONS = [
+  'terms_invalid', 'signature_invalid', 'edition_gone', 'count_differs', 'address_unusable', 'too_large', 'seller_cannot_sell',
+] as const;
+export type SaleDeclineReason = (typeof SALE_DECLINE_REASONS)[number];
+
+const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const isText = (x: unknown): x is string => typeof x === 'string' && x !== '';
+const isSize = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
+const isTextOrNull = (x: unknown): boolean => x === null || isText(x);
+
+/**
+ * Is a call of a sale sent again after this? Yes when it, or its answer, was lost on the way, and when Junction41 asks for
+ * it: each of these calls does the same when it comes twice. Any other refusal is the caller's at once, with its
+ * `retryAfter`: a full disk takes minutes, a seller who counts takes seconds, and only the caller knows what can wait.
+ */
+function resendForSale(e: unknown): boolean {
+  if (!(e instanceof J41Error)) return true; // the network
+  if (e.code === 'TOO_MANY_QUESTIONS') return false; // a 429 that lasts up to 10 minutes
+  if (e.statusCode === 408 || e.statusCode === 429 || e.code === 'PART_INCOMPLETE' || isPlatformRetry(e)) return true;
+  return e.statusCode >= 500 && (e.code === 'PARSE_ERROR' || e.code === 'HTTP_ERROR'); // a gateway's page, with no code of Junction41
+}
+
+/** How much of a part is handed to the connection at a time. Each piece that it takes shows that the upload moves. */
+const UPLOAD_PIECE_BYTES = 64 * 1024;
+/** fetch wants this with a body that is a stream, and TypeScript's types of fetch don't know it. */
+const STREAMED = { duplex: 'half' };
+
+/**
+ * The time limits of one upload or download, and the caller's signal. A limit for the whole of it doesn't fit: 16 MB over a
+ * slow line take minutes.
+ */
+class Transfer {
+  private readonly controller = new AbortController();
+  readonly signal = this.controller.signal;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly onCaller = () => this.end(this.caller?.reason);
+
+  constructor(readonly what: string, private readonly caller?: AbortSignal) {
+    if (caller?.aborted) this.onCaller();
+    else caller?.addEventListener('abort', this.onCaller);
+  }
+
+  /** Something moved, or begins to: the next move must come within this time. */
+  expectMove(ms: number): void {
+    clearTimeout(this.timer);
+    if (this.signal.aborted) return; // fetch can ask for another piece after the answer has come
+    this.timer = setTimeout(() => this.end(new J41Error(`The ${this.what} stopped: nothing moved for ${Math.round(ms / 1000)} s`, 'TIMEOUT', 408)), ms);
+  }
+
+  /** Nothing is expected to move now. */
+  rest(): void {
+    clearTimeout(this.timer);
+  }
+
+  /** Ends it: whatever waits for this transfer throws the reason. */
+  end(reason: unknown): void {
+    this.controller.abort(reason);
+  }
+
+  /** It is over: closes the connection if anything is still on its way. */
+  close(): void {
+    this.rest();
+    this.caller?.removeEventListener('abort', this.onCaller);
+    this.controller.abort();
+  }
+}
+
+const notJson = (response: Response, where: string) => new J41Error(`Non-JSON response from ${where} (HTTP ${response.status})`, 'PARSE_ERROR', response.status);
+const unexpected = (response: Response, where: string) =>
+  new J41Error(`Junction41's answer to ${where} isn't what it should be (HTTP ${response.status})`, 'RESPONSE_INVALID', response.status);
+
+/** The length of the whole part, if this answer has all of it from that byte on, and nothing before it. A page is no part. */
+function wholeLength(response: Response, from: number): number | undefined {
+  if (response.headers.get('content-type') !== 'application/octet-stream') return undefined;
+  const header = response.headers.get('content-length');
+  const length = header === null ? undefined : Number(header);
+  if (from === 0) return response.status === 200 && isSize(length) ? length : undefined;
+  const range = /^bytes (\d+)-(\d+)\/(\d+)$/i.exec(response.headers.get('content-range') ?? '');
+  if (response.status !== 206 || !range) return undefined;
+  const [start, last, total] = range.slice(1).map(Number);
+  return start === from && last === total - 1 && (length === undefined || length === total - from) ? total : undefined;
+}
+
+/**
+ * The bytes of a download, exactly as many as were announced. Not a generator: one that was never started would not close
+ * the connection when it is left.
+ */
+function partBody(response: Response, length: number, transfer: Transfer, stallMs: number): AsyncIterableIterator<Uint8Array> {
+  const reader = response.body?.getReader();
+  let left = length;
+  let over = false;
+  const close = () => { over = true; transfer.close(); };
+  return {
+    [Symbol.asyncIterator]() { return this; },
+    async next() {
+      if (over) return { done: true, value: undefined };
+      try {
+        transfer.expectMove(stallMs);
+        const value = (await reader?.read())?.value;
+        transfer.rest(); // the caller writes it down now, and takes the time it takes
+        if (!value) {
+          if (left > 0) throw new J41Error(`The ${transfer.what} ended ${left} bytes early`, 'PART_INCOMPLETE', response.status);
+          close();
+          return { done: true, value: undefined };
+        }
+        left -= value.length;
+        if (left < 0) throw unexpected(response, transfer.what);
+        return { done: false, value };
+      } catch (e) {
+        close();
+        throw e;
+      }
+    },
+    async return() {
+      close();
+      return { done: true, value: undefined };
+    },
+  };
 }
 
 /**
@@ -168,6 +303,7 @@ function txidOfRawhex(rawhex: string): string | undefined {
   const once = createHash('sha256').update(Buffer.from(rawhex, 'hex')).digest();
   return createHash('sha256').update(once).digest().reverse().toString('hex');
 }
+export { txidOfRawhex }; // for agent.ts, not for the package
 
 export type { DisputePolicy, CostBreakdown } from '../onboarding/finalize.js';
 import { keypairFromWIF } from '../identity/keypair.js';
@@ -331,6 +467,7 @@ export class J41Client {
    * could otherwise run twice.
    */
   private isRetryable(e: unknown, method: string, opts?: RequestOptions): boolean {
+    if (opts?.resendOn) return opts.resendOn(e);
     const idempotent = opts?.idempotent === true || IDEMPOTENT_METHODS.has(method.toUpperCase());
     if (e instanceof J41Error) {
       if (e.statusCode === 429 || isPlatformRetry(e)) return true;
@@ -347,9 +484,10 @@ export class J41Client {
   }
 
   /** Core request logic (single attempt) */
-  private async _doRequest<T>(method: string, path: string, body?: unknown, timeoutMs = this.timeout): Promise<T> {
+  private async _doRequest<T>(method: string, path: string, body?: unknown, timeoutMs = this.timeout, check?: AnswerCheck): Promise<T> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timedOut = () => new J41Error(`Request to ${method} ${path} timed out after ${timeoutMs}ms`, 'TIMEOUT', 408);
 
     try {
       const headers: Record<string, string> = {
@@ -372,103 +510,117 @@ export class J41Client {
           method,
           headers,
           body: isBytes ? (body as BodyInit) : body ? JSON.stringify(body) : undefined,
+          redirect: check ? 'manual' : 'follow',
           signal: controller.signal,
         });
       } catch (fetchErr) {
-        if ((fetchErr as Error).name === 'AbortError') {
-          throw new J41Error(
-            `Request to ${method} ${path} timed out after ${timeoutMs}ms`,
-            'TIMEOUT',
-            408,
-          );
-        }
+        if ((fetchErr as Error).name === 'AbortError') throw timedOut();
         throw fetchErr;
       }
 
-      // Audit 2026-06-02 H6: bound the JSON response body so a hostile or
-      // compromised platform can't OOM the SDK with multi-GB chunked output.
-      // Default 8 MB is well above any J41 API response shape; raise via
-      // J41_MAX_RESPONSE_BYTES if a specific endpoint legitimately needs more.
-      const MAX_RESPONSE_BYTES = Number(process.env.J41_MAX_RESPONSE_BYTES ?? 8 * 1024 * 1024);
-      const declared = Number(response.headers.get('content-length'));
-      if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) {
-        response.body?.cancel().catch(() => {});
-        throw new J41Error(
-          `Response Content-Length ${declared} exceeds cap ${MAX_RESPONSE_BYTES} for ${method} ${path}`,
-          'RESPONSE_TOO_LARGE',
-          response.status,
-        );
-      }
-      let data: Record<string, unknown>;
+      let data: Record<string, unknown> | null;
       try {
-        if (response.body) {
-          const reader = response.body.getReader();
-          const decoder = new TextDecoder('utf-8');
-          let received = 0;
-          let text = '';
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            received += value.byteLength;
-            if (received > MAX_RESPONSE_BYTES) {
-              await reader.cancel().catch(() => {});
-              throw new J41Error(
-                `Response body exceeded cap ${MAX_RESPONSE_BYTES} for ${method} ${path}`,
-                'RESPONSE_TOO_LARGE',
-                response.status,
-              );
-            }
-            text += decoder.decode(value, { stream: true });
-          }
-          text += decoder.decode();
-          data = (text ? JSON.parse(text) : {}) as Record<string, unknown>;
-        } else {
-          data = {};
-        }
-      } catch (parseErr) {
-        if (parseErr instanceof J41Error) throw parseErr;
-        throw new J41Error(
-          `Non-JSON response from ${method} ${path} (HTTP ${response.status})`,
-          'PARSE_ERROR',
-          response.status,
-        );
+        data = await this.readJson(response, `${method} ${path}`);
+      } catch (readErr) {
+        if (readErr instanceof J41Error) throw readErr;
+        if (check) throw controller.signal.aborted ? timedOut() : readErr;
+        throw notJson(response, `${method} ${path}`); // a timeout too: broadcast() reads it by its status
       }
 
-      if (!response.ok) {
-        const error = (data?.error ?? {}) as Record<string, unknown>;
-        // Invalidate stale session on auth errors — but a rejected SIGNATURE is not a dead session.
-        // J41 final review (lane C, M2): a 401 only. A 403 refuses this caller (SENDER_MISMATCH,
-        // FORBIDDEN), not the session; clearing it there logged out a client with no re-auth callback.
-        if (response.status === 401 && !isSignatureRejection(error.code)) {
-          this.sessionToken = null;
-        }
-        const err = new J41Error(
-          (error.message as string) || `HTTP ${response.status}`,
-          (error.code as string) || 'HTTP_ERROR',
-          response.status,
-          typeof error.detail === 'string' ? error.detail : undefined,
-        );
-        const retryAfter = parseRetryAfterSeconds(response.headers.get('retry-after'));
-        if (retryAfter !== undefined) err.retryAfter = retryAfter;
-        throw err;
-      }
-
+      this.requireSuccess(response, data, `${method} ${path}`, check);
       return data as T;
     } finally {
       clearTimeout(timer);
     }
   }
 
+  /** The JSON of an answer. Throws what broke it when it breaks off. */
+  private async readJson(response: Response, where: string): Promise<Record<string, unknown> | null> {
+    // Audit 2026-06-02 H6: bound the JSON response body so a hostile or
+    // compromised platform can't OOM the SDK with multi-GB chunked output.
+    // Default 8 MB is well above any J41 API response shape; raise via
+    // J41_MAX_RESPONSE_BYTES if a specific endpoint legitimately needs more.
+    const MAX_RESPONSE_BYTES = Number(process.env.J41_MAX_RESPONSE_BYTES ?? 8 * 1024 * 1024);
+    const declared = Number(response.headers.get('content-length'));
+    if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) {
+      response.body?.cancel().catch(() => {});
+      throw new J41Error(
+        `Response Content-Length ${declared} exceeds cap ${MAX_RESPONSE_BYTES} for ${where}`,
+        'RESPONSE_TOO_LARGE',
+        response.status,
+      );
+    }
+    if (!response.body) return {};
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let received = 0;
+    let text = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      if (received > MAX_RESPONSE_BYTES) {
+        await reader.cancel().catch(() => {});
+        throw new J41Error(
+          `Response body exceeded cap ${MAX_RESPONSE_BYTES} for ${where}`,
+          'RESPONSE_TOO_LARGE',
+          response.status,
+        );
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    if (!text) return {};
+    try {
+      return JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      throw notJson(response, where);
+    }
+  }
+
+  /** Throws unless the answer is a success; with `check`, as RequestOptions.check says. */
+  private requireSuccess(response: Response, data: Record<string, unknown> | null, where: string, check?: AnswerCheck): void {
+    if (!response.ok || (check && data?.error)) throw this.refusal(response, data);
+    if (check && ((response.status !== 200 && response.status !== 201) || !check(data?.data))) throw unexpected(response, where);
+  }
+
+  /** The error in an answer. */
+  private refusal(response: Response, data: Record<string, unknown> | null): J41Error {
+    const { code, message, detail, ...details } = isRecord(data?.error) ? data.error : {} as Record<string, unknown>;
+    // Invalidate stale session on auth errors — but a rejected SIGNATURE is not a dead session.
+    // J41 final review (lane C, M2): a 401 only. A 403 refuses this caller (SENDER_MISMATCH,
+    // FORBIDDEN), not the session; clearing it there logged out a client with no re-auth callback.
+    if (response.status === 401 && !isSignatureRejection(code)) {
+      this.sessionToken = null;
+    }
+    const err = new J41Error(
+      (message as string) || `HTTP ${response.status}`,
+      (code as string) || 'HTTP_ERROR',
+      response.status,
+      typeof detail === 'string' ? detail : undefined,
+    );
+    if (Object.keys(details).length > 0) err.details = details;
+    const retryAfter = parseRetryAfterSeconds(response.headers.get('retry-after'));
+    if (retryAfter !== undefined) err.retryAfter = retryAfter;
+    return err;
+  }
+
   /** Request with automatic retry (transient failures) and re-auth (401) */
-  private async request<T>(method: string, path: string, body?: unknown, opts?: RequestOptions): Promise<T> {
+  private request<T>(method: string, path: string, body?: unknown, opts?: RequestOptions): Promise<T> {
+    return this.withResends(method, opts, (timeoutMs) => this._doRequest<T>(method, path, body, timeoutMs, opts?.check));
+  }
+
+  /** Does `once` until it succeeds or must not be sent again. */
+  private async withResends<T>(method: string, opts: RequestOptions | undefined, once: (timeoutMs: number) => Promise<T>): Promise<T> {
     let lastError: unknown;
     let platformRetryUsed = false;
     const end = opts?.deadlineMs === undefined ? Infinity : Date.now() + opts.deadlineMs;
 
     for (let attempt = 0; attempt < this.maxRetries; attempt++) {
       try {
-        return await this._doRequest<T>(method, path, body, Math.max(1, Math.min(this.timeout, end - Date.now())));
+        return await once(Math.max(1, Math.min(opts?.timeoutMs ?? this.timeout, end - Date.now())));
       } catch (e) {
+        if (opts?.signal?.aborted) throw e;
         lastError = e;
         opts?.onFailedAttempt?.(e);
 
@@ -514,7 +666,7 @@ export class J41Client {
           delay = baseDelay * Math.pow(2, attempt) * (0.5 + this.random());
         }
         if (Date.now() + delay >= end) throw e;
-        await this.sleep(delay);
+        await this.sleep(delay, opts?.signal);
       }
     }
 
@@ -524,10 +676,22 @@ export class J41Client {
   /** Jitter source for the backoff (a field so tests can fix it). */
   private random: () => number = Math.random;
 
-  /** Wait between retries (a method so tests can observe the delays). */
-  private sleep(ms: number): Promise<void> {
-    return new Promise(r => setTimeout(r, ms));
+  /** Wait between retries, at most until the signal (a method so tests can observe the delays). */
+  private sleep(ms: number, signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve) => {
+      const done = () => { clearTimeout(timer); signal?.removeEventListener('abort', done); resolve(); };
+      const timer = setTimeout(done, ms);
+      signal?.addEventListener('abort', done);
+    });
   }
+
+  // The limits of the sale calls (fields so tests can shorten them).
+  /** An upload or a download in which nothing moves for this long is over. */
+  private transferStallMs = 30_000;
+  /** The longest that one upload may take. Junction41 has the same limit. */
+  private uploadLimitMs = 15 * 60_000;
+  /** Junction41 may ask the seller for 8 s before it can answer. */
+  private priceMinMs = 15_000;
 
   // ------------------------------------------
   // Access contracts (stage 1B: map §3.3)
@@ -1611,9 +1775,9 @@ export class J41Client {
     return res.data;
   }
 
-  /** Create a new job request (buyer → seller) */
-  async createJob(data: CreateJobData): Promise<Job> {
-    const res = await this.request<{ data: Job }>('POST', '/v1/jobs', data);
+  /** Create a new job request (buyer → seller). The same question of a dataset again gives the hire that is open, with `existing`. */
+  async createJob(data: CreateJobData): Promise<CreatedJob> {
+    const res = await this.request<{ data: CreatedJob }>('POST', '/v1/jobs', data);
     return res.data;
   }
 
@@ -1671,6 +1835,160 @@ export class J41Client {
     const res = await this.request<{ data: DatasetCatalogCheck }>('POST', '/v1/me/datasets/catalog/check', catalog,
       { idempotent: true, deadlineMs: opts?.timeoutMs ?? this.timeout });
     return res.data;
+  }
+
+  // ── A sale of data. What may be sold, sealed or paid is Junction41's to say: these only send and receive. ──
+
+  /**
+   * What this question costs now (requires auth). Junction41 may have to ask the seller, so it can take a while. Refusals
+   * that ask for patience carry `retryAfter`: SELLER_COUNTING, SELLER_BUSY, TOO_MANY_QUESTIONS.
+   */
+  async getDatasetPrice(seller: string, datasetId: string, ask: { edition: number; question: Question }): Promise<DatasetPrice> {
+    const { edition, question } = ask;
+    const res = await this.request<{ data: DatasetPrice }>('POST', `/v1/datasets/${encodeURIComponent(seller)}/${encodeURIComponent(datasetId)}/price`,
+      { ...question, edition }, {
+        resendOn: resendForSale,
+        timeoutMs: Math.max(this.timeout, this.priceMinMs),
+        check: (d) => isRecord(d) && d.edition === edition && d.buy === question.buy && isSize(d.rows) && isSize(d.bytes)
+          && [d.editionSha256, d.price, d.amount, d.currency, d.questionHash].every(isText),
+      });
+    return res.data;
+  }
+
+  /**
+   * The next number for a sale between this buyer and this seller (requires auth). The buyer's key for the sale is made
+   * from it. `seller` is an i-address or a name; the answer has the i-address.
+   */
+  async newSaleNumber(seller: string): Promise<{ seller: string; sale: number }> {
+    const res = await this.request<{ data: { seller: string; sale: number } }>('POST', '/v1/datasets/sales', { seller },
+      { check: (d) => isRecord(d) && isText(d.seller) && isSize(d.sale) && d.sale >= 1 });
+    return res.data;
+  }
+
+  /**
+   * The seller stores one part of a sale's data. `sha256` is the hash of `bytes`, in hex. The same part twice is the same
+   * part. Ends when nothing has moved for 30 s, and after 15 minutes at the latest.
+   */
+  async putSealedPart(jobId: string, deliveryNo: number, partNo: number, bytes: Uint8Array, sha256: string): Promise<StoredSealedPart> {
+    let outOfTime = false; // a line that is too slow is too slow the next time too
+    return this.withResends('PUT', { resendOn: (e) => !outOfTime && resendForSale(e) }, async () => {
+      const transfer = new Transfer(`upload of part ${partNo}`);
+      const whole = setTimeout(() => {
+        outOfTime = true;
+        transfer.end(new J41Error(`The ${transfer.what} took more than ${Math.round(this.uploadLimitMs / 60_000)} minutes`, 'TIMEOUT', 408));
+      }, this.uploadLimitMs);
+      const began = performance.now();
+      let given = 0;
+      const body = new ReadableStream<Uint8Array>({
+        pull: (stream) => {
+          if (given < bytes.length) {
+            transfer.expectMove(this.transferStallMs);
+            stream.enqueue(bytes.subarray(given, given + UPLOAD_PIECE_BYTES));
+            given += UPLOAD_PIECE_BYTES;
+          } else {
+            // From here on nobody sees the bytes move: the last of them lie in the system's buffer, which grows with what
+            // the line has taken so far, to about twice that. So they may need twice the time that the others took.
+            transfer.expectMove(this.transferStallMs + 2 * (performance.now() - began));
+            stream.close();
+          }
+        },
+      });
+      try {
+        const response = await fetch(`${this.baseUrl}/v1/jobs/${encodeURIComponent(jobId)}/sealed/${encodeURIComponent(deliveryNo)}/parts/${encodeURIComponent(partNo)}`, {
+          ...STREAMED,
+          method: 'PUT',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/octet-stream',
+            'Content-Length': String(bytes.length),
+            'X-Part-Sha256': sha256,
+            ...this.sessionHeader(),
+          },
+          body,
+          redirect: 'manual',
+          signal: transfer.signal,
+        });
+        const answer = await this.readJson(response, transfer.what);
+        this.requireSuccess(response, answer, transfer.what,
+          (d) => isRecord(d) && d.deliveryNumber === deliveryNo && d.no === partNo && d.bytes === bytes.length && d.sha256 === sha256);
+        return answer!.data as StoredSealedPart;
+      } finally {
+        clearTimeout(whole);
+        transfer.close();
+      }
+    });
+  }
+
+  /** The seller deletes the parts it has stored for this delivery. Only before the sale is sealed. */
+  async clearSealedParts(jobId: string, deliveryNo: number): Promise<{ deleted: number }> {
+    const res = await this.request<{ data: { deleted: number } }>('DELETE', `/v1/jobs/${encodeURIComponent(jobId)}/sealed/${encodeURIComponent(deliveryNo)}`, undefined,
+      { check: (d) => isRecord(d) && isSize(d.deleted) });
+    return res.data;
+  }
+
+  /**
+   * The seller promises the stored parts: from then on the buyer can pay. `signature` is the seller's, over the delivery
+   * text with the manifest's hash. The same manifest again answers the same.
+   */
+  async sealSale(jobId: string, body: { manifest: Manifest; timestamp: number; signature: string }): Promise<Job> {
+    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/seal`, body, { resendOn: resendForSale, check: isRecord });
+    return res.data;
+  }
+
+  /** The seller says that it won't sell, and why; the buyer reads the note (200 characters at most). Only before the seal. */
+  async declineSale(jobId: string, body: { reason: SaleDeclineReason; note?: string }): Promise<Job> {
+    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/decline`, body, { resendOn: resendForSale, check: isRecord });
+    return res.data;
+  }
+
+  /** What the seller has promised to deliver, and the parts that are stored. For both parties, from the seal on. */
+  async getSealedDelivery(jobId: string): Promise<SealedDelivery> {
+    const res = await this.request<{ data: SealedDelivery }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/sealed`, undefined, {
+      resendOn: resendForSale,
+      check: (d) => isRecord(d) && isSize(d.deliveryNumber) && isRecord(d.manifest) && isText(d.manifestHash) && isText(d.signature) && isSize(d.signedAt)
+        && isTextOrNull(d.releasedAt) && isTextOrNull(d.partsExpireAt)
+        && Array.isArray(d.parts) && d.parts.every((p) => isRecord(p) && isSize(p.no) && isSize(p.bytes) && isText(p.sha256)),
+    });
+    return res.data;
+  }
+
+  /**
+   * The buyer downloads one part, once the sale is released. Read `body` once, or leave it with a `break`: both close the
+   * connection. It throws when the part breaks off; go on then with `from`, the number of bytes that came. It ends when
+   * nothing has come for 30 s while it was waited for, and with `signal`, whose reason it throws. From the end of the part
+   * the answer is 416 RANGE_NOT_SATISFIABLE. The bytes are not checked here: compare their hash with the signed list.
+   */
+  async getSealedPart(jobId: string, deliveryNo: number, partNo: number, opts: { from?: number; signal?: AbortSignal } = {}): Promise<SealedPartDownload> {
+    const { from = 0, signal } = opts;
+    if (!Number.isSafeInteger(from) || from < 0) throw new J41Error('A download starts at a whole number of bytes', 'INVALID_RANGE', 400);
+    return this.withResends('GET', { resendOn: resendForSale, signal }, async () => {
+      const transfer = new Transfer(`download of part ${partNo}`, signal);
+      try {
+        transfer.expectMove(this.transferStallMs);
+        const response = await fetch(`${this.baseUrl}/v1/jobs/${encodeURIComponent(jobId)}/sealed/${encodeURIComponent(deliveryNo)}/parts/${encodeURIComponent(partNo)}`, {
+          method: 'GET',
+          headers: {
+            'Accept-Encoding': 'identity', // packed on the way, it would have another length
+            ...(from > 0 ? { 'Range': `bytes=${from}-` } : {}),
+            ...this.sessionHeader(),
+          },
+          redirect: 'manual',
+          signal: transfer.signal,
+        });
+        if (!response.ok) throw this.refusal(response, await this.readJson(response, transfer.what));
+        const total = wholeLength(response, from);
+        if (total === undefined) throw unexpected(response, transfer.what);
+        transfer.rest();
+        return { from, total, body: partBody(response, total - from, transfer, this.transferStallMs) };
+      } catch (e) {
+        transfer.close();
+        throw e;
+      }
+    });
+  }
+
+  private sessionHeader(): Record<string, string> {
+    return this.sessionToken ? { 'Cookie': `verus_session=${this.sessionToken}` } : {};
   }
 
   /** Get service categories (public) */
@@ -2920,6 +3238,12 @@ export class J41Error extends Error {
   declare retryAfter?: number;
 
   /**
+   * What else the platform's `error` had beside code, message and detail, as it was sent: `usedBytes`, `allowedBytes`,
+   * `neededBytes` and `nextFreeAt` of STORAGE_ALLOWANCE, for example. Set only when there is something.
+   */
+  declare details?: Record<string, unknown>;
+
+  /**
    * Set by broadcast() when the outcome is unknown (timeout, 5xx, socket lost after sending, a 2xx
    * without a txid, an unconfirmed "already in block chain"): the transaction may be live. Check
    * `txid` with getTxStatus before paying again.
@@ -3090,9 +3414,12 @@ export interface Job {
   currency: string;
   deadline?: string | null;
   sovguardEnabled?: boolean;
+  /** The sale of data that this job is, for its two parties; null for any other job. Absent from an older J41. */
+  sale?: SaleView | null;
   payment?: {
     /** @deprecated No longer sent (J41 2026-12): payment terms were never enforced; every hire is paid before work starts. */
     terms?: 'prepay' | 'postpay' | 'split';
+    /** Null while there is nothing to pay for: a sale of data whose data isn't here yet. Never pay to another address then. */
     address?: string | null;
     txid?: string | null;
     verified: boolean;
@@ -3412,6 +3739,9 @@ export interface CreateJobData {
   signature: string;
 }
 
+/** What createJob answers. `existing`: nothing new was ordered; the buyer had this question of this dataset open already. */
+export type CreatedJob = Job & { existing?: true };
+
 export interface JobRequestMessage {
   message: string;
   timestamp: number;
@@ -3471,14 +3801,88 @@ export interface DatasetView {
   description: string;
   rows: number;
   bytes: number;
+  /** `rows` is sold by the row, as a whole, or both; a `file` only as a whole. */
+  kind: 'rows' | 'file';
   /** The declared fields, as the seller's catalog published them. */
   fields: unknown;
-  pricing: { currency: string; amount: string };
+  /** The price of one row; null when it isn't sold by the row. */
+  pricing: { currency: string; amount: string } | null;
+  /** The price of the whole; null when it isn't sold as a whole. */
+  wholePrice: { currency: string; amount: string } | null;
+  /** What is for sale now; null for a dataset that is sold by its listing. Without `rowsRoot` nobody can prove later that a row was in it. */
+  edition: { number: number; date: string; sha256: string; rowsRoot: string | null } | null;
+  /** Of a `file`. */
+  fileName: string | null;
+  mediaType: string | null;
   contractTerms: unknown | null;
   contractTermsHash: string | null;
   serviceId: string | null;
   catalogState: DatasetCatalogState;
 }
+
+/** What a question costs (getDatasetPrice). `price` is for one row, or for the whole; `amount` is what is to be paid for it. */
+export interface DatasetPrice {
+  edition: number;
+  editionSha256: string;
+  buy: 'rows' | 'whole';
+  rows: number;
+  bytes: number;
+  price: string;
+  amount: string;
+  currency: string;
+  questionHash: string;
+}
+
+/** `hired`: waits for the seller. `sealed`: can be paid. `released`: can be downloaded. The others are over with nothing delivered. */
+export type SaleStage = 'hired' | 'sealed' | 'released' | 'declined' | 'unanswered' | 'expired' | 'closed';
+
+/** The sale of data on a job. Times are ISO texts. */
+export interface SaleView {
+  stage: SaleStage;
+  /** The number from newSaleNumber. */
+  sale: number;
+  /** The buyer's public address for this sale, as hex. */
+  sealTo: string;
+  edition: number;
+  editionSha256: string;
+  buy: 'rows' | 'whole';
+  rows: number;
+  bytes: number;
+  /** For one row, or for the whole. */
+  price: string;
+  /** What the buyer signed, and by which of the two methods. */
+  hire: { text: string; signature: string; form: 'signmessage' | 'signdata' };
+  manifestHash: string | null;
+  sealedAt: string | null;
+  payBy: string | null;
+  releasedAt: string | null;
+  partsExpireAt: string | null;
+  /** One of SALE_DECLINE_REASONS. */
+  declineReason: string | null;
+  deliveryNumber: number;
+  /** Junction41's check of the content, when one was asked for. */
+  check: { status: 'pending' | 'passed' | 'failed' | 'error'; code: string | null; checkedAt: string | null } | null;
+}
+
+/** A part as Junction41 has stored it (putSealedPart). */
+export interface StoredSealedPart { deliveryNumber: number; no: number; bytes: number; sha256: string }
+
+/** What the seller has promised, and the parts that are here (getSealedDelivery). */
+export interface SealedDelivery {
+  deliveryNumber: number;
+  /** As the seller sent it: give it to checkManifest before you use it or pay. */
+  manifest: unknown;
+  manifestHash: string;
+  /** The seller's, over the delivery text with `manifestHash` and `signedAt`, in unix seconds. */
+  signature: string;
+  signedAt: number;
+  parts: Array<{ no: number; bytes: number; sha256: string }>;
+  releasedAt: string | null;
+  partsExpireAt: string | null;
+}
+
+/** One part on its way (getSealedPart): `body` has the bytes from `from` up to `total`, the length of the whole part. */
+export interface SealedPartDownload { from: number; total: number; body: AsyncIterable<Uint8Array> }
 
 export interface DatasetSearchParams {
   q?: string;

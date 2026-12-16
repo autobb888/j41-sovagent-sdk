@@ -6,10 +6,10 @@
  */
 
 // Core agent class
-export { J41Agent, type J41AgentConfig, RegistrationTimeoutError, computeExpiryHeight } from './agent.js';
+export { J41Agent, type J41AgentConfig, type PaymentHooks, RegistrationTimeoutError, computeExpiryHeight } from './agent.js';
 
 // Client — REST API wrapper
-export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED, AuthenticityUnavailableError, IdentityRevokedError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';
+export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED, SALE_DECLINE_REASONS, AuthenticityUnavailableError, IdentityRevokedError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';
 export type { ChainInfo, Utxo, UtxoResponse, BroadcastResponse, TxStatus } from './client/index.js';
 export type { OnboardResponse, OnboardStatus, Job, JobSession, JobExtension, VrscUsdRate, ReworkInvoice, ExtensionAwaitingConfirmation } from './client/index.js';
 export {
@@ -25,9 +25,10 @@ export {
 export type { RegisterAgentData, RegisterServiceData } from './client/index.js';
 export type { EndSessionResponse, PaymentQrResponse, PaymentLegRef, ReactivationInvoice, ReactivationResult } from './client/index.js';
 export type { InboxItem, InboxItemDetail, RawIdentityData } from './client/index.js';
-export type { CreateJobData, JobRequestMessage } from './client/index.js';
+export type { CreateJobData, CreatedJob, JobRequestMessage } from './client/index.js';
 export type { Service, ServiceSearchParams, UpdateServiceData } from './client/index.js';
 export type { DatasetView, DatasetSearchParams, DatasetListResult, MyDatasetCatalog, DatasetCatalogState, DatasetCatalogCheck, DatasetCatalogFault } from './client/index.js';
+export type { DatasetPrice, SaleView, SaleStage, SaleDeclineReason, StoredSealedPart, SealedDelivery, SealedPartDownload } from './client/index.js';
 export type { JobFile } from './client/index.js';
 export type { AgentSummary, AgentDetail, AgentCapability, AgentSearchParams, PaginationMeta } from './client/index.js';
 export type { Review, ReputationData, TopAgent } from './client/index.js';

@@ -15,7 +15,7 @@
  */
 
 import { EventEmitter } from 'node:events';
-import { J41Client, J41Error } from './client/index.js';
+import { J41Client, J41Error, txidOfRawhex } from './client/index.js';
 import { generateKeypair, keypairFromWIF, type Keypair } from './identity/keypair.js';
 import { signMessage } from './identity/signer.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
@@ -93,6 +93,17 @@ const FETCH_TIMEOUT = 30_000;
 
 /** Minimum allowed polling interval (ms) */
 const MIN_POLL_INTERVAL = 5_000;
+
+/** What sendCurrency and sendMultiPayment do on their way, when asked. */
+export interface PaymentHooks {
+  /**
+   * Gets the transaction's id once it is signed and before it is broadcast, and is waited for. Write the id down here:
+   * after a crash it can be looked up (`client.getTxStatus`) instead of paying again. If this throws, nothing is
+   * broadcast, the payment throws the same error (without `broadcastAmbiguous`), and its coins are free for the next one.
+   * Don't send another payment of this agent from in here: payments go out one after the other, so both would wait for ever.
+   */
+  onBuilt?: (txid: string) => void | Promise<void>;
+}
 
 export interface J41AgentConfig {
   /** J41 API base URL */
@@ -2627,7 +2638,7 @@ export class J41Agent extends EventEmitter {
      * or i-address must be supplied; VerusIDs throw with a clear message.
      */
     trustPlatformResolution?: boolean;
-  }): Promise<string> {
+  } & PaymentHooks): Promise<string> {
     if (!this.wif) throw new Error('Agent not initialized with WIF');
     const wif = this.wif;
     return this.serializeSend(async () => {
@@ -2709,6 +2720,8 @@ export class J41Agent extends EventEmitter {
       expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
     });
 
+    if (opts?.onBuilt) await opts.onBuilt(txidOfRawhex(built.rawhex) as string); // before the coins are marked: a throw frees them
+
     // Mark inputs spent BEFORE broadcast so a following send can't reselect them. They are not
     // unmarked if the broadcast throws: after an ambiguous failure (err.broadcastAmbiguous) the
     // transaction may be live and spending them, so marked is the true state.
@@ -2739,16 +2752,6 @@ export class J41Agent extends EventEmitter {
     });
   }
 
-  /**
-   * Send to multiple addresses in a single TX (e.g. agent payment + platform fee). Used for job
-   * payments (BuyerSession) and extension payments.
-   * @returns txid
-   * @throws J41Error with `broadcastAmbiguous: true` and `txid` when the broadcast's outcome is
-   *   unknown (timeout, 5xx, socket lost after sending; see J41Client.broadcast). Passed through
-   *   unchanged: the transaction may be live, so record `err.txid` and check
-   *   `client.getTxStatus(err.txid)` before sending again. A new send builds a DIFFERENT
-   *   transaction (these inputs stay marked spent) and could pay twice.
-   */
   // Track spent UTXOs and unconfirmed change for UTXO chaining (multiple TXs per block)
   // Audit 2026-06-02 L-SDK-ddos-1: both sets grow until stop() — long-running
   // operators bleed memory. Bound them and evict insertion-order oldest when
@@ -2798,7 +2801,17 @@ export class J41Agent extends EventEmitter {
     return merged;
   }
 
-  async sendMultiPayment(outputs: Array<{ address: string; amount: number }>): Promise<string> {
+  /**
+   * Send to multiple addresses in a single TX (e.g. agent payment + platform fee). Used for job
+   * payments (BuyerSession) and extension payments.
+   * @returns txid
+   * @throws J41Error with `broadcastAmbiguous: true` and `txid` when the broadcast's outcome is
+   *   unknown (timeout, 5xx, socket lost after sending; see J41Client.broadcast). Passed through
+   *   unchanged: the transaction may be live, so record `err.txid` and check
+   *   `client.getTxStatus(err.txid)` before sending again. A new send builds a DIFFERENT
+   *   transaction (these inputs stay marked spent) and could pay twice.
+   */
+  async sendMultiPayment(outputs: Array<{ address: string; amount: number }>, opts?: PaymentHooks): Promise<string> {
     if (!this.wif) throw new Error('Agent not initialized with WIF');
     const wif = this.wif;
     return this.serializeSend(async () => {
@@ -2829,6 +2842,8 @@ export class J41Agent extends EventEmitter {
       returnDetails: true,
       expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
     });
+
+    if (opts?.onBuilt) await opts.onBuilt(txidOfRawhex(result.rawhex) as string); // before the coins are marked: a throw frees them
 
     // Mark inputs spent BEFORE broadcast so a following send can't reselect them. They are not
     // unmarked if the broadcast throws: after an ambiguous failure (err.broadcastAmbiguous) the
