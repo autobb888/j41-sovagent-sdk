@@ -2,18 +2,16 @@
  * A question on a dataset: the whole of it, or the rows that fit some conditions, in an order, up to a limit. The seller
  * answers it, the buyer checks the answer, Junction41 checks it again in a dispute, and all of them by the rules here.
  *
- *  - A row is a line holding one JSON object. Of duplicate keys the last one counts, as JSON.parse has it.
+ *  - A row is a line of at most 262144 bytes holding one JSON object. Of duplicate keys the last one counts, as
+ *    JSON.parse has it.
  *  - A column counts only if the row itself has it and its value has the declared type. Nothing is converted. In an enum
  *    column any text counts, also a value the catalog doesn't declare.
  *  - Numbers are JavaScript numbers, so 12345678901234567890 equals 12345678901234567891. One too large to be a number
  *    counts as missing.
- *  - eq and in compare exactly. gte and lte include the bound. contains ignores case.
+ *  - eq and in compare exactly. gte and lte include the bound. contains ignores case (`ignoreCase`).
  *  - q is searched, ignoring case, in the row's string and enum columns, each on its own.
  *  - Sort: numbers by value, text by UTF-16 code units, missing values last in both directions, ties by row number.
  *    The limit comes after the sort.
- *
- * Lower case is the language's own, and its table grows with Unicode: two programs can disagree about a letter that one
- * of them doesn't know yet.
  *
  * The same rules a second time, in Python: test/fixtures/make-question-vectors.py.
  */
@@ -49,15 +47,37 @@ export type CheckedQuestion = { ok: true; question: Question } | { ok: false; me
 /** The most rows one sale holds. */
 export const MAX_SALE_ROWS = 20000;
 
+/** A longer line is no row: a text that long is sold as a file. Read as JSON, it could fill the memory of whoever checks it. */
+export const MAX_ROW_BYTES = 262144;
+
+/** The canonical text of a question. A sale's terms, at most 8192 bytes, hold the question and a few hundred bytes more. */
+const MAX_QUESTION_BYTES = 7168;
+
 const MAX_CONDITIONS = 8;
 const MAX_IN_VALUES = 32;
 const MAX_TEXT = 256;
+const QUESTION_KEYS = ['buy', 'where', 'q', 'sort', 'limit'];
 const OPS = ['eq', 'in', 'gte', 'lte', 'contains'];
 /** Up to 200 characters, ending on a letter, a number, ? or !. */
 const Q = /^[a-z0-9](?:[a-z0-9 _.,:;!?'"()-]{0,198}[a-z0-9?!])?$/;
 /** Controls, line and paragraph separators, and (with the `u` flag) a surrogate that stands alone. */
 const UNSAFE_TEXT = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\ud800-\udfff]/u;
 const UNSAFE_MESSAGE = 'holds a control character, a line or paragraph separator, or a lone surrogate.';
+
+/** ASCII and the Western European letters. All that have a case are in CASED, so such a text can be lowered at once. */
+const LATIN_1 = /^[\0-\xff]*$/;
+/** Latin, Greek, Cyrillic, Armenian and full-width Latin. */
+const CASED = /[A-Z\u00c0-\u00de\u0100-\u024f\u0370-\u03ff\u0400-\u052f\u0531-\u0556\u1e00-\u1eff\u1f00-\u1fff\uff21-\uff3a]+/g;
+
+/**
+ * Two texts that differ only in case come out the same: the letters of CASED in lower case, and a final sigma as a
+ * sigma. Other letters stay as they are, because their lower case depends on how new the program is, and then two
+ * programs would pick different rows.
+ */
+export function ignoreCase(text: string): string {
+  if (LATIN_1.test(text)) return text.toLowerCase();
+  return text.replace(CASED, (letters) => letters.toLowerCase()).replace(/\u03c2/g, '\u03c3');
+}
 
 type JsonObject = Record<string, unknown>;
 
@@ -91,6 +111,10 @@ function isLonger(text: string, max: number): boolean {
   let n = 0;
   for (const _ of text) if (++n > max) return true;
   return false;
+}
+
+function utf8(text: string): Uint8Array {
+  return new TextEncoder().encode(text);
 }
 
 /** A copy of a list, or null if it is longer than `max`, however long that is. */
@@ -167,9 +191,9 @@ function check(input: unknown, fields: Field[]): Question | string {
   const buy = own(input, 'buy');
   if (buy !== 'rows' && buy !== 'whole') return 'buy must be rows or whole.';
   for (const key of Object.keys(input)) {
-    if (key === 'buy') continue;
-    if (buy === 'whole') return `${key} is not allowed when buying the whole dataset.`;
-    if (key !== 'where' && key !== 'q' && key !== 'sort' && key !== 'limit') return `${key} is not a question field.`;
+    const known = QUESTION_KEYS.includes(key);
+    if (buy === 'rows' && !known) return `${key} is not a question field.`;
+    if (buy === 'whole' && key !== 'buy' && !(known && input[key] === undefined)) return `${key} is not allowed when buying the whole dataset.`;
   }
   if (buy === 'whole') return { buy };
 
@@ -183,30 +207,32 @@ function check(input: unknown, fields: Field[]): Question | string {
     if (typeof condition === 'string') return condition;
     question.where.push(condition);
   }
-  if (has(input, 'q')) {
-    const q = input.q;
+  const q = own(input, 'q');
+  if (q !== undefined && q !== '') {
     if (isUnsafe(q)) return `q ${UNSAFE_MESSAGE}`;
-    if (!isText(q) || (q !== '' && !Q.test(q))) return 'q is not a valid question.';
-    if (q !== '') question.q = q;
+    if (!isText(q) || !Q.test(q)) return 'q is not a valid question.';
+    question.q = q;
   }
-  if (has(input, 'sort')) {
-    const sort = checkSort(input.sort, fields);
+  const order = own(input, 'sort');
+  if (order !== undefined) {
+    const sort = checkSort(order, fields);
     if (typeof sort === 'string') return sort;
     question.sort = sort;
   }
-  if (has(input, 'limit')) {
-    const limit = input.limit;
+  const limit = own(input, 'limit');
+  if (limit !== undefined) {
     if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > MAX_SALE_ROWS) {
       return `limit must be a whole number from 1 to ${MAX_SALE_ROWS}.`;
     }
     question.limit = limit;
   }
+  if (utf8(canonicalJson(question)).length > MAX_QUESTION_BYTES) return 'The question is too long.';
   return question;
 }
 
 /**
  * Is this a question on a dataset with these fields? The question comes back rebuilt from its checked parts: no empty
- * `q`, and no key that was not asked for. `input` may be anything: this never throws. `fields` is a checked catalog's.
+ * `q`, and no key that holds undefined. `input` may be anything: this never throws. `fields` is a checked catalog's.
  */
 export function checkQuestion(input: unknown, fields: Field[]): CheckedQuestion {
   try {
@@ -234,7 +260,7 @@ function questionIn(from: Question): Question {
  */
 export function questionHash(dataset: string, edition: number, question: Question, h: Hashes): string {
   const text = canonicalJson({ dataset, edition, ...questionIn(question) });
-  return toHex(h.sha256(new TextEncoder().encode(text)));
+  return toHex(h.sha256(utf8(text)));
 }
 
 /** For the code that runs a question. One that breaks a rule runs nowhere, instead of fitting the wrong rows. */
@@ -244,13 +270,14 @@ function checked(question: Question, fields: Field[]): Question {
   return r.question;
 }
 
+/** `contains` gets its value from `ignoreCase`. */
 function holds(v: unknown, { op, value }: Condition): boolean {
   switch (op) {
     case 'eq': return v === value;
     case 'in': return (value as unknown[]).includes(v);
     case 'gte': return isNumber(v) && v >= (value as number);
     case 'lte': return isNumber(v) && v <= (value as number);
-    case 'contains': return isText(v) && v.toLowerCase().includes((value as string).toLowerCase());
+    case 'contains': return isText(v) && ignoreCase(v).includes(value as string);
     default: return false;
   }
 }
@@ -259,11 +286,42 @@ function holds(v: unknown, { op, value }: Condition): boolean {
 export function rowTest(question: Question, fields: Field[]): (row: unknown) => boolean {
   const asked = checked(question, fields);
   if (asked.buy === 'whole') return isObject;
-  const { where, q } = asked;
+  const where = asked.where.map((c) => (c.op === 'contains' ? { ...c, value: ignoreCase(c.value as string) } : c));
+  // Its characters are small ASCII letters and signs already.
+  const q = asked.q;
   const textColumns = fields.filter((f) => f.type === 'string' || f.type === 'enum').map((f) => f.name);
   return (row) => isObject(row)
     && where.every((c) => holds(own(row, c.field), c))
     && (q === undefined || textColumns.some((name) => holds(own(row, name), { field: name, op: 'contains', value: q })));
+}
+
+type SortValue = string | number | undefined;
+
+/** What a row is sorted by, and the order of two such values with the numbers of their rows. */
+function sorting(question: Question, fields: Field[]): {
+  valueOf: (row: unknown) => SortValue;
+  compare: (x: SortValue, xIndex: number, y: SortValue, yIndex: number) => number;
+} {
+  const asked = checked(question, fields);
+  const sort = asked.buy === 'rows' ? asked.sort : undefined;
+  if (!sort) return { valueOf: () => undefined, compare: (_x, xIndex, _y, yIndex) => xIndex - yIndex };
+  const isValue = fields.some((f) => f.name === sort.field && f.type === 'number') ? isNumber : isText;
+  const up = sort.dir === 'asc' ? 1 : -1;
+  return {
+    valueOf: (row) => {
+      const v = isObject(row) ? own(row, sort.field) : undefined;
+      return isValue(v) ? v : undefined;
+    },
+    compare: (x, xIndex, y, yIndex) => {
+      if (x === undefined || y === undefined) {
+        if (x !== undefined) return -1;
+        if (y !== undefined) return 1;
+      } else if (x !== y) {
+        return x < y ? -up : up;
+      }
+      return xIndex - yIndex;
+    },
+  };
 }
 
 export interface NumberedRow {
@@ -273,33 +331,16 @@ export interface NumberedRow {
 
 /** The order of the answer, for Array.sort. Two rows are never equal. Throws if the question doesn't fit the fields. */
 export function compareRows(question: Question, fields: Field[]): (a: NumberedRow, b: NumberedRow) => number {
-  const asked = checked(question, fields);
-  const sort = asked.buy === 'rows' ? asked.sort : undefined;
-  if (!sort) return (a, b) => a.index - b.index;
-  const isValue = fields.some((f) => f.name === sort.field && f.type === 'number') ? isNumber : isText;
-  const valueIn = ({ row }: NumberedRow): string | number | undefined => {
-    const v = isObject(row) ? own(row, sort.field) : undefined;
-    return isValue(v) ? v : undefined;
-  };
-  const up = sort.dir === 'asc' ? 1 : -1;
-  return (a, b) => {
-    const x = valueIn(a);
-    const y = valueIn(b);
-    if (x === undefined || y === undefined) {
-      if (x !== undefined) return -1;
-      if (y !== undefined) return 1;
-    } else if (x !== y) {
-      return x < y ? -up : up;
-    }
-    return a.index - b.index;
-  };
+  const { valueOf, compare } = sorting(question, fields);
+  return (a, b) => compare(valueOf(a.row), a.index, valueOf(b.row), b.index);
 }
 
 /** Refuses bytes that aren't UTF-8, and keeps a byte order mark, which then isn't JSON. */
 const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
-/** The row in one line, or null if the line isn't exactly one JSON object in UTF-8. */
+/** The row in one line, or null if the line isn't exactly one JSON object in UTF-8, or has more than MAX_ROW_BYTES. */
 export function parseRow(line: Uint8Array): object | null {
+  if (!(line instanceof Uint8Array) || line.length > MAX_ROW_BYTES) return null;
   try {
     const row: unknown = JSON.parse(UTF8.decode(line));
     return isObject(row) ? row : null;
@@ -310,19 +351,20 @@ export function parseRow(line: Uint8Array): object | null {
 
 /**
  * The answer to a question: the lines themselves, untouched, with their numbers from 0. A line that isn't a row is never
- * picked, but has a number. It holds every row that fits in memory.
+ * picked, but has a number. It keeps the lines it picks, and of each row only the value it is sorted by: a row read as
+ * JSON can take many times the memory of its line.
  */
 export function pickRows(lines: Iterable<Uint8Array>, question: Question, fields: Field[]): { index: number; line: Uint8Array }[] {
   const fits = rowTest(question, fields);
-  const order = compareRows(question, fields);
-  const found: (NumberedRow & { line: Uint8Array })[] = [];
+  const { valueOf, compare } = sorting(question, fields);
+  const found: { index: number; line: Uint8Array; value: SortValue }[] = [];
   let index = 0;
   for (const line of lines) {
     const row = parseRow(line);
-    if (fits(row)) found.push({ index, line, row });
+    if (fits(row)) found.push({ index, line, value: valueOf(row) });
     index++;
   }
-  found.sort(order);
+  found.sort((a, b) => compare(a.value, a.index, b.value, b.index));
   const limit = question.buy === 'rows' ? question.limit : undefined;
   return found.slice(0, limit).map((r) => ({ index: r.index, line: r.line }));
 }

@@ -4,17 +4,22 @@
 A second implementation, written from the rules below and not from src/sovdata/question.ts, so the two check each other.
 Rows and questions are kept as the JSON text that is sent, because how a number is written is part of what is tested.
 
-  - A row is a line holding one JSON object. Of duplicate keys the last one counts. Row numbers start at 0.
+  - A row is a line of at most 262144 bytes holding one JSON object in UTF-8. Of duplicate keys the last one counts. Row
+    numbers start at 0. A line that isn't a row is never picked, but has a number.
   - A column counts only if the row has it and its value has the declared type. Nothing is converted.
   - Numbers are 64-bit floats; one too large for that counts as missing.
-  - eq and in compare exactly. gte and lte include the bound. contains ignores case.
+  - eq and in compare exactly. gte and lte include the bound. contains ignores case, see below.
   - q is searched, ignoring case, in the row's string and enum columns, each on its own.
   - Sort: numbers by value, text by UTF-16 code units, missing values last both ways, ties by row number.
     The limit comes after the sort.
   - The canonical text is RFC 8785 over {dataset, edition, ...question}; the hash is its sha256.
+    Of the question alone it has at most 7168 bytes.
 
-Lower case is each language's own, and its table grows with Unicode. So no letter here may have a lower case that differs
-between Unicode versions, and two programs can disagree about a letter that one of them doesn't know yet.
+Ignoring case: A-Z and the letters of CASED below are lowered one by one, and a final sigma counts as a sigma. Every other
+letter is compared as it is, because programs of different ages disagree about the case of newer letters.
+
+A line of "table" is a text; or {"hex"}, its bytes; or {"text", "bytes"}: the text with as many spaces after its first
+character as it takes to make that many bytes.
 
 Run: python3 -I test/fixtures/make-question-vectors.py test/fixtures/sovdata-question-vectors.json"""
 import hashlib
@@ -41,11 +46,17 @@ ROWS = [
     r'{"rank":1,"title":"The Power of the Dog","genre":"drama","seen":true,"score":7.5,"note":"slow and sure"}',
     r'{"rank":2,"title":"Free Guy","genre":"comedy","seen":false,"score":7.5}',
     r'{"rank":3,"title":"Dune","genre":"Sci-Fi","seen":true,"score":8}',
+    '\ufeff{"rank":100,"title":"Dune, after a byte order mark"}',
+    '',
     r'{"rank":4,"title":"dune","genre":"Sci-Fi","seen":false,"score":8.0,"note":"in lower case"}',
     r'{"rank":5,"title":"DUNE","genre":"Sci-Fi","seen":true,"score":80e-1,"note":null}',
     r'{"rank":100,"title":"A hundred","genre":"drama","score":1e2}',
     r'{"rank":1e2,"title":"A hundred, as 1e2","genre":"comedy","score":100}',
     r'{"rank":100.0,"title":"A hundred, as 100.0","score":"100"}',
+    {'hex': b'{"rank":100,"title":"Dune, with half a letter \xc3"}'.hex()},
+    r'[1]',
+    {'text': '{"rank":100,"title":"Dune, one byte too long"}', 'bytes': 262145},
+    {'text': '{"rank":101,"title":"As long as a row may be"}', 'bytes': 262144},
     r'{"rank":"100","title":"A hundred, as text","genre":"drama","score":true}',
     r'{"rank":null,"title":"No rank at all","score":7.50}',
     r'{"title":"The rank is missing","genre":"comedy","score":null}',
@@ -78,7 +89,24 @@ ROWS = [
     r'{"rank":63,"__proto__":{"title":"Dune"},"constructor":7}',
     r'{"rank":64,"title":"A column nobody declared","secret":"hidden words"}',
     '{"rank":65,"title":"A line separator:\u2028here"}',
+    '{"rank":70,"title":"GRO\u1e9e"}',
+    '{"rank":70,"title":"gro\u00df"}',
+    '{"rank":70,"title":"gross"}',
+    '{"rank":71,"title":"\u041c\u041e\u0421\u041a\u0412\u0410 \u0401"}',
+    '{"rank":72,"title":"\u0531\u0532 \uff21\uff22 \u1f08\u0394 \u01c4 \u0178"}',
+    '{"rank":73,"title":"\ua7d3"}',
+    '{"rank":73,"title":"\u10d0"}',
+    '{"rank":73,"title":"\U00010428"}',
 ]
+
+
+def line_bytes(line):
+    if isinstance(line, str):
+        return line.encode('utf-8')
+    if 'hex' in line:
+        return bytes.fromhex(line['hex'])
+    text = line['text'].encode('utf-8')
+    return text[:1] + b' ' * (line['bytes'] - len(text)) + text[1:]
 
 
 def rows_question(where='[]', rest=''):
@@ -130,11 +158,20 @@ QUESTIONS = [
     ('contains, any case', one('title', 'contains', '"DUN"')),
     ('contains, empty text is any text', one('title', 'contains', '""')),
     ('contains, an emoji', one('title', 'contains', '"\U0001f600"')),
-    ('contains, a sigma at the end of a word', one('title', 'contains', '"\u0394\u039f\u03a3"')),
-    ('contains, a sigma alone', one('title', 'contains', '"\u03a3"')),
-    ('contains, a dotted capital I', one('title', 'contains', '"\u0130"')),
+    ('contains, a capital sigma is a final one too', one('title', 'contains', '"\u0394\u039f\u03a3"')),
+    ('contains, a final sigma is a sigma', one('title', 'contains', '"\u03b4\u03bf\u03c2"')),
+    ('contains, a sigma is a final one', one('title', 'contains', '"\u03c3"')),
+    ('contains, a capital sharp s is a small one', one('title', 'contains', '"o\u1e9e"')),
+    ('contains, a small sharp s is a capital one', one('title', 'contains', '"O\u00df"')),
+    ('contains, a dotted capital I', one('title', 'contains', '"\u0130STAN"')),
+    ('contains, an i and a dot above', one('title', 'contains', '"i\u0307stan"')),
     ('contains, a plain i is not a dotted one', one('title', 'contains', '"istanbul"')),
-    ('contains, the Kelvin sign is a k', one('title', 'contains', '"300 k"')),
+    ('contains, Cyrillic', one('title', 'contains', '"\u043c\u043e\u0441\u043a\u0432\u0430 \u0451"')),
+    ('contains, Armenian, full width, old Greek and Latin', one('title', 'contains', '"\u0561\u0562 \uff41\uff42 \u1f00\u03b4 \u01c6 \u00ff"')),
+    ('contains, the Kelvin sign is not a k', one('title', 'contains', '"300 k"')),
+    ('contains, a capital that older programs do not know', one('title', 'contains', '"\ua7d2"')),
+    ('contains, a Georgian capital', one('title', 'contains', '"\u1c90"')),
+    ('contains, a Deseret capital', one('title', 'contains', '"\U00010400"')),
     ('contains, a column that is only inherited', one('constructor', 'contains', '""')),
     ('contains, 256 characters of two units each', one('title', 'contains', '"%s"' % ('\U0001f600' * 256))),
     # several conditions, q
@@ -144,6 +181,10 @@ QUESTIONS = [
     ('q in any text column, any case', rows_question('[]', ',"q":"sure"')),
     ('q in an enum column, also a value nobody declared', rows_question('[]', ',"q":"dra"')),
     ('q in horror', rows_question('[]', ',"q":"horror"')),
+    ('q of one character', rows_question('[]', ',"q":"9"')),
+    ('q of 200 characters', rows_question('[]', ',"q":"%s"' % ('a' * 200))),
+    ('q with everything it may hold, ending on ?', rows_question('[]', r""","q":"0 _.,:;!?'\"()-z?" """.strip())),
+    ('q ending on !', rows_question('[]', ',"q":"dune!"')),
     ('q does not run over two columns', rows_question('[]', ',"q":"guycomedy"')),
     ('q does not search an undeclared column', rows_question('[]', ',"q":"hidden"')),
     ('q does not search text in a number column', rows_question('[]', ',"q":"50"')),
@@ -160,6 +201,7 @@ QUESTIONS = [
     ('limit at a tie, up', rows_question('[]', sort('score', 'asc', 2))),
     ('limit at a tie, down', rows_question('[]', sort('score', 'desc', 4))),
     ('limit reaches the rows with no value', rows_question('[]', sort('score', 'desc', 10))),
+    ('limit 1', rows_question('[]', sort('rank', 'desc', 1))),
     ('limit with no sort', rows_question('[]', ',"limit":3')),
     ('limit past the last row, written 2e4', rows_question('[]', ',"limit":2e4')),
     ('conditions, q, sort and limit together', one('rank', 'lte', '1e2', ',"q":"a",' + sort('title', 'desc', 5)[1:])),
@@ -204,6 +246,9 @@ REFUSED = [
     ('eq with a list', one('rank', 'eq', '[1]')),
     ('q with capitals', rows_question('[]', ',"q":"Dune"')),
     ('q of 201 characters', rows_question('[]', ',"q":"%s"' % ('a' * 201))),
+    ('q ending on a full stop', rows_question('[]', ',"q":"dune."')),
+    ('q starting with a question mark', rows_question('[]', ',"q":"?dune"')),
+    ('q with a sign it may not hold', rows_question('[]', ',"q":"a&b"')),
     ('q with a newline', rows_question('[]', r',"q":"dune\n"')),
     ('q is null', rows_question('[]', ',"q":null')),
     ('sort is not an object', rows_question('[]', ',"sort":"rank"')),
@@ -219,6 +264,19 @@ REFUSED = [
     ('limit true', rows_question('[]', ',"limit":true')),
 ]
 
+# Each alone between two letters, in a text to look for.
+REFUSED_CHARACTERS = [*range(0x00, 0x20), *range(0x7f, 0xa0), 0x2028, 0x2029, 0xd800, 0xdbff, 0xdc00, 0xdfff]
+ACCEPTED_CHARACTERS = [0x20, 0x7e, 0xa0, 0x2027, 0x202a, 0xd7ff, 0xe000, 0xffff, 0x10000, 0x10ffff]
+
+# Latin, Greek, Cyrillic, Armenian and full-width Latin letters.
+CASED = [(0x41, 0x5a), (0xc0, 0xde), (0x100, 0x24f), (0x370, 0x3ff), (0x400, 0x52f), (0x531, 0x556), (0x1e00, 0x1eff),
+         (0x1f00, 0x1fff), (0xff21, 0xff3a)]
+
+
+def ignore_case(text):
+    letters = [c.lower() if any(a <= ord(c) <= b for a, b in CASED) else c for c in text]
+    return ''.join(letters).replace('\u03c2', '\u03c3')
+
 
 def no_constant(name):
     raise ValueError(name + ' is not JSON')
@@ -231,6 +289,8 @@ def read_json(text):
 
 def read_row(line):
     """The row in these bytes, or None."""
+    if len(line) > 262144:
+        return None
     try:
         row = read_json(line.decode('utf-8'))
     except ValueError:
@@ -349,6 +409,8 @@ def check_question(asked, field_list):
         if not is_number(limit) or limit != math.floor(limit) or not 1 <= limit <= 20000:
             raise Refused('limit must be a whole number from 1 to 20000.')
         out['limit'] = limit
+    if len(canonical(out).encode('utf-8')) > 7168:
+        raise Refused('The question is too long.')
     return out
 
 
@@ -362,7 +424,7 @@ def holds(row, c):
     if op == 'in':
         return any(type(v) is type(x) and v == x for x in want)
     if op == 'contains':
-        return isinstance(v, str) and want.lower() in v.lower()
+        return isinstance(v, str) and ignore_case(want) in ignore_case(v)
     return is_number(v) and (v >= want if op == 'gte' else v <= want)
 
 
@@ -376,7 +438,7 @@ def answer(lines, question, field_list):
     picked = [
         (i, row) for i, row in rows
         if all(holds(row, c) for c in question['where'])
-        and (q is None or any(isinstance(row.get(n), str) and q in row[n].lower() for n in text_columns))
+        and (q is None or any(isinstance(row.get(n), str) and q in ignore_case(row[n]) for n in text_columns))
     ]
     if 'sort' in question:
         name, down = question['sort']['field'], question['sort']['dir'] == 'desc'
@@ -425,30 +487,68 @@ def canonical(v):
     return '{' + ','.join(canonical(k) + ':' + canonical(v[k]) for k in keys) + '}'
 
 
+def long_question(size, letter='x'):
+    """A question whose canonical text has this many bytes."""
+    width = len(letter.encode('utf-8'))
+
+    def text(last):
+        return one('title', 'in', json.dumps([letter * (256 // width)] * 27 + [last], ensure_ascii=False))
+
+    return text('y' * (size - len(canonical(read_json(text(''))).encode('utf-8'))))
+
+
+def sha256(text):
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def refusal(asked):
+    try:
+        check_question(asked, FIELDS)
+    except Refused as why:
+        return str(why)
+
+
 def main(out_path):
-    lines = [row.encode('utf-8') for row in ROWS]
+    lines = [line_bytes(row) for row in ROWS]
     cases, refused = [], []
-    for name, text in QUESTIONS:
+    for name, text in QUESTIONS + [('7168 bytes of question', long_question(7168))]:
         question = check_question(read_json(text), FIELDS)
         signed = canonical({'dataset': DATASET, 'edition': EDITION, **question})
         cases.append({'name': name, 'question': text, 'rows': answer(lines, question, FIELDS), 'canonical': signed,
-                      'hash': hashlib.sha256(signed.encode('utf-8')).hexdigest()})
-    for name, text in REFUSED:
-        try:
-            check_question(read_json(text), FIELDS)
-        except Refused as why:
-            refused.append({'name': name, 'question': text, 'message': str(why)})
-        else:
+                      'hash': sha256(signed)})
+    too_long = [('7169 bytes of question', long_question(7169)),
+                ('more than 7168 bytes, but not characters', long_question(7300, '\U0001f600'))]
+    for name, text in REFUSED + too_long:
+        message = refusal(read_json(text))
+        if message is None:
             raise SystemExit('not refused: ' + name)
+        refused.append({'name': name, 'question': text, 'message': message})
+    for c in REFUSED_CHARACTERS + ACCEPTED_CHARACTERS:
+        asked = {'buy': 'rows', 'where': [{'field': 'title', 'op': 'contains', 'value': 'a%sb' % chr(c)}]}
+        if (refusal(asked) is None) != (c in ACCEPTED_CHARACTERS):
+            raise SystemExit('not as listed: U+%04X' % c)
+    letters = ''.join('%04x %s\n' % (c, ' '.join('%04x' % ord(x) for x in ignore_case(chr(c)))) for a, b in CASED for c in range(a, b + 1))
     doc = {
         '_note': 'Written by test/fixtures/make-question-vectors.py, a second implementation of the rules, not by the code it '
-                 'checks. "table" and "question" hold JSON text as it is sent. Row numbers start at 0.',
+                 'checks. "table" and "question" hold JSON text as it is sent. A line of the table can also be '
+                 '{"hex"}, its bytes, or {"text", "bytes"}: the text with as many spaces after its first character as it '
+                 'takes to make that many bytes. Row numbers start at 0.',
         'dataset': DATASET, 'edition': EDITION, 'fields': FIELDS, 'table': ROWS, 'cases': cases, 'refused': refused,
+        'characters': {
+            '_note': 'Code points: each alone between two letters, in a text to look for.',
+            'refused': REFUSED_CHARACTERS, 'accepted': ACCEPTED_CHARACTERS,
+        },
+        'ignoreCase': {
+            '_note': 'sha256 over one line for each code point of these ranges, in order: the code point, a space, what it '
+                     'counts as (several code points with a space between), a newline; in hex, at least 4 digits. A program '
+                     'that gets another sum has other letters, and would pick other rows.',
+            'ranges': ['%04x-%04x' % pair for pair in CASED], 'sha256': sha256(letters),
+        },
     }
     # One line for each row and each case. What is invisible in an editor is written as an escape.
     text = json.dumps(doc, ensure_ascii=False, indent=1)
     text = re.sub(r'\[\n\s+(\d[\d,\s]*?)\n\s+\]', lambda m: '[' + re.sub(r'\s+', '', m.group(1)) + ']', text)
-    text = re.sub('[\u007f-\u009f\u2028\u2029]', lambda m: '\\u%04x' % ord(m.group(0)), text)
+    text = re.sub('[\u007f-\u009f\u2028\u2029\ufeff]', lambda m: '\\u%04x' % ord(m.group(0)), text)
     with open(out_path, 'w', encoding='utf-8') as f:
         f.write(text + '\n')
 

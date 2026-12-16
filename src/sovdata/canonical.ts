@@ -16,7 +16,10 @@ function isPlain(value: object): boolean {
   return proto === null || Object.getPrototypeOf(proto) === null;
 }
 
-/** Throws on anything JSON can't hold as it is: undefined, NaN, a Date, half a surrogate pair, a cycle. Nothing is left out or converted. */
+/**
+ * Throws on anything JSON can't hold as it is: undefined, NaN, a Date, half a surrogate pair, a cycle. Left out, as
+ * JSON.stringify does: symbol keys, hidden keys, and named keys on a list.
+ */
 export function canonicalJson(value: unknown): string {
   if (value === null || typeof value === 'boolean') return String(value);
   if (typeof value === 'number') {
