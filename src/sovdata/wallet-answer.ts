@@ -7,8 +7,8 @@
  *   the address (43), a spending key (169) if flag 2
  *
  * either bare or as the data of a DataDescriptor, which then has its 20-byte key, version 1 and a length in
- * front. Which one a wallet sends is not known until a phone answers, so both are read and `wrapped` says
- * which it was.
+ * front. By its code, Verus Mobile v1.1.1 always sends the second form, wrapped. The bare one is read too, and
+ * `wrapped` says which it was.
  *
  * The bytes are a stranger's: anything but exactly one of these forms is refused. No message here quotes them,
  * because a misplaced field could be a key.

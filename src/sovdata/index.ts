@@ -22,3 +22,5 @@ export * from './row-proof.js';
 export * from './price.js';
 export * from './catalog.js';
 export * from './terms.js';
+export * from './manifest.js';
+export * from './check.js';

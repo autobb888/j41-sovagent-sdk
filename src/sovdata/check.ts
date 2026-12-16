@@ -1,0 +1,205 @@
+/**
+ * Did the buyer get what they paid for? The buyer's program asks this of an opened delivery, and Junction41 asks the same
+ * in a dispute.
+ *
+ *  - A whole purchase is right if it is the published edition, byte for byte.
+ *  - Bought rows are right if there are as many as the terms say, if each fits the conditions, if they stand in the order
+ *    that was asked for, and if the proof leads from them to the root that the seller published for everyone.
+ *  - A line ends at \n and nowhere else, and the last line has its \n too.
+ *
+ * Not shown by any of this: that the data is true, or that nothing was left out. The order is checked between the rows
+ * that came, so a better one that is missing isn't noticed. And if the edition has no root, the row numbers, and with them
+ * the order of equal rows, are only the seller's word.
+ */
+import { toHex } from './bytes.js';
+import type { Hashes } from './hashes.js';
+import { contentHash, type Manifest } from './manifest.js';
+import { rootFromRows, rowLeaf } from './mmr.js';
+import { MAX_ROW_BYTES, compareRows, parseRow, rowTest, type Field, type NumberedRow } from './question.js';
+import { decodeProof, type RowProof } from './row-proof.js';
+import type { SaleTerms } from './terms.js';
+
+export type ContentFailure =
+  | 'CONTENT_SIZE'
+  | 'CONTENT_HASH'
+  | 'EDITION_HASH'
+  | 'ROW_UNREADABLE'
+  | 'ROW_COUNT'
+  | 'ROW_NOT_MATCHING'
+  | 'ORDER'
+  | 'ROW_PROOF'
+  | 'PROOF_MISSING';
+
+/** At most one entry for each code: the first that was found. A row is named by its place in the answer, from 1. */
+export interface ContentCheck {
+  ok: boolean;
+  /** How many rows the content has. 0 for a file, and if the content was refused before its lines were counted. */
+  rows: number;
+  failures: { code: ContentFailure; detail: string }[];
+}
+
+export interface Delivered {
+  /** What the caller knows by itself: the terms from saleTerms, and the catalog's record of the edition in them. */
+  terms: SaleTerms;
+  fields: Field[];
+  kind: 'rows' | 'file';
+  editionRows: number;
+  rowsRoot?: string | null;
+  /** What the seller sent: the manifest from checkManifest, and the rest from openDelivery. */
+  manifest: Manifest;
+  content: Uint8Array;
+  proof?: Uint8Array | null;
+}
+
+type Fail = (code: ContentFailure, detail: string) => void;
+
+const LINE_BREAK = 10;
+
+function hasRightSize({ content, manifest }: Delivered, fail: Fail): boolean {
+  if (content instanceof Uint8Array && content.length === manifest?.bytes) return true;
+  fail('CONTENT_SIZE', 'The content does not have the size that the manifest says.');
+  return false;
+}
+
+/** What stands after the last line break is a line too. Counted byte by byte, because there may be 100 million lines. */
+function countLines(content: Uint8Array): number {
+  let breaks = 0;
+  for (let i = 0; i < content.length; i++) if (content[i] === LINE_BREAK) breaks++;
+  return content.length > 0 && content[content.length - 1] !== LINE_BREAK ? breaks + 1 : breaks;
+}
+
+/** The lines without their line breaks: windows on the content, not copies. */
+function cutLines(content: Uint8Array): Uint8Array[] {
+  const lines: Uint8Array[] = [];
+  let at = 0;
+  while (at < content.length) {
+    const found = content.indexOf(LINE_BREAK, at);
+    const end = found === -1 ? content.length : found;
+    lines.push(content.subarray(at, end));
+    at = end + 1;
+  }
+  return lines;
+}
+
+function checkWhole(d: Delivered, h: Hashes, fail: Fail): number {
+  if (!hasRightSize(d, fail)) return 0;
+  const hash = contentHash(d.content, null, h);
+  const isNamed = hash === d.manifest.content;
+  const isPublished = hash === d.terms.editionSha256;
+  if (!isNamed) fail('CONTENT_HASH', 'The content does not have the fingerprint that the manifest says.');
+  if (!isPublished) fail('EDITION_HASH', 'The content is not the edition that the terms name.');
+  if (!isNamed || !isPublished || d.kind === 'file') return 0;
+  // These are the published bytes, so a line nobody can read is no reason to refuse them. A wrong count is the catalog's fault.
+  const rows = countLines(d.content);
+  if (rows !== d.editionRows) fail('ROW_COUNT', `The edition has ${rows} rows, and the catalog says ${d.editionRows}.`);
+  return rows;
+}
+
+function readProof(bytes: Uint8Array): RowProof | null {
+  try {
+    return decodeProof(bytes);
+  } catch {
+    return null;
+  }
+}
+
+/** What is wrong with the proof's counts and row numbers, or null. There are as many numbers as rows. */
+function wrongNumbers({ rowsInEdition, indexes }: RowProof, { editionRows, rowsRoot }: Delivered): string | null {
+  // Refused, and not passed over: a caller who forgot the root would take these rows for proved.
+  if (rowsRoot == null && rowsInEdition !== 0) return 'The proof is for a root, and the edition has none.';
+  if (rowsRoot != null && rowsInEdition !== editionRows) return `The proof is for an edition of ${rowsInEdition} rows, and the catalog says ${editionRows}.`;
+  const seen = new Set<number>();
+  for (const [k, index] of indexes.entries()) {
+    if (!(index < editionRows)) return `Row ${k + 1} has a number that the edition does not have.`;
+    if (seen.has(index)) return `Row ${k + 1} has the number of a row before it.`;
+    seen.add(index);
+  }
+  return null;
+}
+
+/** Each row by itself, and against the one before it if there are row numbers. */
+function checkEachRow(lines: Uint8Array[], indexes: number[] | null, { terms, fields }: Delivered, fail: Fail): void {
+  let fits: (row: unknown) => boolean;
+  let compare: (a: NumberedRow, b: NumberedRow) => number;
+  try {
+    fits = rowTest(terms, fields);
+    compare = compareRows(terms, fields);
+  } catch {
+    fail('ROW_NOT_MATCHING', 'The question in the terms cannot be asked of these fields, so no row was checked.');
+    return;
+  }
+  const sortField = terms.buy === 'rows' ? terms.sort?.field : undefined;
+  let before: (NumberedRow & { place: number }) | null = null;
+  for (const [k, line] of lines.entries()) {
+    const place = k + 1;
+    const row = parseRow(line) as Record<string, unknown> | null;
+    if (!row) {
+      fail('ROW_UNREADABLE', `Row ${place} is not one JSON object in UTF-8 of at most ${MAX_ROW_BYTES} bytes.`);
+      continue;
+    }
+    if (!fits(row)) fail('ROW_NOT_MATCHING', `Row ${place} does not fit the conditions in the terms.`);
+    if (!indexes) continue;
+    // Only the column that sorts, because a parsed row can take many times the memory of its line.
+    const sortedBy = sortField !== undefined && Object.hasOwn(row, sortField) ? { [sortField]: row[sortField] } : {};
+    const here = { row: sortedBy, index: indexes[k], place };
+    if (before && compare(before, here) > 0) fail('ORDER', `Row ${place} should come before row ${before.place} in the order that the terms ask for.`);
+    before = here;
+  }
+}
+
+/** Do these lines and the proof lead to the published root? A leaf is always made from the line itself. */
+function leadsToRoot(lines: Uint8Array[], { indexes, salts, hashes }: RowProof, { editionRows, rowsRoot }: Delivered, h: Hashes): boolean {
+  const rising = indexes.map((_, k) => k).sort((a, b) => indexes[a] - indexes[b]);
+  const leaves = rising.map((k) => rowLeaf(lines[k], salts[k], h));
+  const root = rootFromRows(editionRows, rising.map((k) => indexes[k]), leaves, hashes, h);
+  return root !== null && toHex(root) === rowsRoot;
+}
+
+function checkRows(d: Delivered, wanted: number, h: Hashes, fail: Fail): number {
+  if (!hasRightSize(d, fail)) return 0;
+  if (d.proof == null) {
+    fail('PROOF_MISSING', 'Bought rows come with a proof, and there is none.');
+    return 0;
+  }
+  // Before the fingerprint, because the salt of the fingerprint is in it.
+  const proof = readProof(d.proof);
+  if (!proof) {
+    fail('ROW_PROOF', 'The proof cannot be read.');
+    return 0;
+  }
+  if (contentHash(d.content, proof.contentSalt, h) !== d.manifest.content) {
+    fail('CONTENT_HASH', 'The content does not have the fingerprint that the manifest says.');
+    return 0;
+  }
+  const rows = countLines(d.content);
+  if (rows !== wanted) {
+    fail('ROW_COUNT', `The content has ${rows} rows, and the terms say ${wanted}.`);
+    return rows;
+  }
+  const proved = proof.indexes.length;
+  const wrong = proved === rows ? wrongNumbers(proof, d) : null;
+  if (proved !== rows) fail('ROW_COUNT', `The proof is for ${proved} rows, and the terms say ${wanted}.`);
+  if (wrong) fail('ROW_PROOF', wrong);
+  const isNumbered = proved === rows && !wrong;
+
+  const lines = cutLines(d.content);
+  checkEachRow(lines, isNumbered ? proof.indexes : null, d, fail);
+  if (d.content[d.content.length - 1] !== LINE_BREAK) fail('ROW_UNREADABLE', `Row ${rows} has no line break at its end.`);
+  if (isNumbered && d.rowsRoot != null && !leadsToRoot(lines, proof, d, h)) {
+    fail('ROW_PROOF', 'The rows and their proof do not lead to the root that the seller published for this edition.');
+  }
+  return rows;
+}
+
+/**
+ * The verdict on an opened delivery. Whatever the seller sent, this never throws, and no detail quotes it. The cheap
+ * checks come first, and a content with the wrong size or fingerprint is never read.
+ */
+export function checkContent(d: Delivered, h: Hashes): ContentCheck {
+  const failures: ContentCheck['failures'] = [];
+  const fail: Fail = (code, detail) => {
+    if (!failures.some((f) => f.code === code)) failures.push({ code, detail });
+  };
+  const rows = d.terms.buy === 'whole' ? checkWhole(d, h, fail) : checkRows(d, d.terms.rows, h, fail);
+  return { ok: failures.length === 0, rows, failures };
+}
