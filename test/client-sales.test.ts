@@ -378,8 +378,7 @@ describe('what is sent again, and what isn\'t', () => {
       }
     });
 
-    it(`${name}: an answer that stops in the middle is a timeout`, async () => {
-      if (name === 'getSealedPart') return; // below
+    if (name !== 'getSealedPart') it(`${name}: an answer that stops in the middle is a timeout`, async () => { // a part: below
       const s = await listen((req, res) => { req.resume(); res.writeHead(200, { 'content-type': 'application/json' }); res.write('{"data":'); });
       const { c } = client(s.url, { timeout: 80, stallMs: 80 });
       Object.assign(c as any, { priceMinMs: 80 });
