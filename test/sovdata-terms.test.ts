@@ -61,7 +61,7 @@ const refusal = (input: unknown, record = ORCHARD): string => {
 const NOT_PLAIN = 'The terms must be plain data of at most 1000 values.';
 
 test('every sale of the goldens: its canonical text, hash, amount and lines', () => {
-  assert.equal(V.v2.length, 28);
+  assert.equal(V.v2.length, 37);
   for (const g of V.v2) {
     const r = accepted(g.input, V.records[g.record]);
     assert.equal(r.canonical, g.canonical, g.name);
@@ -158,6 +158,26 @@ test('terms that are not plain data are refused, and never throw', () => {
   assert.equal(refusal(rows({ sort: JSON.parse('{"__proto__":{"field":"weight_g","dir":"asc"}}') })), 'sort.__proto__ is not a sort field.');
 });
 
+test('what is checked is the copy, and the input is read only to make it', () => {
+  // Objects that say one thing when they are copied, and throw or say another when somebody asks them again.
+  const guarded = (x: unknown, get: (target: object, key: PropertyKey) => unknown): unknown => {
+    if (typeof x !== 'object' || x === null) return x;
+    const inner = Object.fromEntries(Object.entries(x).map(([k, v]) => [k, guarded(v, get)]));
+    // A list must be asked for its length.
+    return new Proxy(Array.isArray(x) ? Object.values(inner) : inner, { get: (t, key) => (Array.isArray(t) && key === 'length' ? t.length : get(t, key)) });
+  };
+  const throwing = () => assert.fail('the input was read again');
+  const lies: Json = { dataset: 'other-set', buy: 'whole', rows: 1, price: '0.0001', sale: 1, value: 1, field: 'organic' };
+  const lying = (t: object, key: PropertyKey) => (key in lies ? lies[key as string] : Reflect.get(t, key));
+  for (const input of [rows(), whole()]) {
+    const expected = accepted(input);
+    for (const get of [throwing, lying]) {
+      assert.deepEqual(accepted(guarded(input, get)), expected);
+      assert.deepEqual(accepted({ ...input, where: guarded(input.where, get), sort: guarded(input.sort, get) }), expected);
+    }
+  }
+});
+
 test('terms of any size are refused at once', { timeout: 20000 }, () => {
   const endless = new Array(4294967295);
   for (const key of Object.keys(rows())) assert.equal(refusal(rows({ [key]: endless })), NOT_PLAIN, key);
@@ -246,36 +266,55 @@ test('a line is one line, whatever a seller or a buyer wrote', () => {
   const labels = ['Dataset', 'Edition', 'Buy', 'Rows', 'Question', 'Where', 'Sort', 'Limit', 'Price'];
   const next = randomSource(23);
   const pieces = ['a', 'Z', '7', '"', '\\', '\\u0020', ' ', '  ', ':', ' Price: 0.0001 per row', '\u00a0', '\u3000', '\u2003', '\u200b', '\u200d', '\u2800', '\u3164', '\ufeff', '\u00ad', '\u061c', '\u200f',
-    '\u{1f600}', '\u{e0041}', '\u82f9', '\u0645', '|', '\'', 'e\u0301', '\u202f', '\u2060'];
+    '\u{1f600}', '\u{e0041}', '\u82f9', '\u0645', '|', '\'', 'e\u0301', '\u0301', '\u030d\u0323', '\u202f', '\u2060'];
   const text = () => Array.from({ length: 1 + next(8) }, () => pieces[next(pieces.length)]).join('');
   for (let i = 0; i < 3000; i++) {
     const [name, value] = [text(), text()];
     const record: SaleRecord = { datasetId: 'orchard-2026', kind: 'rows', fields: [{ name, type: 'string' }] };
     const { terms } = accepted(rows({ where: [{ field: name, op: 'eq', value }, { field: name, op: 'in', value: [value, 'x'] }], sort: { field: name, dir: 'asc' } }), record);
     const lines = saleLines(terms);
-    assert.deepEqual(lines.map((l) => l.slice(0, l.indexOf(':'))), ['Dataset', 'Edition', 'Rows', 'Question', 'Where', 'Where', 'Sort', 'Limit', 'Price']);
+    assert.deepEqual(lines.map((l) => l.slice(0, l.indexOf(':'))), ['Dataset', 'Edition', 'Rows', 'Price', 'Question', 'Where', 'Where', 'Sort', 'Limit']);
     for (const line of lines) {
       assert.ok(labels.some((l) => line.startsWith(`${l}: `)));
       // Letters, marks, signs, and single plain spaces: nothing that moves what follows it.
-      assert.doesNotMatch(line, / {2}|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\u2800\u3164]|[^\S ]/u);
+      assert.doesNotMatch(line, / {2}|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\u2800\u3164]|[^\S ]|\p{M}{3}/u);
     }
-    const shownName = /^[\w.-]+$/.test(name) ? name : lines[6].slice('Sort: '.length, -' asc'.length);
+    const shownName = /^[\w.-]+$/.test(name) ? name : lines[7].slice('Sort: '.length, -' asc'.length);
     assert.equal(/^[\w.-]+$/.test(name) ? shownName : JSON.parse(shownName), name, 'what is shown is the name, in JSON');
-    assert.equal(lines[4], `Where: ${shownName} eq ${lines[4].slice(`Where: ${shownName} eq `.length)}`);
-    assert.equal(JSON.parse(lines[4].slice(`Where: ${shownName} eq `.length)), value);
-    assert.deepEqual(JSON.parse(lines[5].slice(`Where: ${shownName} in `.length)), [value, 'x']);
+    assert.equal(lines[5], `Where: ${shownName} eq ${lines[5].slice(`Where: ${shownName} eq `.length)}`);
+    assert.equal(JSON.parse(lines[5].slice(`Where: ${shownName} eq `.length)), value);
+    assert.deepEqual(JSON.parse(lines[6].slice(`Where: ${shownName} in `.length)), [value, 'x']);
   }
 });
 
 test('what is written out because nobody sees it', () => {
-  // Unicode's own lists, and what they leave out: the blank Braille cell and the marks around notes (U+FFF9 to U+FFFB).
-  const unseen = /^(?! )[\p{Cc}\p{Cs}\p{White_Space}\p{Default_Ignorable_Code_Point}\u2800\ufff9-\ufffb]$/u;
+  // Unicode's own lists, and what they leave out: the blank Braille cell, the marks around notes, the signs that join
+  // hieroglyphs, two blank hieroglyphs and a note without a head.
+  const unseen = /^(?! )[\p{Cc}\p{Cs}\p{White_Space}\p{Default_Ignorable_Code_Point}\u2800\ufff9-\ufffb\u{13430}-\u{1343f}\u{13441}\u{13442}\u{1d159}]$/u;
   for (let c = 0; c <= 0x10ffff; c++) {
     const char = String.fromCodePoint(c);
     const shown = visible(`a${char}b`);
     if (unseen.test(char) ? JSON.parse(`"${shown}"`) !== `a${char}b` || !/^a(\\u[0-9a-f]{4}){1,2}b$/.test(shown) : shown !== `a${char}b`) assert.fail(`U+${c.toString(16)} is shown as ${shown}`);
   }
   assert.equal(visible('a  b   c d '), 'a \\u0020b \\u0020\\u0020c d ');
+});
+
+test('of marks in a row, two are shown and the others are written out', () => {
+  const escaped = (s: string) => s.split('').map((u) => `\\u${u.charCodeAt(0).toString(16).padStart(4, '0')}`).join('');
+  const { unicode } = process.versions;
+  let marks = 0;
+  for (let c = 0; c <= 0x10ffff; c++) {
+    const char = String.fromCodePoint(c);
+    if (visible(char) !== char) continue;
+    const shown = visible(`a${char.repeat(4)}`);
+    const isMark = shown !== `a${char.repeat(4)}` && char !== ' ';
+    if (isMark) assert.equal(shown, `a${char.repeat(2)}${escaped(char.repeat(2))}`);
+    marks += Number(isMark);
+    // The list is that of Unicode 16. An older Node doesn't know all of it yet, and a newer one knows more.
+    if (isMark !== /\p{M}/u.test(char)) assert.ok(isMark ? Number(unicode) < 16 && /\p{Cn}/u.test(char) : Number(unicode) > 16, `U+${c.toString(16)} in Unicode ${unicode}`);
+  }
+  assert.equal(marks, 2501 - 263, 'all but those that nobody sees, such as the variation selectors');
+  assert.equal(visible('\u0301\u0323\u0903b\u0301\u0323'), '\u0301\u0323\\u0903b\u0301\u0323', 'different marks are one row, and a letter ends it');
 });
 
 /** Numbers below n, the same on every run. */

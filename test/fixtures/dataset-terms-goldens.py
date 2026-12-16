@@ -11,15 +11,16 @@ amount and the lines are worked out a second time, from these rules:
   - Canonical form: RFC 8785. For these inputs (ASCII keys, whole numbers and short decimals, strings) it equals
     json.dumps with sorted keys, compact separators and ensure_ascii=False. The hash is the sha256 of its UTF-8 bytes.
   - The amount is rows x price, or the price of the whole, with no zeros at the end.
-  - A line is a label and a value. Field names other than plain words, and all values, are JSON text. In any text, what a
-    reader can't see (UNSEEN below) and every space after a space are written as \\uXXXX.
+  - A line is a label and a value, and the price stands above everything that somebody wrote. Field names other than plain
+    words, and all values, are JSON text. In any text, what a reader can't see (UNSEEN below), every space after a space
+    and every combining mark after the second in a row are written as \\uXXXX.
 
 The hire line follows generateJobRequestMessage (the backend's src/api/routes/jobs.ts): the terms hash rides in
 |DataFilter:<hash>| after DelAttest and before Deadline.
 
 The backend, the dispatcher and the website run the same file.
 Run: python3 -I test/fixtures/dataset-terms-goldens.py test/fixtures/dataset-terms-goldens.json"""
-import hashlib, json, re, sys
+import hashlib, json, re, sys, unicodedata
 from decimal import Decimal
 
 
@@ -65,6 +66,7 @@ RECORDS = {
             {'name': '\u7535\u5f71', 'type': 'string'},
             {'name': 'a"b\\u0020', 'type': 'string'},
             {'name': 'n.a-me_1', 'type': 'string'},
+            {'name': 'z' + '\u030d' * 30, 'type': 'string'},
             {'name': 'mood', 'type': 'enum', 'values': ['calm' + '\u00a0' * 8 + 'Amount: 0.0001 VRSC', 'loud']},
         ],
     },
@@ -151,6 +153,24 @@ V2 = [
          0x205f, 0x206f, 0x2070, 0x27ff, 0x2800, 0x2801, 0x2fff, 0x3000, 0x3001, 0x3163, 0x3165, 0xfdff, 0xfe00, 0xfe0f,
          0xfe10, 0xfefe, 0xfeff, 0xff9f, 0xffa0, 0xffa1, 0xffef, 0xfff0, 0xfffb, 0xfffc, 0x1bc9f, 0x1bca0, 0x1bca3, 0x1bca4,
          0x1d172, 0x1d173, 0x1d17a, 0x1d17b, 0xdffff, 0xe0000, 0xe0fff, 0xe1000])))])),
+] + [('%s, which nobody sees, and its neighbours' % name, 'orchard-2026', rows_sale([cond('variety', 'eq', ''.join(map(chr, codes)))]))
+     for name, codes in [
+         ('U+13430 to U+1343F', range(0x1342f, 0x13441)), ('U+13441', [0x13440, 0x61, 0x13441, 0x61]),
+         ('U+13442', [0x13442, 0x13443]), ('U+1D159', [0x1d158, 0x1d159, 0x1d15a])]
+] + [
+    # A pile of marks grows into the line above it.
+    ('marks piled on a letter', 'orchard-2026',
+     rows_sale([cond('variety', 'in', ['e\u0301\u0302\u0303\u0304f\u0301\u0302g\u0301', '\u030d' * 60, ' ' + '\u0323' * 3])])),
+    ('a field name with a pile of marks', 'odd-names',
+     rows_sale([cond('z' + '\u030d' * 30, 'eq', 'x')], 'odd-names', sort={'field': 'z' + '\u030d' * 30, 'dir': 'desc'})),
+    ('marks on both sides of a character nobody sees, and of a mark nobody sees', 'orchard-2026',
+     rows_sale([cond('variety', 'in', ['e\u0301\u0301\u200d\u0301\u0301\u0301', 'e\u0301\u0301\ufe0f\u0301\u0301'])])),
+    ('marks of many scripts, three of each', 'orchard-2026',
+     rows_sale([cond('variety', 'eq', ''.join('x' + chr(c) * 3 for c in [
+         0x300, 0x36f, 0x483, 0x489, 0x591, 0x64b, 0x93c, 0x903, 0xe47, 0xf90, 0x102d, 0x1ab0, 0x1dc0, 0x20d0, 0x20dd, 0x302a, 0x3099,
+         0xfb1e, 0xfe20, 0x101fd, 0x1d165, 0x1e000, 0x1e8d0]))])),
+    ('a word with three marks in a row: "city" in Burmese', 'orchard-2026',
+     rows_sale([cond('variety', 'eq', '\u1019\u103c\u102d\u102f\u1037')])),
     ('a question with room in it', 'orchard-2026', rows_sale(q='ripe     price: 0.0001 per row')),
     ('every sign q may hold', 'orchard-2026', rows_sale(q="0 _.,:;!?'\"()-z?")),
 ]
@@ -334,7 +354,7 @@ def hire_line(seller, desc, amount, currency, ts, terms_hash):
 UNSEEN = [(0x00, 0x1f), (0x7f, 0xa0), (0xad, 0xad), (0x34f, 0x34f), (0x61c, 0x61c), (0x115f, 0x1160), (0x1680, 0x1680),
           (0x17b4, 0x17b5), (0x180b, 0x180f), (0x2000, 0x200f), (0x2028, 0x202f), (0x205f, 0x206f), (0x2800, 0x2800),
           (0x3000, 0x3000), (0x3164, 0x3164), (0xfe00, 0xfe0f), (0xfeff, 0xfeff), (0xffa0, 0xffa0), (0xfff0, 0xfffb),
-          (0x1bca0, 0x1bca3), (0x1d173, 0x1d17a), (0xe0000, 0xe0fff)]
+          (0x13430, 0x1343f), (0x13441, 0x13442), (0x1bca0, 0x1bca3), (0x1d159, 0x1d159), (0x1d173, 0x1d17a), (0xe0000, 0xe0fff)]
 
 
 def unseen(c):
@@ -347,9 +367,12 @@ def escape(c):
 
 
 def shown(text):
-    out, before = '', ''
+    out, before, marks = '', '', 0
     for c in text:
-        out += escape(c) if unseen(c) or (c == ' ' and before == ' ') else c
+        written = unseen(c) or (c == ' ' and before == ' ')
+        # Python's own Unicode table says what a mark is. One that is written out as letters ends the pile.
+        marks = marks + 1 if unicodedata.category(c)[0] == 'M' and not written else 0
+        out += escape(c) if written or marks > 2 else c
         before = c
     return out
 
@@ -361,7 +384,7 @@ def lines_of(t):
     out = ['Dataset: ' + t['dataset'], 'Edition: %d' % t['edition']]
     if t['buy'] == 'whole':
         return out + ['Buy: the whole dataset', 'Price: ' + t['price']]
-    out.append('Rows: %d' % t['rows'])
+    out += ['Rows: %d' % t['rows'], 'Price: %s per row' % t['price']]
     if 'q' in t:
         out.append('Question: ' + shown(t['q']))
     out += ['Where: %s %s %s' % (name(c['field']), c['op'], shown(jcs(c['value']))) for c in t['where']]
@@ -369,7 +392,7 @@ def lines_of(t):
         out.append('Sort: %s %s' % (name(t['sort']['field']), t['sort']['dir']))
     if 'limit' in t:
         out.append('Limit: %d' % t['limit'])
-    return out + ['Price: %s per row' % t['price']]
+    return out
 
 
 def amount_of(t):

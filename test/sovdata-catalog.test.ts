@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseContractTerms } from '../src/contracts/terms';
 import { CATALOG_MAX_BYTES, MEDIA_TYPES, validateCatalog, type CatalogDataset } from '../src/sovdata/index';
+import { visible } from '../src/sovdata/values';
 
 type Json = Record<string, unknown>;
 interface Vector {
@@ -77,7 +78,7 @@ function bytesOf(v: Vector): Uint8Array {
 }
 
 test('every catalog of the vectors gets its verdict, for its reason', () => {
-  assert.equal(VECTORS.length, 230);
+  assert.equal(VECTORS.length, 306);
   for (const v of VECTORS) {
     const bytes = bytesOf(v);
     const r = check(bytes);
@@ -113,22 +114,28 @@ test('the form before editions is refused, whichever part is missing', () => {
 
 test('the media types of a file are six, and none of them runs', () => {
   assert.deepEqual([...MEDIA_TYPES].sort(), ['application/epub+zip', 'application/json', 'application/pdf', 'text/csv', 'text/markdown', 'text/plain']);
-  for (const mediaType of MEDIA_TYPES) assert.ok(check(file(book({ mediaType }))).ok, mediaType);
+  const endings = ['pdf', 'epub', 'txt', 'md', 'csv', 'json'];
+  for (const [i, mediaType] of MEDIA_TYPES.entries()) {
+    for (const [k, end] of endings.entries()) assert.equal(check(file(book({ mediaType, fileName: `a.${end}` }))).ok, i === k, `${mediaType} as .${end}`);
+  }
 });
 
-test('which characters a title, a description and a file name may hold', () => {
+test('which characters a title, a description, a file name and a currency may hold', () => {
   const between = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
   const unsafe = new Set([...between(0, 0x1f), ...between(0x7f, 0x9f), ...between(0x2028, 0x202e), ...between(0x2066, 0x2069), ...between(0xd800, 0xdfff)]);
   const textRule = (c: number) => !unsafe.has(c);
   const descriptionRule = (c: number) => textRule(c) || [0x09, 0x0a, 0x0d].includes(c);
-  const nameRule = (c: number) => textRule(c) && ![0x2f, 0x5c, 0x61c, 0x200e, 0x200f].includes(c);
+  // A file name and a currency hold only what a reader sees.
+  const seenRule = (c: number) => visible(String.fromCodePoint(c)) === String.fromCodePoint(c);
+  const nameRule = (c: number) => seenRule(c) && !'/\\:*?"<>|'.includes(String.fromCodePoint(c));
   for (const c of [...between(0, 0x700), ...between(0x1fff, 0x2100), 0xd7ff, 0xd800, 0xdbff, 0xdc00, 0xdfff, 0xe000, 0xffff, 0x10000, 0x10ffff]) {
     const text = `a${String.fromCodePoint(c)}b`;
     const ok = (over: Json) => check(file(book(over))).ok;
     const name = `U+${c.toString(16)}`;
     assert.equal(ok({ title: text }), textRule(c), `${name} in a title`);
     assert.equal(ok({ description: text }), descriptionRule(c), `${name} in a description`);
-    assert.equal(ok({ fileName: text }), nameRule(c), `${name} in a file name`);
+    assert.equal(ok({ fileName: `${text}.pdf` }), nameRule(c), `${name} in a file name`);
+    assert.equal(ok({ wholePrice: { currency: text, amount: '1' } }), seenRule(c), `${name} in a currency`);
   }
 });
 

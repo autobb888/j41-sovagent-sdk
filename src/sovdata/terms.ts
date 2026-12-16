@@ -132,16 +132,17 @@ function shownName(name: string): string {
 }
 
 /**
- * The lines a buyer reads on the phone before signing. Names and some values are the seller's text. They stand in
- * quotation marks, with no line break and no row of blanks that would push their end to a line of its own.
+ * The lines a buyer reads on the phone before signing. The price stands above everything that somebody wrote. Names and
+ * some values are the seller's text: they stand in quotation marks, with no line break, no row of blanks that would push
+ * their end to a line of its own, and no pile of marks that would reach into the line above.
  */
 export function saleLines(terms: SaleTerms): string[] {
   const lines = [`Dataset: ${terms.dataset}`, `Edition: ${terms.edition}`];
   if (terms.buy === 'whole') return [...lines, 'Buy: the whole dataset', `Price: ${terms.price}`];
-  lines.push(`Rows: ${terms.rows}`);
+  lines.push(`Rows: ${terms.rows}`, `Price: ${terms.price} per row`);
   if (terms.q !== undefined) lines.push(`Question: ${visible(terms.q)}`);
   for (const { field, op, value } of terms.where) lines.push(`Where: ${shownName(field)} ${op} ${visible(JSON.stringify(value))}`);
   if (terms.sort) lines.push(`Sort: ${shownName(terms.sort.field)} ${terms.sort.dir}`);
   if (terms.limit !== undefined) lines.push(`Limit: ${terms.limit}`);
-  return [...lines, `Price: ${terms.price} per row`];
+  return lines;
 }

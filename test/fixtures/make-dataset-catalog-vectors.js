@@ -120,7 +120,7 @@ add('field_name_nul', one({ fields: [{ name: 'a\u0000b', type: 'string' }] }), b
 add('field_name_newline', one({ fields: [{ name: 'a\nb', type: 'string' }] }), bad('BAD_RECORD', 'name has an unsafe character'));
 add('enum_value_nul', one({ fields: [{ name: 'c', type: 'enum', values: ['ok', 'a\u0000b'] }] }), bad('BAD_RECORD', 'an enum value has an unsafe character'));
 add('enum_value_escape_char', one({ fields: [{ name: 'c', type: 'enum', values: ['a\u001bb'] }] }), bad('BAD_RECORD', 'an enum value has an unsafe character'));
-add('currency_nul', one({ pricing: { currency: 'VR\u0000SC', amount: '0.0005' } }), bad('BAD_RECORD', 'pricing currency has a NUL character'));
+add('currency_nul', one({ pricing: { currency: 'VR\u0000SC', amount: '0.0005' } }), bad('BAD_RECORD', 'pricing currency must not have a space at either end'));
 // Final fix wave (M-1, ruling 2026-12-15): one unsafe-text rule for title, description, field names and enum values in
 // both validators: C0 (a description keeps tab, newline and carriage return), DEL, C1, U+2028/U+2029, the bidi controls
 // U+202A-U+202E and U+2066-U+2069, and lone surrogates. NBSP and other printable text stay allowed. The dataset id
@@ -187,6 +187,12 @@ add('rows_largest_ok', one({ rows: Number.MAX_SAFE_INTEGER }), good(1));
 add('rows_too_large', one({ rows: Number.MAX_SAFE_INTEGER + 1 }), bad('BAD_RECORD', 'rows must be an integer of 0 or more'));
 add('currency_one_char_ok', currency('V'), good(1));
 add('currency_64_ok', currency('V'.repeat(64)), good(1));
+add('currency_one_space_ok', currency('Bridge.vETH 2'), good(1));
+for (const [what, text] of Object.entries({
+  space_first: ' VRSC', space_last: 'VRSC ', only_space: ' ', two_spaces: 'VRSC  2', nbsp: 'VRSC\u00a0', newline: 'VRSC\nPrice: 1', rlo: 'VR\u202eSC', lrm: 'VRSC\u200e', zero_width_space: 'VR\u200bSC',
+  three_marks: 'VRSC\u0301\u0301\u0301',
+})) add(`currency_${what}`, currency(text), bad('BAD_RECORD', 'pricing currency must not have a space at either end'));
+add('currency_lone_surrogate', one().replace('"currency":"VRSC"', '"currency":"VR\\ud800"'), bad('BAD_RECORD', 'pricing currency must not have a space at either end'));
 add('currency_65', currency('V'.repeat(65)), bad('BAD_RECORD', 'pricing currency must be 1 to 64 characters'));
 add('record_not_an_object', cat([null]), bad('BAD_RECORD', 'datasets[0] is not an object'));
 add('key_of_64_is_shown_whole', one({ ['k'.repeat(64)]: 1 }), bad('BAD_RECORD', `has an unknown key "${'k'.repeat(64)}"`));
@@ -240,6 +246,19 @@ add('rows_root_over_2000000_ok', one({ rows: 2000000, edition: { number: 3, date
 add('rows_root_over_2000001', one({ rows: 2000001, edition: { number: 3, date: '2026-12-16', sha256: SHA, rowsRoot: ROOT } }), bad('BAD_RECORD', 'edition rowsRoot is for 1 to 2000000 rows'));
 add('rows_root_over_none', one({ rows: 0, edition: { number: 3, date: '2026-12-16', sha256: SHA, rowsRoot: ROOT } }), bad('BAD_RECORD', 'edition rowsRoot is for 1 to 2000000 rows'));
 add('rows_2000001_without_root_ok', one({ rows: 2000001 }), good(1));
+// The whole can be bought only if there is something to deliver, and not more than a delivery holds.
+const whole = (over) => one({ wholePrice: PRICE, ...over });
+add('whole_price_100mb_ok', whole({ bytes: 104857600 }), good(1));
+add('whole_price_over_100mb', whole({ bytes: 104857601 }), bad('BAD_RECORD', 'datasets[0] wholePrice is for 1 to 104857600 bytes'));
+add('whole_price_0_bytes', whole({ bytes: 0 }), bad('BAD_RECORD', 'datasets[0] wholePrice is for 1 to 104857600 bytes'));
+add('whole_price_1_byte_and_row_ok', whole({ bytes: 1, rows: 1 }), good(1));
+add('whole_price_0_rows', whole({ rows: 0 }), bad('BAD_RECORD', 'datasets[0] wholePrice is for 1 row or more'));
+add('whole_price_0_rows_retired', whole({ rows: 0, status: 'retired' }), bad('BAD_RECORD', 'datasets[0] wholePrice is for 1 row or more'));
+add('rows_price_0_rows_0_bytes_ok', one({ rows: 0, bytes: 0 }), good(1));
+add('rows_price_over_100mb_ok', one({ bytes: 104857601 }), good(1));
+add('file_100mb_ok', file({ bytes: 104857600 }), good(1));
+add('file_over_100mb', file({ bytes: 104857601 }), bad('BAD_RECORD', 'datasets[0] wholePrice is for 1 to 104857600 bytes'));
+add('file_0_bytes', file({ bytes: 0 }), bad('BAD_RECORD', 'datasets[0] wholePrice is for 1 to 104857600 bytes'));
 add('whole_price_only_ok', without('pricing', { wholePrice: PRICE }), good(1));
 add('both_prices_ok', one({ wholePrice: PRICE }), good(1));
 add('no_price', without('pricing'), bad('BAD_RECORD', 'datasets[0] needs a price: pricing, wholePrice or both'));
@@ -268,8 +287,29 @@ add('nested_33', deep(29), bad('NOT_JSON', 'the catalog is nested too deeply'));
 add('proto_key_in_contract_terms', one({ contractTerms: { ...TERMS, more: 0 } }).replace('"more":0', '"more":[{"__proto__":1}]'), bad('NOT_JSON', 'the catalog has a forbidden key'));
 add('key_unreadable', one({ ['a\u0000b\u202e'.padEnd(100, 'c')]: 1 }), bad('BAD_RECORD', `datasets[0] has an unknown key "a\\u0000b\\u202e${'c'.repeat(60)}\u2026"`));
 add('file_ok', file(), good(1));
-for (const [type, name] of [['epub+zip', 'epub'], ['json', 'json']]) add(`file_${name}_ok`, file({ mediaType: `application/${type}` }), good(1));
-for (const type of ['plain', 'markdown', 'csv']) add(`file_${type}_ok`, file({ mediaType: `text/${type}` }), good(1));
+// A file's name ends as its type does, in any case. The name is what a buyer double-clicks.
+const ENDINGS = {
+  'application/pdf': ['.pdf'], 'application/epub+zip': ['.epub'], 'text/plain': ['.txt'], 'text/markdown': ['.md', '.markdown'], 'text/csv': ['.csv'], 'application/json': ['.json'],
+};
+for (const [mediaType, endings] of Object.entries(ENDINGS)) {
+  const reason = `fileName must end in ${endings.join(' or ')}`;
+  const named = (fileName) => file({ mediaType, fileName });
+  for (const end of endings) {
+    add(`file_name_ends_${end.slice(1)}_ok`, named(`a${end}`), good(1));
+    add(`file_name_ends_${end.slice(1)}_in_capitals_ok`, named(`a${end.toUpperCase()}`), good(1));
+    add(`file_name_ends_${end.slice(1)}_then_exe`, named(`a${end}.exe`), bad('BAD_RECORD', reason));
+    add(`file_name_ends_${end.slice(1)}_without_point`, named(`a${end.slice(1)}`), bad('BAD_RECORD', reason));
+  }
+  const other = mediaType === 'application/pdf' ? '.epub' : '.pdf';
+  add(`file_name_${mediaType.replace('/', '_')}_named_${other.slice(1)}`, named(`a${other}`), bad('BAD_RECORD', reason));
+}
+add('file_name_setup_exe', file({ fileName: 'setup.exe' }), bad('BAD_RECORD', 'fileName must end in .pdf'));
+add('file_name_no_ending', file({ fileName: 'guide' }), bad('BAD_RECORD', 'fileName must end in .pdf'));
+add('file_name_mixed_case_ok', file({ fileName: 'Guide.Pdf' }), good(1));
+add('file_name_exe_pdf_ok', file({ fileName: 'a.exe.pdf' }), good(1));
+// The Kelvin sign and the long s become k and s when a program ignores case in the wrong way.
+add('file_name_kelvin_sign', file({ mediaType: 'text/markdown', fileName: 'a.mar\u212adown' }), bad('BAD_RECORD', 'fileName must end in .md or .markdown'));
+add('file_name_long_s', file({ mediaType: 'application/json', fileName: 'a.j\u017fon' }), bad('BAD_RECORD', 'fileName must end in .json'));
 add('file_with_pricing', file({ pricing: PRICE }), bad('BAD_RECORD', 'datasets[0] is a file, and a file has no pricing'));
 add('file_with_contract_terms', file({ contractTerms: TERMS }), bad('BAD_RECORD', 'datasets[0] is a file, and a file has no contractTerms'));
 add('file_with_rows_root', file({ edition: { number: 3, date: '2026-12-16', sha256: SHA, rowsRoot: ROOT } }), bad('BAD_RECORD', 'datasets[0] is a file, and a file has no rowsRoot'));
@@ -283,13 +323,20 @@ for (const [i, type] of ['text/html', 'application/PDF', 'text/plain; charset=ut
 }
 add('file_name_missing', file({ fileName: undefined }), bad('BAD_RECORD', 'fileName must be 1 to 120 characters'));
 add('file_name_empty', file({ fileName: '' }), bad('BAD_RECORD', 'fileName must be 1 to 120 characters'));
-add('file_name_one_char_ok', file({ fileName: 'a' }), good(1));
-add('file_name_120_ok', file({ fileName: '\u{1F600}'.repeat(116) + '.pdf' }), good(1));
+add('file_name_one_char', file({ fileName: 'a' }), bad('BAD_RECORD', 'fileName must end in .pdf'));
+add('file_name_120_ok', file({ fileName: 'n'.repeat(116) + '.pdf' }), good(1));
+// 240 bytes: file systems stop at 255, and a browser adds " (1)".
+add('file_name_240_bytes_ok', file({ fileName: '\u82f9'.repeat(78) + 'ab.pdf' }), good(1));
+add('file_name_241_bytes', file({ fileName: '\u82f9'.repeat(78) + 'abc.pdf' }), bad('BAD_RECORD', 'fileName must be at most 240 bytes in UTF-8'));
+add('file_name_120_of_4_bytes', file({ fileName: '\u{1F600}'.repeat(116) + '.pdf' }), bad('BAD_RECORD', 'fileName must be at most 240 bytes in UTF-8'));
 add('file_name_121', file({ fileName: '\u{1F600}'.repeat(117) + '.pdf' }), bad('BAD_RECORD', 'fileName must be 1 to 120 characters'));
-add('file_name_spaces_and_dots_ok', file({ fileName: 'Field guide, 2nd ed. (v2).pdf' }), good(1));
+add('file_name_spaces_and_dots_ok', file({ fileName: "Field guide, 2nd ed. (v2) & 'more' #1 100%.pdf" }), good(1));
+add('file_name_two_marks_ok', file({ fileName: 'Vie\u0302\u0323t \u82f9\u679c.pdf' }), good(1));
 for (const [what, name] of Object.entries({
   slash: 'etc/x.pdf', backslash: 'a\\b.pdf', leading_dot: '.profile', parent: '..', nul: 'a.pdf\u0000.txt', newline: 'a\nb.pdf', tab: 'a\tb.pdf', del: 'a\u007f.pdf',
   c1: 'a\u0085.pdf', line_separator: 'a\u2028.pdf', rlo: 'a\u202efdp.exe', lri: 'a\u2066.pdf', lrm: 'a\u200e.pdf', rlm: 'a\u200f.pdf', alm: 'a\u061c.pdf',
+  colon: 'a:b.pdf', star: 'a*.pdf', question_mark: 'a?.pdf', quote: 'a".pdf', less: 'a<.pdf', greater: 'a>.pdf', bar: 'a|b.pdf',
+  space_first: ' a.pdf', space_last: 'a.pdf ', two_spaces: 'a.pdf  .pdf', nbsp: 'a\u00a0b.pdf', zero_width_joiner: 'a\u200db.pdf', blank_letter: 'a\u3164.pdf', three_marks: 'a\u0301\u0301\u0301.pdf',
 })) add(`file_name_${what}`, file({ fileName: name }), bad('BAD_RECORD', 'fileName must not start with a dot'));
 add('file_name_lone_surrogate', file().replace('"field-guide.pdf"', '"a\\ud800.pdf"'), bad('BAD_RECORD', 'fileName must not start with a dot'));
 add('rows_with_file_name', one({ fileName: 'a.csv' }), bad('BAD_RECORD', 'datasets[0] is not a file, and only a file has a fileName and a mediaType'));

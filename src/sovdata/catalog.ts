@@ -13,7 +13,7 @@ import type { Hashes } from './hashes.js';
 import { MAX_ROOT_ROWS } from './mmr.js';
 import { PRICE_FORM, isPrice } from './price.js';
 import type { Field } from './question.js';
-import { MAX_INTEGER, isCount, isHex, isObject, shownKey } from './values.js';
+import { MAX_INTEGER, UNCLEAR, isClear, isCount, isHex, isObject, shownKey } from './values.js';
 
 export type CatalogRefusal = 'TOO_LARGE' | 'NOT_JSON' | 'BAD_VERSION' | 'TOO_MANY' | 'BAD_RECORD' | 'DUPLICATE_ID';
 
@@ -67,13 +67,23 @@ export interface CatalogDeps extends Pick<Hashes, 'sha256'> {
 export const CATALOG_MAX_BYTES = 1048576;
 export const CATALOG_MAX_DATASETS = 1000;
 
-/** Nothing here is a program. */
-export const MEDIA_TYPES: readonly string[] = ['application/pdf', 'application/epub+zip', 'text/plain', 'text/markdown', 'text/csv', 'application/json'];
+/** The types a file may have, and how its name ends. Nothing here is a program, and the name is what a buyer double-clicks. */
+const ENDINGS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['application/pdf', ['pdf']],
+  ['application/epub+zip', ['epub']],
+  ['text/plain', ['txt']],
+  ['text/markdown', ['md', 'markdown']],
+  ['text/csv', ['csv']],
+  ['application/json', ['json']],
+]);
+export const MEDIA_TYPES: readonly string[] = [...ENDINGS.keys()];
 
 /** The format itself needs 6. More can only be in contract terms, in keys that nobody reads. */
 const MAX_DEPTH = 32;
 /** A contract question runs over the whole dataset, so larger ones have no contracts. */
 const MAX_CONTRACT_BYTES = 33554432;
+/** The most content that one delivery holds. */
+const MAX_WHOLE_BYTES = 104857600;
 const MAX_FIELDS = 32;
 const MAX_ENUM_VALUES = 64;
 
@@ -84,8 +94,10 @@ const RESERVED_ID = 'default';
 
 /** Controls, line and paragraph separators, marks that turn the direction of a text, and (with `u`) half a surrogate pair. */
 const UNSAFE_TEXT = /[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u;
-/** A path, a hidden file, and the direction marks that a text may have. */
-const UNSAFE_NAME = /^\.|[/\\\u061c\u200e\u200f]/;
+/** A hidden file, a path, and what Windows doesn't take. */
+const UNSAFE_NAME = /^\.|[/\\:*?"<>|]/;
+/** File systems stop at 255, and a browser adds " (1)". */
+const MAX_NAME_BYTES = 240;
 
 const RECORD_KEYS = ['datasetId', 'title', 'description', 'kind', 'rows', 'bytes', 'fields', 'pricing', 'wholePrice', 'edition', 'contractTerms', 'fileName', 'mediaType', 'status'];
 const FIELD_TYPES: readonly unknown[] = ['string', 'number', 'boolean', 'enum'] satisfies Field['type'][];
@@ -159,9 +171,16 @@ function checkPrice(d: JsonObject, name: string, at: string): string | null {
   const unknown = checkKeys(p, ['currency', 'amount'], `${at}.${name}`);
   if (unknown) return unknown;
   if (!isText(p.currency, 1, 64)) return `${at} ${name} currency must be 1 to 64 characters`;
-  if (p.currency.includes('\0')) return `${at} ${name} currency has a NUL character`;
+  if (!isClear(p.currency)) return `${at} ${name} currency must not have ${UNCLEAR}`;
   if (!isPrice(p.amount)) return `${at} ${name} amount must be ${PRICE_FORM}`;
   return null;
+}
+
+/** The whole can be bought only if there is something to deliver, and one delivery holds it. */
+function checkWhole(d: JsonObject, at: string): string | null {
+  if (d.wholePrice === undefined) return null;
+  if (!isCount(d.bytes, MAX_WHOLE_BYTES)) return `${at} wholePrice is for 1 to ${MAX_WHOLE_BYTES} bytes`;
+  return d.kind === 'rows' && d.rows === 0 ? `${at} wholePrice is for 1 row or more` : null;
 }
 
 /** What only a dataset of rows has. The other parts are checked by now; so in checkFile. */
@@ -182,9 +201,13 @@ function checkFile(d: JsonObject, at: string): string | null {
   if (d.wholePrice === undefined) return `${has} needs a wholePrice`;
   if (d.rows !== 0 || (d.fields as Field[]).length > 0) return `${has} has 0 rows and no fields`;
   if (!isText(d.fileName, 1, 120)) return `${at} fileName must be 1 to 120 characters`;
-  if (UNSAFE_NAME.test(d.fileName) || UNSAFE_TEXT.test(d.fileName)) return `${at} fileName must not start with a dot, or hold /, \\ or an unsafe character`;
-  if (typeof d.mediaType !== 'string' || !MEDIA_TYPES.includes(d.mediaType)) return `${at} mediaType must be one of ${MEDIA_TYPES.join(', ')}`;
-  return null;
+  if (new TextEncoder().encode(d.fileName).length > MAX_NAME_BYTES) return `${at} fileName must be at most ${MAX_NAME_BYTES} bytes in UTF-8`;
+  if (UNSAFE_NAME.test(d.fileName) || !isClear(d.fileName)) return `${at} fileName must not start with a dot, hold one of / \\ : * ? " < > |, or have ${UNCLEAR}`;
+  const endings = ENDINGS.get(d.mediaType as string);
+  if (!endings) return `${at} mediaType must be one of ${MEDIA_TYPES.join(', ')}`;
+  // Without `u`, only ASCII letters are the same in both cases. With it, the Kelvin sign would be a k.
+  const named = new RegExp(`\\.(${endings.join('|')})$`, 'i').test(d.fileName);
+  return named ? null : `${at} fileName must end in .${endings.join(' or .')}`;
 }
 
 function checkRecord(d: unknown, at: string, deps: CatalogDeps): string | null {
@@ -206,6 +229,7 @@ function checkRecord(d: unknown, at: string, deps: CatalogDeps): string | null {
     ?? checkEdition(d.edition, at)
     ?? checkPrice(d, 'pricing', at)
     ?? checkPrice(d, 'wholePrice', at)
+    ?? checkWhole(d, at)
     ?? (d.kind === 'file' ? checkFile(d, at) : checkRows(d, at));
   if (wrong) return wrong;
   if (d.contractTerms !== undefined) {
