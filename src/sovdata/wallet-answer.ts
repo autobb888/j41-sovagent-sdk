@@ -112,9 +112,11 @@ export function readAppKey(plain: Uint8Array): AppKey {
 /**
  * Open the wallet's answer and read the key in it. Besides readAppKey's codes:
  * SEAL_EPK or SEAL_TOO_LARGE: not an answer a wallet makes. SEAL_OPEN_FAILED: sealed to another one-time
- * address, or changed on the way. SEAL_KEY: the key doesn't open what is sealed to the address beside it.
+ * address, or changed on the way. SEAL_KEY: the key doesn't open what is sealed to the address beside it, or
+ * `oneTimeIvk` isn't 32 bytes.
  *
- * Whether `requestId` is the request that was sent is for the caller to compare.
+ * Whether `requestId` is the request that was sent is for the caller to compare. Nothing here shows who wrote the
+ * answer: whoever has the one-time address can seal a key to it. That is the wallet's signature, which Junction41 checks.
  */
 export function openWalletAnswer(lib: VerusLib, oneTimeIvk: Uint8Array, answer: { epk: Uint8Array; objectdata: Uint8Array }): AppKey {
   requireViewingKey(oneTimeIvk);
@@ -130,6 +132,7 @@ export function openWalletAnswer(lib: VerusLib, oneTimeIvk: Uint8Array, answer: 
   } catch {
     throw openFailed();
   }
+  if (!(plain instanceof Uint8Array)) throw openFailed();
   let key: AppKey;
   try {
     key = readAppKey(plain);

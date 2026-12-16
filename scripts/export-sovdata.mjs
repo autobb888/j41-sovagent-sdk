@@ -5,7 +5,7 @@
  *   node scripts/export-sovdata.mjs --check <folder>   exit 1 and name each file that isn't the same as here
  *
  * SOURCE.json lets the other repo check its copy without this one. Nothing is ever deleted: a file that is no longer
- * in the source is named, and is yours to remove.
+ * in the source is named, and is yours to remove. It writes only into a new or empty folder, or one it wrote before.
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -27,7 +27,24 @@ const fingerprints = [...files].map(([name, bytes]) => [name, createHash('sha256
 const manifest = JSON.stringify({ from: 'j41-sovagent-sdk', files: Object.fromEntries(fingerprints) }, null, 2) + '\n';
 const expected = new Map([['SOURCE.json', Buffer.from(manifest)], ...files]);
 
+/** Why writing here would overwrite somebody's own files, or null. */
+function notOurs() {
+  const names = fs.existsSync(target) ? fs.readdirSync(target) : [];
+  if (names.length === 0) return null;
+  const link = names.find((name) => expected.has(name) && fs.lstatSync(path.join(target, name)).isSymbolicLink());
+  if (link) return `${link} is a link`;
+  try {
+    if (JSON.parse(fs.readFileSync(path.join(target, 'SOURCE.json'), 'utf8')).from === 'j41-sovagent-sdk') return null;
+  } catch { /* below */ }
+  return `${target} has files and isn't a copy of src/sovdata`;
+}
+
 if (!check) {
+  const why = notOurs();
+  if (why) {
+    console.error(`${why}: nothing was written`);
+    process.exit(1);
+  }
   fs.mkdirSync(target, { recursive: true });
   for (const [name, bytes] of expected) fs.writeFileSync(path.join(target, name), bytes);
 }

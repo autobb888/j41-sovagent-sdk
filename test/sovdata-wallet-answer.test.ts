@@ -125,6 +125,13 @@ test('refuses an answer it cannot open, before or in the library', async () => {
   for (const none of [null, undefined, 'ab', {}]) early(ivk, none, 'SEAL_WIRE', 'no answer');
 });
 
+test('a library that gives back something else than bytes is an answer that did not open', () => {
+  for (const back of [undefined, null, 'text', new ArrayBuffer(8)]) {
+    const lib = { ...untouched, decryptData: () => back } as unknown as VerusLib;
+    refuses(() => openWalletAnswer(lib, fromHex(good[0].oneTime.ivk), sealed(good[0])), 'SEAL_OPEN_FAILED', String(back));
+  }
+});
+
 test('reads exactly the layout, and refuses any flag, version or type it does not know', () => {
   const same = (plain: Uint8Array, what: string, requestId: Uint8Array | null = null) => {
     const got = readAppKey(plain);

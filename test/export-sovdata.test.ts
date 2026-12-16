@@ -54,6 +54,27 @@ test('the export copies the folder and --check finds one changed byte', (t) => {
   assert.equal(run(tmp, '--check', target).status, 0);
 });
 
+test('the export writes nothing into a folder that is not a copy, or through a link', (t) => {
+  const tmp = tmpDir(t);
+  const at = (...p: string[]) => path.join(tmp, ...p);
+  fs.mkdirSync(at('src'));
+  fs.writeFileSync(at('src', 'index.ts'), 'mine');
+  const other = { status: 1, text: "src has files and isn't a copy of src/sovdata: nothing was written\n" };
+  assert.deepEqual(run(tmp, 'src'), other);
+  for (const text of ['{"from":"somebody"}', 'not json']) {
+    fs.writeFileSync(at('src', 'SOURCE.json'), text);
+    assert.deepEqual(run(tmp, 'src'), other);
+  }
+  assert.equal(fs.readFileSync(at('src', 'index.ts'), 'utf8'), 'mine');
+
+  assert.equal(run(tmp, 'copy').status, 0);
+  fs.rmSync(at('copy', 'part.ts'));
+  fs.writeFileSync(at('elsewhere.ts'), 'mine');
+  fs.symlinkSync('../elsewhere.ts', at('copy', 'part.ts'));
+  assert.deepEqual(run(tmp, 'copy'), { status: 1, text: 'part.ts is a link: nothing was written\n' });
+  assert.equal(fs.readFileSync(at('elsewhere.ts'), 'utf8'), 'mine');
+});
+
 test('the export wants one folder, and --check of a folder that is not there fails', (t) => {
   const tmp = tmpDir(t);
   for (const args of [[], ['--check'], ['a', 'b'], ['--chekc', 'a'], ['--chekc']]) {
