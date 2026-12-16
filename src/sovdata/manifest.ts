@@ -20,8 +20,10 @@ import { canonicalJson } from './canonical.js';
 import { SealError } from './errors.js';
 import type { Hashes } from './hashes.js';
 import { DATA_DESCRIPTOR_KEY, MAX_PART_CONTENT, openPart, sealPart } from './part.js';
+import { MAX_SALE_BYTES } from './question.js';
+import { proofSize } from './row-proof.js';
 import type { SaleTerms } from './terms.js';
-import { isCount, isHex, isObject } from './values.js';
+import { isCount, isHex, isObject, isSize } from './values.js';
 import type { VerusLib } from './verus-raw.js';
 
 export interface DeliveryPart {
@@ -66,9 +68,6 @@ export type ManifestRefusal =
   | 'MANIFEST_PARTS';
 
 export type ManifestResult = { ok: true; manifest: Manifest } | { ok: false; code: ManifestRefusal; message: string };
-
-/** The most content in one delivery: 100 MB. The proof comes on top. */
-export const MAX_DELIVERY_BYTES = 104857600;
 
 const MANIFEST_KEYS = ['v', 'job', 'terms', 'dataset', 'edition', 'editionSha256', 'buy', 'sealTo', 'rows', 'bytes', 'content', 'parts'];
 const PART_KEYS = ['kind', 'bytes', 'sha256'];
@@ -115,14 +114,13 @@ function isText(x: unknown): x is string {
   return typeof x === 'string' && x !== '';
 }
 
-function isSize(x: unknown): x is number {
-  return typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
-}
-
-/** The parts rebuilt, or null unless they are the ones that sealDelivery makes of so much content. */
-function readParts(list: unknown[], bytes: number, withProof: boolean): DeliveryPart[] | null {
+/**
+ * The parts rebuilt, or null unless they are the ones that sealDelivery makes of so much content and, for bought rows, of
+ * a proof that has room for the numbers of that many.
+ */
+function readParts(list: unknown[], bytes: number, boughtRows: number | null): DeliveryPart[] | null {
   const contents = cuts(bytes);
-  const count = contents.length + (withProof ? 1 : 0);
+  const count = contents.length + (boughtRows === null ? 0 : 1);
   if (list.length !== count) return null;
   const parts: DeliveryPart[] = [];
   for (let i = 0; i < count; i++) {
@@ -131,7 +129,7 @@ function readParts(list: unknown[], bytes: number, withProof: boolean): Delivery
     const { kind, bytes: size, sha256 } = item;
     const wanted = i === contents.length ? 'proof' : 'content';
     if (kind !== wanted || !isHex(sha256, 64) || !isCount(size, sealedSize(MAX_PART_CONTENT))) return null;
-    if (wanted === 'content' && size !== sealedSize(contents[i])) return null;
+    if (wanted === 'content' ? size !== sealedSize(contents[i]) : size < sealedSize(proofSize(boughtRows!))) return null;
     parts.push({ kind: wanted, bytes: size, sha256 });
   }
   return parts;
@@ -164,10 +162,10 @@ function check(input: unknown, expect: ExpectedDelivery): ManifestResult {
     return refuse('MANIFEST_ROWS', 'The manifest has another number of rows than the sale.');
   }
   if (bytes !== expect.bytes) return refuse('MANIFEST_BYTES', 'The manifest has another number of bytes than the sale.');
-  if (bytes > MAX_DELIVERY_BYTES) return refuse('MANIFEST_BYTES', `A delivery has at most ${MAX_DELIVERY_BYTES} bytes.`);
-  const parts = readParts(list, bytes, terms.buy === 'rows');
+  if (bytes > MAX_SALE_BYTES) return refuse('MANIFEST_BYTES', `A delivery has at most ${MAX_SALE_BYTES} bytes.`);
+  const parts = readParts(list, bytes, terms.buy === 'rows' ? rows : null);
   if (!parts) {
-    return refuse('MANIFEST_PARTS', 'The parts must be the content, cut after every 16777216 bytes, and after it one proof if rows were bought, each with its kind, size and sha256.');
+    return refuse('MANIFEST_PARTS', 'The parts must be the content, cut after every 16777216 bytes, and after it, if rows were bought, one proof that has room for them, each with its kind, size and sha256.');
   }
   return {
     ok: true,
@@ -202,7 +200,7 @@ export function sealDelivery(
   h: Pick<Hashes, 'sha256'>,
 ): { parts: Uint8Array[]; list: DeliveryPart[] } {
   if (!(content instanceof Uint8Array)) throw refused('the content must be bytes');
-  if (content.length > MAX_DELIVERY_BYTES) throw new SealError('SEAL_TOO_LARGE', `A delivery has at most ${MAX_DELIVERY_BYTES} bytes.`);
+  if (content.length > MAX_SALE_BYTES) throw new SealError('SEAL_TOO_LARGE', `A delivery has at most ${MAX_SALE_BYTES} bytes.`);
   const parts: Uint8Array[] = [];
   const list: DeliveryPart[] = [];
   const add = (kind: DeliveryPart['kind'], data: Uint8Array) => {

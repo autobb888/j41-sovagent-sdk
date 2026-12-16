@@ -12,7 +12,7 @@ import { toHex } from './bytes.js';
 import type { Hashes } from './hashes.js';
 import { MAX_ROOT_ROWS } from './mmr.js';
 import { PRICE_FORM, isPrice } from './price.js';
-import type { Field } from './question.js';
+import { MAX_SALE_BYTES, type Field } from './question.js';
 import { MAX_INTEGER, UNCLEAR, isClear, isCount, isHex, isObject, shownKey } from './values.js';
 
 export type CatalogRefusal = 'TOO_LARGE' | 'NOT_JSON' | 'BAD_VERSION' | 'TOO_MANY' | 'BAD_RECORD' | 'DUPLICATE_ID';
@@ -82,8 +82,6 @@ export const MEDIA_TYPES: readonly string[] = [...ENDINGS.keys()];
 const MAX_DEPTH = 32;
 /** A contract question runs over the whole dataset, so larger ones have no contracts. */
 const MAX_CONTRACT_BYTES = 33554432;
-/** The most content that one delivery holds. */
-const MAX_WHOLE_BYTES = 104857600;
 const MAX_FIELDS = 32;
 const MAX_ENUM_VALUES = 64;
 
@@ -179,7 +177,7 @@ function checkPrice(d: JsonObject, name: string, at: string): string | null {
 /** The whole can be bought only if there is something to deliver, and one delivery holds it. */
 function checkWhole(d: JsonObject, at: string): string | null {
   if (d.wholePrice === undefined) return null;
-  if (!isCount(d.bytes, MAX_WHOLE_BYTES)) return `${at} wholePrice is for 1 to ${MAX_WHOLE_BYTES} bytes`;
+  if (!isCount(d.bytes, MAX_SALE_BYTES)) return `${at} wholePrice is for 1 to ${MAX_SALE_BYTES} bytes`;
   return d.kind === 'rows' && d.rows === 0 ? `${at} wholePrice is for 1 row or more` : null;
 }
 

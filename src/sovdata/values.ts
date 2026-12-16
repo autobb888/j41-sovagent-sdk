@@ -25,6 +25,11 @@ export function isCount(x: unknown, max: number): x is number {
   return typeof x === 'number' && Number.isInteger(x) && x >= 1 && x <= max;
 }
 
+/** A whole number from 0, kept exactly. */
+export function isSize(x: unknown): x is number {
+  return typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
+}
+
 /** Exactly that many hex digits, in lower case. */
 export function isHex(x: unknown, digits: number): x is string {
   return typeof x === 'string' && x.length === digits && !/[^0-9a-f]/.test(x);

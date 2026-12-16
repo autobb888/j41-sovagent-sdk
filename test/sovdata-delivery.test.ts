@@ -12,6 +12,7 @@ import { sharedVerusLib } from '../src/crypto/seal-v2/verus-lib';
 import {
   MAX_PART_CONTENT,
   MAX_ROW_BYTES,
+  MAX_SALE_BYTES,
   SealError,
   buildTree,
   canonicalJson,
@@ -121,16 +122,20 @@ const NEXT = editionOf(4, EDITION.lines.map((line, i) => (i % 5 ? line : utf8(`{
 
 // ---- One sale ----
 
+type EditionRecord = Delivered['record'];
+
+/** What the catalog says about an edition. */
+const recordOf = (dataset: SaleRecord, { number, sha256 }: { number: number; sha256: string }, rows: number, rowsRoot?: string): EditionRecord =>
+  ({ ...dataset, rows, edition: { number, date: '2026-12-16', sha256, ...(rowsRoot && { rowsRoot }) } });
+
 interface Sale {
   terms: SaleTerms;
   termsHash: string;
+  record: EditionRecord;
   /** What the buyer knows before anything comes. */
   expect: ExpectedDelivery;
   content: Uint8Array;
   proof?: RowProof;
-  kind: 'rows' | 'file';
-  editionRows: number;
-  rowsRoot?: string;
 }
 
 const SEAL_TO = 'cd'.repeat(43);
@@ -148,7 +153,7 @@ function sell(question: Question, over: { edition?: Edition; withRoot?: boolean;
   const { edition = EDITION, withRoot = true, sealTo, sale } = over;
   const picked = question.buy === 'rows' ? pickRows(edition.lines, question, FIELDS) : [];
   const { terms, hash: termsHash } = termsOf(ROWS, edition, question, picked.length, sealTo, sale);
-  const common = { terms, termsHash, kind: 'rows' as const, editionRows: edition.lines.length, ...(withRoot ? { rowsRoot: edition.root } : {}) };
+  const common = { terms, termsHash, record: recordOf(ROWS, edition, edition.lines.length, withRoot ? edition.root : undefined) };
   if (question.buy === 'whole') {
     return { ...common, content: edition.content, expect: { jobHash: JOB, termsHash, terms, rows: edition.lines.length, bytes: edition.content.length } };
   }
@@ -165,8 +170,9 @@ function sell(question: Question, over: { edition?: Edition; withRoot?: boolean;
 }
 
 function sellFile(content: Uint8Array): Sale {
-  const { terms, hash: termsHash } = termsOf(FILE, { number: 1, sha256: toHex(sha256(content)) }, { buy: 'whole' }, 0);
-  return { terms, termsHash, content, kind: 'file', editionRows: 0, expect: { jobHash: JOB, termsHash, terms, rows: 0, bytes: content.length } };
+  const edition = { number: 1, sha256: toHex(sha256(content)) };
+  const { terms, hash: termsHash } = termsOf(FILE, edition, { buy: 'whole' }, 0);
+  return { terms, termsHash, content, record: recordOf(FILE, edition, 0), expect: { jobHash: JOB, termsHash, terms, rows: 0, bytes: content.length } };
 }
 
 /** The manifest that the seller of this sale signs, for parts sealed already. */
@@ -194,12 +200,13 @@ const PLAIN: VerusLib = {
 
 /** What the buyer holds in hand once the parts are open. The manifest is right for this content and this proof. */
 function given(sale: Sale, change: Partial<Delivered> = {}): Delivered {
-  const { terms, kind, editionRows, rowsRoot, content, proof } = sale;
-  return {
-    terms, fields: kind === 'file' ? [] : FIELDS, kind, editionRows, rowsRoot,
-    manifest: deliver(PLAIN, sale).manifest, content, proof: proof && encodeProof(proof), ...change,
-  };
+  const { terms, record, content, proof } = sale;
+  return { terms, record, manifest: deliver(PLAIN, sale).manifest, content, proof: proof && encodeProof(proof), ...change };
 }
+
+/** The same delivery under another record of the catalog, whatever is wrong with it. */
+const under = (d: Delivered, record: object): Delivered => ({ ...d, record: { ...d.record, ...record } as EditionRecord });
+const underEdition = (d: Delivered, edition: object): Delivered => under(d, { edition: { ...d.record.edition, ...edition } });
 
 const codes = (r: ContentCheck) => {
   assert.equal(r.ok, r.failures.length === 0);
@@ -307,6 +314,9 @@ test('a manifest for something else is refused, with what is wrong about it', ()
   assert.ok(checkManifest(goodWhole, whole.expect).ok);
   const [content, proof] = good.parts;
   const other = '99'.repeat(32);
+  // 100 rows of an edition without a root: no salts and no hashes.
+  const smallest = { ...proof, bytes: deliver(PLAIN, sell(TOP, { withRoot: false })).manifest.parts[1].bytes };
+  assert.ok(checkManifest({ ...good, parts: [content, smallest] }, rows.expect).ok);
 
   const bad: [string, string, object][] = [
     ['another job', 'MANIFEST_JOB', { job: 'f1'.repeat(16) }],
@@ -331,6 +341,7 @@ test('a manifest for something else is refused, with what is wrong about it', ()
     ['a content part a byte short', 'MANIFEST_PARTS', { parts: [{ ...content, bytes: content.bytes - 1 }, proof] }],
     ['a content part a byte long', 'MANIFEST_PARTS', { parts: [{ ...content, bytes: content.bytes + 1 }, proof] }],
     ['a proof of nothing', 'MANIFEST_PARTS', { parts: [content, { ...proof, bytes: 0 }] }],
+    ['a proof too small for the numbers of its rows', 'MANIFEST_PARTS', { parts: [content, { ...smallest, bytes: smallest.bytes - 1 }] }],
     ['a proof larger than a part', 'MANIFEST_PARTS', { parts: [content, { ...proof, bytes: MAX_PART_CONTENT + 123 }] }],
     ['a size in text', 'MANIFEST_PARTS', { parts: [content, { ...proof, bytes: String(proof.bytes) }] }],
     ['a part with more keys', 'MANIFEST_PARTS', { parts: [content, { ...proof, name: 'x' }] }],
@@ -389,6 +400,7 @@ test('a delivery has at most 100 MB', () => {
   const { manifest } = deliver(PLAIN, sale);
   const full = { kind: 'content' as const, bytes: MAX_PART_CONTENT + 122, sha256: '55'.repeat(32) };
   const ofSize = (size: number) => ({ ...manifest, bytes: size, parts: [...Array.from({ length: 6 }, () => full), { ...full, bytes: size - 6 * MAX_PART_CONTENT + 122 }] });
+  assert.equal(MAX_SALE_BYTES, 104857600);
   assert.ok(checkManifest(ofSize(104857600), { ...sale.expect, bytes: 104857600 }).ok);
   assert.equal(refusal(ofSize(104857601), { ...sale.expect, bytes: 104857601 }), 'MANIFEST_BYTES');
   assert.equal(sealDelivery(PLAIN, { address: new Uint8Array(43), content: new Uint8Array(104857600) }, H).list.length, 7);
@@ -624,9 +636,9 @@ test('one thing changed in bought rows, and the check that notices', () => {
     ['no proof', ['PROOF_MISSING'], { ...good, proof: undefined }],
     ['a proof cut short', ['ROW_PROOF'], { ...good, proof: good.proof!.slice(0, -1) }],
     ['an empty proof', ['ROW_PROOF'], { ...good, proof: new Uint8Array(0) }],
-    ['the catalog has a row more', ['ROW_PROOF'], { ...good, editionRows: 5001 }],
-    ['the catalog has another root', ['ROW_PROOF'], { ...good, rowsRoot: NEXT.root }],
-    ['terms that count a row more', ['ROW_COUNT'], { ...good, terms: { ...sale.terms, rows: 101 } as SaleTerms }],
+    ['the catalog has a row more', ['ROW_PROOF'], under(good, { rows: 5001 })],
+    ['the catalog has another root', ['ROW_PROOF'], underEdition(good, { rowsRoot: NEXT.root })],
+    ['terms that count a row less', ['ROW_COUNT'], { ...good, terms: { ...sale.terms, rows: 99 } as SaleTerms }],
     ['terms with another order', ['ORDER'], { ...good, terms: { ...sale.terms, sort: { field: 'rank', dir: 'asc' } } as SaleTerms }],
     ['terms with other conditions', ['ROW_NOT_MATCHING'], { ...good, terms: { ...sale.terms, where: [{ field: 'genre', op: 'eq', value: 'war' }] } as SaleTerms }],
   ];
@@ -635,12 +647,13 @@ test('one thing changed in bought rows, and the check that notices', () => {
 
 test('without a root the row numbers still count, and a proof that claims a root is refused', () => {
   const sale = sell(TOP, { withRoot: false });
-  for (const rowsRoot of [undefined, null]) passes(given(sale, { rowsRoot }), 100);
+  // A database says null for what isn't there.
+  for (const rowsRoot of [undefined, null]) passes(underEdition(given(sale), { rowsRoot }), 100);
   assert.deepEqual(failuresOf(cheat(sale, ({ proof }) => { proof.indexes[1] = proof.indexes[0]; })), ['ROW_PROOF']);
   assert.deepEqual(failuresOf(cheat(sale, ({ proof }) => { proof.indexes[1] = 5000; })), ['ROW_PROOF']);
   assert.deepEqual(failuresOf(cheat(sale, ({ lines, proof }) => { swap(lines, 3, 90); swap(proof.indexes, 3, 90); })), ['ORDER']);
   // Nothing to hold it against: a caller who forgets the root must not take it for a proof.
-  assert.deepEqual(failuresOf(given(sell(TOP), { rowsRoot: undefined })), ['ROW_PROOF']);
+  assert.deepEqual(failuresOf(underEdition(given(sell(TOP)), { rowsRoot: undefined })), ['ROW_PROOF']);
 });
 
 test('one thing changed in a whole purchase, and the check that notices', () => {
@@ -651,22 +664,23 @@ test('one thing changed in a whole purchase, and the check that notices', () => 
   const bad: [string, string[], Delivered][] = [
     ['a byte less', ['CONTENT_SIZE'], { ...good, content: good.content.slice(0, -1) }],
     ['a byte changed', ['CONTENT_HASH', 'EDITION_HASH'], { ...good, content: good.content.with(5, 65) }],
-    ['another edition, under a manifest that fits it', ['EDITION_HASH'], given(next, { terms: sale.terms })],
+    ['another edition, under a manifest that fits it', ['EDITION_HASH'], given(next, { terms: sale.terms, record: sale.record })],
     ['a manifest with another fingerprint', ['CONTENT_HASH'], { ...good, manifest: { ...good.manifest, content: '00'.repeat(32) } }],
-    ['a row less than the catalog says', ['ROW_COUNT'], { ...good, editionRows: 5001 }],
-    ['a row more than the catalog says', ['ROW_COUNT'], { ...good, editionRows: 4999 }],
+    ['a row less than the catalog says', ['ROW_COUNT'], under(good, { rows: 5001 })],
+    ['a row more than the catalog says', ['ROW_COUNT'], under(good, { rows: 4999 })],
   ];
   for (const [what, expected, d] of bad) {
     assert.deepEqual(failuresOf(d), expected, what);
     // Counted, unless these aren't the published bytes: then the number would say nothing about the edition.
-    assert.equal(checkContent({ ...d, editionRows: 1 }, H).rows, expected[0] === 'ROW_COUNT' ? 5000 : 0, what);
+    assert.equal(checkContent(under(d, { rows: 1 }), H).rows, expected[0] === 'ROW_COUNT' ? 5000 : 0, what);
   }
 });
 
 test('a whole purchase is the published bytes, whatever they are', () => {
   const published = (content: Uint8Array, rows: number) => {
-    const { terms, hash: termsHash } = termsOf(ROWS, { number: 1, sha256: toHex(sha256(content)) }, { buy: 'whole' }, 0);
-    return given({ terms, termsHash, content, kind: 'rows', editionRows: rows, expect: { jobHash: JOB, termsHash, terms, rows, bytes: content.length } });
+    const edition = { number: 1, sha256: toHex(sha256(content)) };
+    const { terms, hash: termsHash } = termsOf(ROWS, edition, { buy: 'whole' }, 0);
+    return given({ terms, termsHash, content, record: recordOf(ROWS, edition, rows), expect: { jobHash: JOB, termsHash, terms, rows, bytes: content.length } });
   };
   passes(published(utf8('not json\n\n{"a":1}\n'), 3), 3);
   passes(published(utf8('{"a":1}\n{"a":2}'), 2), 2, 'a last line without its line break is a line');
@@ -706,10 +720,10 @@ test('a column may have the name of something every object inherits', () => {
       assert.ok(r.ok);
       const indexes = pickRows(lines, question, fields).map((p) => p.index);
       const answer = (order: number[]) => given({
-        terms: r.terms, termsHash: r.hash, content: join(order.map((i) => lines[i])), kind: 'rows', editionRows: 4, rowsRoot: edition.root,
+        terms: r.terms, termsHash: r.hash, content: join(order.map((i) => lines[i])), record: recordOf({ ...ROWS, fields }, edition, 4, edition.root),
         expect: { jobHash: JOB, termsHash: r.hash, terms: r.terms, rows: 4, bytes: edition.content.length },
         proof: { contentSalt: hash('x'), rowsInEdition: 4, indexes: order, salts: order.map((i) => edition.salts[i]), hashes: [] },
-      }, { fields });
+      });
       passes(answer(indexes), 4, `${field} ${dir}`);
       assert.deepEqual(failuresOf(answer([...indexes.slice(1), indexes[0]])), ['ORDER'], `${field} ${dir}`);
     }
@@ -778,13 +792,50 @@ test('anything that is not a delivery is a failure and never an error', () => {
     }
     assert.deepEqual(codes(checkContent({ ...good, proof: x as Uint8Array }, H)), [x === undefined || x === null ? 'PROOF_MISSING' : 'ROW_PROOF']);
   }
-  // Not the seller's doing, and still no error: a question on columns that the dataset doesn't have.
-  const r = checkContent({ ...good, fields: FIELDS.slice(1) }, H);
-  assert.deepEqual(codes(r), ['ROW_NOT_MATCHING']);
-  // A root is never passed over because of how it is written.
-  for (const rowsRoot of ['', EDITION.root.toUpperCase(), '0']) assert.deepEqual(failuresOf({ ...good, rowsRoot }), ['ROW_PROOF']);
-  assert.deepEqual(failuresOf({ ...good, editionRows: undefined as unknown as number }), ['ROW_PROOF']);
-  assert.deepEqual(failuresOf(given(sell(TOP, { withRoot: false }), { editionRows: undefined as unknown as number })), ['ROW_PROOF']);
+});
+
+test("what the caller gets wrong is thrown before anything of the seller's is looked at, and is never a verdict", () => {
+  const rows = given(sell(TOP));
+  const whole = given(sell({ buy: 'whole' }));
+  const book = given(sellFile(utf8('a book')));
+  const look = () => { throw new Error('looked at'); };
+  const sent = { manifest: { get: look }, content: { get: look }, proof: { get: look } };
+  const unread = (d: Delivered) => Object.defineProperties({ terms: d.terms, record: d.record }, sent) as Delivered;
+  const wrong = (what: string, d: Delivered) =>
+    assert.throws(() => checkContent(unread(d), H), (e) => e instanceof TypeError && /^(The record|The terms)/.test(e.message), what);
+
+  for (const good of [rows, whole, book]) {
+    assert.throws(() => checkContent(unread(good), H), /looked at/, 'nothing wrong here');
+    const { edition } = good.record;
+    const records: [string, Delivered][] = [
+      ['another dataset', under(good, { datasetId: 'others' })],
+      ['the next edition', under(good, { edition: { ...edition, number: edition.number + 1, sha256: NEXT.sha256 } })],
+      ['the edition before it with the same content', underEdition(good, { number: edition.number - 1 })],
+      ['the edition after it with the same content', underEdition(good, { number: edition.number + 1 })],
+      ['the same number with other content', underEdition(good, { sha256: NEXT.sha256 })],
+      ['an edition number in text', underEdition(good, { number: String(edition.number) })],
+      ['no edition', under(good, { edition: undefined })],
+      ...[undefined, null, '5000', 5000n, 4999.5, -1, NaN, Infinity, 2 ** 53, [5000]].map((n): [string, Delivered] => [`${typeof n} ${String(n)} rows`, under(good, { rows: n })]),
+      ...['', '0', EDITION.root.toUpperCase(), EDITION.root.slice(1), `${EDITION.root}0`, `0x${EDITION.root}`, 0, false, [EDITION.root], {}, fromHex(EDITION.root)]
+        .map((r): [string, Delivered] => [`${String(r)} for a root`, underEdition(good, { rowsRoot: r })]),
+      ...[undefined, null, '', 'Rows', 'table', ['rows']].map((k): [string, Delivered] => [`the kind ${String(k)}`, under(good, { kind: k })]),
+      ...[undefined, null, {}, [], 'text'].map((r): [string, Delivered] => [`${JSON.stringify(r)} for a record`, { ...good, record: r as unknown as EditionRecord }]),
+      ...[undefined, null, {}, [], 'text'].map((t): [string, Delivered] => [`${JSON.stringify(t)} for terms`, { ...good, terms: t as unknown as SaleTerms }]),
+      ['terms that were not checked', { ...good, terms: { ...good.terms, edition: String(good.terms.edition) } as unknown as SaleTerms }],
+    ];
+    for (const [what, d] of records) wrong(`${good.record.datasetId}, ${good.terms.buy}: ${what}`, d);
+  }
+
+  // The question and its columns.
+  wrong('a column less', under(rows, { fields: FIELDS.slice(1) }));
+  wrong('a column of another type', under(rows, { fields: FIELDS.map((f) => (f.name === 'genre' ? { name: 'genre', type: 'number' } : f)) }));
+  wrong('an order by a column of another type', under(rows, { fields: FIELDS.map((f) => (f.name === 'rank' ? { name: 'rank', type: 'boolean' } : f)) }));
+  wrong('no columns', under(rows, { fields: undefined }));
+  wrong('no columns, and no condition that needs one', under(given(sell({ buy: 'rows', where: [], limit: 5 })), { fields: undefined }));
+  wrong('rows of a file', under(rows, { kind: 'file' }));
+  wrong('a row count in text', { ...rows, terms: { ...rows.terms, rows: '100' } as unknown as SaleTerms });
+  // No question, no columns needed.
+  assert.ok(checkContent(under(whole, { fields: [] }), H).ok);
 });
 
 test('2,000 deliveries with a few bytes changed: always a failure, never an error', () => {
@@ -853,10 +904,14 @@ test('100 MB in 20,000 rows are checked one row at a time', { timeout: 120000 },
       content.set(line, i * line.length);
     }
     const contentSalt = new Uint8Array(32);
-    const terms = { buy: 'rows', where: [], sort: { field: 'n', dir: 'desc' }, rows };
+    const edition = { number: 1, date: '2026-12-16', sha256: 'ab'.repeat(32) };
+    const record = { datasetId: 'x', kind: 'rows', fields: [{ name: 'n', type: 'string' }], rows, edition };
+    const { terms } = s.saleTerms({
+      v: 2, dataset: 'x', edition: 1, editionSha256: edition.sha256, buy: 'rows', where: [], sort: { field: 'n', dir: 'desc' }, rows, price: '1', sale: 1, sealTo: 'cd'.repeat(43),
+    }, record, H);
     const proof = s.encodeProof({ contentSalt, rowsInEdition: 0, indexes: Array.from({ length: rows }, (_, i) => i), salts: [], hashes: [] });
     const manifest = { bytes: content.length, content: s.contentHash(content, contentSalt, H) };
-    const r = s.checkContent({ terms, fields: [{ name: 'n', type: 'string' }], kind: 'rows', editionRows: rows, manifest, content, proof }, H);
+    const r = s.checkContent({ terms, record, manifest, content, proof }, H);
     console.log(content.length, JSON.stringify(r));`;
   const deep = `'{"n":"12345","a":' + '['.repeat(2550) + ']'.repeat(2550) + '}'`;
   const allSorted = `'{"n":"12345\u0100' + 'x'.repeat(5200) + '"}'`;

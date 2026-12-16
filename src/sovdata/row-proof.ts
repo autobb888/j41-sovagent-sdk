@@ -32,11 +32,16 @@ function wireError(what: string): SealError {
   return new SealError('SEAL_WIRE', `Row proof refused: ${what}.`);
 }
 
+/** How long a proof is. The shortest one for so many rows has no salts and no hashes. */
+export function proofSize(rows: number, salts = 0, hashes = 0): number {
+  return 1 + 4 * (3 + rows) + HASH_BYTES * (1 + salts + hashes);
+}
+
 /** Throws SEAL_WIRE for anything that decodeProof would not read back as it is. */
 export function encodeProof({ contentSalt, rowsInEdition, indexes, salts, hashes }: RowProof): Uint8Array {
   if (salts.length !== (rowsInEdition === 0 ? 0 : indexes.length)) throw wireError('not one salt for each row');
   if (rowsInEdition === 0 && hashes.length > 0) throw wireError('hashes without a row root');
-  const out = new Uint8Array(1 + 4 * (3 + indexes.length) + HASH_BYTES * (1 + salts.length + hashes.length));
+  const out = new Uint8Array(proofSize(indexes.length, salts.length, hashes.length));
   const view = new DataView(out.buffer);
   let at = 0;
   const putNumber = (n: number) => {

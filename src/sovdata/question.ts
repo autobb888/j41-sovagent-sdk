@@ -48,6 +48,9 @@ export type CheckedQuestion = { ok: true; question: Question } | { ok: false; me
 /** The most rows one sale holds. */
 export const MAX_SALE_ROWS = 20000;
 
+/** The most content one sale holds: 100 MB. */
+export const MAX_SALE_BYTES = 104857600;
+
 /** A longer line is no row: a text that long is sold as a file. Read as JSON, it could fill the memory of whoever checks it. */
 export const MAX_ROW_BYTES = 262144;
 

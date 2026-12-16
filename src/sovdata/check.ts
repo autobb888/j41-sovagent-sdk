@@ -8,16 +8,18 @@
  *  - A line ends at \n and nowhere else, and the last line has its \n too.
  *
  * Not shown by any of this: that the data is true, or that nothing was left out. The order is checked between the rows
- * that came, so a better one that is missing isn't noticed. And if the edition has no root, the row numbers, and with them
- * the order of equal rows, are only the seller's word.
+ * that came, so a better one that is missing isn't noticed. And if the edition has no root, nothing shows that a row is one
+ * of the edition: the rows themselves, their numbers, and with them the order of equal rows, are only the seller's word.
  */
 import { toHex } from './bytes.js';
+import type { CatalogDataset } from './catalog.js';
 import type { Hashes } from './hashes.js';
 import { contentHash, type Manifest } from './manifest.js';
 import { rootFromRows, rowLeaf } from './mmr.js';
-import { MAX_ROW_BYTES, compareRows, parseRow, rowTest, type Field, type NumberedRow } from './question.js';
+import { MAX_ROW_BYTES, compareRows, parseRow, rowTest, type NumberedRow } from './question.js';
 import { decodeProof, type RowProof } from './row-proof.js';
-import type { SaleTerms } from './terms.js';
+import { saleTerms, type SaleTerms } from './terms.js';
+import { isHex, isObject, isSize } from './values.js';
 
 export type ContentFailure =
   | 'CONTENT_SIZE'
@@ -39,12 +41,9 @@ export interface ContentCheck {
 }
 
 export interface Delivered {
-  /** What the caller knows by itself: the terms from saleTerms, and the catalog's record of the edition in them. */
+  /** What the caller knows by itself: the terms from saleTerms, and the checked catalog's record of the edition in them. */
   terms: SaleTerms;
-  fields: Field[];
-  kind: 'rows' | 'file';
-  editionRows: number;
-  rowsRoot?: string | null;
+  record: Pick<CatalogDataset, 'datasetId' | 'kind' | 'fields' | 'rows' | 'edition'>;
   /** What the seller sent: the manifest from checkManifest, and the rest from openDelivery. */
   manifest: Manifest;
   content: Uint8Array;
@@ -54,6 +53,23 @@ export interface Delivered {
 type Fail = (code: ContentFailure, detail: string) => void;
 
 const LINE_BREAK = 10;
+
+/**
+ * Throws if the caller mixed something up. It is not for the seller to pay for that: a failure counts against them, and
+ * in a dispute two of them pay the buyer back.
+ */
+function checkCaller({ terms, record }: Delivered, h: Hashes): void {
+  if (!isObject(record) || !isObject(record.edition) || !Array.isArray(record.fields) || !['rows', 'file'].includes(record.kind)) {
+    throw new TypeError('The record is not one of a checked catalog.');
+  }
+  const { rows, edition } = record;
+  const checked = saleTerms(terms, record, h);
+  if (!checked.ok) throw new TypeError(`The terms do not fit the record: ${checked.message}`);
+  if (edition.number !== terms.edition || edition.sha256 !== terms.editionSha256) throw new TypeError('The record is of another edition than the terms.');
+  // A database gives large numbers as text, and null for a root that isn't there.
+  if (!isSize(rows)) throw new TypeError('The record has no whole number of rows.');
+  if (edition.rowsRoot != null && !isHex(edition.rowsRoot, 64)) throw new TypeError('The record has a root that is not 64 lower-case hex digits.');
+}
 
 function hasRightSize({ content, manifest }: Delivered, fail: Fail): boolean {
   if (content instanceof Uint8Array && content.length === manifest?.bytes) return true;
@@ -88,10 +104,10 @@ function checkWhole(d: Delivered, h: Hashes, fail: Fail): number {
   const isPublished = hash === d.terms.editionSha256;
   if (!isNamed) fail('CONTENT_HASH', 'The content does not have the fingerprint that the manifest says.');
   if (!isPublished) fail('EDITION_HASH', 'The content is not the edition that the terms name.');
-  if (!isNamed || !isPublished || d.kind === 'file') return 0;
+  if (!isNamed || !isPublished || d.record.kind === 'file') return 0;
   // These are the published bytes, so a line nobody can read is no reason to refuse them. A wrong count is the catalog's fault.
   const rows = countLines(d.content);
-  if (rows !== d.editionRows) fail('ROW_COUNT', `The edition has ${rows} rows, and the catalog says ${d.editionRows}.`);
+  if (rows !== d.record.rows) fail('ROW_COUNT', `The edition has ${rows} rows, and the catalog says ${d.record.rows}.`);
   return rows;
 }
 
@@ -104,13 +120,13 @@ function readProof(bytes: Uint8Array): RowProof | null {
 }
 
 /** What is wrong with the proof's counts and row numbers, or null. There are as many numbers as rows. */
-function wrongNumbers({ rowsInEdition, indexes }: RowProof, { editionRows, rowsRoot }: Delivered): string | null {
+function wrongNumbers({ rowsInEdition, indexes }: RowProof, { rows: editionRows, edition: { rowsRoot } }: Delivered['record']): string | null {
   // Refused, and not passed over: a caller who forgot the root would take these rows for proved.
   if (rowsRoot == null && rowsInEdition !== 0) return 'The proof is for a root, and the edition has none.';
   if (rowsRoot != null && rowsInEdition !== editionRows) return `The proof is for an edition of ${rowsInEdition} rows, and the catalog says ${editionRows}.`;
   const seen = new Set<number>();
   for (const [k, index] of indexes.entries()) {
-    if (!(index < editionRows)) return `Row ${k + 1} has a number that the edition does not have.`;
+    if (index >= editionRows) return `Row ${k + 1} has a number that the edition does not have.`;
     if (seen.has(index)) return `Row ${k + 1} has the number of a row before it.`;
     seen.add(index);
   }
@@ -118,16 +134,9 @@ function wrongNumbers({ rowsInEdition, indexes }: RowProof, { editionRows, rowsR
 }
 
 /** Each row by itself, and against the one before it if there are row numbers. */
-function checkEachRow(lines: Uint8Array[], indexes: number[] | null, { terms, fields }: Delivered, fail: Fail): void {
-  let fits: (row: unknown) => boolean;
-  let compare: (a: NumberedRow, b: NumberedRow) => number;
-  try {
-    fits = rowTest(terms, fields);
-    compare = compareRows(terms, fields);
-  } catch {
-    fail('ROW_NOT_MATCHING', 'The question in the terms cannot be asked of these fields, so no row was checked.');
-    return;
-  }
+function checkEachRow(lines: Uint8Array[], indexes: number[] | null, { terms, record: { fields } }: Delivered, fail: Fail): void {
+  const fits = rowTest(terms, fields);
+  const compare = compareRows(terms, fields);
   const sortField = terms.buy === 'rows' ? terms.sort?.field : undefined;
   let before: (NumberedRow & { place: number }) | null = null;
   for (const [k, line] of lines.entries()) {
@@ -140,7 +149,7 @@ function checkEachRow(lines: Uint8Array[], indexes: number[] | null, { terms, fi
     if (!fits(row)) fail('ROW_NOT_MATCHING', `Row ${place} does not fit the conditions in the terms.`);
     if (!indexes) continue;
     // Only the column that sorts, because a parsed row can take many times the memory of its line.
-    const sortedBy = sortField !== undefined && Object.hasOwn(row, sortField) ? { [sortField]: row[sortField] } : {};
+    const sortedBy = sortField === undefined ? {} : { [sortField]: row[sortField] };
     const here = { row: sortedBy, index: indexes[k], place };
     if (before && compare(before, here) > 0) fail('ORDER', `Row ${place} should come before row ${before.place} in the order that the terms ask for.`);
     before = here;
@@ -148,11 +157,11 @@ function checkEachRow(lines: Uint8Array[], indexes: number[] | null, { terms, fi
 }
 
 /** Do these lines and the proof lead to the published root? A leaf is always made from the line itself. */
-function leadsToRoot(lines: Uint8Array[], { indexes, salts, hashes }: RowProof, { editionRows, rowsRoot }: Delivered, h: Hashes): boolean {
+function leadsToRoot(lines: Uint8Array[], { indexes, salts, hashes }: RowProof, { rows, edition }: Delivered['record'], h: Hashes): boolean {
   const rising = indexes.map((_, k) => k).sort((a, b) => indexes[a] - indexes[b]);
   const leaves = rising.map((k) => rowLeaf(lines[k], salts[k], h));
-  const root = rootFromRows(editionRows, rising.map((k) => indexes[k]), leaves, hashes, h);
-  return root !== null && toHex(root) === rowsRoot;
+  const root = rootFromRows(rows, rising.map((k) => indexes[k]), leaves, hashes, h);
+  return root !== null && toHex(root) === edition.rowsRoot;
 }
 
 function checkRows(d: Delivered, wanted: number, h: Hashes, fail: Fail): number {
@@ -177,7 +186,7 @@ function checkRows(d: Delivered, wanted: number, h: Hashes, fail: Fail): number 
     return rows;
   }
   const proved = proof.indexes.length;
-  const wrong = proved === rows ? wrongNumbers(proof, d) : null;
+  const wrong = proved === rows ? wrongNumbers(proof, d.record) : null;
   if (proved !== rows) fail('ROW_COUNT', `The proof is for ${proved} rows, and the terms say ${wanted}.`);
   if (wrong) fail('ROW_PROOF', wrong);
   const isNumbered = proved === rows && !wrong;
@@ -185,7 +194,7 @@ function checkRows(d: Delivered, wanted: number, h: Hashes, fail: Fail): number 
   const lines = cutLines(d.content);
   checkEachRow(lines, isNumbered ? proof.indexes : null, d, fail);
   if (d.content[d.content.length - 1] !== LINE_BREAK) fail('ROW_UNREADABLE', `Row ${rows} has no line break at its end.`);
-  if (isNumbered && d.rowsRoot != null && !leadsToRoot(lines, proof, d, h)) {
+  if (isNumbered && d.record.edition.rowsRoot != null && !leadsToRoot(lines, proof, d.record, h)) {
     fail('ROW_PROOF', 'The rows and their proof do not lead to the root that the seller published for this edition.');
   }
   return rows;
@@ -194,8 +203,12 @@ function checkRows(d: Delivered, wanted: number, h: Hashes, fail: Fail): number 
 /**
  * The verdict on an opened delivery. Whatever the seller sent, this never throws, and no detail quotes it. The cheap
  * checks come first, and a content with the wrong size or fingerprint is never read.
+ *
+ * If terms and record aren't well formed or don't belong together, it throws a TypeError before it looks at anything of
+ * the seller's. That is no verdict, and whoever calls this must not take it for a failure.
  */
 export function checkContent(d: Delivered, h: Hashes): ContentCheck {
+  checkCaller(d, h);
   const failures: ContentCheck['failures'] = [];
   const fail: Fail = (code, detail) => {
     if (!failures.some((f) => f.code === code)) failures.push({ code, detail });
