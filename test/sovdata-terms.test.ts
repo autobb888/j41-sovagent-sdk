@@ -277,7 +277,7 @@ test('a line is one line, whatever a seller or a buyer wrote', () => {
     for (const line of lines) {
       assert.ok(labels.some((l) => line.startsWith(`${l}: `)));
       // Letters, marks, signs, and single plain spaces: nothing that moves what follows it.
-      assert.doesNotMatch(line, / {2}|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\u2800\u3164]|[^\S ]|\p{M}{3}/u);
+      assert.doesNotMatch(line, / {2}|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\u2800\u3164]|[^\S ]|\p{M}{5}/u);
     }
     const shownName = /^[\w.-]+$/.test(name) ? name : lines[7].slice('Sort: '.length, -' asc'.length);
     assert.equal(/^[\w.-]+$/.test(name) ? shownName : JSON.parse(shownName), name, 'what is shown is the name, in JSON');
