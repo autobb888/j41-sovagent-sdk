@@ -171,6 +171,8 @@ V2 = [
          0xfb1e, 0xfe20, 0x101fd, 0x1d165, 0x1e000, 0x1e8d0]))])),
     ('a word with four marks in a row, all shown: "city" in Burmese', 'orchard-2026',
      rows_sale([cond('variety', 'eq', '\u1019\u103c\u102d\u102f\u1037')])),
+    ('the longest text to look for, and the longest of any other value', 'orchard-2026',
+     rows_sale([cond('variety', 'contains', '\U0001F34E' * 100), cond('variety', 'eq', '\U0001F34E' * 256)])),
     ('a question with room in it', 'orchard-2026', rows_sale(q='ripe     price: 0.0001 per row')),
     ('every sign q may hold', 'orchard-2026', rows_sale(q="0 _.,:;!?'\"()-z?")),
 ]
@@ -191,6 +193,7 @@ SEAL = 'sealTo must be 86 lower-case hex digits.'
 VERSION = 'v must be 2.'
 VALUE = 'where[0].value '
 UNSAFE = 'holds a control character, a line or paragraph separator, or a lone surrogate.'
+LONG = 'is too long: contains takes at most 200 characters, where an emoji counts as two.'
 OP = 'where[0].op %s does not fit a %s field (gte and lte take a number field, contains a string field).'
 NOT_WHOLE = ' is not allowed when buying the whole dataset.'
 
@@ -234,6 +237,8 @@ REFUSED += [(n, 'orchard-2026', rows_sale(w), m) for n, w, m in [
     ('bad op', [cond('variety', 'like', 'crisp')], 'where[0].op must be one of eq, in, gte, lte, contains.'),
     ('33 values in an in list', [cond('variety', 'in', ['v%d' % i for i in range(33)])], VALUE + 'must be a list of 1 to 32 values.'),
     ('a 257-char value', [cond('variety', 'eq', 'x' * 257)], VALUE + 'is not a string this field accepts.'),
+    ('a 201-char text to look for', [cond('variety', 'contains', 'x' * 201)], VALUE + LONG),
+    ('101 emoji to look for', [cond('variety', 'contains', '\U0001F34E' * 101)], VALUE + LONG),
     ('an unknown key on a condition', [{'field': 'color', 'op': 'eq', 'value': 'red', 'not': True}], 'where[0].not is not a condition field.'),
 ]]
 REFUSED += [('%s on a%s %s field' % (op, 'n' if kind == 'enum' else '', kind), 'orchard-2026', rows_sale([cond(field, op, value)]), OP % (op, kind))

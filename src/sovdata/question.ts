@@ -8,7 +8,8 @@
  *    column any text counts, also a value the catalog doesn't declare.
  *  - Numbers are JavaScript numbers, so 12345678901234567890 equals 12345678901234567891. One too large to be a number
  *    counts as missing.
- *  - eq and in compare exactly. gte and lte include the bound. contains ignores case (`ignoreCase`).
+ *  - eq and in compare exactly. gte and lte include the bound. contains ignores case (`ignoreCase`) and looks for a text
+ *    of at most 200 characters.
  *  - q is searched, ignoring case, in the row's string and enum columns, each on its own.
  *  - Sort: numbers by value, text by UTF-16 code units, missing values last in both directions, ties by row number.
  *    The limit comes after the sort.
@@ -56,6 +57,11 @@ const MAX_QUESTION_BYTES = 7168;
 const MAX_CONDITIONS = 8;
 const MAX_IN_VALUES = 32;
 const MAX_TEXT = 256;
+/**
+ * A text to look for, in UTF-16 code units. For one longer than 250, V8 goes over the same places again and again, and a
+ * few hundred long rows would keep whoever checks them busy for minutes. `Q` has the same limit.
+ */
+const MAX_SEARCHED = 200;
 const QUESTION_KEYS = ['buy', 'where', 'q', 'sort', 'limit'];
 const OPS = ['eq', 'in', 'gte', 'lte', 'contains'];
 /** Up to 200 characters, ending on a letter, a number, ? or !. */
@@ -171,6 +177,10 @@ function checkCondition(input: unknown, fields: Field[], at: string): Condition 
   }
   if (isUnsafe(value)) return `${at}.value ${UNSAFE_MESSAGE}`;
   if (op === 'in') return badList;
+  // Counted in the text that is looked for. Ignoring case makes none shorter, but U+0130 becomes two units.
+  if (op === 'contains' && isText(value) && ignoreCase(value).length > MAX_SEARCHED) {
+    return `${at}.value is too long: contains takes at most ${MAX_SEARCHED} characters, where an emoji counts as two.`;
+  }
   if (!valueFits(value, field)) return `${at}.value is not a ${field.type} this field accepts.`;
   return { field: field.name, op: op as Condition['op'], value };
 }

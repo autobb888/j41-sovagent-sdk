@@ -9,6 +9,8 @@ Rows and questions are kept as the JSON text that is sent, because how a number 
   - A column counts only if the row has it and its value has the declared type. Nothing is converted.
   - Numbers are 64-bit floats; one too large for that counts as missing.
   - eq and in compare exactly. gte and lte include the bound. contains ignores case, see below.
+  - A value of a string column has at most 256 characters. The one of contains has at most 200 UTF-16 code units, as it is
+    given and also once its case is ignored: an emoji is two, and so is the small letter of U+0130.
   - q is searched, ignoring case, in the row's string and enum columns, each on its own.
   - Sort: numbers by value, text by UTF-16 code units, missing values last both ways, ties by row number.
     The limit comes after the sort.
@@ -134,6 +136,7 @@ QUESTIONS = [
     ('eq, the first of two keys does not', one('rank', 'eq', '7')),
     ('eq, text is exact', one('title', 'eq', '"Dune"')),
     ('eq, empty text', one('title', 'eq', '""')),
+    ('eq, 256 characters of two units each', one('title', 'eq', '"%s"' % ('\U0001f600' * 256))),
     ('eq, an emoji raw or escaped', one('title', 'eq', r'"\ud83d\ude00"')),
     ('eq, accents are not joined', one('note', 'eq', '"caf\u00e9"')),
     ('eq, an enum value', one('genre', 'eq', '"drama"')),
@@ -173,7 +176,9 @@ QUESTIONS = [
     ('contains, a Georgian capital', one('title', 'contains', '"\u1c90"')),
     ('contains, a Deseret capital', one('title', 'contains', '"\U00010400"')),
     ('contains, a column that is only inherited', one('constructor', 'contains', '""')),
-    ('contains, 256 characters of two units each', one('title', 'contains', '"%s"' % ('\U0001f600' * 256))),
+    ('contains, 200 characters', one('title', 'contains', '"%s"' % ('a' * 200))),
+    ('contains, 100 characters of two units each', one('title', 'contains', '"%s"' % ('\U0001f600' * 100))),
+    ('contains, 100 letters that take two units once case is ignored', one('title', 'contains', '"%s"' % ('\u0130' * 100))),
     # several conditions, q
     ('eight conditions, all of them', rows_question('[%s]' % ','.join(
         ['{"field":"rank","op":"gte","value":%d}' % n for n in range(-5, 1)]
@@ -235,6 +240,11 @@ REFUSED = [
     ('text for a boolean', one('seen', 'eq', '"true"')),
     ('an enum value nobody declared', one('genre', 'eq', '"horror"')),
     ('257 characters', one('title', 'eq', '"%s"' % ('x' * 257))),
+    ('contains, a number', one('title', 'contains', '1')),
+    ('contains, 201 characters', one('title', 'contains', '"%s"' % ('x' * 201))),
+    ('contains, 257 characters', one('title', 'contains', '"%s"' % ('x' * 257))),
+    ('contains, 101 characters of two units each', one('title', 'contains', '"%s"' % ('\U0001f600' * 101))),
+    ('contains, 101 letters that take two units once case is ignored', one('title', 'contains', '"%s"' % ('\u0130' * 101))),
     ('a control character', one('title', 'eq', r'"a\u0000"')),
     ('a C1 control character in a list', one('title', 'in', r'["ok","a\u0085"]')),
     ('a line separator', one('title', 'contains', r'"a\u2028b"')),
@@ -303,6 +313,7 @@ def read_row(line):
 OPS = ['eq', 'in', 'gte', 'lte', 'contains']
 Q = re.compile(r'''[a-z0-9](?:[a-z0-9 _.,:;!?'"()-]{0,198}[a-z0-9?!])?''')
 UNSAFE = 'holds a control character, a line or paragraph separator, or a lone surrogate.'
+TOO_LONG = 'is too long: contains takes at most 200 characters, where an emoji counts as two.'
 
 
 class Refused(Exception):
@@ -316,6 +327,10 @@ def is_number(v):
 def unsafe(s):
     # A surrogate pair is one character by now, so any surrogate left is alone.
     return any(c < 0x20 or 0x7f <= c <= 0x9f or c in (0x2028, 0x2029) or 0xd800 <= c <= 0xdfff for c in map(ord, s))
+
+
+def units(s):
+    return len(s.encode('utf-16-be', 'surrogatepass')) // 2
 
 
 def value_fits(v, field):
@@ -354,6 +369,8 @@ def check_condition(c, at, fields):
             raise Refused(at + '.value must be a list of 1 to 32 values.')
         if not all(value_fits(v, field) for v in value):
             raise Refused('%s.value holds a value that is not a %s this field accepts.' % (at, kind))
+    elif op == 'contains' and isinstance(value, str) and max(units(value), units(ignore_case(value))) > 200:
+        raise Refused('%s.value %s' % (at, TOO_LONG))
     elif not value_fits(value, field):
         raise Refused('%s.value is not a %s this field accepts.' % (at, kind))
     return {'field': name, 'op': op, 'value': value}

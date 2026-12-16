@@ -185,6 +185,13 @@
    "hash": "68d50c56df4bfec83709c163a4e1bae035c94cf380a570207638cbbffb62e46f"
   },
   {
+   "name": "eq, 256 characters of two units each",
+   "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"eq\",\"value\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}]}",
+   "rows": [],
+   "canonical": "{\"buy\":\"rows\",\"dataset\":\"na-movies-2021\",\"edition\":3,\"where\":[{\"field\":\"title\",\"op\":\"eq\",\"value\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}]}",
+   "hash": "e2526059515bc487ec5a009b665b2d86a010b9a69f3f907652218546eac775b2"
+  },
+  {
    "name": "eq, an emoji raw or escaped",
    "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"eq\",\"value\":\"\\ud83d\\ude00\"}]}",
    "rows": [29,30],
@@ -437,11 +444,25 @@
    "hash": "43e1188ac2af0c40c0242e0abef29510115b1064436d53af6fb37fc5384ef78b"
   },
   {
-   "name": "contains, 256 characters of two units each",
-   "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}]}",
+   "name": "contains, 200 characters",
+   "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]}",
    "rows": [],
-   "canonical": "{\"buy\":\"rows\",\"dataset\":\"na-movies-2021\",\"edition\":3,\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}]}",
-   "hash": "aec45d192c2a55b57d91274b1d06c7a976b3e309f41ac4121b3464d442e8f8f7"
+   "canonical": "{\"buy\":\"rows\",\"dataset\":\"na-movies-2021\",\"edition\":3,\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]}",
+   "hash": "b5730b073066215155b0f1ff8eea03703497c274f0bf5a1ce423caec4f78801a"
+  },
+  {
+   "name": "contains, 100 characters of two units each",
+   "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}]}",
+   "rows": [],
+   "canonical": "{\"buy\":\"rows\",\"dataset\":\"na-movies-2021\",\"edition\":3,\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}]}",
+   "hash": "6080bc3ad5c51469308368236f694d955c0af91bcb71540975c07f88cb493ad0"
+  },
+  {
+   "name": "contains, 100 letters that take two units once case is ignored",
+   "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"İİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİ\"}]}",
+   "rows": [],
+   "canonical": "{\"buy\":\"rows\",\"dataset\":\"na-movies-2021\",\"edition\":3,\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"İİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİ\"}]}",
+   "hash": "0e613624125c9caad4ecc70478a6a24c8d77c2ebf4718f78fd9428256efb7464"
   },
   {
    "name": "eight conditions, all of them",
@@ -775,6 +796,31 @@
    "name": "257 characters",
    "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"eq\",\"value\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}]}",
    "message": "where[0].value is not a string this field accepts."
+  },
+  {
+   "name": "contains, a number",
+   "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":1}]}",
+   "message": "where[0].value is not a string this field accepts."
+  },
+  {
+   "name": "contains, 201 characters",
+   "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}]}",
+   "message": "where[0].value is too long: contains takes at most 200 characters, where an emoji counts as two."
+  },
+  {
+   "name": "contains, 257 characters",
+   "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}]}",
+   "message": "where[0].value is too long: contains takes at most 200 characters, where an emoji counts as two."
+  },
+  {
+   "name": "contains, 101 characters of two units each",
+   "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}]}",
+   "message": "where[0].value is too long: contains takes at most 200 characters, where an emoji counts as two."
+  },
+  {
+   "name": "contains, 101 letters that take two units once case is ignored",
+   "question": "{\"buy\":\"rows\",\"where\":[{\"field\":\"title\",\"op\":\"contains\",\"value\":\"İİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİ\"}]}",
+   "message": "where[0].value is too long: contains takes at most 200 characters, where an emoji counts as two."
   },
   {
    "name": "a control character",

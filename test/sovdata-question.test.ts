@@ -70,7 +70,7 @@ const rows = (where: unknown, rest: object = {}) => ({ buy: 'rows', where, ...re
 const where = (field: string, op: string, value: unknown) => rows([{ field, op, value }]);
 
 test('every question of the vectors: its rows, its canonical text and its hash', () => {
-  assert.ok(V.table.length === 54 && V.cases.length === 76);
+  assert.ok(V.table.length === 54 && V.cases.length === 79);
   for (const c of V.cases) {
     const question = asked(JSON.parse(c.question), V.fields);
     const picked = pickRows(TABLE, question, V.fields);
@@ -82,7 +82,7 @@ test('every question of the vectors: its rows, its canonical text and its hash',
 });
 
 test('every refused question of the vectors, with its reason', () => {
-  assert.equal(V.refused.length, 56);
+  assert.equal(V.refused.length, 61);
   for (const c of V.refused) {
     assert.deepEqual(checkQuestion(JSON.parse(c.question), V.fields), { ok: false, message: c.message }, c.name);
   }
@@ -104,6 +104,7 @@ test('this program ignores case in the same letters as every other', () => {
     const [from, to] = range.split('-').map((x) => parseInt(x, 16));
     for (let c = from; c <= to; c++) {
       inRange.add(c);
+      assert.ok(ignoreCase(String.fromCodePoint(c)).length >= 1, 'no letter gets lost: the limit of contains counts on it');
       table += `${hex(c)} ${Array.from(ignoreCase(String.fromCodePoint(c)), (x) => hex(x.codePointAt(0)!)).join(' ')}\n`;
     }
   }
@@ -205,6 +206,7 @@ test('a list or a text of any length is refused at once', { timeout: 20000 }, ()
   assert.equal(refusal(rows(endless)), 'where has more than 8 conditions.');
   assert.equal(refusal(where('n', 'in', endless)), 'where[0].value must be a list of 1 to 32 values.');
   assert.equal(refusal(where('s', 'eq', 'x'.repeat(2 ** 26))), 'where[0].value is not a string this field accepts.');
+  assert.equal(refusal(where('s', 'contains', 'x'.repeat(2 ** 26))), 'where[0].value is too long: contains takes at most 200 characters, where an emoji counts as two.');
   for (const length of [NaN, Infinity, 33, { valueOf: () => 33 }]) {
     const lying = new Proxy([1], { get: (t, key) => (key === 'length' ? length : Reflect.get(t, key)) });
     assert.equal(refusal(rows(lying)), 'where has more than 8 conditions.');

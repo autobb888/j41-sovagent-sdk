@@ -61,7 +61,7 @@ const refusal = (input: unknown, record = ORCHARD): string => {
 const NOT_PLAIN = 'The terms must be plain data of at most 1000 values.';
 
 test('every sale of the goldens: its canonical text, hash, amount and lines', () => {
-  assert.equal(V.v2.length, 37);
+  assert.equal(V.v2.length, 38);
   for (const g of V.v2) {
     const r = accepted(g.input, V.records[g.record]);
     assert.equal(r.canonical, g.canonical, g.name);
@@ -74,7 +74,7 @@ test('every sale of the goldens: its canonical text, hash, amount and lines', ()
 });
 
 test('every refused sale of the goldens, with its reason', () => {
-  assert.equal(V.v2Refused.length, 119);
+  assert.equal(V.v2Refused.length, 121);
   for (const g of V.v2Refused) assert.deepEqual(saleTerms(g.input, V.records[g.record], H), { ok: false, message: g.message }, g.name);
 });
 
