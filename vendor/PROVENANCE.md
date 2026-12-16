@@ -94,6 +94,14 @@ The SDK opens its own wraps (all tests). What isn't shown is that a Verus wallet
 which rev5 §6.1 assumes. This is open for the owner and the outside reviewer. The opposite direction (daemon
 encrypts with `signdata` + `encrypttoaddress`, library decrypts) was not tried, because it signs with a wallet key.
 
+**Resolved 2026-12-16 (`scripts/verus-node-seal-interop.ts`, testnet verusd 1.3.0).** The encryption was never the
+problem. The node opens only a plaintext in its own form: the 20-byte DataDescriptor key
+`08a2ebb2c55f83a8e2a426a53320ed4d42124f4d`, version 1, a compact-size length, then a salted DataDescriptor. Built from
+scratch in that form, data our library sealed opens in the node (22 bytes to 1 MB), and our library opens what the node
+seals with `signdata` + `encrypttoaddress`. Without the form the node refuses it, as on 2026-12-13.
+This covers sealed data in the node's form. The seal-v2 wrap itself still seals its secret without that form, so a node
+still doesn't open a wrap; whether it should is the open question above.
+
 ## Cost (scripts/seal-v2-bench.ts, 2026-12-13)
 
 Node v22.16.0 on an Intel Xeon E5-2690 at 2.90 GHz. Single thread, median of 50 to 300 runs:
