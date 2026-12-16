@@ -8,12 +8,16 @@ import * as sealV2Errors from '../src/crypto/seal-v2/errors';
 import * as sealV2Wrap from '../src/crypto/seal-v2/wrap';
 import {
   ByteReader,
+  MAX_PART_BYTES,
   MAX_PART_CONTENT,
+  PART_HEAD_BYTES,
+  PART_TAIL_BYTES,
   SealError,
   compactSize,
   concat,
   equalBytes,
   fromHex,
+  isStorablePart,
   isUnsafeEpk,
   keyFitsAddress,
   nodeForm,
@@ -158,6 +162,47 @@ test('openPart refuses a forged part that the library would open under any key',
   const ciphertext = chacha20poly1305(secret, new Uint8Array(12)).encrypt(form);
   assert.deepEqual(lib.decryptData(anyKey, header, ciphertext), form, 'the library opens it');
   refuses(() => openPart(lib, anyKey, partOf(5, ciphertext, header)), 'SEAL_EPK');
+});
+
+test('a part that is streamed to a disk is judged by its size and its ends as openPart judges the whole', () => {
+  const header = bytes(9, ...new Uint8Array(31));
+  const storable = (p: Uint8Array) => isStorablePart(p.length, p.subarray(0, PART_HEAD_BYTES), p.subarray(Math.max(0, p.length - PART_TAIL_BYTES)));
+  /** Has it the form of a part, whatever is in it? */
+  const hasForm = (p: Uint8Array) => {
+    let asked = false;
+    const lib = { ...untouched, decryptData: () => { asked = true; throw new Error('no key'); } };
+    assert.throws(() => openPart(lib, new Uint8Array(32), p), SealError);
+    return asked;
+  };
+  const check = (p: Uint8Array, expected: boolean, what: string) =>
+    assert.deepEqual([hasForm(p), storable(p)], [expected, expected], what);
+
+  for (const n of [1, 2, 251, 252, 253, 254, 255, 256, 65534, 65535, 65536, 65537, MAX_PART_CONTENT + 82]) {
+    const part = partOf(5, new Uint8Array(n), header);
+    check(part, true, `${n} bytes of ciphertext`);
+    check(concat(part, bytes(0)), false, `${n}, a byte after the end`);
+    check(part.slice(0, -1), false, `${n}, cut by a byte`);
+    check(concat(bytes(2), part.slice(1)), false, `${n}, version 2`);
+    check(partOf(7, new Uint8Array(n), header), false, `${n}, flags 7`);
+    check(partOf(5, new Uint8Array(n), header.slice(1)), false, `${n}, a 31-byte header`);
+    // The header's own length says 31, and everything else fits.
+    check(concat(part.slice(0, -33), bytes(31), header), false, `${n}, the header names another length`);
+    // A longer form of the same length, where there is one.
+    if (n < 253) check(concat(bytes(1, 5, 253, n, 0), new Uint8Array(n), bytes(32), header), false, `${n}, its length written long`);
+    check(partOf(5, new Uint8Array(n), new Uint8Array(32)), false, `${n}, a header that opens under any key`);
+  }
+  assert.equal(partOf(5, new Uint8Array(MAX_PART_CONTENT + 82), header).length, MAX_PART_BYTES);
+  check(partOf(5, new Uint8Array(MAX_PART_CONTENT + 83), header), false, 'a byte too large');
+  for (let n = 0; n < 40; n++) check(new Uint8Array(n).fill(32), false, `${n} bytes of 32`);
+
+  // Ends that aren't what they are said to be, or a size that is no size.
+  const part = partOf(5, new Uint8Array(500), header);
+  const [head, tail] = [part.subarray(0, PART_HEAD_BYTES), part.subarray(-PART_TAIL_BYTES)];
+  assert.equal(isStorablePart(part.length, head, tail), true);
+  assert.equal(isStorablePart(part.length, head.subarray(0, 4), tail), false, 'a short head');
+  assert.equal(isStorablePart(part.length, head, tail.subarray(1)), false, 'a short tail');
+  assert.equal(isStorablePart(part.length, head, concat(bytes(32), tail)), false, 'a long tail');
+  for (const size of [NaN, -1, 0, 536.5, Infinity]) assert.equal(isStorablePart(size, head, tail), false, `size ${size}`);
 });
 
 test('a part that opens to anything but the node form is refused', async () => {

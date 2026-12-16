@@ -26,7 +26,11 @@ const EPK_BYTES = 32;
 const ADDRESS_BYTES = 43;
 const IVK_BYTES = 32;
 /** A part holding MAX_PART_CONTENT: the content, 66 bytes of form, a 16-byte tag and 40 bytes around them. */
-const MAX_PART_BYTES = MAX_PART_CONTENT + 66 + 16 + 40;
+export const MAX_PART_BYTES = MAX_PART_CONTENT + 66 + 16 + 40;
+
+/** As much of a part's beginning and end as isStorablePart looks at. */
+export const PART_HEAD_BYTES = 7;
+export const PART_TAIL_BYTES = 1 + EPK_BYTES;
 
 function randomBytes(n: number): Uint8Array {
   return globalThis.crypto.getRandomValues(new Uint8Array(n));
@@ -103,6 +107,21 @@ export function openPart(lib: VerusLib, ivk: Uint8Array, part: Uint8Array): Uint
     throw openFailed();
   }
   return readNodeForm(plain);
+}
+
+/**
+ * For whoever stores a part and never holds all of it: is it one that openPart would try to open? It has the form of a
+ * part, and no header that opens under any key. `head` is its first PART_HEAD_BYTES, `tail` its last PART_TAIL_BYTES.
+ */
+export function isStorablePart(size: number, head: Uint8Array, tail: Uint8Array): boolean {
+  if (!Number.isInteger(size) || size > MAX_PART_BYTES || tail[0] !== EPK_BYTES) return false;
+  for (const width of [1, 3, 5]) {
+    const ciphertext = size - 2 - width - PART_TAIL_BYTES;
+    if (ciphertext < 0 || compactSize(ciphertext).length !== width) continue;
+    const start = concat(Uint8Array.of(VERSION, FLAGS_ENCRYPTED), compactSize(ciphertext));
+    return equalBytes(head.subarray(0, start.length), start) && !isUnsafeEpk(tail.subarray(1));
+  }
+  return false;
 }
 
 /** Does this viewing key open what is encrypted to this address? False, not an error, for a malformed one. */
