@@ -1,0 +1,328 @@
+/**
+ * A question on a dataset: the whole of it, or the rows that fit some conditions, in an order, up to a limit. The seller
+ * answers it, the buyer checks the answer, Junction41 checks it again in a dispute, and all of them by the rules here.
+ *
+ *  - A row is a line holding one JSON object. Of duplicate keys the last one counts, as JSON.parse has it.
+ *  - A column counts only if the row itself has it and its value has the declared type. Nothing is converted. In an enum
+ *    column any text counts, also a value the catalog doesn't declare.
+ *  - Numbers are JavaScript numbers, so 12345678901234567890 equals 12345678901234567891. One too large to be a number
+ *    counts as missing.
+ *  - eq and in compare exactly. gte and lte include the bound. contains ignores case.
+ *  - q is searched, ignoring case, in the row's string and enum columns, each on its own.
+ *  - Sort: numbers by value, text by UTF-16 code units, missing values last in both directions, ties by row number.
+ *    The limit comes after the sort.
+ *
+ * Lower case is the language's own, and its table grows with Unicode: two programs can disagree about a letter that one
+ * of them doesn't know yet.
+ *
+ * The same rules a second time, in Python: test/fixtures/make-question-vectors.py.
+ */
+import { toHex } from './bytes.js';
+import { canonicalJson } from './canonical.js';
+import type { Hashes } from './hashes.js';
+
+/** A column that the catalog declares. `values` belongs to an enum. */
+export interface Field {
+  name: string;
+  type: 'string' | 'number' | 'boolean' | 'enum';
+  values?: string[];
+}
+
+export type Scalar = string | number | boolean;
+
+/** `value` is a list for `in`, and one value otherwise. */
+export interface Condition {
+  field: string;
+  op: 'eq' | 'in' | 'gte' | 'lte' | 'contains';
+  value: Scalar | Scalar[];
+}
+
+export interface Sort {
+  field: string;
+  dir: 'asc' | 'desc';
+}
+
+export type Question = { buy: 'whole' } | { buy: 'rows'; where: Condition[]; q?: string; sort?: Sort; limit?: number };
+
+export type CheckedQuestion = { ok: true; question: Question } | { ok: false; message: string };
+
+/** The most rows one sale holds. */
+export const MAX_SALE_ROWS = 20000;
+
+const MAX_CONDITIONS = 8;
+const MAX_IN_VALUES = 32;
+const MAX_TEXT = 256;
+const OPS = ['eq', 'in', 'gte', 'lte', 'contains'];
+/** Up to 200 characters, ending on a letter, a number, ? or !. */
+const Q = /^[a-z0-9](?:[a-z0-9 _.,:;!?'"()-]{0,198}[a-z0-9?!])?$/;
+/** Controls, line and paragraph separators, and (with the `u` flag) a surrogate that stands alone. */
+const UNSAFE_TEXT = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\ud800-\udfff]/u;
+const UNSAFE_MESSAGE = 'holds a control character, a line or paragraph separator, or a lone surrogate.';
+
+type JsonObject = Record<string, unknown>;
+
+function isObject(x: unknown): x is JsonObject {
+  return typeof x === 'object' && x !== null && !Array.isArray(x);
+}
+
+function has(o: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(o, key);
+}
+
+/** An object's own property: every object also inherits a `constructor` and a `__proto__`. */
+function own(o: JsonObject, key: string): unknown {
+  return has(o, key) ? o[key] : undefined;
+}
+
+function isNumber(x: unknown): x is number {
+  return typeof x === 'number' && Number.isFinite(x);
+}
+
+function isText(x: unknown): x is string {
+  return typeof x === 'string';
+}
+
+function isUnsafe(x: unknown): boolean {
+  return isText(x) && UNSAFE_TEXT.test(x);
+}
+
+/** Counted in characters: an emoji is one. */
+function isLonger(text: string, max: number): boolean {
+  let n = 0;
+  for (const _ of text) if (++n > max) return true;
+  return false;
+}
+
+/** A copy of a list, or null if it is longer than `max`, however long that is. */
+function shortList(list: unknown[], max: number): unknown[] | null {
+  const length = Number(list.length);
+  if (!(length <= max)) return null;
+  const copy: unknown[] = [];
+  for (let i = 0; i < length; i++) copy.push(list[i]);
+  return copy;
+}
+
+function opFits(op: string, type: Field['type']): boolean {
+  if (op === 'gte' || op === 'lte') return type === 'number';
+  if (op === 'contains') return type === 'string';
+  return true;
+}
+
+function valueFits(value: unknown, field: Field): value is Scalar {
+  switch (field.type) {
+    case 'string': return isText(value) && !isLonger(value, MAX_TEXT);
+    case 'enum': return isText(value) && field.values!.includes(value);
+    case 'number': return isNumber(value);
+    case 'boolean': return typeof value === 'boolean';
+    default: return false;
+  }
+}
+
+/** Each checker returns what it checked, or the reason why not, and reads each property once. */
+function checkCondition(input: unknown, fields: Field[], at: string): Condition | string {
+  if (!isObject(input)) return `${at} must be {field, op, value}.`;
+  for (const key of Object.keys(input)) {
+    if (key !== 'field' && key !== 'op' && key !== 'value') return `${at}.${key} is not a condition field.`;
+  }
+  const name = own(input, 'field');
+  const field = fields.find((f) => f.name === name);
+  if (!field) return `${at}.field is not a field this dataset declares.`;
+  const op = own(input, 'op');
+  if (!isText(op) || !OPS.includes(op)) return `${at}.op must be one of ${OPS.join(', ')}.`;
+  if (!opFits(op, field.type)) {
+    return `${at}.op ${op} does not fit a ${field.type} field (gte and lte take a number field, contains a string field).`;
+  }
+  const value = own(input, 'value');
+  const badList = `${at}.value must be a list of 1 to ${MAX_IN_VALUES} values.`;
+  if (op === 'in' && Array.isArray(value)) {
+    const list = shortList(value, MAX_IN_VALUES);
+    if (!list) return badList;
+    if (list.some(isUnsafe)) return `${at}.value ${UNSAFE_MESSAGE}`;
+    if (list.length === 0) return badList;
+    if (!list.every((v) => valueFits(v, field))) return `${at}.value holds a value that is not a ${field.type} this field accepts.`;
+    return { field: field.name, op, value: list as Scalar[] };
+  }
+  if (isUnsafe(value)) return `${at}.value ${UNSAFE_MESSAGE}`;
+  if (op === 'in') return badList;
+  if (!valueFits(value, field)) return `${at}.value is not a ${field.type} this field accepts.`;
+  return { field: field.name, op: op as Condition['op'], value };
+}
+
+function checkSort(input: unknown, fields: Field[]): Sort | string {
+  if (!isObject(input)) return 'sort must be {field, dir}.';
+  for (const key of Object.keys(input)) {
+    if (key !== 'field' && key !== 'dir') return `sort.${key} is not a sort field.`;
+  }
+  const name = own(input, 'field');
+  const field = fields.find((f) => f.name === name);
+  if (!field) return 'sort.field is not a field this dataset declares.';
+  if (field.type === 'boolean') return 'sort.field is a boolean field, and only number, string and enum fields sort.';
+  const dir = own(input, 'dir');
+  if (dir !== 'asc' && dir !== 'desc') return 'sort.dir must be asc or desc.';
+  return { field: field.name, dir };
+}
+
+function check(input: unknown, fields: Field[]): Question | string {
+  if (!isObject(input)) return 'The question must be an object.';
+  const buy = own(input, 'buy');
+  if (buy !== 'rows' && buy !== 'whole') return 'buy must be rows or whole.';
+  for (const key of Object.keys(input)) {
+    if (key === 'buy') continue;
+    if (buy === 'whole') return `${key} is not allowed when buying the whole dataset.`;
+    if (key !== 'where' && key !== 'q' && key !== 'sort' && key !== 'limit') return `${key} is not a question field.`;
+  }
+  if (buy === 'whole') return { buy };
+
+  const where = own(input, 'where');
+  if (!Array.isArray(where)) return 'where must be a list of conditions.';
+  const conditions = shortList(where, MAX_CONDITIONS);
+  if (!conditions) return `where has more than ${MAX_CONDITIONS} conditions.`;
+  const question: Question = { buy, where: [] };
+  for (const [i, c] of conditions.entries()) {
+    const condition = checkCondition(c, fields, `where[${i}]`);
+    if (typeof condition === 'string') return condition;
+    question.where.push(condition);
+  }
+  if (has(input, 'q')) {
+    const q = input.q;
+    if (isUnsafe(q)) return `q ${UNSAFE_MESSAGE}`;
+    if (!isText(q) || (q !== '' && !Q.test(q))) return 'q is not a valid question.';
+    if (q !== '') question.q = q;
+  }
+  if (has(input, 'sort')) {
+    const sort = checkSort(input.sort, fields);
+    if (typeof sort === 'string') return sort;
+    question.sort = sort;
+  }
+  if (has(input, 'limit')) {
+    const limit = input.limit;
+    if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > MAX_SALE_ROWS) {
+      return `limit must be a whole number from 1 to ${MAX_SALE_ROWS}.`;
+    }
+    question.limit = limit;
+  }
+  return question;
+}
+
+/**
+ * Is this a question on a dataset with these fields? The question comes back rebuilt from its checked parts: no empty
+ * `q`, and no key that was not asked for. `input` may be anything: this never throws. `fields` is a checked catalog's.
+ */
+export function checkQuestion(input: unknown, fields: Field[]): CheckedQuestion {
+  try {
+    const question = check(input, fields);
+    return typeof question === 'string' ? { ok: false, message: question } : { ok: true, question };
+  } catch {
+    // Nothing is asked of what was thrown: it may be as hostile as the input.
+    return { ok: false, message: 'The question could not be read.' };
+  }
+}
+
+/** The question in something that may hold more, such as the terms of a sale. */
+function questionIn(from: Question): Question {
+  if (from.buy !== 'rows') return { buy: from.buy };
+  const question: Question = { buy: 'rows', where: from.where };
+  if (from.q !== undefined && from.q !== '') question.q = from.q;
+  if (from.sort !== undefined) question.sort = from.sort;
+  if (from.limit !== undefined) question.limit = from.limit;
+  return question;
+}
+
+/**
+ * One fingerprint for one question on one edition. Take the question from checkQuestion: the price, the row count and
+ * whatever else a sale's terms hold are not part of it.
+ */
+export function questionHash(dataset: string, edition: number, question: Question, h: Hashes): string {
+  const text = canonicalJson({ dataset, edition, ...questionIn(question) });
+  return toHex(h.sha256(new TextEncoder().encode(text)));
+}
+
+/** For the code that runs a question. One that breaks a rule runs nowhere, instead of fitting the wrong rows. */
+function checked(question: Question, fields: Field[]): Question {
+  const r = checkQuestion(questionIn(question), fields);
+  if (!r.ok) throw new TypeError(r.message);
+  return r.question;
+}
+
+function holds(v: unknown, { op, value }: Condition): boolean {
+  switch (op) {
+    case 'eq': return v === value;
+    case 'in': return (value as unknown[]).includes(v);
+    case 'gte': return isNumber(v) && v >= (value as number);
+    case 'lte': return isNumber(v) && v <= (value as number);
+    case 'contains': return isText(v) && v.toLowerCase().includes((value as string).toLowerCase());
+    default: return false;
+  }
+}
+
+/** Does a row fit the question? Order and limit aside. Throws if the question doesn't fit the fields. */
+export function rowTest(question: Question, fields: Field[]): (row: unknown) => boolean {
+  const asked = checked(question, fields);
+  if (asked.buy === 'whole') return isObject;
+  const { where, q } = asked;
+  const textColumns = fields.filter((f) => f.type === 'string' || f.type === 'enum').map((f) => f.name);
+  return (row) => isObject(row)
+    && where.every((c) => holds(own(row, c.field), c))
+    && (q === undefined || textColumns.some((name) => holds(own(row, name), { field: name, op: 'contains', value: q })));
+}
+
+export interface NumberedRow {
+  row: unknown;
+  index: number;
+}
+
+/** The order of the answer, for Array.sort. Two rows are never equal. Throws if the question doesn't fit the fields. */
+export function compareRows(question: Question, fields: Field[]): (a: NumberedRow, b: NumberedRow) => number {
+  const asked = checked(question, fields);
+  const sort = asked.buy === 'rows' ? asked.sort : undefined;
+  if (!sort) return (a, b) => a.index - b.index;
+  const isValue = fields.some((f) => f.name === sort.field && f.type === 'number') ? isNumber : isText;
+  const valueIn = ({ row }: NumberedRow): string | number | undefined => {
+    const v = isObject(row) ? own(row, sort.field) : undefined;
+    return isValue(v) ? v : undefined;
+  };
+  const up = sort.dir === 'asc' ? 1 : -1;
+  return (a, b) => {
+    const x = valueIn(a);
+    const y = valueIn(b);
+    if (x === undefined || y === undefined) {
+      if (x !== undefined) return -1;
+      if (y !== undefined) return 1;
+    } else if (x !== y) {
+      return x < y ? -up : up;
+    }
+    return a.index - b.index;
+  };
+}
+
+/** Refuses bytes that aren't UTF-8, and keeps a byte order mark, which then isn't JSON. */
+const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+/** The row in one line, or null if the line isn't exactly one JSON object in UTF-8. */
+export function parseRow(line: Uint8Array): object | null {
+  try {
+    const row: unknown = JSON.parse(UTF8.decode(line));
+    return isObject(row) ? row : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The answer to a question: the lines themselves, untouched, with their numbers from 0. A line that isn't a row is never
+ * picked, but has a number. It holds every row that fits in memory.
+ */
+export function pickRows(lines: Iterable<Uint8Array>, question: Question, fields: Field[]): { index: number; line: Uint8Array }[] {
+  const fits = rowTest(question, fields);
+  const order = compareRows(question, fields);
+  const found: (NumberedRow & { line: Uint8Array })[] = [];
+  let index = 0;
+  for (const line of lines) {
+    const row = parseRow(line);
+    if (fits(row)) found.push({ index, line, row });
+    index++;
+  }
+  found.sort(order);
+  const limit = question.buy === 'rows' ? question.limit : undefined;
+  return found.slice(0, limit).map((r) => ({ index: r.index, line: r.line }));
+}
