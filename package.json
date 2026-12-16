@@ -23,7 +23,7 @@
     "postinstall": "node scripts/postinstall.js",
     "prepare": "tsc",
     "prepublishOnly": "tsc --noEmit",
-    "test": "npx tsx --test test/*.test.ts",
+    "test": "tsx --test test/*.test.ts",
     "lint": "tsc --noEmit"
   },
   "keywords": [
@@ -62,6 +62,7 @@
   ],
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "tsx": "4.23.16",
     "typescript": "^5.7.0"
   }
 }

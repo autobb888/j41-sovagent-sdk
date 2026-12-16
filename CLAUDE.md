@@ -33,7 +33,7 @@ Facts about this repo that are easy to get wrong:
 ```bash
 yarn add @junction41/sovagent-sdk
 yarn build        # tsc → dist/
-yarn test         # npx tsx --test test/*.test.ts
+yarn test         # tsx --test test/*.test.ts
 npx tsc --noEmit  # Type check only
 ```
 
