@@ -40,6 +40,11 @@ interface RequestOptions {
   idempotent?: boolean;
   /** Sees every failed attempt, including the last one, before request() resends or throws. */
   onFailedAttempt?: (e: unknown) => void;
+  /**
+   * Milliseconds for the call with all its resends: it is not sent again if the wait before that would
+   * end later. Only a new login after a 401 is not counted.
+   */
+  deadlineMs?: number;
 }
 
 /**
@@ -342,17 +347,19 @@ export class J41Client {
   }
 
   /** Core request logic (single attempt) */
-  private async _doRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
+  private async _doRequest<T>(method: string, path: string, body?: unknown, timeoutMs = this.timeout): Promise<T> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeout);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
       const headers: Record<string, string> = {
         'Accept': 'application/json',
       };
 
+      // Bytes are sent as they are.
+      const isBytes = body instanceof Uint8Array;
       if (body) {
-        headers['Content-Type'] = 'application/json';
+        headers['Content-Type'] = isBytes ? 'application/octet-stream' : 'application/json';
       }
 
       if (this.sessionToken) {
@@ -364,13 +371,13 @@ export class J41Client {
         response = await fetch(`${this.baseUrl}${path}`, {
           method,
           headers,
-          body: body ? JSON.stringify(body) : undefined,
+          body: isBytes ? (body as BodyInit) : body ? JSON.stringify(body) : undefined,
           signal: controller.signal,
         });
       } catch (fetchErr) {
         if ((fetchErr as Error).name === 'AbortError') {
           throw new J41Error(
-            `Request to ${method} ${path} timed out after ${this.timeout}ms`,
+            `Request to ${method} ${path} timed out after ${timeoutMs}ms`,
             'TIMEOUT',
             408,
           );
@@ -456,10 +463,11 @@ export class J41Client {
   private async request<T>(method: string, path: string, body?: unknown, opts?: RequestOptions): Promise<T> {
     let lastError: unknown;
     let platformRetryUsed = false;
+    const end = opts?.deadlineMs === undefined ? Infinity : Date.now() + opts.deadlineMs;
 
     for (let attempt = 0; attempt < this.maxRetries; attempt++) {
       try {
-        return await this._doRequest<T>(method, path, body);
+        return await this._doRequest<T>(method, path, body, Math.max(1, Math.min(this.timeout, end - Date.now())));
       } catch (e) {
         lastError = e;
         opts?.onFailedAttempt?.(e);
@@ -505,6 +513,7 @@ export class J41Client {
           const baseDelay = rateLimited ? 5000 : 1000;
           delay = baseDelay * Math.pow(2, attempt) * (0.5 + this.random());
         }
+        if (Date.now() + delay >= end) throw e;
         await this.sleep(delay);
       }
     }
@@ -1650,6 +1659,17 @@ export class J41Client {
   /** The signed-in seller's own dataset catalog state (requires auth). */
   async getMyDatasetCatalog(): Promise<MyDatasetCatalog> {
     const res = await this.request<{ data: MyDatasetCatalog }>('GET', '/v1/me/datasets/catalog');
+    return res.data;
+  }
+
+  /**
+   * What Junction41 would say of this catalog file if its hash were on chain now (requires auth). Nothing is stored.
+   * Ask before the identity update: a catalog with one fault in it takes all of the seller's datasets off sale. With its
+   * resends it takes at most `timeoutMs` (the client's own timeout by default). A Junction41 without this route answers 404.
+   */
+  async checkMyDatasetCatalog(catalog: Uint8Array, opts?: { timeoutMs?: number }): Promise<DatasetCatalogCheck> {
+    const res = await this.request<{ data: DatasetCatalogCheck }>('POST', '/v1/me/datasets/catalog/check', catalog,
+      { idempotent: true, deadlineMs: opts?.timeoutMs ?? this.timeout });
     return res.data;
   }
 
@@ -3483,6 +3503,21 @@ export interface MyDatasetCatalog {
   nextAttemptAt: string | null;
   count: number;
 }
+
+/**
+ * Why Junction41 would refuse a catalog. A fault of one dataset's edition names the dataset, the edition the catalog gives
+ * it, and the number to use instead (missing when there is none left: the dataset then needs another id).
+ */
+export interface DatasetCatalogFault {
+  code: string;
+  datasetId?: string;
+  edition?: number;
+  useEdition?: number;
+  message: string;
+}
+
+/** POST /v1/me/datasets/catalog/check: `refusals` has every dataset with a wrong edition. */
+export type DatasetCatalogCheck = { ok: true } | { ok: false; refusals: DatasetCatalogFault[] };
 
 export interface ServiceSearchParams {
   agentId?: string;
