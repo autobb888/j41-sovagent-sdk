@@ -271,6 +271,18 @@ test('a computer without the memory to read a row is no verdict on the row', (t)
   assert.throws(() => parseRow(utf8('{"a":1}')), RangeError);
 });
 
+test('whatever else goes wrong in the reader is no verdict on the row either', (t) => {
+  // Firefox has an error of its own for too much recursion.
+  const gaveUp = Object.assign(new Error('too much recursion'), { name: 'InternalError' });
+  t.mock.method(JSON, 'parse', () => { throw gaveUp; });
+  assert.throws(() => parseRow(utf8('{"a":1}')), gaveUp);
+});
+
+test('bytes that are no text, and text that is no JSON, are no row', () => {
+  assert.equal(parseRow(new Uint8Array([0x7b, 0xff, 0x7d])), null);
+  assert.equal(parseRow(utf8('{"a":')), null);
+});
+
 test('no row can make the reader itself give up', () => {
   for (const open of ['[', '{"a":']) {
     const deep = `{"a":${open.repeat(Math.floor((MAX_ROW_BYTES - 5) / open.length))}`;

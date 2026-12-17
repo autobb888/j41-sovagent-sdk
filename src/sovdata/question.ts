@@ -361,8 +361,8 @@ export function parseRow(line: Uint8Array): object | null {
     const row: unknown = JSON.parse(UTF8.decode(line));
     return isObject(row) ? row : null;
   } catch (e) {
-    if (e instanceof RangeError) throw e; // This computer has no memory left. That says nothing about the row.
-    return null;
+    if (e instanceof SyntaxError || e instanceof TypeError) return null;
+    throw e; // No memory left, or a reader that gave up: that says nothing about the row.
   }
 }
 
