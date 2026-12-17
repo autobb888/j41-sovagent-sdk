@@ -20,8 +20,10 @@ const { generateKeypair } = require('../dist/identity/keypair.js');
 //     verus-wiki docs/command-reference/rawtransactions.md:442 lists the same text.
 // DecodeHexTx ignores trailing bytes, so "already in chain" can be about a DIFFERENT txid than
 // sha256d(rawhex). The client returns success only after GET /v1/tx/status/<local txid> finds it.
-// The daemon knows "in the chain" only by the coins that are left of it: once every output is spent, the copy is refused
-// for its inputs, or for its expiry, like any other transaction. So the client asks for the txid after every refusal.
+// The daemon refuses a copy for other reasons too. It knows "in the chain" only by the coins that are left of it: once
+// every output is spent, the copy is refused for its inputs. And it checks the expiry before it looks whether it knows the
+// transaction: from three blocks before the last one that can have it, every copy is "tx-expiring-soon", mined or not. So
+// the client asks for the txid after every refusal.
 
 const BASE = 'https://api.example.com';
 type Route = () => Response;
@@ -189,8 +191,8 @@ describe('broadcast: the same rawhex is resent, and "already in chain" is succes
     } finally { f.restore(); }
   });
 
-  it('a mined transaction whose outputs are all spent is refused for something else: still a success', async () => {
-    for (const detail of ['-25 - Missing inputs', '-26 - 16: bad-txns-inputs-spent', '-26 - 16: tx-overwinter-expired']) {
+  it('a copy of a mined transaction that is refused for its expiry or its inputs: still a success', async () => {
+    for (const detail of ['tx-expiring-soon', '-25 - Missing inputs', '-26 - 16: bad-txns-inputs-missing', '-26 - 16: bad-txns-inputs-spent']) {
       const f = stubFetch([rejected(detail)]);
       let out: any;
       try { out = await client().broadcast(RAWHEX); } finally { f.restore(); }

@@ -98,10 +98,13 @@ const MIN_POLL_INTERVAL = 5_000;
 export interface PaymentHooks {
   /**
    * Gets the payment once it is signed and before it is broadcast, and is waited for. Write all of it down here. After a
-   * crash, send the very same transaction again with `client.broadcast(rawhex)`: that can never pay twice, and if the
-   * network has it already, it is a success with the same id. A new payment is a second one unless the old one can't be
-   * mined any more: first the chain (`client.getChainInfo`) must be past `expiryHeight`, and then `client.getTxStatus(txid)`
-   * must say TX_NOT_FOUND. A refusal of the old one alone doesn't show that.
+   * crash, send the very same transaction again with `client.broadcast(rawhex)`: that can never pay twice, and if a block
+   * has it already, it is a success with the same id. A refusal of a transaction that is sent again says nothing about the
+   * first one, which may be mined already or still be.
+   *
+   * A new payment is safe only when the old one can't be mined any more: the chain (`client.getChainInfo`) must be at least
+   * 10 blocks past `expiryHeight`, and then `client.getTxStatus(txid)` must say TX_NOT_FOUND or `orphaned: true`, three
+   * times at different heights. With `expiryHeight` null, waiting never makes it safe: tell the owner.
    *
    * If this throws, nothing is broadcast, the payment throws the same error (without `broadcastAmbiguous`), and its coins
    * are free for the next one. Don't send another payment of this agent from in here: payments go out one after the other,
@@ -116,7 +119,7 @@ export interface BuiltTransaction {
   rawhex: string;
   /**
    * The last block that can have it. Null when Junction41 didn't say how long the chain is: then there is no last block,
-   * it can be mined at any time, and no waiting makes a new payment safe. Only ever send this one again.
+   * and it can be mined at any time. Only ever send this one again.
    */
   expiryHeight: number | null;
 }

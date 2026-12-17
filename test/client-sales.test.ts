@@ -133,6 +133,7 @@ describe('what is sent, and what comes back', () => {
     ['clearSealedParts', (c) => c.clearSealedParts(ID, 1), { method: 'DELETE', url: `/v1/jobs/${ID_PATH}/sealed/1` }, { body: { data: { deleted: 3 } } }, { deleted: 3 }],
     ['sealSale', (c) => c.sealSale(ID, SEAL), { method: 'POST', url: `/v1/jobs/${ID_PATH}/seal`, body: SEAL }, { body: { data: jobAt('sealed') } }, jobAt('sealed')],
     ['sealSale again, when the buyer has paid', (c) => c.sealSale(ID, SEAL), { method: 'POST', url: `/v1/jobs/${ID_PATH}/seal`, body: SEAL }, { body: { data: jobAt('released') } }, jobAt('released')],
+    ['sealSale again, when the hour to pay is over', (c) => c.sealSale(ID, SEAL), { method: 'POST', url: `/v1/jobs/${ID_PATH}/seal`, body: SEAL }, { body: { data: jobAt('expired') } }, jobAt('expired')],
     ['declineSale', (c) => c.declineSale(ID, { reason: 'edition_gone', note: 'It is older than 8 days.' }),
       { method: 'POST', url: `/v1/jobs/${ID_PATH}/decline`, body: { reason: 'edition_gone', note: 'It is older than 8 days.' } }, { body: { data: jobAt('declined') } }, jobAt('declined')],
     ['declineSale without a note', (c) => c.declineSale(ID, { reason: 'too_large' }),
@@ -551,7 +552,7 @@ describe('anything but the right answer is an error', () => {
     ['getSealedDelivery', (c) => c.getSealedDelivery(ID), [{}, ...['deliveryNumber', 'manifest', 'manifestHash', 'signature', 'signedAt', 'parts', 'releasedAt', 'partsExpireAt'].map((k) => without(DELIVERY, k)),
       { ...DELIVERY, manifest: 'x' }, { ...DELIVERY, parts: {} }, ...['no', 'bytes', 'sha256'].map((k) => ({ ...DELIVERY, parts: [DELIVERY.parts[0], without(DELIVERY.parts[0], k)] })), { ...DELIVERY, parts: [null] }]],
     ['sealSale', (c) => c.sealSale(ID, SEAL), [null, 'ok', [], {}, jobAt('sealed', 'job-open'), without(jobAt('sealed'), 'id'), without(jobAt('sealed'), 'sale'), { ...jobAt('sealed'), sale: null },
-      { ...jobAt('sealed'), sale: {} }, ...(['hired', 'declined', 'unanswered', 'expired', 'closed'] as const).map((stage) => jobAt(stage))]],
+      { ...jobAt('sealed'), sale: {} }, ...(['hired', 'declined', 'unanswered', 'closed'] as const).map((stage) => jobAt(stage))]],
     ['declineSale', (c) => c.declineSale(ID, { reason: 'too_large' }), [null, true, {}, jobAt('declined', 'job-open'), without(jobAt('declined'), 'id'), { ...jobAt('declined'), sale: null },
       ...(['hired', 'sealed', 'released', 'unanswered', 'expired', 'closed'] as const).map((stage) => jobAt(stage))]],
   ];

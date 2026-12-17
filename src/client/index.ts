@@ -1017,12 +1017,13 @@ export class J41Client {
    * timeout with the identical rawhex (never rebuilt or re-signed): the daemon keys a transaction
    * by its txid, so a copy cannot pay twice.
    *
-   * A copy of a transaction the network already has is a success with the same txid. One still in
-   * the mempool is answered like a new one. A mined one is refused, as "already in block chain" or,
-   * once all its outputs are spent, for its inputs or its expiry; so after a refusal GET
-   * /v1/tx/status is asked for the txid computed from rawhex, and if it is mined the result is
-   * `{ txid, status: 'already-in-chain' }`. (The daemon ignores bytes after the transaction, so
-   * "already in block chain" alone does not prove that txid.)
+   * A copy of a transaction the network already has: one still in the mempool is answered like a new
+   * one. A mined one is refused, as "already in block chain" or, once all its outputs are spent, for
+   * its inputs. And the daemon checks the expiry before it looks whether it knows the transaction,
+   * so from three blocks before the last one that can have it every copy is refused as expiring,
+   * mined or not. After a refusal GET /v1/tx/status is therefore asked for the txid computed from
+   * rawhex, and if it is mined the result is `{ txid, status: 'already-in-chain' }`. (The daemon
+   * ignores bytes after the transaction, so "already in block chain" alone does not prove that txid.)
    *
    * @throws J41Error. When the outcome is unknown the error has `broadcastAmbiguous: true` and
    *   `txid` (computed from rawhex): the transaction may be live. Record the txid and check
@@ -1957,12 +1958,13 @@ export class J41Client {
 
   /**
    * The seller promises the stored parts: from then on the buyer can pay. `signature` is the seller's, over the delivery
-   * text with the manifest's hash. The same manifest again answers the same. RESPONSE_INVALID: the answer couldn't be
-   * read, and nothing is known about the sale. Send the same again, or read the job.
+   * text with the manifest's hash. The same manifest again is a success too, also when the buyer has paid by then or the
+   * hour to pay is over: see the stage in `sale`. RESPONSE_INVALID: the answer couldn't be read, and nothing is known
+   * about the sale. Send the same again, or read the job.
    */
   async sealSale(jobId: string, body: { manifest: Manifest; timestamp: number; signature: string }): Promise<Job> {
     const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/seal`, body,
-      { resendOn: resendForSale, check: saleAt(jobId, 'sealed', 'released') });
+      { resendOn: resendForSale, check: saleAt(jobId, 'sealed', 'released', 'expired') });
     return res.data;
   }
 
@@ -3380,6 +3382,8 @@ export interface TxStatus {
   blockTime: number | null;
   timestamp: number | null;
   confirmed: boolean;
+  /** The block that had it was replaced, and no other has it. */
+  orphaned?: boolean;
 }
 
 export interface OnboardResponse {
@@ -3902,6 +3906,8 @@ export interface SaleView {
   partsExpireAt: string | null;
   /** One of SALE_DECLINE_REASONS. */
   declineReason: string | null;
+  /** What the seller wrote beside it, in their own words. */
+  declineNote: string | null;
   deliveryNumber: number;
   /** Junction41's check of the content, when one was asked for. */
   check: { status: 'pending' | 'passed' | 'failed' | 'error'; code: string | null; checkedAt: string | null } | null;
