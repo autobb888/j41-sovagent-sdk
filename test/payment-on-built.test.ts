@@ -1,5 +1,5 @@
-// The id of a payment is known before it leaves: `onBuilt` gets it once the transaction is signed and before it goes
-// out, so whoever writes it down there can look the payment up after a crash and never pays twice.
+// A payment is known before it leaves: `onBuilt` gets it once it is signed and before it goes out, so whoever writes it
+// down there can send the very same one again after a crash, and never pays twice.
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const { J41Agent } = require('../dist/agent.js');
-const { J41Error } = require('../dist/client/index.js');
+const { J41Client, J41Error } = require('../dist/client/index.js');
 const { generateKeypair } = require('../dist/identity/keypair.js');
 const payment = require('../dist/tx/payment.js');
 const utxolib = require('@bitgo/utxo-lib');
@@ -27,12 +27,13 @@ afterEach(async () => {
 
 /**
  * A seller's or a buyer's wallet, and Junction41 as a local server: it answers a broadcast with the id of what it got, as
- * a node does. `log` has what happened, in order.
+ * a node does, and knows from then on what it got. `log` has what happened, in order.
  */
-async function wallet({ coins = 2, txidOf = getId, broadcast = undefined as { status: number; body: unknown } | undefined } = {}) {
+async function wallet({ coins = 2, txidOf = getId, broadcast = undefined as { status: number; body: unknown } | undefined, height = 1000 as unknown } = {}) {
   const kp = generateKeypair('verustest');
   const log: string[] = [];
   const sent: string[] = [];
+  const node = { known: new Map<string, 'mempool' | 'block'>(), silent: false };
   const server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on('data', (c) => chunks.push(c));
@@ -42,21 +43,27 @@ async function wallet({ coins = 2, txidOf = getId, broadcast = undefined as { st
         log.push('coins');
         return answer({ data: { utxos: Array.from({ length: coins }, (_, i) => ({ txid: String(i + 1).repeat(64), vout: 0, satoshis: 5_000_000_00, address: kp.address })) } });
       }
-      if (req.url === '/v1/tx/info') { log.push('height'); return answer({ data: { blockHeight: 1000 } }); }
+      if (req.url === '/v1/tx/info') { log.push('height'); return answer({ data: { blockHeight: height } }); }
+      const asked = /^\/v1\/tx\/status\/(.+)$/.exec(req.url!)?.[1];
+      if (asked) return node.known.has(asked) ? answer({ data: { txid: asked, confirmed: node.known.get(asked) === 'block' } }) : answer({ error: { code: 'TX_NOT_FOUND' } }, 404);
       assert.equal(req.url, '/v1/tx/broadcast');
       const { rawhex } = JSON.parse(Buffer.concat(chunks).toString());
       sent.push(rawhex);
       log.push(`broadcast ${txidOf(rawhex)}`);
-      return broadcast ? answer(broadcast.body, broadcast.status) : answer({ data: { txid: txidOf(rawhex), status: 'broadcast' } });
+      if (broadcast) return answer(broadcast.body, broadcast.status);
+      if (node.known.get(txidOf(rawhex)) === 'block') return answer({ error: { code: 'TX_REJECTED', detail: '-27 - transaction already in block chain' } }, 400);
+      node.known.set(txidOf(rawhex), 'mempool'); // a copy of one that waits already is answered the same
+      return node.silent ? req.socket.destroy() : answer({ data: { txid: txidOf(rawhex), status: 'broadcast' } });
     });
   });
   servers.push(server);
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-  const agent = new J41Agent({ apiUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, wif: kp.wif, network: 'verustest' });
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const agent = new J41Agent({ apiUrl: url, wif: kp.wif, network: 'verustest' });
   (agent as any).login = async () => { log.push('login'); return 'tok'; };
   (agent.client as any).sleep = async () => {};
   agent.on('payment:sent', (p: { txid: string }) => log.push(`sent ${p.txid}`));
-  return { agent, kp, log, sent };
+  return { agent, kp, log, sent, node, url };
 }
 type Wallet = Awaited<ReturnType<typeof wallet>>;
 const inputsOf = (hex: string): string[] => utxolib.Transaction.fromHex(hex, utxolib.networks.verustest).ins
@@ -75,6 +82,34 @@ for (const [name, send] of SENDS) {
       assert.match(txid, /^[0-9a-f]{64}$/);
       assert.deepEqual(w.log, ['login', 'coins', 'height', `built ${txid}`, 'written', `broadcast ${txid}`, `sent ${txid}`]);
     });
+
+    it('gives the transaction that goes out, and the last block that can have it', async () => {
+      const read = (hex: string) => utxolib.Transaction.fromHex(hex, utxolib.networks.verustest);
+      for (const [height, last] of [[1000, 1060], [null, null], ['1000', null], [-60, null]] as const) {
+        const w = await wallet({ height });
+        const told: unknown[][] = [];
+        const txid = await send(w, { onBuilt: (...args: unknown[]) => { told.push(args); } });
+        assert.deepEqual(told, [[txid, { rawhex: w.sent[0], expiryHeight: last }]], `the chain is at ${height}`);
+        assert.equal(read(w.sent[0]).expiryHeight, last ?? 0, '0: it stays good for ever');
+      }
+    });
+
+    for (const [how, inABlock, status] of [['waits for a block', false, 'broadcast'], ['is in a block', true, 'already-in-chain']] as const) {
+      it(`a program that was killed sends the same one again, which ${how} by now: a success with the same id`, async () => {
+        const w = await wallet();
+        w.node.silent = true; // it takes the transaction, and its answer is lost
+        const note: { txid?: string; rawhex?: string } = {};
+        await assert.rejects(send(w, { onBuilt: (txid: string, { rawhex }: { rawhex: string }) => { Object.assign(note, { txid, rawhex }); } }));
+        assert.deepEqual([...w.node.known.keys()], [note.txid]);
+
+        w.node.silent = false;
+        if (inABlock) w.node.known.set(note.txid!, 'block');
+        const restarted = new J41Client({ apiUrl: w.url, sessionToken: 'tok' });
+        assert.deepEqual(await restarted.broadcast(note.rawhex), { txid: note.txid, status });
+        assert.deepEqual([...w.node.known.keys()], [note.txid], 'one payment');
+        assert.deepEqual([...new Set(w.sent)], [note.rawhex]);
+      });
+    }
 
     it('may be a plain function, and is called once', async () => {
       const w = await wallet();
@@ -138,7 +173,7 @@ for (const [name, send] of SENDS) {
       try {
         for (const { txid, hex } of recorded) {
           const w = await wallet({ txidOf: (rawhex) => ids.get(rawhex)! }); // the node's answer, not worked out here
-          payment[builder] = () => ({ rawhex: hex, spentUtxos: [], changeUtxo: null });
+          payment[builder] = () => ({ rawhex: hex, spentUtxos: [], changeUtxo: null, expiryHeight: null });
           let told = '';
           assert.equal(await send(w, { onBuilt: (id: string) => { told = id; } }), txid);
           assert.equal(told, txid);

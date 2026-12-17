@@ -6,7 +6,7 @@
  */
 
 // Core agent class
-export { J41Agent, type J41AgentConfig, type PaymentHooks, RegistrationTimeoutError, computeExpiryHeight } from './agent.js';
+export { J41Agent, type J41AgentConfig, type PaymentHooks, type BuiltTransaction, RegistrationTimeoutError, computeExpiryHeight } from './agent.js';
 
 // Client — REST API wrapper
 export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED, SALE_DECLINE_REASONS, AuthenticityUnavailableError, IdentityRevokedError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';

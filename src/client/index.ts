@@ -10,6 +10,7 @@ import type { SessionInput } from '../onboarding/validation.js';
 import type { DataPolicyInput } from '../onboarding/finalize.js';
 import type { Question } from '../sovdata/question.js';
 import type { Manifest } from '../sovdata/manifest.js';
+import type { SaleTerms } from '../sovdata/terms.js';
 
 /**
  * 401 codes that reject a SIGNATURE, not the session. The client keeps its session and does
@@ -86,6 +87,8 @@ function resendForSale(e: unknown): boolean {
 
 /** How much of a part is handed to the connection at a time. Each piece that it takes shows that the upload moves. */
 const UPLOAD_PIECE_BYTES = 64 * 1024;
+/** 1 Mbit/s, the slowest line that a part is sure to get over. */
+const SLOW_LINE_BYTES_PER_MS = 125;
 /** fetch wants this with a body that is a stream, and TypeScript's types of fetch don't know it. */
 const STREAMED = { duplex: 'half' };
 
@@ -131,7 +134,11 @@ class Transfer {
 
 const notJson = (response: Response, where: string) => new J41Error(`Non-JSON response from ${where} (HTTP ${response.status})`, 'PARSE_ERROR', response.status);
 const unexpected = (response: Response, where: string) =>
-  new J41Error(`Junction41's answer to ${where} isn't what it should be (HTTP ${response.status})`, 'RESPONSE_INVALID', response.status);
+  new J41Error(`Junction41's answer to ${where} couldn't be read (HTTP ${response.status})`, 'RESPONSE_INVALID', response.status);
+
+/** The answer that tells a party what became of its sale: this job, with the sale at one of these stages. */
+const saleAt = (jobId: string, ...stages: SaleStage[]): AnswerCheck =>
+  (d) => isRecord(d) && d.id === jobId && isRecord(d.sale) && stages.includes(d.sale.stage as SaleStage);
 
 /** The length of the whole part, if this answer has all of it from that byte on, and nothing before it. A page is no part. */
 function wholeLength(response: Response, from: number): number | undefined {
@@ -172,6 +179,7 @@ function partBody(response: Response, length: number, transfer: Transfer, stallM
         return { done: false, value };
       } catch (e) {
         close();
+        withoutBody(e);
         throw e;
       }
     },
@@ -180,6 +188,15 @@ function partBody(response: Response, length: number, transfer: Transfer, stallM
       return { done: true, value: undefined };
     },
   };
+}
+
+/**
+ * When an answer breaks the rules of HTTP, undici (Node's fetch) puts what it couldn't read into the cause of its error, up
+ * to 64 KB: a piece of a part, or of a private answer, and whoever prints the error prints that. Only the reason stays.
+ */
+function withoutBody(e: unknown): void {
+  const { cause } = (e ?? {}) as { cause?: { name?: unknown; data?: unknown } | null };
+  if (cause?.name === 'HTTPParserError') delete cause.data;
 }
 
 /**
@@ -586,7 +603,7 @@ export class J41Client {
 
   /** The error in an answer. */
   private refusal(response: Response, data: Record<string, unknown> | null): J41Error {
-    const { code, message, detail, ...details } = isRecord(data?.error) ? data.error : {} as Record<string, unknown>;
+    const { code, message, detail, details: own, ...beside } = isRecord(data?.error) ? data.error : {} as Record<string, unknown>;
     // Invalidate stale session on auth errors — but a rejected SIGNATURE is not a dead session.
     // J41 final review (lane C, M2): a 401 only. A 403 refuses this caller (SENDER_MISMATCH,
     // FORBIDDEN), not the session; clearing it there logged out a client with no re-auth callback.
@@ -599,7 +616,9 @@ export class J41Client {
       response.status,
       typeof detail === 'string' ? detail : undefined,
     );
-    if (Object.keys(details).length > 0) err.details = details;
+    const details = { ...beside, ...(isRecord(own) ? own : own != null && { details: own }) };
+    if (Array.isArray(own) && Object.keys(beside).length === 0) err.details = own;
+    else if (Object.keys(details).length > 0) err.details = details;
     const retryAfter = parseRetryAfterSeconds(response.headers.get('retry-after'));
     if (retryAfter !== undefined) err.retryAfter = retryAfter;
     return err;
@@ -620,6 +639,7 @@ export class J41Client {
       try {
         return await once(Math.max(1, Math.min(opts?.timeoutMs ?? this.timeout, end - Date.now())));
       } catch (e) {
+        withoutBody(e);
         if (opts?.signal?.aborted) throw e;
         lastError = e;
         opts?.onFailedAttempt?.(e);
@@ -997,20 +1017,24 @@ export class J41Client {
    * timeout with the identical rawhex (never rebuilt or re-signed): the daemon keys a transaction
    * by its txid, so a copy cannot pay twice.
    *
-   * If the daemon says the transaction is already in the chain, and GET /v1/tx/status finds the
-   * txid computed from rawhex, that is success: `{ txid, status: 'already-in-chain' }`. (The daemon
-   * ignores bytes after the transaction, so "already in chain" alone does not prove that txid.)
+   * A copy of a transaction the network already has is a success with the same txid. One still in
+   * the mempool is answered like a new one. A mined one is refused, as "already in block chain" or,
+   * once all its outputs are spent, for its inputs or its expiry; so after a refusal GET
+   * /v1/tx/status is asked for the txid computed from rawhex, and if it is mined the result is
+   * `{ txid, status: 'already-in-chain' }`. (The daemon ignores bytes after the transaction, so
+   * "already in block chain" alone does not prove that txid.)
    *
    * @throws J41Error. When the outcome is unknown the error has `broadcastAmbiguous: true` and
    *   `txid` (computed from rawhex): the transaction may be live. Record the txid and check
    *   getTxStatus(txid) before paying again; a new payment would be a different transaction and
    *   could pay twice. Unknown means: an attempt timed out, got a 5xx or an unreadable 2xx, or lost
    *   its socket after sending; a 2xx came back without a 64-hex `data.txid`
-   *   (BROADCAST_RESPONSE_INVALID); or the daemon said "already in block chain" but tx-status did
-   *   not confirm the txid. In that last case with a rawhex carrying bytes after the transaction
-   *   (never one the SDK built), the carried txid is the hash of the padded bytes, which never
-   *   appears on chain. A socket error is wrapped as J41Error NETWORK_ERROR (statusCode 0) with
-   *   the original as `cause`.
+   *   (BROADCAST_RESPONSE_INVALID); or the daemon refused it and tx-status neither confirmed the
+   *   txid nor said TX_NOT_FOUND; or the daemon said "already in block chain" but tx-status did not
+   *   find the txid. In that last case with a rawhex carrying bytes after the transaction (never one
+   *   the SDK built), the carried txid is the hash of the padded bytes, which never appears on
+   *   chain. A socket error is wrapped as J41Error NETWORK_ERROR (statusCode 0) with the original as
+   *   `cause`.
    */
   async broadcast(rawhex: string): Promise<BroadcastResponse> {
     let ambiguous = false;
@@ -1020,11 +1044,13 @@ export class J41Client {
       res = await this.request<{ data?: unknown }>('POST', '/v1/tx/broadcast', { rawhex }, { idempotent: true, onFailedAttempt });
     } catch (e) {
       const txid = txidOfRawhex(rawhex);
-      if (txid && isAlreadyInChain(e)) {
-        if (await this.txidKnown(txid)) return { txid, status: 'already-in-chain' };
-        // Not confirmed (404, another txid, or no answer), yet the daemon just said a tx decoded
-        // from these bytes is mined: the payment may be live.
-        ambiguous = true;
+      if (txid && e instanceof J41Error && e.code === 'TX_REJECTED') {
+        const inChain = isAlreadyInChain(e);
+        const status = await this.txStatusIfKnown(txid);
+        if (status?.txid === txid && (inChain || status.confirmed)) return { txid, status: 'already-in-chain' };
+        // A refusal is definite when the daemon doesn't know the transaction, unless it has just said
+        // that a tx decoded from these bytes is mined.
+        if (inChain || status !== null) ambiguous = true;
       }
       if (!ambiguous) throw e;
       throw markBroadcastAmbiguous(e, txid);
@@ -1052,13 +1078,12 @@ export class J41Client {
     return data as BroadcastResponse;
   }
 
-  /** Does the daemon know this txid? Only when tx-status answers for exactly it. */
-  private async txidKnown(txid: string): Promise<boolean> {
+  /** What the daemon says of this txid. Null: it doesn't know it. Undefined: there was no answer. */
+  private async txStatusIfKnown(txid: string): Promise<TxStatus | null | undefined> {
     try {
-      const status = await this.getTxStatus(txid);
-      return status?.txid === txid; // the daemon's GetHex, lowercase like txidOfRawhex
-    } catch {
-      return false;
+      return await this.getTxStatus(txid) ?? undefined;
+    } catch (e) {
+      return e instanceof J41Error && e.code === 'TX_NOT_FOUND' ? null : undefined;
     }
   }
 
@@ -1867,7 +1892,10 @@ export class J41Client {
 
   /**
    * The seller stores one part of a sale's data. `sha256` is the hash of `bytes`, in hex. The same part twice is the same
-   * part. Ends when nothing has moved for 30 s, and after 15 minutes at the latest.
+   * part. One try ends when nothing has moved for 30 s, and after 15 minutes at the latest. Once the last byte is handed to
+   * the connection, nobody sees whether it moves: then the answer may take 30 s longer than twice the time that the bytes
+   * took, or than the part needs at 1 Mbit/s (134 s for 16 MB), whichever is more. After a try in which nothing moved it
+   * tries again, three times in all (`maxRetries`), so a server that takes a part and says nothing holds this for minutes.
    */
   async putSealedPart(jobId: string, deliveryNo: number, partNo: number, bytes: Uint8Array, sha256: string): Promise<StoredSealedPart> {
     let outOfTime = false; // a line that is too slow is too slow the next time too
@@ -1887,8 +1915,9 @@ export class J41Client {
             given += UPLOAD_PIECE_BYTES;
           } else {
             // From here on nobody sees the bytes move: the last of them lie in the system's buffer, which grows with what
-            // the line has taken so far, to about twice that. So they may need twice the time that the others took.
-            transfer.expectMove(this.transferStallMs + 2 * (performance.now() - began));
+            // the line has taken so far, to about twice that. So they may need twice the time that the others took. Or a
+            // program in between took the part in a moment, and passes it on over a slow line of its own.
+            transfer.expectMove(this.transferStallMs + Math.max(2 * (performance.now() - began), bytes.length / SLOW_LINE_BYTES_PER_MS));
             stream.close();
           }
         },
@@ -1928,16 +1957,22 @@ export class J41Client {
 
   /**
    * The seller promises the stored parts: from then on the buyer can pay. `signature` is the seller's, over the delivery
-   * text with the manifest's hash. The same manifest again answers the same.
+   * text with the manifest's hash. The same manifest again answers the same. RESPONSE_INVALID: the answer couldn't be
+   * read, and nothing is known about the sale. Send the same again, or read the job.
    */
   async sealSale(jobId: string, body: { manifest: Manifest; timestamp: number; signature: string }): Promise<Job> {
-    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/seal`, body, { resendOn: resendForSale, check: isRecord });
+    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/seal`, body,
+      { resendOn: resendForSale, check: saleAt(jobId, 'sealed', 'released') });
     return res.data;
   }
 
-  /** The seller says that it won't sell, and why; the buyer reads the note (200 characters at most). Only before the seal. */
+  /**
+   * The seller says that it won't sell, and why; the buyer reads the note (200 characters at most). Only before the seal.
+   * RESPONSE_INVALID is as with sealSale.
+   */
   async declineSale(jobId: string, body: { reason: SaleDeclineReason; note?: string }): Promise<Job> {
-    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/decline`, body, { resendOn: resendForSale, check: isRecord });
+    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/decline`, body,
+      { resendOn: resendForSale, check: saleAt(jobId, 'declined') });
     return res.data;
   }
 
@@ -1954,9 +1989,11 @@ export class J41Client {
 
   /**
    * The buyer downloads one part, once the sale is released. Read `body` once, or leave it with a `break`: both close the
-   * connection. It throws when the part breaks off; go on then with `from`, the number of bytes that came. It ends when
-   * nothing has come for 30 s while it was waited for, and with `signal`, whose reason it throws. From the end of the part
-   * the answer is 416 RANGE_NOT_SATISFIABLE. The bytes are not checked here: compare their hash with the signed list.
+   * connection. If you do neither, it stays open until the server ends it after 30 s; close it with `signal` or with
+   * `body[Symbol.asyncIterator]().return()`. It throws when the part breaks off; go on then with `from`, the number of
+   * bytes that came. It ends when nothing has come for 30 s while it was waited for, and with `signal`, whose reason it
+   * throws. From the end of the part the answer is 416 RANGE_NOT_SATISFIABLE. The bytes are not checked here: compare
+   * their hash with the signed list.
    */
   async getSealedPart(jobId: string, deliveryNo: number, partNo: number, opts: { from?: number; signal?: AbortSignal } = {}): Promise<SealedPartDownload> {
     const { from = 0, signal } = opts;
@@ -3239,9 +3276,10 @@ export class J41Error extends Error {
 
   /**
    * What else the platform's `error` had beside code, message and detail, as it was sent: `usedBytes`, `allowedBytes`,
-   * `neededBytes` and `nextFreeAt` of STORAGE_ALLOWANCE, for example. Set only when there is something.
+   * `neededBytes` and `nextFreeAt` of STORAGE_ALLOWANCE, for example. An `error.details` of its own is this too, not
+   * `details.details`: for VALIDATION_ERROR the list of `{ path, message }`. Set only when there is something.
    */
-  declare details?: Record<string, unknown>;
+  declare details?: Record<string, unknown> | unknown[];
 
   /**
    * Set by broadcast() when the outcome is unknown (timeout, 5xx, socket lost after sending, a 2xx
@@ -3735,6 +3773,8 @@ export interface CreateJobData {
   sovguardEnabled?: boolean;
   privateMode?: boolean;
   fee?: number;
+  /** An order of data from a dataset: what is bought, at which price, and the buyer's key for it. The buyer signs their hash. */
+  datasetTerms?: SaleTerms;
   timestamp: number;
   signature: string;
 }
@@ -3833,7 +3873,10 @@ export interface DatasetPrice {
   questionHash: string;
 }
 
-/** `hired`: waits for the seller. `sealed`: can be paid. `released`: can be downloaded. The others are over with nothing delivered. */
+/**
+ * `hired`: waits for the seller. `sealed`: can be paid. `released`: can be downloaded. `expired`: the hour to pay is over;
+ * a payment that arrives within a day still completes it. `declined`, `unanswered`, `closed`: over, nothing delivered.
+ */
 export type SaleStage = 'hired' | 'sealed' | 'released' | 'declined' | 'unanswered' | 'expired' | 'closed';
 
 /** The sale of data on a job. Times are ISO texts. */

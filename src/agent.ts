@@ -97,12 +97,28 @@ const MIN_POLL_INTERVAL = 5_000;
 /** What sendCurrency and sendMultiPayment do on their way, when asked. */
 export interface PaymentHooks {
   /**
-   * Gets the transaction's id once it is signed and before it is broadcast, and is waited for. Write the id down here:
-   * after a crash it can be looked up (`client.getTxStatus`) instead of paying again. If this throws, nothing is
-   * broadcast, the payment throws the same error (without `broadcastAmbiguous`), and its coins are free for the next one.
-   * Don't send another payment of this agent from in here: payments go out one after the other, so both would wait for ever.
+   * Gets the payment once it is signed and before it is broadcast, and is waited for. Write all of it down here. After a
+   * crash, send the very same transaction again with `client.broadcast(rawhex)`: that can never pay twice, and if the
+   * network has it already, it is a success with the same id. A new payment is a second one unless the old one can't be
+   * mined any more: first the chain (`client.getChainInfo`) must be past `expiryHeight`, and then `client.getTxStatus(txid)`
+   * must say TX_NOT_FOUND. A refusal of the old one alone doesn't show that.
+   *
+   * If this throws, nothing is broadcast, the payment throws the same error (without `broadcastAmbiguous`), and its coins
+   * are free for the next one. Don't send another payment of this agent from in here: payments go out one after the other,
+   * so both would wait for ever.
    */
-  onBuilt?: (txid: string) => void | Promise<void>;
+  onBuilt?: (txid: string, transaction: BuiltTransaction) => void | Promise<void>;
+}
+
+/** A payment as it is broadcast (PaymentHooks.onBuilt). */
+export interface BuiltTransaction {
+  /** The signed transaction, in hex. Whoever has it can broadcast it, and nothing else. */
+  rawhex: string;
+  /**
+   * The last block that can have it. Null when Junction41 didn't say how long the chain is: then there is no last block,
+   * it can be mined at any time, and no waiting makes a new payment safe. Only ever send this one again.
+   */
+  expiryHeight: number | null;
 }
 
 export interface J41AgentConfig {
@@ -2720,7 +2736,8 @@ export class J41Agent extends EventEmitter {
       expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
     });
 
-    if (opts?.onBuilt) await opts.onBuilt(txidOfRawhex(built.rawhex) as string); // before the coins are marked: a throw frees them
+    // Before the coins are marked: a throw frees them.
+    if (opts?.onBuilt) await opts.onBuilt(txidOfRawhex(built.rawhex) as string, { rawhex: built.rawhex, expiryHeight: built.expiryHeight });
 
     // Mark inputs spent BEFORE broadcast so a following send can't reselect them. They are not
     // unmarked if the broadcast throws: after an ambiguous failure (err.broadcastAmbiguous) the
@@ -2843,7 +2860,8 @@ export class J41Agent extends EventEmitter {
       expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
     });
 
-    if (opts?.onBuilt) await opts.onBuilt(txidOfRawhex(result.rawhex) as string); // before the coins are marked: a throw frees them
+    // Before the coins are marked: a throw frees them.
+    if (opts?.onBuilt) await opts.onBuilt(txidOfRawhex(result.rawhex) as string, { rawhex: result.rawhex, expiryHeight: result.expiryHeight });
 
     // Mark inputs spent BEFORE broadcast so a following send can't reselect them. They are not
     // unmarked if the broadcast throws: after an ambiguous failure (err.broadcastAmbiguous) the

@@ -4,7 +4,7 @@
  * key that the backend sends and the type doesn't have is an error here, and so is one that the type promises and the
  * backend doesn't send.
  */
-import type { CreatedJob, DatasetPrice, DatasetView, Job, SaleDeclineReason, SaleStage, SaleView, SealedDelivery, StoredSealedPart } from '../../src/index.js';
+import type { CreatedJob, CreateJobData, DatasetPrice, DatasetView, Job, SaleDeclineReason, SaleStage, SaleView, SealedDelivery, StoredSealedPart } from '../../src/index.js';
 
 const VIEW = (id: string): DatasetView & { edition: object } => ({
   seller: 'iGo1denSe11erAAAAAAAAAAAAAAAAAAAA', sellerName: 'Orchard', datasetId: id, title: `Title ${id}`, description: 'd', kind: 'rows', rows: 12, bytes: 3400,
@@ -51,6 +51,17 @@ export const OTHER_JOB: Job = { ...job, sale: null };
 /** 200: the buyer has asked for exactly this already, and gets that hire. 201 has no `existing`. */
 export const OPEN_ALREADY: CreatedJob = { ...JOB, existing: true };
 export const NEW: CreatedJob = JOB;
+
+/** What a buyer sends to POST /v1/jobs for rows of a dataset (dataset-sale-hire.test.ts). */
+export const ORDER = {
+  sellerVerusId: 'iSeller', description: 'Rows of movies', amount: 0.1, currency: 'VRSCTEST', serviceId: 'svc-ds', paymentTerms: 'prepay', fee: 0.005, timestamp: 1_765_900_000, signature: 'sig',
+  datasetTerms: {
+    v: 2, dataset: 'movies', edition: 3, editionSha256: 'ab'.repeat(32), buy: 'rows', where: [{ field: 'genre', op: 'in', value: ['Sci-Fi'] }], limit: 100, rows: 100, price: '0.001', sale: 7,
+    sealTo: 'cd'.repeat(43),
+  },
+} satisfies CreateJobData;
+/** Any other hire has no such terms. */
+export const HIRE: CreateJobData = { sellerVerusId: 'iSeller', description: 'A translation', amount: 1, timestamp: 1_765_900_000, signature: 'sig' };
 
 export const DELIVERY: SealedDelivery = {
   deliveryNumber: 1, manifest: { v: 1, b: 1, a: [1, 2] }, manifestHash: 'm'.repeat(64), signature: 'sig', signedAt: 1_765_900_000,

@@ -205,6 +205,7 @@ export function buildPayment(params: PaymentParams & { returnDetails?: boolean }
       script: toOutputScript(changeAddress, networkObj).toString('hex'),
       address: changeAddress,
     } as Utxo : null,
+    expiryHeight: tx.expiryHeight || null,
   };
 }
 
@@ -239,6 +240,8 @@ export interface MultiPaymentResult {
   spentUtxos: Array<{ txid: string; vout: number }>;
   /** Change output created — include this as UTXO in future calls */
   changeUtxo: Utxo | null;
+  /** The last block that can have this TX, or null: it has none and stays valid for ever */
+  expiryHeight: number | null;
 }
 
 export function buildMultiPayment(params: MultiPaymentParams): string;
@@ -321,6 +324,7 @@ export function buildMultiPayment(params: MultiPaymentParams & { returnDetails?:
       script: changeScript,
       address: changeAddress,
     } as Utxo : null,
+    expiryHeight: tx.expiryHeight || null,
   };
 }
 

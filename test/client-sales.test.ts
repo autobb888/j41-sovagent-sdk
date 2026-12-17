@@ -2,17 +2,17 @@
 // can't be taken for a success, and what is sent again and what isn't.
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import type { AddressInfo, Socket } from 'node:net';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer as createSocketServer, type AddressInfo, type Socket } from 'node:net';
 import { createRequire } from 'node:module';
 import { createHash, randomBytes } from 'node:crypto';
 import { inspect } from 'node:util';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { J41Client, J41Error, SALE_DECLINE_REASONS } from '../src/client/index.js';
+import { J41Client, J41Error, SALE_DECLINE_REASONS, type Job, type SaleStage } from '../src/client/index.js';
 import { MAX_PART_BYTES } from '../src/sovdata/index.js';
-import { DELIVERY, DATASETS, JOB, PRICE } from './fixtures/sale-answers.js';
+import { DELIVERY, DATASETS, JOB, ORDER, PRICE } from './fixtures/sale-answers.js';
 
 const require = createRequire(import.meta.url);
 const BYTES = { 'content-type': 'application/octet-stream' };
@@ -25,11 +25,11 @@ interface Seen { method?: string; url?: string; headers: IncomingMessage['header
 type Reply = { status?: number; body?: unknown; headers?: Record<string, string | number> };
 type Handler = (req: IncomingMessage, res: ServerResponse, n: number) => void;
 
-const servers: Server[] = [];
+const servers: Array<{ close: (done: () => void) => unknown; closeAllConnections: () => void }> = [];
 const unhandled: unknown[] = [];
 process.on('unhandledRejection', (e) => unhandled.push(e));
 afterEach(async () => {
-  for (const s of servers.splice(0)) { s.closeAllConnections(); await new Promise((r) => s.close(r)); }
+  for (const s of servers.splice(0)) { s.closeAllConnections(); await new Promise<void>((r) => s.close(r)); }
   assert.deepEqual(unhandled.splice(0), []);
 });
 
@@ -64,6 +64,19 @@ async function answering(...answers: Reply[]) {
     });
   });
   return { ...s, seen };
+}
+
+/** Says this to every request, whether it is HTTP or not. */
+async function saying(answer: string): Promise<string> {
+  const open = new Set<Socket>();
+  const server = createSocketServer((socket) => {
+    open.add(socket);
+    socket.on('error', () => {});
+    socket.once('data', () => { socket.resume(); socket.write(answer); });
+  });
+  servers.push({ close: (done) => server.close(done), closeAllConnections: () => open.forEach((socket) => socket.destroy()) });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
 
 /** A client that doesn't really wait between two tries; `waits` has what it would have waited. */
@@ -107,6 +120,8 @@ const stored = (bytes: Uint8Array = PART, over: object = {}): Reply =>
 const put = (c: J41Client, bytes: Uint8Array = PART) => c.putSealedPart(ID, 1, 2, bytes, sha256(bytes));
 const QUESTION = { buy: 'rows', where: [{ field: 'genre', op: 'in', value: ['Sci-Fi', '剧情'] }], limit: 100 } as const;
 const SEAL = { manifest: { v: 1, job: 'h' } as any, timestamp: 1_765_900_000, signature: 'c2ln' };
+/** The job as both parties read it, with its sale at this stage. */
+const jobAt = (stage: SaleStage, id = ID): Job => ({ ...JOB, id, sale: { ...JOB.sale!, stage } });
 const price = (c: J41Client) => c.getDatasetPrice('Orchard & Co.@', 'na/movies', { edition: 3, question: QUESTION as any });
 
 describe('what is sent, and what comes back', () => {
@@ -116,11 +131,12 @@ describe('what is sent, and what comes back', () => {
     ['newSaleNumber', (c) => c.newSaleNumber('Orchard & Co.@'),
       { method: 'POST', url: '/v1/datasets/sales', body: { seller: 'Orchard & Co.@' } }, { body: { data: { seller: 'iGo1', sale: 7 } } }, { seller: 'iGo1', sale: 7 }],
     ['clearSealedParts', (c) => c.clearSealedParts(ID, 1), { method: 'DELETE', url: `/v1/jobs/${ID_PATH}/sealed/1` }, { body: { data: { deleted: 3 } } }, { deleted: 3 }],
-    ['sealSale', (c) => c.sealSale(ID, SEAL), { method: 'POST', url: `/v1/jobs/${ID_PATH}/seal`, body: SEAL }, { body: { data: JOB } }, JOB],
+    ['sealSale', (c) => c.sealSale(ID, SEAL), { method: 'POST', url: `/v1/jobs/${ID_PATH}/seal`, body: SEAL }, { body: { data: jobAt('sealed') } }, jobAt('sealed')],
+    ['sealSale again, when the buyer has paid', (c) => c.sealSale(ID, SEAL), { method: 'POST', url: `/v1/jobs/${ID_PATH}/seal`, body: SEAL }, { body: { data: jobAt('released') } }, jobAt('released')],
     ['declineSale', (c) => c.declineSale(ID, { reason: 'edition_gone', note: 'It is older than 8 days.' }),
-      { method: 'POST', url: `/v1/jobs/${ID_PATH}/decline`, body: { reason: 'edition_gone', note: 'It is older than 8 days.' } }, { body: { data: JOB } }, JOB],
+      { method: 'POST', url: `/v1/jobs/${ID_PATH}/decline`, body: { reason: 'edition_gone', note: 'It is older than 8 days.' } }, { body: { data: jobAt('declined') } }, jobAt('declined')],
     ['declineSale without a note', (c) => c.declineSale(ID, { reason: 'too_large' }),
-      { method: 'POST', url: `/v1/jobs/${ID_PATH}/decline`, body: { reason: 'too_large' } }, { body: { data: JOB } }, JOB],
+      { method: 'POST', url: `/v1/jobs/${ID_PATH}/decline`, body: { reason: 'too_large' } }, { body: { data: jobAt('declined') } }, jobAt('declined')],
     ['getSealedDelivery', (c) => c.getSealedDelivery(ID), { method: 'GET', url: `/v1/jobs/${ID_PATH}/sealed` }, { body: { data: DELIVERY } }, DELIVERY],
   ];
   for (const [name, call, want, reply, result] of CASES) {
@@ -194,6 +210,19 @@ describe('with a fetch that is ours', () => { // for what no server can bring ab
     assert.equal(timers(), before);
   });
 
+  it('after the last byte the answer may take twice as long as the bytes did, also when that is more than 1 Mbit/s needs', async () => {
+    const bytes = new Uint8Array(65 * 1024); // two pieces, 0.5 s at 1 Mbit/s
+    globalThis.fetch = (async (_url: string, init: any) => {
+      const reader = init.body.getReader();
+      await reader.read();
+      await wait(900);
+      await reader.read(); // the last byte, after 0.9 s: the answer has 1 s and 1.8 s from here on
+      await Promise.race([wait(2_100), new Promise((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason)))]);
+      return new Response(JSON.stringify(stored(bytes).body));
+    }) as any;
+    assert.equal((await put(client('http://localhost', { stallMs: 1_000, maxRetries: 1 }).c, bytes)).bytes, bytes.length);
+  });
+
   it('a length that is no number is no length', async () => {
     globalThis.fetch = (async () => new Response(PART, { headers: { ...BYTES, 'content-length': 'many' } })) as any;
     assert.equal((await failed(client('http://localhost').c.getSealedPart(ID, 1, 2))).code, 'RESPONSE_INVALID');
@@ -264,6 +293,22 @@ describe('a part of 16 MB', () => {
     assert.equal((await put(client(s.url, { stallMs: 800 }).c, LARGE)).bytes, LARGE.length);
     assert.ok(Date.now() - started > 2_400, 'longer than the limit, several times over');
     assert.equal(s.requests(), 1);
+  });
+
+  it('a line that takes everything at once may need as long for it as 1 Mbit/s does', async () => {
+    // A program in between takes the part in a moment and passes it on slowly: nothing is to be seen for all that time.
+    const bytes = LARGE.subarray(0, 125_000); // 1 s at 1 Mbit/s
+    const s = await listen((req, res) => { req.resume(); req.on('end', () => setTimeout(() => json(res, stored(bytes)), 900)); });
+    const { c } = client(s.url, { stallMs: 100 });
+    assert.equal((await put(c, bytes)).bytes, bytes.length);
+    assert.equal(s.requests(), 1);
+    const silent = await listen((req) => { req.resume(); });
+    for (const [length, least] of [[125_000, 1_100], [1_000, 100]]) {
+      const began = performance.now();
+      assert.deepEqual(shown(await failed(put(client(silent.url, { stallMs: 100, maxRetries: 1 }).c, LARGE.subarray(0, length)))), [408, 'TIMEOUT']);
+      const took = performance.now() - began;
+      assert.ok(took >= least - 5 && took < least + 900, `${length} bytes: ${took} ms`);
+    }
   });
 
   it('an upload has an end, however well it moves, and isn\'t tried again then', async () => {
@@ -411,13 +456,13 @@ describe('what is sent again, and what isn\'t', () => {
   }
 
   it('the same body again', async () => {
-    const s = await answering(refusal(408, 'X'), { body: { data: JOB } });
+    const s = await answering(refusal(408, 'X'), { body: { data: jobAt('sealed') } });
     await client(s.url).c.sealSale(ID, SEAL);
     assert.deepEqual(s.seen[0].body, s.seen[1].body);
   });
 
   it('a session that has ended is renewed once, and the part starts from its first byte', async () => {
-    for (const [call, ok] of [[put, stored()], [(c: J41Client) => c.sealSale(ID, SEAL), { body: { data: JOB } }]] as const) {
+    for (const [call, ok] of [[put, stored()], [(c: J41Client) => c.sealSale(ID, SEAL), { body: { data: jobAt('sealed') } }]] as const) {
       const s = await answering(refusal(401, 'UNAUTHORIZED'), ok);
       const { c } = client(s.url);
       let logins = 0;
@@ -505,14 +550,18 @@ describe('anything but the right answer is an error', () => {
     ['clearSealedParts', (c) => c.clearSealedParts(ID, 1), [{}, { deleted: true }]],
     ['getSealedDelivery', (c) => c.getSealedDelivery(ID), [{}, ...['deliveryNumber', 'manifest', 'manifestHash', 'signature', 'signedAt', 'parts', 'releasedAt', 'partsExpireAt'].map((k) => without(DELIVERY, k)),
       { ...DELIVERY, manifest: 'x' }, { ...DELIVERY, parts: {} }, ...['no', 'bytes', 'sha256'].map((k) => ({ ...DELIVERY, parts: [DELIVERY.parts[0], without(DELIVERY.parts[0], k)] })), { ...DELIVERY, parts: [null] }]],
-    ['sealSale', (c) => c.sealSale(ID, SEAL), [null, 'ok', []]],
-    ['declineSale', (c) => c.declineSale(ID, { reason: 'too_large' }), [null, true]],
+    ['sealSale', (c) => c.sealSale(ID, SEAL), [null, 'ok', [], {}, jobAt('sealed', 'job-open'), without(jobAt('sealed'), 'id'), without(jobAt('sealed'), 'sale'), { ...jobAt('sealed'), sale: null },
+      { ...jobAt('sealed'), sale: {} }, ...(['hired', 'declined', 'unanswered', 'expired', 'closed'] as const).map((stage) => jobAt(stage))]],
+    ['declineSale', (c) => c.declineSale(ID, { reason: 'too_large' }), [null, true, {}, jobAt('declined', 'job-open'), without(jobAt('declined'), 'id'), { ...jobAt('declined'), sale: null },
+      ...(['hired', 'sealed', 'released', 'unanswered', 'expired', 'closed'] as const).map((stage) => jobAt(stage))]],
   ];
   for (const [name, call, forms] of CALLS) {
     it(`${name}: an answer of another form`, async () => {
       for (const data of forms) {
         const s = await answering({ body: { data } });
-        assert.deepEqual([shown(await failed(call(client(s.url).c))), s.requests()], [[200, 'RESPONSE_INVALID'], 1], JSON.stringify(data));
+        const e = await failed(call(client(s.url).c));
+        assert.deepEqual([shown(e), s.requests()], [[200, 'RESPONSE_INVALID'], 1], JSON.stringify(data));
+        assert.match(e.message, /^Junction41's answer to .+ couldn't be read \(HTTP 200\)$/);
       }
     });
   }
@@ -572,6 +621,13 @@ describe('anything but the right answer is an error', () => {
     assert.deepEqual([e.detail, e.details], ['d', { usedBytes: 5, nextFreeAt: null }]);
     const t = await answering(refusal(409, 'PART_EXISTS', { detail: 'd' }));
     assert.equal('details' in await failed(put(client(t.url).c)), false);
+    // Some refusals have a `details` of their own: a list, or an object.
+    const list = [{ path: ['manifest'], message: 'Required' }];
+    for (const [more, details] of [
+      [{ details: list }, list], [{ details: { normalized: 'a' } }, { normalized: 'a' }], [{ details: [] }, []],
+      [{ details: list, usedBytes: 5 }, { usedBytes: 5, details: list }], [{ details: { a: 1 }, usedBytes: 5 }, { usedBytes: 5, a: 1 }], [{ details: 'in words' }, { details: 'in words' }],
+    ] as const) assert.deepEqual((await failed(put(client((await answering(refusal(400, 'VALIDATION_ERROR', more))).url).c))).details, details);
+    for (const more of [{ details: null }, { details: {} }]) assert.equal('details' in await failed(put(client((await answering(refusal(400, 'X', more))).url).c)), false);
     const u = await answering({ status: 404, body: { statusCode: 404, error: 'Not Found', message: 'Route not found' } }); // the web server's own form
     const f = await failed(put(client(u.url).c));
     assert.deepEqual([...shown(f), 'details' in f], [404, 'HTTP_ERROR', false]);
@@ -605,6 +661,37 @@ describe('anything but the right answer is an error', () => {
       assert.equal(said.length, 16);
       for (const word of [secret, sha256(bytes), bytes.toString('hex').slice(0, 20), '53 45 43 52 45 54']) assert.equal(text.includes(word), false, text.slice(0, 2000));
     } finally { Object.assign(console, original); }
+  });
+});
+
+describe('an answer that breaks the rules of HTTP', () => {
+  const secret = 'SECRET-WORD';
+  const chunk = (text: string) => `${Buffer.byteLength(text).toString(16)}\r\n${text}\r\n`;
+  const head = (type: string, ...more: string[]) => ['HTTP/1.1 200 OK', `content-type: ${type}`, ...more, '', ''].join('\r\n');
+  const inTheHead = (type: string) => `${head(type, 'content-length: 1000', 'transfer-encoding: chunked')}${secret.repeat(90)}`;
+  const inTheMiddle = (type: string, first: string) => `${head(type, 'transfer-encoding: chunked')}${chunk(first)}${secret.repeat(90)}`;
+  const part = async (c: J41Client) => { for await (const _ of (await c.getSealedPart(ID, 1, 2, { from: 1 })).body); };
+  const ranged = 'HTTP/1.1 206 Partial Content\r\ncontent-type: application/octet-stream\r\ncontent-range: bytes 1-999/1000\r\ntransfer-encoding: chunked\r\n\r\n';
+  const CASES: Array<[string, (c: J41Client) => Promise<unknown>, string]> = [
+    ...([['getSealedDelivery', (c) => c.getSealedDelivery(ID)], ['getJob', (c) => c.getJob(ID)], ['putSealedPart', (c) => put(c)], ['createJob', (c) => c.createJob({} as any)]] as Array<[string, (c: J41Client) => Promise<unknown>]>)
+      .flatMap(([name, call]) => [[`${name}: the head`, call, inTheHead('application/json')], [`${name}: the middle`, call, inTheMiddle('application/json', '{"data":')]] as Array<[string, typeof call, string]>),
+    ['getSealedPart: the head', part, inTheHead('application/octet-stream')],
+    ['getSealedPart: the middle of a refusal', part, inTheMiddle('application/json', '{"error":').replace('200 OK', '409 Conflict')],
+    ['getSealedPart: the middle of the part', part, `${ranged}${chunk('abc')}${secret.repeat(90)}`],
+  ];
+  for (const [name, call, answer] of CASES) {
+    it(`${name}: an error that has nothing of it`, async () => {
+      const url = await saying(answer);
+      await assert.rejects(call(client(url, { maxRetries: 1 }).c), (e: any) => {
+        const all = inspect(e, { depth: 9, showHidden: true, maxStringLength: null });
+        assert.equal(all.includes(secret), false, all);
+        assert.ok(e.cause === undefined || e.cause.code.startsWith('HPE_'), `what was wrong is still said: ${all}`);
+        return true;
+      });
+    });
+  }
+  it('(the same without our client has it)', async () => {
+    await assert.rejects(fetch(await saying(inTheHead('application/json'))), (e) => inspect(e, { depth: 9 }).includes(secret));
   });
 });
 
@@ -826,6 +913,27 @@ describe('the types', () => {
     for (const [call, data] of [[(c: J41Client) => c.getDataset('s@', 'd'), DATASETS[1]], [(c: J41Client) => c.getJob(ID), JOB], [price, PRICE], [(c: J41Client) => c.getSealedDelivery(ID), DELIVERY]] as const) {
       assert.deepEqual(await call(client((await answering({ body: { data } })).url).c), data);
     }
+  });
+
+  it('an order has the terms of a sale, and nothing that only looks like them', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'sdk-typetest-'));
+    try {
+      const file = path.join(dir, 'probe.ts');
+      const wrong = ["{ v: 1, dataset: 'd' }", "{ ...terms, sealTo: undefined }", "{ ...terms, price: 0.001 }", "{ ...terms, buy: 'half' }", "{ ...terms, where: 'x' }"];
+      writeFileSync(file, `import type { CreateJobData } from ${JSON.stringify(path.resolve(here, '../src/index'))};
+import { ORDER } from ${JSON.stringify(path.join(here, 'fixtures/sale-answers'))};
+const terms = ORDER.datasetTerms;
+${wrong.map((w, i) => `const w${i}: CreateJobData = { ...ORDER, datasetTerms: ${w} };`).join('\n')}
+export { ${wrong.map((_, i) => `w${i}`).join(', ')} };
+`);
+      assert.equal(typeErrors(file).length, wrong.length, typeErrors(file).join('\n'));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('an order goes out with its terms as they are', async () => {
+    const s = await answering({ status: 201, body: { data: JOB } });
+    await client(s.url).c.createJob(ORDER);
+    assert.deepEqual(JSON.parse(s.seen[0].body.toString()), ORDER);
   });
 
   it('what may be missing must be looked at first', () => {
