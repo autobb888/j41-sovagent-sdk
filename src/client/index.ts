@@ -1876,7 +1876,7 @@ export class J41Client {
         resendOn: resendForSale,
         timeoutMs: Math.max(this.timeout, this.priceMinMs),
         check: (d) => isRecord(d) && d.edition === edition && d.buy === question.buy && isSize(d.rows) && isSize(d.bytes)
-          && [d.editionSha256, d.price, d.amount, d.currency, d.questionHash].every(isText),
+          && [d.editionSha256, d.price, d.amount, d.fee, d.currency, d.questionHash].every(isText),
       });
     return res.data;
   }
@@ -3864,7 +3864,10 @@ export interface DatasetView {
   catalogState: DatasetCatalogState;
 }
 
-/** What a question costs (getDatasetPrice). `price` is for one row, or for the whole; `amount` is what is to be paid for it. */
+/**
+ * What a question costs (getDatasetPrice). `price` is for one row, or for the whole; `amount` is what the seller gets for
+ * all of it, and `fee` what Junction41 gets on top, as it will be asked for.
+ */
 export interface DatasetPrice {
   edition: number;
   editionSha256: string;
@@ -3873,6 +3876,7 @@ export interface DatasetPrice {
   bytes: number;
   price: string;
   amount: string;
+  fee: string;
   currency: string;
   questionHash: string;
 }

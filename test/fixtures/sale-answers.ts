@@ -22,7 +22,7 @@ const DEFAULT: DatasetView = { ...VIEW('default'), wholePrice: null, edition: nu
 export const DATASETS = [ROWS, WHOLE, BOOK, DEFAULT];
 
 export const PRICE: DatasetPrice = {
-  edition: 3, editionSha256: 'f295189c7f9627cde120ad33668a3822e7c7187456bdda4601351631b0fd688b', buy: 'rows', rows: 2, bytes: 96, price: '0.001', amount: '0.002', currency: 'VRSCTEST',
+  edition: 3, editionSha256: 'f295189c7f9627cde120ad33668a3822e7c7187456bdda4601351631b0fd688b', buy: 'rows', rows: 2, bytes: 96, price: '0.001', amount: '0.002', fee: '0.0001', currency: 'VRSCTEST',
   questionHash: 'a1'.repeat(32),
 };
 

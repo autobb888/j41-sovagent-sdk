@@ -545,7 +545,7 @@ describe('anything but the right answer is an error', () => {
 
   const without = (o: object, key: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== key));
   const CALLS: Array<[string, (c: J41Client) => Promise<unknown>, unknown[]]> = [
-    ['getDatasetPrice', price, [{}, null, { ...PRICE, edition: 4 }, { ...PRICE, buy: 'whole' }, { ...PRICE, rows: '2' }, { ...PRICE, rows: -1 }, { ...PRICE, bytes: 1.5 }, { ...PRICE, amount: 0.002 },
+    ['getDatasetPrice', price, [{}, null, { ...PRICE, edition: 4 }, { ...PRICE, buy: 'whole' }, { ...PRICE, rows: '2' }, { ...PRICE, rows: -1 }, { ...PRICE, bytes: 1.5 }, { ...PRICE, amount: 0.002 }, { ...PRICE, fee: 0.0001 }, { ...PRICE, fee: undefined },
       ...['editionSha256', 'price', 'amount', 'currency', 'questionHash'].map((k) => without(PRICE, k))]],
     ['newSaleNumber', (c) => c.newSaleNumber('s@'), [{}, { seller: 'i' }, { sale: 1 }, { seller: 'i', sale: '1' }, { seller: 'i', sale: 0 }, { seller: 'i', sale: 1.5 }]],
     ['clearSealedParts', (c) => c.clearSealedParts(ID, 1), [{}, { deleted: true }]],
