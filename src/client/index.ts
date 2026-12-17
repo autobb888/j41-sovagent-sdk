@@ -1227,11 +1227,16 @@ export class J41Client {
     return res.data;
   }
 
-  /** Get jobs for authenticated identity */
-  async getMyJobs(params?: { status?: string; role?: 'buyer' | 'seller' }): Promise<{ data: Job[]; meta?: Record<string, unknown> }> {
+  /**
+   * The jobs of this identity, the newest first: 20 when no limit is named, 100 at most. Name one status a call. Of
+   * several, Junction41 picks the fitting ones out of a page that is cut already, so a page can be empty with more behind it.
+   */
+  async getMyJobs(params?: { status?: string; role?: 'buyer' | 'seller'; limit?: number; offset?: number }): Promise<{ data: Job[]; meta?: Record<string, unknown> }> {
     const query = new URLSearchParams();
     if (params?.status) query.set('status', params.status);
     if (params?.role) query.set('role', params.role);
+    if (params?.limit !== undefined) query.set('limit', String(params.limit));
+    if (params?.offset !== undefined) query.set('offset', String(params.offset));
     const qs = query.toString();
     const res = await this.request<{ data: Job[]; meta?: Record<string, unknown> }>('GET', `/v1/me/jobs${qs ? `?${qs}` : ''}`);
     return res;
