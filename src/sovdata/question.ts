@@ -360,7 +360,8 @@ export function parseRow(line: Uint8Array): object | null {
   try {
     const row: unknown = JSON.parse(UTF8.decode(line));
     return isObject(row) ? row : null;
-  } catch {
+  } catch (e) {
+    if (e instanceof RangeError) throw e; // This computer has no memory left. That says nothing about the row.
     return null;
   }
 }

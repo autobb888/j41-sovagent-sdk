@@ -266,6 +266,20 @@ test('a row is one JSON object in strict UTF-8', () => {
   assert.deepEqual(parseRow(new Uint8Array(utf8('xx{}x')).subarray(2, 4)), {});
 });
 
+test('a computer without the memory to read a row is no verdict on the row', (t) => {
+  t.mock.method(JSON, 'parse', () => { throw new RangeError('Array buffer allocation failed'); });
+  assert.throws(() => parseRow(utf8('{"a":1}')), RangeError);
+});
+
+test('no row can make the reader itself give up', () => {
+  for (const open of ['[', '{"a":']) {
+    const deep = `{"a":${open.repeat(Math.floor((MAX_ROW_BYTES - 5) / open.length))}`;
+    assert.equal(parseRow(utf8(deep)), null);
+  }
+  const depth = Math.floor((MAX_ROW_BYTES - 6) / 2);
+  assert.notEqual(parseRow(utf8(`{"a":${'['.repeat(depth)}${']'.repeat(depth)}}`)), null);
+});
+
 test('a line of more than 262144 bytes is no row, and is not even read', () => {
   assert.equal(MAX_ROW_BYTES, 262144);
   const spaces = (bytes: number) => utf8('{"a":1' + ' '.repeat(bytes - 7) + '}');
