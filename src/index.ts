@@ -86,6 +86,9 @@ export {
   type BrokerSignResponse,
 } from './identity/remote-signer.js';
 
+// A key behind an object that signs with it and never gives it out
+export { localKeyHolder, type KeyHolder } from './identity/key-holder.js';
+
 // LoginConsent authentication
 export { loginWithConsent, type LoginConsentResult } from './auth/login-consent.js';
 
@@ -93,7 +96,7 @@ export { loginWithConsent, type LoginConsentResult } from './auth/login-consent.
 export { buildIdentityUpdateTx, type IdentityUpdateParams } from './identity/update.js';
 
 // Transaction builder
-export { buildPayment, buildMultiPayment, selectUtxos, wifToAddress, wifToPubkey, buildP2IDScript, isIAddress, type PaymentParams, type MultiPaymentParams, type PaymentOutput } from './tx/payment.js';
+export { buildPayment, buildMultiPayment, selectUtxos, wifToAddress, wifToPubkey, buildP2IDScript, isIAddress, type PaymentParams, type MultiPaymentParams, type MultiPaymentResult, type PaymentOutput } from './tx/payment.js';
 
 // Safety — canary tokens + communication policy
 export { generateCanary, checkForCanaryLeak, protectSystemPrompt, type CanaryConfig } from './safety/canary.js';
