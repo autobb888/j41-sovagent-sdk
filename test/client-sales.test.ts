@@ -895,6 +895,61 @@ describe('getSealedPart', () => {
 
 // ── The types say what Junction41 sends ──
 
+describe('a dispute with the key of the sale', () => {
+  const KEY = 'c0ffee'.padEnd(64, '1');
+  const CHECK = { status: 'failed', codes: ['ROW_COUNT'], details: ['The content has 99 rows, and the terms say 100.'], checkedAt: '2026-12-22T01:00:00.000Z' };
+  const body = (seen: Seen[]) => JSON.parse(seen[0].body.toString());
+
+  it('the key goes in the body with the filing, and nowhere else', async () => {
+    const s = await answering({ body: { data: JOB } });
+    assert.deepEqual(await client(s.url).c.disputeJob('job/1', 'Rows are missing', 'sig', 7, { saleKey: KEY }), JOB);
+    assert.deepEqual([s.seen[0].method, s.seen[0].url, body(s.seen)], ['POST', '/v1/jobs/job%2F1/dispute', { reason: 'Rows are missing', timestamp: 7, signature: 'sig', saleKey: KEY }]);
+    assert.ok(!JSON.stringify([s.seen[0].url, s.seen[0].headers]).includes(KEY));
+  });
+
+  it('without one the request is the one of before', async () => {
+    for (const none of [[], [{}], [{ saleKey: undefined }]] as Array<[{ saleKey?: string }?]>) {
+      const s = await answering({ body: { data: JOB } });
+      await client(s.url).c.disputeJob('j', 'r', 'sig', 7, ...none);
+      assert.deepEqual(body(s.seen), { reason: 'r', timestamp: 7, signature: 'sig' });
+    }
+  });
+
+  it('what is no key is refused before anything is sent, and the error doesn\'t say what it was', async () => {
+    const s = await answering({ body: { data: JOB } });
+    const { c } = client(s.url);
+    for (const bad of [KEY.toUpperCase(), KEY.slice(1), `${KEY}\n`, `0x${KEY.slice(2)}`, '', null, { ivk: KEY }, [KEY], Buffer.from(KEY, 'hex')]) {
+      const e = await failed(c.disputeJob('j', 'r', 'sig', 7, { saleKey: bad as string }));
+      assert.deepEqual(shown(e), [400, 'INVALID_SALE_KEY']);
+      assert.ok(!inspect(e, { depth: 9, showHidden: true }).toLowerCase().includes('c0ffee'));
+    }
+    assert.equal(s.requests(), 0);
+  });
+
+  it('a refusal is sent once, and has nothing of the key', async () => {
+    for (const [status, code] of [[422, 'SALE_KEY_DOES_NOT_FIT'], [503, 'SALE_CHECK_UNAVAILABLE'], [500, 'INTERNAL_ERROR']] as const) {
+      const s = await answering(refusal(status, code, {}, { 'retry-after': 60 }));
+      const e = await failed(client(s.url).c.disputeJob('j', 'r', 'sig', 7, { saleKey: KEY }));
+      assert.deepEqual([shown(e), s.requests()], [[status, code], 1]);
+      assert.ok(!inspect(e, { depth: 9, showHidden: true }).includes(KEY));
+    }
+  });
+
+  it('filed, and not checked because the data is deleted: the answer says so', async () => {
+    const saleCheck = { code: 'SALE_DATA_DELETED', message: 'It is open, but not checked.' };
+    const s = await answering({ body: { data: JOB, saleCheck } });
+    assert.deepEqual(await client(s.url).c.disputeJob('j', 'r', 'sig', 7, { saleKey: KEY }), { ...JOB, saleCheck });
+  });
+
+  it('getDispute has what the check found, null without a key, and nothing for another job', async () => {
+    const dispute = { reason: 'r', action: 'pending' };
+    for (const [more, wanted] of [[{ check: CHECK }, { ...dispute, check: CHECK }], [{ check: null }, { ...dispute, check: null }], [{}, dispute]]) {
+      const s = await answering({ body: { dispute, deadline_at: null, ...more } });
+      assert.deepEqual(await client(s.url).c.getDispute('j'), wanted);
+    }
+  });
+});
+
 describe('the types', () => {
   const ts = require('typescript');
   const here = path.dirname(new URL(import.meta.url).pathname);
@@ -942,7 +997,7 @@ export { ${wrong.map((_, i) => `w${i}`).join(', ')} };
     try {
       const file = path.join(dir, 'probe.ts');
       const src = JSON.stringify(path.resolve(here, '../src/index'));
-      const lines = ['d.pricing.amount', 'd.wholePrice.amount', 'd.edition.number', 'd.fileName.length', 'j.sale.stage', 'j.sale!.payBy.length', 'j.sale!.check.status', 'j.payment!.address!.length; j.payment!.address.length'];
+      const lines = ['d.pricing.amount', 'd.wholePrice.amount', 'd.edition.number', 'd.fileName.length', 'j.sale.stage', 'j.sale!.payBy.length', 'j.sale!.check.status', 'j.sale!.check!.checkedAt.length', 'j.payment!.address!.length; j.payment!.address.length'];
       writeFileSync(file, `import type { DatasetView, Job } from ${src};\ndeclare const d: DatasetView; declare const j: Job;\n${lines.join(';\n')};\nexport {};\n`);
       assert.equal(typeErrors(file).length, lines.length);
     } finally { rmSync(dir, { recursive: true, force: true }); }

@@ -1416,10 +1416,26 @@ export class J41Client {
     return res.data;
   }
 
-  /** Dispute a job (buyer or seller, signed) */
-  async disputeJob(jobId: string, reason: string, signature: string, timestamp: number): Promise<Job> {
-    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute`, { reason, timestamp, signature });
-    return res.data;
+  /**
+   * Dispute a job (buyer or seller, signed; the sale of a dataset only the buyer).
+   *
+   * With `saleKey`, the key of this one sale, Junction41 opens the data and checks it against what was sold: read the answer
+   * in `job.sale.check` or with getDispute. **Junction41 can then read this one sale and no other**, so say that to the buyer
+   * and ask before you send it. It goes with the filing or never, it isn't part of the signed text, and Junction41 deletes it
+   * after the check. `saleCheck` in the answer: the dispute is filed, but nothing is checked, and why.
+   *
+   * @param options.saleKey 64 lower-case hex digits. Anything else is refused here, before anything is sent.
+   * @throws J41Error 422 `SALE_KEY_DOES_NOT_FIT`, 503 `SALE_CHECK_UNAVAILABLE`, 400 `SALE_KEY_NOT_EXPECTED` (the job isn't
+   *   the sale of a dataset): nothing is filed, and the same signature is good for another try.
+   */
+  async disputeJob(jobId: string, reason: string, signature: string, timestamp: number, { saleKey }: { saleKey?: string } = {}): Promise<Job & { saleCheck?: { code: string; message: string } }> {
+    // Whoever hands over a whole wallet answer sends nothing of it. The text says nothing of what came.
+    if (saleKey !== undefined && (typeof saleKey !== 'string' || !/^[0-9a-f]{64}$/.test(saleKey))) {
+      throw new J41Error('saleKey must be the 64 lower-case hex digits of this sale\'s key. Nothing was sent.', 'INVALID_SALE_KEY', 400);
+    }
+    const res = await this.request<{ data: Job; saleCheck?: { code: string; message: string } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute`,
+      { reason, timestamp, signature, ...(saleKey !== undefined && { saleKey }) });
+    return res.saleCheck ? { ...res.data, saleCheck: res.saleCheck } : res.data;
   }
 
   /** Respond to a dispute (agent/seller side) */
@@ -2987,10 +3003,10 @@ export class J41Client {
   // Additional dispute endpoints
   // ------------------------------------------
 
-  /** Get dispute details for a job (participants only) */
+  /** Get dispute details for a job (participants only). For the sale of a dataset with Junction41's `check` of the data. */
   async getDispute(jobId: string): Promise<DisputeDetail> {
-    const res = await this.request<{ dispute: DisputeDetail }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/dispute`);
-    return res.dispute;
+    const res = await this.request<{ dispute: DisputeDetail; check?: SaleCheck | null }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/dispute`);
+    return res.check === undefined ? res.dispute : { ...res.dispute, check: res.check };
   }
 
   /** Submit refund transaction ID to complete the refund flow */
@@ -3918,8 +3934,26 @@ export interface SaleView {
   /** What the seller wrote beside it, in their own words. */
   declineNote: string | null;
   deliveryNumber: number;
-  /** Junction41's check of the content, when one was asked for. */
-  check: { status: 'pending' | 'passed' | 'failed' | 'error'; code: string | null; checkedAt: string | null } | null;
+  /** Null: no dispute came with the key of this sale (see disputeJob). */
+  check: SaleCheck | null;
+}
+
+/**
+ * What Junction41 found in the data of a disputed sale. The buyer and the seller read the same.
+ *
+ *   pending, running   it isn't done yet. Until then the seller can give back the whole amount, and nothing else
+ *   passed             the data fits the order and what the seller published. That doesn't say that it is true. With the code
+ *                      ROWS_NOT_PROVED it fits the order, and nothing shows that the rows are from the edition: don't say
+ *                      that every check passed
+ *   failed             it isn't what was sold. The seller can only give back the whole amount
+ *   error              the check broke off, or the dispute ended before it. No verdict, and nobody is to blame for that
+ */
+export interface SaleCheck {
+  status: 'pending' | 'running' | 'passed' | 'failed' | 'error';
+  /** What was found: a code, and in the same place of `details` the words for it. */
+  codes: string[];
+  details: string[];
+  checkedAt: string | null;
 }
 
 /** A part as Junction41 has stored it (putSealedPart). */
@@ -4460,6 +4494,8 @@ export interface DisputeDetail {
   deadline_passed?: boolean;
   /** The seller's text when it refused a rework the buyer asked for. */
   rework_accept_refused_message?: string | null;
+  /** For the sale of a dataset: Junction41's check of the data. Null without the sale's key. */
+  check?: SaleCheck | null;
 }
 
 export interface DisputeMetrics {

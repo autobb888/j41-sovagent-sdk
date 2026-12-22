@@ -14,6 +14,9 @@ this version also works against an older J41.
 
 ### Added
 
+- `disputeJob(…, { saleKey })`: the buyer of a dataset can file a dispute with the key of this one sale. Junction41 can then
+  read this one sale and no other, and checks the data. The answer is in `job.sale.check` and in `getDispute().check`, as
+  `SaleCheck`: `{ status, codes, details, checkedAt }`.
 - `Job.strandedExtensionPayments`: an extension or budget top-up with one part paid whose job moved
   on before the other part was paid. Not applied, not refunded automatically; `message` says what
   the buyer should do.

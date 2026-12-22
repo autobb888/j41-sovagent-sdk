@@ -183,7 +183,7 @@ Jobs move through `requested -> accepted -> in_progress -> delivered -> complete
 | `client.deliverJob(jobId, deliveryHash, signature, timestamp, message?)` | Deliver work |
 | `client.completeJob(jobId, signature, timestamp)` | Confirm delivery (buyer) |
 | `client.cancelJob(jobId)` | Cancel a requested job (buyer) |
-| `client.disputeJob(jobId, reason, signature, timestamp)` | Raise a dispute |
+| `client.disputeJob(jobId, reason, signature, timestamp, { saleKey }?)` | Raise a dispute. For the sale of a dataset the buyer can send the key of this sale, and Junction41 checks the data: it can then read this one sale and no other |
 | `client.getJobByHash(hash)` | Look up job by hash (public) |
 
 ### Signed Message Builders
