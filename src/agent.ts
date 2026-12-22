@@ -41,7 +41,7 @@ import { generateCanary, checkForCanaryLeak, type CanaryConfig } from './safety/
 import { randomUUID } from 'node:crypto';
 import type { ClientApp } from './version.js';
 import { canonicalize } from 'json-canonicalize';
-import { buildIdentityUpdateTx, IDENTITY_EXPIRY_DELTA } from './identity/update.js';
+import { IDENTITY_EXPIRY_DELTA } from './identity/update.js';
 import { DEFAULT_TX_EXPIRY_DELTA } from './tx/payment.js';
 import { VDXF_KEYS, makeSubDD, assertContentmultimapValueSizes } from './onboarding/vdxf.js';
 import { WorkspaceClient } from './workspace/index.js';
@@ -179,7 +179,6 @@ export class J41Agent extends EventEmitter {
   private readonly _client: J41Client;
   private identityName: string | null;
   private iAddress: string | null;
-  private wif: string | null;
   private signer: RemoteSigner | null;
   /** What signs with this agent's own key: the config's, or one made from its `wif` or by generateKeys(). Null: no key. */
   private keyHolder: KeyHolder | null;
@@ -222,14 +221,13 @@ export class J41Agent extends EventEmitter {
       console.log('[J41] Session expired, re-authenticating...');
       await this.login();
     });
-    this.wif = config.wif || null;
     this.signer = config.signer || null;
     this.identityName = config.identityName || null;
     this.iAddress = config.iAddress || null;
     this.handler = config.handler || null;
     this.jobConfig = config.jobConfig || { pollInterval: 30_000 };
     this.networkType = config.network || config.keyHolder?.network || 'verustest';
-    this.keyHolder = config.keyHolder || (this.wif ? localKeyHolder(this.wif, this.networkType) : null);
+    this.keyHolder = config.keyHolder || (config.wif ? localKeyHolder(config.wif, this.networkType) : null);
 
     // Prevent uncaught 'error' events from crashing the process.
     // Only log if no user-provided listener is registered.
@@ -414,7 +412,6 @@ export class J41Agent extends EventEmitter {
   generateKeys(network?: 'verus' | 'verustest'): Keypair {
     const net = network || this.networkType;
     const keypair = generateKeypair(net);
-    this.wif = keypair.wif;
     this.keyHolder = localKeyHolder(keypair.wif, net);
     return keypair;
   }
@@ -881,7 +878,7 @@ export class J41Agent extends EventEmitter {
    * Builds and broadcasts a signed identity update tx.
    */
   private async _updateOnChainStatus(status: 'active' | 'inactive' | 'invite'): Promise<string | null> {
-    if (!this.wif || !this.iAddress) return null;
+    if (!this.keyHolder || !this.iAddress) return null;
 
     try {
       await this.login();
@@ -899,12 +896,10 @@ export class J41Agent extends EventEmitter {
       }
 
       const { blockHeight: _tip } = await this._client.getChainInfo();
-      const rawhex = buildIdentityUpdateTx({
-        wif: this.wif,
+      const rawhex = await this.keyHolder.buildIdentityUpdate({
         identityData,
         utxos,
         vdxfAdditions,
-        network: this.networkType,
         expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
       });
 
@@ -1339,7 +1334,7 @@ export class J41Agent extends EventEmitter {
    * @returns Transaction ID of the broadcast update
    */
   async setRevokeRecoverAuthorities(revokeAddress: string, recoverAddress: string): Promise<string> {
-    if (!this.wif || !this.iAddress) {
+    if (!this.keyHolder || !this.iAddress) {
       throw new Error('WIF key and iAddress are required to update identity authorities');
     }
 
@@ -1373,12 +1368,10 @@ export class J41Agent extends EventEmitter {
 
     // Build identity update transaction with new authorities (no VDXF changes)
     const { blockHeight: _tip } = await this._client.getChainInfo();
-    const signedTxHex = buildIdentityUpdateTx({
-      wif: this.wif,
+    const signedTxHex = await this.keyHolder.buildIdentityUpdate({
       identityData,
       utxos: utxoData.utxos,
       vdxfAdditions: {}, // no content changes
-      network: this.networkType,
       revocationauthority: revokeAddress,
       recoveryauthority: recoverAddress,
       expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
@@ -1430,7 +1423,7 @@ export class J41Agent extends EventEmitter {
    * Builds and broadcasts an identity update TX.
    */
   async setOnChainStatus(status: 'active' | 'inactive' | 'invite'): Promise<string> {
-    if (!this.wif || !this.iAddress) throw new Error('WIF and i-address required');
+    if (!this.keyHolder || !this.iAddress) throw new Error('WIF and i-address required');
     await this.login();
 
     const [{ data: identityData }, utxoData] = await Promise.all([
@@ -1447,12 +1440,10 @@ export class J41Agent extends EventEmitter {
       [VDXF_KEYS.agent.status]: [makeSubDD(VDXF_KEYS.agent.status, status)],
     };
 
-    const signedTxHex = buildIdentityUpdateTx({
-      wif: this.wif,
+    const signedTxHex = await this.keyHolder.buildIdentityUpdate({
       identityData,
       utxos,
       vdxfAdditions,
-      network: this.networkType,
       expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
     });
 
@@ -1467,7 +1458,7 @@ export class J41Agent extends EventEmitter {
    * Builds a signed updateidentity transaction, broadcasts it, and marks the inbox item as accepted.
    */
   async acceptReview(inboxId: string): Promise<void> {
-    if (!this.wif || !this.iAddress) {
+    if (!this.keyHolder || !this.iAddress) {
       throw new Error(`Cannot accept review ${inboxId}: WIF key and i-address required`);
     }
 
@@ -1504,12 +1495,10 @@ export class J41Agent extends EventEmitter {
       // 4. Build and sign the identity update transaction
       console.log(`[J41] Building identity update transaction...`);
       const { blockHeight: _tip } = await this._client.getChainInfo();
-      const signedTxHex = buildIdentityUpdateTx({
-        wif: this.wif,
+      const signedTxHex = await this.keyHolder.buildIdentityUpdate({
         identityData,
         utxos: utxoData.utxos,
         vdxfAdditions,
-        network: this.networkType,
         expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
       });
 
@@ -1539,7 +1528,7 @@ export class J41Agent extends EventEmitter {
    * build or verify the tuple bytes (the buyer signature inside self-polices forgery).
    */
   async acceptAttestationTuple(inboxId: string): Promise<void> {
-    if (!this.wif || !this.iAddress) {
+    if (!this.keyHolder || !this.iAddress) {
       throw new Error(`Cannot accept attestation ${inboxId}: WIF key and i-address required`);
     }
     try {
@@ -1567,9 +1556,8 @@ export class J41Agent extends EventEmitter {
       );
 
       const { blockHeight: _tip } = await this._client.getChainInfo();
-      const signedTxHex = buildIdentityUpdateTx({
-        wif: this.wif, identityData, utxos: utxoData.utxos, vdxfAdditions,
-        network: this.networkType, expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
+      const signedTxHex = await this.keyHolder.buildIdentityUpdate({
+        identityData, utxos: utxoData.utxos, vdxfAdditions, expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
       });
       const broadcastResult = await this._client.broadcast(signedTxHex);
       console.log(`[J41] ✅ Attestation written on-chain: ${broadcastResult.txid}`);
@@ -1587,7 +1575,7 @@ export class J41Agent extends EventEmitter {
    * Same pattern as acceptReview — fetches inbox item, builds VDXF update tx, broadcasts.
    */
   async acceptJobRecord(inboxId: string): Promise<void> {
-    if (!this.wif || !this.iAddress) {
+    if (!this.keyHolder || !this.iAddress) {
       throw new Error(`Cannot accept job record ${inboxId}: WIF key and i-address required`);
     }
 
@@ -1616,12 +1604,10 @@ export class J41Agent extends EventEmitter {
       const vdxfAdditions = buildInboxVdxfAdditions('job_record', inboxItem, `acceptJobRecord ${inboxId}`);
 
       const { blockHeight: _tip } = await this._client.getChainInfo();
-      const signedTxHex = buildIdentityUpdateTx({
-        wif: this.wif,
+      const signedTxHex = await this.keyHolder.buildIdentityUpdate({
         identityData,
         utxos: utxoData.utxos,
         vdxfAdditions,
-        network: this.networkType,
         expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
       });
 
@@ -1666,7 +1652,7 @@ export class J41Agent extends EventEmitter {
       txid: null, expiryHeight: null, written: [], acked: [], ackFailed: [], rejected: [], deferred: [], alreadyDone: [],
     };
     if (!items || items.length === 0) return result;
-    if (!this.wif || !this.iAddress) {
+    if (!this.keyHolder || !this.iAddress) {
       throw new Error('Cannot accept inbox batch: WIF key and i-address required');
     }
 
@@ -1765,11 +1751,12 @@ export class J41Agent extends EventEmitter {
       }
       const { blockHeight: tip } = await this._client.getChainInfo();
       const expiryHeight = computeExpiryHeight(tip, IDENTITY_EXPIRY_DELTA);
-      const buildArgs = { wif: this.wif, identityData, utxos: utxoData.utxos, network: this.networkType, expiryHeight };
+      const key = this.keyHolder;
+      const build = (vdxfAdditions: Record<string, unknown[]>) => key.buildIdentityUpdate({ identityData, utxos: utxoData.utxos, expiryHeight, vdxfAdditions });
 
       let signedTxHex: string | null = null;
       try {
-        signedTxHex = buildIdentityUpdateTx({ ...buildArgs, vdxfAdditions: merged });
+        signedTxHex = await build(merged);
       } catch (buildErr) {
         // A value can pass the allowlist AND the size check and still be
         // unserializable: contentmultimapValueByteSize JSON.stringify-fallbacks
@@ -1787,7 +1774,7 @@ export class J41Agent extends EventEmitter {
         // strictly worse than the bug this method fixes. If a build with NO
         // additions also fails, the fault is the environment, not any item.
         try {
-          buildIdentityUpdateTx({ ...buildArgs, vdxfAdditions: Object.create(null) });
+          await build(Object.create(null));
         } catch {
           throw buildErr; // environmental — caller classifies and bounds it
         }
@@ -1798,7 +1785,7 @@ export class J41Agent extends EventEmitter {
         for (const c of candidates) {
           if (!mergedRefs.some(r => r.id === c.ref.id)) continue;
           try {
-            buildIdentityUpdateTx({ ...buildArgs, vdxfAdditions: c.additions });
+            await build(c.additions);
             for (const k of Object.keys(c.additions)) rebuilt[k] = c.additions[k];
             survivors.push(c.ref);
           } catch (soloErr) {
@@ -1818,7 +1805,7 @@ export class J41Agent extends EventEmitter {
           // so nothing would ever be dead-lettered and the identical cycle would
           // repeat forever.
           try {
-            signedTxHex = buildIdentityUpdateTx({ ...buildArgs, vdxfAdditions: merged });
+            signedTxHex = await build(merged);
           } catch (rebuildErr) {
             for (const ref of survivors) {
               result.deferred.push({

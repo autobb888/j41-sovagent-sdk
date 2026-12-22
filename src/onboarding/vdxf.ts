@@ -12,6 +12,7 @@ import type {
   DisputePolicy,
 } from './finalize.js';
 import { IDENTITY_EXPIRY_DELTA } from '../identity/update.js';
+import type { KeyHolder } from '../identity/key-holder.js';
 
 // --- Constants ---
 
@@ -1081,8 +1082,10 @@ export interface VdxfUpdateParams {
   fieldsToUpdate: Record<string, string>;
   /** Verus network */
   chain: 'verus' | 'verustest';
-  /** Agent WIF for signing transactions */
-  wif: string;
+  /** The key that signs, as a WIF. This or `keyHolder`, not both. */
+  wif?: string;
+  /** What signs, in place of `wif`: it never gives the key out. It builds for its own chain, which should be `chain`. */
+  keyHolder?: KeyHolder;
   /** Progress callback for UI feedback */
   onProgress?: (step: string) => void;
 }
@@ -1157,6 +1160,7 @@ export async function removeAndRewriteVdxfFields(
   params: VdxfUpdateParams,
 ): Promise<VdxfUpdateResult> {
   const { agent, identityName, fieldsToUpdate, chain, wif, onProgress } = params;
+  if (!wif === !params.keyHolder) throw new Error('removeAndRewriteVdxfFields needs one of wif or keyHolder');
   const client = agent.client || agent._client;
   const log = (msg: string) => { if (onProgress) onProgress(msg); };
 
@@ -1176,18 +1180,17 @@ export async function removeAndRewriteVdxfFields(
   const rawUtxos = await client.getUtxos();
   const utxos = Array.isArray(rawUtxos) ? rawUtxos : (rawUtxos.utxos || []); // unwrap { utxos: [...] }
 
-  const { buildIdentityUpdateTx } = await import('../identity/update.js');
+  const { localKeyHolder } = await import('../identity/key-holder.js');
+  const key = params.keyHolder ?? localKeyHolder(wif as string, chain);
   const chainInfo = await client.getChainInfo();
 
   // One transaction. buildIdentityUpdateTx copies every existing key forward and
   // replaces only those in writeAdditions, so untouched fields — including
   // review.record — survive verbatim.
-  const writeTxHex = buildIdentityUpdateTx({
-    wif,
+  const writeTxHex = await key.buildIdentityUpdate({
     identityData,
     utxos,
     vdxfAdditions: writeAdditions,
-    network: chain,
     expiryHeight: chainInfo.blockHeight + IDENTITY_EXPIRY_DELTA,
   });
 

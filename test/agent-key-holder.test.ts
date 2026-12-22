@@ -4,6 +4,9 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { inspect } from 'node:util';
 // @ts-ignore - VerusCoin fork, no TS declarations
 import * as utxolib from '@bitgo/utxo-lib';
 import { J41Agent } from '../src/agent';
@@ -11,8 +14,9 @@ import { J41Error } from '../src/client/index';
 import { ChatClient } from '../src/chat/client';
 import { localKeyHolder, type KeyHolder } from '../src/identity/key-holder';
 import { verifyVerusMessage } from '../src/identity/verus-message';
-import { goldenWif } from './helpers/signing-goldens';
-import { BAD_KEY, ID, OTHER, PAYMENTS, TEXTS, play, readAgentRequests } from './helpers/agent-scenes';
+import { removeAndRewriteVdxfFields } from '../src/onboarding/vdxf';
+import { GOLDEN_KEY, goldenWif } from './helpers/signing-goldens';
+import { BAD_KEY, ID, OTHER, PAYMENTS, TEXTS, WRITES, play, readAgentRequests } from './helpers/agent-scenes';
 
 const stored = readAgentRequests();
 const API = { apiUrl: 'https://api.example.test', identityName: 'golden.agentplatform@', iAddress: ID };
@@ -158,4 +162,42 @@ describe('a key holder that takes its time to build', () => {
       assert.equal(broadcasts(sent).length, 1);
     });
   }
+});
+
+describe('identity updates: each write sends the same transaction with wif and with keyHolder', () => sameRequests(Object.keys(WRITES)));
+
+describe('the key itself', () => {
+  it('is not in the agent: it reads its wif only where the key holder is made', () => {
+    const src = readFileSync(join(__dirname, '..', 'src', 'agent.ts'), 'utf8');
+    const allowed = [
+      src.slice(src.indexOf('  constructor(config: J41AgentConfig) {'), src.indexOf('  get usesRemoteSigner()')),
+      src.slice(src.indexOf('  generateKeys(network'), src.indexOf('  private async login()')),
+    ];
+    const count = (text: string) => text.split('this.wif').length - 1;
+    assert.ok(allowed.every((part) => part.length > 100), 'the two places are where they were');
+    assert.equal(count(src), allowed.reduce((n, part) => n + count(part), 0));
+    const direct = src.split('\n').filter((l) => !/^\s*(\*|\/\/)/.test(l))
+      .filter((l) => /(?<![\w.])(signMessage|signDatahashOffline|buildPayment|buildMultiPayment|buildIdentityUpdateTx)\(/.test(l));
+    assert.deepEqual(direct, [], 'signed past the key holder');
+  });
+
+  it('shows in no print of an agent', () => {
+    for (const config of [{ wif: goldenWif() }, { keyHolder: localKeyHolder(goldenWif()) }]) {
+      const shown = inspect(new J41Agent({ ...API, ...config }), { showHidden: true, depth: 6 });
+      for (const secret of [goldenWif(), GOLDEN_KEY.toString('hex')]) assert.ok(!shown.includes(secret), Object.keys(config)[0]);
+    }
+  });
+});
+
+describe('removeAndRewriteVdxfFields', () => {
+  it('takes one key: a wif or a keyHolder, and refuses both or none before it asks for anything', async () => {
+    const keyHolder = localKeyHolder(goldenWif());
+    for (const config of [{}, { wif: goldenWif(), keyHolder }]) {
+      let asked = 0;
+      const client = new Proxy({}, { get: () => () => { asked++; throw new Error('no request expected'); } });
+      await assert.rejects(removeAndRewriteVdxfFields({ agent: { client }, identityName: 'golden@', fieldsToUpdate: { description: 'x' }, chain: 'verustest', ...config }),
+        (e: Error) => /wif or keyHolder/.test(e.message) && !e.message.includes(goldenWif()));
+      assert.equal(asked, 0);
+    }
+  });
 });
