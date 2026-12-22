@@ -686,13 +686,15 @@ describe('an answer that breaks the rules of HTTP', () => {
       await assert.rejects(call(client(url, { maxRetries: 1 }).c), (e: any) => {
         const all = inspect(e, { depth: 9, showHidden: true, maxStringLength: null });
         assert.equal(all.includes(secret), false, all);
-        assert.ok(e.cause === undefined || e.cause.code.startsWith('HPE_'), `what was wrong is still said: ${all}`);
+        // Node 24 gives the parser's error no code, and has another one for a head that says its length twice.
+        assert.ok(e.cause === undefined || ['HTTPParserError', 'ResponseContentLengthMismatchError'].includes(e.cause.name) && e.cause.message.length > 20, `what was wrong is still said: ${all}`);
         return true;
       });
     });
   }
   it('(the same without our client has it)', async () => {
-    await assert.rejects(fetch(await saying(inTheHead('application/json'))), (e) => inspect(e, { depth: 9 }).includes(secret));
+    const answer = await fetch(await saying(inTheMiddle('application/json', '{')));
+    await assert.rejects(answer.text(), (e) => inspect(e, { depth: 9 }).includes(secret));
   });
 });
 
