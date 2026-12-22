@@ -64,6 +64,7 @@ export { end };
   it('job.session_ending is a webhook event type, with its data shape', () => {
     const errs = typeErrors(imp('WebhookEventType, JobSessionEndingWebhookData, JobDeliveredWebhookData') + `
 const e: WebhookEventType = 'job.session_ending';
+const others: WebhookEventType[] = ['workspace.reconnected', 'bounty.not_selected'];
 const d: JobSessionEndingWebhookData = { jobId: 'j', endsAt: '2026-12-08T11:00:00Z', graceEndsAt: '2026-12-08T11:10:00Z' };
 const closed: JobDeliveredWebhookData = { jobId: 'j', auto: true, reason: 'session_ended' };
 const byHand: JobDeliveredWebhookData = { jobId: 'j', deliveryHash: 'ab', sellerVerusId: 's' };
