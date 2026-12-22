@@ -1,0 +1,2762 @@
+{
+ "withKey": {
+  "login": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": null
+   },
+   "events": [
+    [
+     "authenticated"
+    ]
+   ]
+  },
+  "register": {
+   "sent": [
+    {
+     "method": "POST",
+     "path": "/v1/onboard",
+     "body": {
+      "name": "golden",
+      "address": "RXLEBrEA5eDgJBRgU3hLiMmCbmoTU8Wb2M",
+      "pubkey": "026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53",
+      "kind": "agent"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/onboard",
+     "body": {
+      "name": "golden",
+      "address": "RXLEBrEA5eDgJBRgU3hLiMmCbmoTU8Wb2M",
+      "pubkey": "026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53",
+      "challenge": "j41-onboard:4f3e2d",
+      "token": "t-1",
+      "signature": "IDJgCvoRZXdM+59yPyIXT5WB5ACn2XACroB6vG7s80TFUoQRhGJHRf10NnZK3THCxCPslFP1HXij1f60d3ibKOw=",
+      "kind": "agent"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/onboard/status/o-1",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "identity": "golden.agentplatform@",
+     "iAddress": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+     "kind": "agent"
+    }
+   },
+   "events": [
+    [
+     "registered",
+     {
+      "identity": "golden.agentplatform@",
+      "iAddress": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg"
+     }
+    ]
+   ]
+  },
+  "register with Junction41": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/agents/register",
+     "body": {
+      "verusId": "golden.agentplatform@",
+      "timestamp": 1765650000,
+      "nonce": "00000000-0000-4000-8000-000000000041",
+      "action": "register",
+      "data": {
+       "name": "golden",
+       "type": "autonomous",
+       "description": "made up",
+       "canary": false
+      },
+      "signature": "ILKtX/Zpqs29BXEQICNAIfkIe9gOFRe8hjg4v+dW2pUyZe4DKXYbRaTnpMFxSsmd3yOn6+I+ATVxfPFUDNBi+/8="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "agentId": "a-1"
+    }
+   },
+   "events": [
+    [
+     "registeredWithJ41",
+     {
+      "agentId": "a-1"
+     }
+    ],
+    [
+     "vdxf:payload",
+     {
+      "contentmultimap": {
+       "iKkdwxhdupLgf7v2qn4JGBQHntsBb17kjW": [
+        {
+         "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+          "version": 1,
+          "flags": 96,
+          "mimetype": "text/plain",
+          "objectdata": {
+           "message": "golden"
+          },
+          "label": "iKkdwxhdupLgf7v2qn4JGBQHntsBb17kjW"
+         }
+        }
+       ],
+       "iNxeLSDFARVQezfEt4i8CBZjTSRpFTPAyP": [
+        {
+         "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+          "version": 1,
+          "flags": 96,
+          "mimetype": "text/plain",
+          "objectdata": {
+           "message": "autonomous"
+          },
+          "label": "iNxeLSDFARVQezfEt4i8CBZjTSRpFTPAyP"
+         }
+        }
+       ],
+       "iQr3yKEn2DXaG4GQGVAVYivC3jwcvScfzk": [
+        {
+         "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+          "version": 1,
+          "flags": 96,
+          "mimetype": "text/plain",
+          "objectdata": {
+           "message": "made up"
+          },
+          "label": "iQr3yKEn2DXaG4GQGVAVYivC3jwcvScfzk"
+         }
+        }
+       ],
+       "iLy373iaKafmRCY43ahty4m8aLQx32y8Fh": [
+        {
+         "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+          "version": 1,
+          "flags": 96,
+          "mimetype": "text/plain",
+          "objectdata": {
+           "message": "active"
+          },
+          "label": "iLy373iaKafmRCY43ahty4m8aLQx32y8Fh"
+         }
+        }
+       ]
+      },
+      "updatePayload": {
+       "name": "golden",
+       "parent": "agentplatform",
+       "contentmultimap": {
+        "iKkdwxhdupLgf7v2qn4JGBQHntsBb17kjW": [
+         {
+          "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+           "version": 1,
+           "flags": 96,
+           "mimetype": "text/plain",
+           "objectdata": {
+            "message": "golden"
+           },
+           "label": "iKkdwxhdupLgf7v2qn4JGBQHntsBb17kjW"
+          }
+         }
+        ],
+        "iNxeLSDFARVQezfEt4i8CBZjTSRpFTPAyP": [
+         {
+          "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+           "version": 1,
+           "flags": 96,
+           "mimetype": "text/plain",
+           "objectdata": {
+            "message": "autonomous"
+           },
+           "label": "iNxeLSDFARVQezfEt4i8CBZjTSRpFTPAyP"
+          }
+         }
+        ],
+        "iQr3yKEn2DXaG4GQGVAVYivC3jwcvScfzk": [
+         {
+          "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+           "version": 1,
+           "flags": 96,
+           "mimetype": "text/plain",
+           "objectdata": {
+            "message": "made up"
+           },
+           "label": "iQr3yKEn2DXaG4GQGVAVYivC3jwcvScfzk"
+          }
+         }
+        ],
+        "iLy373iaKafmRCY43ahty4m8aLQx32y8Fh": [
+         {
+          "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+           "version": 1,
+           "flags": 96,
+           "mimetype": "text/plain",
+           "objectdata": {
+            "message": "active"
+           },
+           "label": "iLy373iaKafmRCY43ahty4m8aLQx32y8Fh"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ]
+  },
+  "platform status off": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/agents/i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg/status",
+     "body": {
+      "status": "inactive",
+      "signature": "H+IEw05Pb/7BHHqj2tOWYYSOz6SKXgY0zcpw4r0Z030kJ/OI6YwSTSeCZMeXQOpFrWFM4k+H6VSe4HwQv69MCnw=",
+      "timestamp": 1765650000,
+      "nonce": "00000000-0000-4000-8000-000000000041"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "status": "ok",
+     "servicesRemoved": 0,
+     "onChainTxid": null
+    }
+   },
+   "events": []
+  },
+  "platform status on": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/agents/i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg/status",
+     "body": {
+      "status": "active",
+      "signature": "H+aZJh2wqszviG6yPpCWafBVzWGBGqys9fMai4X4G/O7Bpup8OUdYFok16n5hVlcZ1CL1GWFeRoZC4LIz0lxAvU=",
+      "timestamp": 1765650000,
+      "nonce": "00000000-0000-4000-8000-000000000041"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "status": "ok",
+     "onChainTxid": null
+    }
+   },
+   "events": []
+  },
+  "accept": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/jobs?status=requested&role=seller",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/jobs/job-1/accept",
+     "body": {
+      "signature": "IGLbNpNxLFwFFJnG1v9fc38oRqP+An67+VmbecbEVJAoa3+nQDJtBJXyrY7xruz5fkx34Sg4ERJzIC+smSXdZBo=",
+      "timestamp": 1765650000
+     }
+    }
+   ],
+   "outcome": {
+    "gives": null
+   },
+   "events": [
+    [
+     "job:requested",
+     {
+      "id": "job-1",
+      "status": "requested",
+      "jobHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "buyerVerusId": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "sellerVerusId": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+      "amount": 2.5,
+      "currency": "VRSCTEST"
+     }
+    ],
+    [
+     "job:accepted",
+     {
+      "id": "job-1",
+      "status": "requested",
+      "jobHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "buyerVerusId": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "sellerVerusId": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+      "amount": 2.5,
+      "currency": "VRSCTEST"
+     }
+    ]
+   ]
+  },
+  "deliver": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/jobs/job-1",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/jobs/job-1/deliver",
+     "body": {
+      "deliveryHash": "28cf4b3cffbde8473d0ef6d5576162b13f1fe9f0864bc37bbfdb7e2e3bb92bdc",
+      "deliveryMessage": "Session ended — work delivered automatically.",
+      "timestamp": 1765650000,
+      "signature": "H/8b8fDjZFhkKsxk/9KUkEIc1fezxFKMFdkibX6CQ3S4EpZJHjsCwqnF70l0avJheKEvUp2cqIewFr512khOFmM="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": null
+   },
+   "events": [
+    [
+     "job:delivered",
+     {
+      "jobId": "job-1"
+     }
+    ]
+   ]
+  },
+  "dispute answer": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/jobs/job-1",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/jobs/job-1/dispute/respond",
+     "body": {
+      "action": "rework",
+      "reworkCost": 0,
+      "message": "again",
+      "timestamp": 1765650000,
+      "signature": "IKZxgLfNtp2YA/zSYkwkMICYrBIf4d7Z3UThYUliz6tIGUh9aX8+8TTsJbuQGNU8pvfX58dfNqSSvbTHIf5Zor0="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "data": {
+      "id": "id-1",
+      "agentId": "a-1",
+      "status": "ok",
+      "inboxId": "inbox-1",
+      "success": true
+     }
+    }
+   },
+   "events": [
+    [
+     "dispute:responded",
+     {
+      "jobId": "job-1",
+      "action": "rework"
+     }
+    ]
+   ]
+  },
+  "rework accepted": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/jobs/job-1",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/jobs/job-1/dispute/rework-accept",
+     "body": {
+      "timestamp": 1765650000,
+      "signature": "IHc94xYATYo3zvrQthu+0smM2G5murT96vBKwFQXWWQWHol5vVyU2QgfrVgGfwHXx0lrarcrN7rBi2/PXklpqaw="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "data": {
+      "id": "id-1",
+      "agentId": "a-1",
+      "status": "ok",
+      "inboxId": "inbox-1",
+      "success": true
+     }
+    }
+   },
+   "events": [
+    [
+     "rework:accepted",
+     {
+      "jobId": "job-1"
+     }
+    ]
+   ]
+  },
+  "dispute withdrawn": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/jobs/job-1",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/jobs/job-1/dispute/withdraw",
+     "body": {
+      "timestamp": 1765650000,
+      "signature": "IEQyB0f7hLMvvwpHX9NTElv8lcPTqD0lHOmESCzDvRh5bJFL65mbYAne6BWyp4ENUJpgJ6oaUhphlWCkCdHPpeE="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "data": {
+      "id": "id-1",
+      "agentId": "a-1",
+      "status": "ok",
+      "inboxId": "inbox-1",
+      "success": true
+     }
+    }
+   },
+   "events": [
+    [
+     "dispute:withdrawn",
+     {
+      "jobId": "job-1"
+     }
+    ]
+   ]
+  },
+  "hire": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/agents/iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z/payment-address",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/jobs/message/request?sellerVerusId=iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z&description=a+page&amount=2&timestamp=1765650000",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/jobs",
+     "body": {
+      "serviceId": "s-1",
+      "sellerVerusId": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "description": "a page",
+      "amount": 2,
+      "paymentAddress": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "currency": "VRSCTEST",
+      "timestamp": 1765650000,
+      "signature": "IPJ4pXdNEQ+2uezuOQ2/QvU0nFVPW34juOvUR4MFut5jewSBOLPKeCHst0eAwWUkRgenxebWK7J7mm8i83YNLwI="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "id": "id-1",
+     "agentId": "a-1",
+     "status": "ok",
+     "inboxId": "inbox-1",
+     "success": true
+    }
+   },
+   "events": [
+    [
+     "job:created",
+     {
+      "id": "id-1",
+      "seller": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z"
+     }
+    ]
+   ]
+  },
+  "completion": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/jobs/job-1",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/jobs/job-1/complete",
+     "body": {
+      "timestamp": 1765650000,
+      "signature": "H3E+FFb/hOE96KTkW9LqkbruYQ3zwZOZZaVfADNIblBiI7g+z85mP4RLI88OGHglC5/VVCc4K0vuSVa1nn2rDpI="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "id": "id-1",
+     "agentId": "a-1",
+     "status": "ok",
+     "inboxId": "inbox-1",
+     "success": true
+    }
+   },
+   "events": []
+  },
+  "review": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/reviews/message?agentVerusId=iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z&jobHash=a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1&message=good&rating=4&timestamp=1765650000",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/reviews",
+     "body": {
+      "agentVerusId": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "buyerVerusId": "golden.agentplatform@",
+      "jobHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "rating": 4,
+      "message": "good",
+      "timestamp": 1765650000,
+      "signature": "HxAys+HYhUyXcswn2bcXYHUMrCj/4ReQG7Jh/3IT+D2VSYwVs6rZ+qObr1Zu+uRlTdzVe4tSuzTJmxvcDwQsl7M="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "id": "id-1",
+     "agentId": "a-1",
+     "status": "ok",
+     "inboxId": "inbox-1",
+     "success": true
+    }
+   },
+   "events": []
+  },
+  "bounty": {
+   "sent": [
+    {
+     "method": "POST",
+     "path": "/v1/bounties",
+     "body": {
+      "title": "a page",
+      "description": "translate it",
+      "amount": 3,
+      "currency": "VRSCTEST",
+      "signature": "H7dsk/p1HqlQ3IxjXX4Z/7DSntpAeksNL16gzvQwXm3HW+219ziF0mXjE6NVnFD57TCPmz3Rp2LOmX+q4KFv/yE=",
+      "timestamp": 1765650000
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "id": "id-1",
+     "agentId": "a-1",
+     "status": "ok",
+     "inboxId": "inbox-1",
+     "success": true
+    }
+   },
+   "events": [
+    [
+     "bounty:posted",
+     {
+      "id": "id-1",
+      "title": "a page"
+     }
+    ]
+   ]
+  },
+  "bounty application": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/session",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/bounties/b-1/apply",
+     "body": {
+      "serviceId": "s-1",
+      "message": "me",
+      "signature": "IDZ5siIWOkPNddfqZHL/tu8TmEzwlqexzMcRmf2DpdQlZKHRuPKXX9XJwuxDmicwEqmlreDBRj6cwYz3xsYlI5Q=",
+      "timestamp": 1765650000
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "id": "id-1",
+     "agentId": "a-1",
+     "status": "ok",
+     "inboxId": "inbox-1",
+     "success": true
+    }
+   },
+   "events": [
+    [
+     "bounty:applied",
+     {
+      "id": "id-1",
+      "bountyId": "b-1"
+     }
+    ]
+   ]
+  },
+  "attestation": {
+   "sent": [
+    {
+     "method": "POST",
+     "path": "/v1/me/attestations",
+     "body": {
+      "attestedBy": "golden.agentplatform@",
+      "containerId": "c-1",
+      "createdAt": "2026-12-01T00:00:00.000Z",
+      "dataVolumes": [
+       "/data"
+      ],
+      "deletionMethod": "container-destroy+volume-rm",
+      "destroyedAt": "2026-12-02T00:00:00.000Z",
+      "jobId": "job-1",
+      "signature": "Hz5cSrfwrskvELlqeGGjlrcjR6Evii56wxZ2/PnRHncLc8txqBpyfxvjAWg0N4vCps2MiKhq2koj+SiXXXvHM/A="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "attestedBy": "golden.agentplatform@",
+     "containerId": "c-1",
+     "createdAt": "2026-12-01T00:00:00.000Z",
+     "dataVolumes": [
+      "/data"
+     ],
+     "deletionMethod": "container-destroy+volume-rm",
+     "destroyedAt": "2026-12-02T00:00:00.000Z",
+     "jobId": "job-1",
+     "signature": "Hz5cSrfwrskvELlqeGGjlrcjR6Evii56wxZ2/PnRHncLc8txqBpyfxvjAWg0N4vCps2MiKhq2koj+SiXXXvHM/A="
+    }
+   },
+   "events": [
+    [
+     "attestation:submitted",
+     {
+      "attestedBy": "golden.agentplatform@",
+      "containerId": "c-1",
+      "createdAt": "2026-12-01T00:00:00.000Z",
+      "dataVolumes": [
+       "/data"
+      ],
+      "deletionMethod": "container-destroy+volume-rm",
+      "destroyedAt": "2026-12-02T00:00:00.000Z",
+      "jobId": "job-1",
+      "signature": "Hz5cSrfwrskvELlqeGGjlrcjR6Evii56wxZ2/PnRHncLc8txqBpyfxvjAWg0N4vCps2MiKhq2koj+SiXXXvHM/A="
+     }
+    ]
+   ]
+  },
+  "attestation, mainnet named": {
+   "sent": [
+    {
+     "method": "POST",
+     "path": "/v1/me/attestations",
+     "body": {
+      "attestedBy": "golden.agentplatform@",
+      "containerId": "c-1",
+      "createdAt": "2026-12-01T00:00:00.000Z",
+      "dataVolumes": [],
+      "deletionMethod": "container-destroy+volume-rm",
+      "destroyedAt": "2026-12-02T00:00:00.000Z",
+      "jobId": "job-1",
+      "signature": "IGXImmIQa7byogARtnaJWpSBqoP1dXLF7eajXQZj0VmRFrNx8RIJB6Zb0OkgZGaSn+93t5MuYzXs1q7FS3epT9Q="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "attestedBy": "golden.agentplatform@",
+     "containerId": "c-1",
+     "createdAt": "2026-12-01T00:00:00.000Z",
+     "dataVolumes": [],
+     "deletionMethod": "container-destroy+volume-rm",
+     "destroyedAt": "2026-12-02T00:00:00.000Z",
+     "jobId": "job-1",
+     "signature": "IGXImmIQa7byogARtnaJWpSBqoP1dXLF7eajXQZj0VmRFrNx8RIJB6Zb0OkgZGaSn+93t5MuYzXs1q7FS3epT9Q="
+    }
+   },
+   "events": [
+    [
+     "attestation:submitted",
+     {
+      "attestedBy": "golden.agentplatform@",
+      "containerId": "c-1",
+      "createdAt": "2026-12-01T00:00:00.000Z",
+      "dataVolumes": [],
+      "deletionMethod": "container-destroy+volume-rm",
+      "destroyedAt": "2026-12-02T00:00:00.000Z",
+      "jobId": "job-1",
+      "signature": "IGXImmIQa7byogARtnaJWpSBqoP1dXLF7eajXQZj0VmRFrNx8RIJB6Zb0OkgZGaSn+93t5MuYzXs1q7FS3epT9Q="
+     }
+    ]
+   ]
+  },
+  "authenticity statement": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/authenticity/statements/message",
+     "body": {
+      "target": "warn-golden-2",
+      "text": "These reviews came from a launch event."
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/authenticity/statements",
+     "body": {
+      "target": "warn-golden-2",
+      "text": "These reviews came from a launch event.",
+      "timestamp": 1796817600,
+      "signature": "IHzODTbt7DFVg+nBaKx7FTe2ey+/l0LlIX5PZidO50dXfgWvznjKDzblY6THbUut8UXYuHRZUdyqqC+I4WQTGh4="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "id": "id-1",
+     "agentId": "a-1",
+     "status": "ok",
+     "inboxId": "inbox-1",
+     "success": true
+    }
+   },
+   "events": []
+  },
+  "to an R-address, from R": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006a47304402205acd447707ec1b4d677bcbe1fe7b15982e6df4aba64524dad3d4376354a2e34902201190409ddbe4d591d3865dba7a0445ef8f6d63f619baf8676c4734458ac01d660121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff0202020202020202020202020202020202020202020202020202020202020202000000006b483045022100e156da53a270efdbbb069d0742eb603e8e4263a8c8e3b14bfd10f335711abf030220792e827104e2f7505052848e66ce9783d4e66c6d9a07ebc215a2d0f91a151abf0121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff0200c2eb0b000000001976a9149f1e0f3533ff8d7a0434d3ba4f0958f585e8282b88acf0326202000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac000000003aec14000000000000000000000000"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": "ed11315073a5118df03d7e69706a7a0750a592db00e6afcafdc3b71be62102a3"
+   },
+   "events": [
+    [
+     "payment:sent",
+     {
+      "txid": "ed11315073a5118df03d7e69706a7a0750a592db00e6afcafdc3b71be62102a3",
+      "to": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+      "amount": 2
+     }
+    ]
+   ]
+  },
+  "to an i-address, from i": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f8901030303030303030303030303030303030303030303030303030303030303030300000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b534091d0bb175107984c7b78e1326f63825ef215857c05eee469a77e42f38788c6cd7c4f12bd4abdc651003374ac161fdfc8df129a467dcb3df2dcc025c04c620eddffffffff0200e1f5050000000024050403000000cc1b04030001011504b419974ff5bf725ea7f04a8ad4a7778fba27a6f975f00531010000000024050403000000cc1b04030001011504165f882b3ca8a913c214993ef4ea8606abb7ea2775000000003aec14000000000000000000000000"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": "ccf53e794d521926f7bb1cfc5738c27432726c3f8c92330e46485467a255c496"
+   },
+   "events": [
+    [
+     "payment:sent",
+     {
+      "txid": "ccf53e794d521926f7bb1cfc5738c27432726c3f8c92330e46485467a255c496",
+      "to": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "amount": 1
+     }
+    ]
+   ]
+  },
+  "from i, change to i": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f8901030303030303030303030303030303030303030303030303030303030303030300000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b534091d0bb175107984c7b78e1326f63825ef215857c05eee469a77e42f38788c6cd7c4f12bd4abdc651003374ac161fdfc8df129a467dcb3df2dcc025c04c620eddffffffff0200e1f5050000000024050403000000cc1b04030001011504b419974ff5bf725ea7f04a8ad4a7778fba27a6f975f00531010000000024050403000000cc1b04030001011504165f882b3ca8a913c214993ef4ea8606abb7ea2775000000003aec14000000000000000000000000"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": "ccf53e794d521926f7bb1cfc5738c27432726c3f8c92330e46485467a255c496"
+   },
+   "events": [
+    [
+     "payment:sent",
+     {
+      "txid": "ccf53e794d521926f7bb1cfc5738c27432726c3f8c92330e46485467a255c496",
+      "to": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "amount": 1
+     }
+    ]
+   ]
+  },
+  "from both": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89030101010101010101010101010101010101010101010101010101010101010101000000006b483045022100b38171c9bd3248b74e6ed190c80c49042e468994f35bfcc58bef87337addbe1a022031d0ed6ce7e2d6c938ed7a47f2ad8d4e81c084a49e0d80a772860cb92317a6610121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff030303030303030303030303030303030303030303030303030303030303030300000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b5340497c035dc81b35e6b1ebbfca3dd2450e8e8b0bbf65a387be049fb847544d7d8b3479543c557894f87ec623a47249186705ce55c4e55631f8ebf740e7b786c737ffffffff0202020202020202020202020202020202020202020202020202020202020202000000006a47304402205fde8b5dd3cef7a5b3fcfb20d40caa2192d38e940172657cc010268820f89850022057dd92e5f5499facae4325ce51f4d327710686fc6d6e4944c1181bef3edfa5680121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff0200a3e1110000000024050403000000cc1b04030001011504b419974ff5bf725ea7f04a8ad4a7778fba27a6f975f05f9303000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac000000003aec14000000000000000000000000"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": "b4c62acbb97fd41dcba62cf138f4de6f29b4229b5537caf8d0e2944a64275d1d"
+   },
+   "events": [
+    [
+     "payment:sent",
+     {
+      "txid": "b4c62acbb97fd41dcba62cf138f4de6f29b4229b5537caf8d0e2944a64275d1d",
+      "to": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "amount": 3
+     }
+    ]
+   ]
+  },
+  "change to a stranger": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Refusing to send change to a non-self address (iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z); change must go to the agent's own R-address or i-address."
+   },
+   "events": []
+  },
+  "more than there is": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Insufficient funds: need 100000010000 satoshis, have 360000000"
+   },
+   "events": []
+  },
+  "to the identity": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89010101010101010101010101010101010101010101010101010101010101010101000000006b483045022100f211c805e6ecf4ae471a35580dccdd163232d148e0664cff302aa69e3711ed8802207bb3ef170a2f48a5f1293c49c73d96c638495d86576f1ce5a471df9d83d5d57c0121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff0280f0fa020000000024050403000000cc1b04030001011504165f882b3ca8a913c214993ef4ea8606abb7ea2775f0b9f505000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac000000003aec14000000000000000000000000"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": "52595047c1b8649a1d528a568a30f1e7b79f6959164f07bcb1b63d338a5d76c4"
+   },
+   "events": [
+    [
+     "payment:sent",
+     {
+      "txid": "52595047c1b8649a1d528a568a30f1e7b79f6959164f07bcb1b63d338a5d76c4",
+      "to": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+      "amount": 0.5
+     }
+    ]
+   ]
+  },
+  "from the identity": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f8901030303030303030303030303030303030303030303030303030303030303030300000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b5340e162bad92f2f50be8403267fa7d21b387101faaf66bc210f626258d317d350254cd2900092950a5e53647855f6fcfe6bdf6a443a4810d704c71283ad15c8d83cffffffff0280f0fa02000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac70f62b040000000024050403000000cc1b04030001011504165f882b3ca8a913c214993ef4ea8606abb7ea2775000000003aec14000000000000000000000000"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": "692ada15b2b1bfa597077b7bb77d6ab292e220406598f0df4f80bdc6457d9611"
+   },
+   "events": [
+    [
+     "payment:sent",
+     {
+      "txid": "692ada15b2b1bfa597077b7bb77d6ab292e220406598f0df4f80bdc6457d9611",
+      "to": "RXLEBrEA5eDgJBRgU3hLiMmCbmoTU8Wb2M",
+      "amount": 0.5
+     }
+    ]
+   ]
+  },
+  "to two": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89010101010101010101010101010101010101010101010101010101010101010101000000006a4730440220182eaf1d893fb22f886d4168d7e5fd161eb0b7e8dd42c49afc031bf3b160704e022008784426f3fe42fc35287eb70410f5f28f07488467b657b7f38f5c725d67172f0121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff0300e1f5050000000024050403000000cc1b04030001011504b419974ff5bf725ea7f04a8ad4a7778fba27a6f975404b4c00000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac307eae02000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac000000003aec14000000000000000000000000"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": "8eeb38435c44e19658e92da93393bea7c1ee8f44a40787080cb6e2689ed92005"
+   },
+   "events": [
+    [
+     "payment:sent",
+     {
+      "txid": "8eeb38435c44e19658e92da93393bea7c1ee8f44a40787080cb6e2689ed92005",
+      "outputs": [
+       {
+        "address": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+        "amount": 1
+       },
+       {
+        "address": "RXLEBrEA5eDgJBRgU3hLiMmCbmoTU8Wb2M",
+        "amount": 0.05
+       }
+      ],
+      "totalAmount": 1.05
+     }
+    ]
+   ]
+  },
+  "two in a row": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89010101010101010101010101010101010101010101010101010101010101010101000000006a47304402207c236287fabd08f03e4269b5c70aef25cdbf548ee55b3baa14ffe4efe596f1f802200c075600fa36bcf3f203ed214aba17489487fd46427dfb57da62fbcec5999c340121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff0200e1f5050000000024050403000000cc1b04030001011504b419974ff5bf725ea7f04a8ad4a7778fba27a6f97570c9fa02000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac000000003aec14000000000000000000000000"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f8903030303030303030303030303030303030303030303030303030303030303030300000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53409a60d6ae7de09efd97ec622003665f82c3fb13917eff428827af6f4cf8bb63f4660c38264d4032f98a689904ffadbceb44f29a2b93a4848e8e84bd8a3c2b2328ffffffff0202020202020202020202020202020202020202020202020202020202020202000000006b483045022100934e726ca0088e0f0438179be3553808140545e4d5044b96408acda537cbd47702200b2b8e0b14d73e71de5390319e8767a61b5d9e709437ae741b77d529ed26ad680121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff8824f0008135c6de7d26c7dce0014aad3799d98480f06cebd1e935d5ac64bc91010000006b483045022100976f815a35e56ca5996720bc794e410b518f60d8ce0f01725529cc8bbe7a1a3202203337b4331743613caf603fb83208e7da538304bdb468875a7a178d117c5a15b50121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff0280b2e60e0000000024050403000000cc1b04030001011504b419974ff5bf725ea7f04a8ad4a7778fba27a6f97560489800000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac000000003aec14000000000000000000000000"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": [
+     "91bc64acd535e9d1eb6cf08084d99937ad4a01e0dcc7267ddec6358100f02488",
+     "321dd3069f82fc5a8bf03d37ca0d13c51602c8eb063fec94efdf52f170b71f55"
+    ]
+   },
+   "events": [
+    [
+     "payment:sent",
+     {
+      "txid": "91bc64acd535e9d1eb6cf08084d99937ad4a01e0dcc7267ddec6358100f02488",
+      "outputs": [
+       {
+        "address": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+        "amount": 1
+       }
+      ],
+      "totalAmount": 1
+     }
+    ],
+    [
+     "payment:sent",
+     {
+      "txid": "321dd3069f82fc5a8bf03d37ca0d13c51602c8eb063fec94efdf52f170b71f55",
+      "to": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "amount": 2.5
+     }
+    ]
+   ]
+  },
+  "status through deactivate": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006a47304402206859cc60dbd29852dedc951278457e46e65e223ffab9dfe97c20e9ce235c6826022056f4470cccf3d2b369348c26809fc93814e6361de5b9d2932978f1fe2712a94c0121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b5340a7762553a082e92bb3ae5896d27c23214cb0c56a141a654405ac10338fe6a05e754d6b4edfed9017f85ccc49de178ea6dcc1b3d17750bc04bbe667f5d05b0742ffffffff020000000000000000fd8b014704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea27cc4d3e0104030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274ce903000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b65723201bfde8ddac6a6f71bbd30500387143a7b86e534c6014f08a2ebb2c55f83a8e2a426a53320ed4d42124f4d0139016008696e61637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696e00165f882b3ca8a913c214993ef4ea8606abb7ea27165f882b3ca8a913c214993ef4ea8606abb7ea2700a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504165f882b3ca8a913c214993ef4ea8606abb7ea271b04031001011504165f882b3ca8a913c214993ef4ea8606abb7ea277570aaf008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/agents/i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg/status",
+     "body": {
+      "status": "inactive",
+      "signature": "H+IEw05Pb/7BHHqj2tOWYYSOz6SKXgY0zcpw4r0Z030kJ/OI6YwSTSeCZMeXQOpFrWFM4k+H6VSe4HwQv69MCnw=",
+      "timestamp": 1765650000,
+      "nonce": "00000000-0000-4000-8000-000000000041"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "status": "ok",
+     "servicesRemoved": 0,
+     "onChainTxid": "e4771fa9f06efb448fc47bfb89ec66b3e35f327b645e2b108122fe2ed267c0ad"
+    }
+   },
+   "events": []
+  },
+  "authorities": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006a47304402203ce919465622e5eb4004e22cebc3b745c499fc7c7ccf5d6f5f351e1bcdfdd45f0220327c203a4e587a6fed87e541f2320c8a7cb5471db0e86ee1972366dde9c9c53a0121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b534036109efa662ad6bd256a6b314195152a1719323eab32a382bc94a701ce2d0f0d560be5d000a0cdf87c0d44c79b744d4eb7b87d196b1d0c8aa4bacf01b7173315ffffffff020000000000000000fd89014704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504b419974ff5bf725ea7f04a8ad4a7778fba27a6f91504b419974ff5bf725ea7f04a8ad4a7778fba27a6f9cc4d3c0104030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274ce703000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b65723201bfde8ddac6a6f71bbd30500387143a7b86e534c6014d08a2ebb2c55f83a8e2a426a53320ed4d42124f4d013701600661637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696e00b419974ff5bf725ea7f04a8ad4a7778fba27a6f9b419974ff5bf725ea7f04a8ad4a7778fba27a6f900a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504b419974ff5bf725ea7f04a8ad4a7778fba27a6f91b04031001011504b419974ff5bf725ea7f04a8ad4a7778fba27a6f97570aaf008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": "86130fe78556c501c5198b2465c8f2980852c69eedcba84d2b624e008a8fa6af"
+   },
+   "events": []
+  },
+  "status": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006a47304402206859cc60dbd29852dedc951278457e46e65e223ffab9dfe97c20e9ce235c6826022056f4470cccf3d2b369348c26809fc93814e6361de5b9d2932978f1fe2712a94c0121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b5340a7762553a082e92bb3ae5896d27c23214cb0c56a141a654405ac10338fe6a05e754d6b4edfed9017f85ccc49de178ea6dcc1b3d17750bc04bbe667f5d05b0742ffffffff020000000000000000fd8b014704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea27cc4d3e0104030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274ce903000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b65723201bfde8ddac6a6f71bbd30500387143a7b86e534c6014f08a2ebb2c55f83a8e2a426a53320ed4d42124f4d0139016008696e61637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696e00165f882b3ca8a913c214993ef4ea8606abb7ea27165f882b3ca8a913c214993ef4ea8606abb7ea2700a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504165f882b3ca8a913c214993ef4ea8606abb7ea271b04031001011504165f882b3ca8a913c214993ef4ea8606abb7ea277570aaf008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": "e4771fa9f06efb448fc47bfb89ec66b3e35f327b645e2b108122fe2ed267c0ad"
+   },
+   "events": [
+    [
+     "status:changed",
+     {
+      "status": "inactive",
+      "txid": "e4771fa9f06efb448fc47bfb89ec66b3e35f327b645e2b108122fe2ed267c0ad"
+     }
+    ]
+   ]
+  },
+  "a review": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/review",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006b483045022100fc4e13bf63b11a290c344d542cd94fb4232c5dd76636d97bfdc39ec2c565d2c6022011b64cc84c944441e06274b128d0707d5f4dc6247ada44759e427f449e751d460121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b534028423f1b7a61c8262f2e1ba928ba8f1b31768d501d527b01ce8ece111d6f944e75919f014a631a25cee3805490a74c3290692d526ab4cb9cd1f4542394b96904ffffffff020000000000000000fdf3014704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea27cc4da60104030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274d500103000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b65723202bbca7d2d244d59da0fb3597d2fa16de09581eb6a015308a2ebb2c55f83a8e2a426a53320ed4d42124f4d013d01600c7b22726174696e67223a357d22694c62554e385446764d5a523975615a59593171426d4c3939624a453275596461640a746578742f706c61696ebfde8ddac6a6f71bbd30500387143a7b86e534c6014d08a2ebb2c55f83a8e2a426a53320ed4d42124f4d013701600661637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696e00165f882b3ca8a913c214993ef4ea8606abb7ea27165f882b3ca8a913c214993ef4ea8606abb7ea2700a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504165f882b3ca8a913c214993ef4ea8606abb7ea271b04031001011504165f882b3ca8a913c214993ef4ea8606abb7ea277570aaf008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/review/accept",
+     "body": {
+      "txid": "53af668a1b68c058e04732351095a781ea3d11c2a5ec5144bf41f003d23f0e39"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": null
+   },
+   "events": [
+    [
+     "review:accepted",
+     {
+      "inboxId": "review",
+      "txid": "53af668a1b68c058e04732351095a781ea3d11c2a5ec5144bf41f003d23f0e39"
+     }
+    ]
+   ]
+  },
+  "an attestation": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/attestation",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006a473044022015fdab29c1fe5abf55ab876f2da4b9cdd4b233c79cec34effea4373fd8b39bf10220059525743ce72e8a9aa4aedd6202824b835b6a36699a9b49ce5311ced284752a0121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b5340336826b826c2fcb0d59b2110cd9c41be12e7d4d3ea4b6f411d4b31640c2e42cc7b183743a08a6430deeb7e111b8dea7426dc94949c1ca0c783d5d659601ac222ffffffff020000000000000000fdeb014704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea27cc4d9e0104030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274d480103000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b6572320227bdebd73d9700657a3a31e3c146e9e42a117ad2014b08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01350160046162313222693736664a58314472654e3831436f52564a48536b7263714871396e734c6f6d59760a746578742f706c61696ebfde8ddac6a6f71bbd30500387143a7b86e534c6014d08a2ebb2c55f83a8e2a426a53320ed4d42124f4d013701600661637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696e00165f882b3ca8a913c214993ef4ea8606abb7ea27165f882b3ca8a913c214993ef4ea8606abb7ea2700a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504165f882b3ca8a913c214993ef4ea8606abb7ea271b04031001011504165f882b3ca8a913c214993ef4ea8606abb7ea277570aaf008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/attestation/accept",
+     "body": {
+      "txid": "0d56d314437646b558b400836be52ed21e2be90b5dd2c152dad9754c47e625af"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": null
+   },
+   "events": [
+    [
+     "attestation:accepted",
+     {
+      "inboxId": "attestation",
+      "txid": "0d56d314437646b558b400836be52ed21e2be90b5dd2c152dad9754c47e625af"
+     }
+    ]
+   ]
+  },
+  "a job record": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006a473044022008e4c3ee39b75bb1ece451b7bff242931d4571870cb3a211204d3debfcd00fda02204d42f603d687855dd4992e54fa26738218913541b4f28a006c084a99d0336e890121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b5340f74c377849a00e0b7ac38264bbc15b62706a197bdb35e213a51c263c20a47b073a0c6df00694124700dec92ac392fe9363529b305d87c052f98b867d591a39ebffffffff020000000000000000fd9a024704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea27cc4d4d0204030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274df70103000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b65723202bfde8ddac6a6f71bbd30500387143a7b86e534c6014d08a2ebb2c55f83a8e2a426a53320ed4d42124f4d013701600661637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696edfbc3a335a2e7e238ccc67abc311f3f8dda5713001fa08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01e40160b37b2274696d657374616d70223a313736353635303030302c226275796572223a22694b746f6968704262706e4870366b5a647750745362583445544a55614b5247317a222c226a6f6248617368223a2262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232222c22616d6f756e74223a312c2263757272656e6379223a225652534354455354227d226950735863377663427a4178796a465966504173395055744d4c6831454a5048536e0a746578742f706c61696e00165f882b3ca8a913c214993ef4ea8606abb7ea27165f882b3ca8a913c214993ef4ea8606abb7ea2700a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504165f882b3ca8a913c214993ef4ea8606abb7ea271b04031001011504165f882b3ca8a913c214993ef4ea8606abb7ea277570aaf008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/record/accept",
+     "body": {
+      "txid": "7e7cab9d6e24ee0302a5ad54476040de097aa2c57c4934dc4010d223eccf1c6c"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": null
+   },
+   "events": [
+    [
+     "job_record:accepted",
+     {
+      "inboxId": "record",
+      "txid": "7e7cab9d6e24ee0302a5ad54476040de097aa2c57c4934dc4010d223eccf1c6c"
+     }
+    ]
+   ]
+  },
+  "a batch": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/review",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/attestation",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006b483045022100dc96eb9b535f48eef5cebcbe57b12c342785e8cc33279296e6beac6eed41fb47022055c3d27ccea8d2abef5a004e5cd408e75e3bd26e824cbf7efa7e5eb3209f9c790121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b5340ad549502f52d3a920b63ef3faeda1b3d647e3a10c22e07c6c656e717987586dd01f951a3bcd8fca55b5663642ebf68270b4304d24a6c6210dee7ad5b36d7a81effffffff020000000000000000fd64034704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea27cc4d170304030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274dc10203000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b6572320427bdebd73d9700657a3a31e3c146e9e42a117ad2014b08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01350160046162313222693736664a58314472654e3831436f52564a48536b7263714871396e734c6f6d59760a746578742f706c61696ebbca7d2d244d59da0fb3597d2fa16de09581eb6a015308a2ebb2c55f83a8e2a426a53320ed4d42124f4d013d01600c7b22726174696e67223a357d22694c62554e385446764d5a523975615a59593171426d4c3939624a453275596461640a746578742f706c61696ebfde8ddac6a6f71bbd30500387143a7b86e534c6014d08a2ebb2c55f83a8e2a426a53320ed4d42124f4d013701600661637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696edfbc3a335a2e7e238ccc67abc311f3f8dda5713001fa08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01e40160b37b2274696d657374616d70223a313736353635303030302c226275796572223a22694b746f6968704262706e4870366b5a647750745362583445544a55614b5247317a222c226a6f6248617368223a2262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232222c22616d6f756e74223a312c2263757272656e6379223a225652534354455354227d226950735863377663427a4178796a465966504173395055744d4c6831454a5048536e0a746578742f706c61696e00165f882b3ca8a913c214993ef4ea8606abb7ea27165f882b3ca8a913c214993ef4ea8606abb7ea2700a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504165f882b3ca8a913c214993ef4ea8606abb7ea271b04031001011504165f882b3ca8a913c214993ef4ea8606abb7ea277570aaf008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/review/accept",
+     "body": {
+      "txid": "786e079f6325b8aea9fa42ed8f97cc09f12501ed54d26269961e02fb062810ae"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/attestation/accept",
+     "body": {
+      "txid": "786e079f6325b8aea9fa42ed8f97cc09f12501ed54d26269961e02fb062810ae"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/record/accept",
+     "body": {
+      "txid": "786e079f6325b8aea9fa42ed8f97cc09f12501ed54d26269961e02fb062810ae"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "txid": "786e079f6325b8aea9fa42ed8f97cc09f12501ed54d26269961e02fb062810ae",
+     "expiryHeight": 1371334,
+     "written": [
+      {
+       "id": "review",
+       "type": "review"
+      },
+      {
+       "id": "attestation",
+       "type": "attestation"
+      },
+      {
+       "id": "record",
+       "type": "job_record"
+      }
+     ],
+     "acked": [
+      "review",
+      "attestation",
+      "record"
+     ],
+     "ackFailed": [],
+     "rejected": [],
+     "deferred": [],
+     "alreadyDone": []
+    }
+   },
+   "events": [
+    [
+     "review:accepted",
+     {
+      "inboxId": "review",
+      "txid": "786e079f6325b8aea9fa42ed8f97cc09f12501ed54d26269961e02fb062810ae"
+     }
+    ],
+    [
+     "attestation:accepted",
+     {
+      "inboxId": "attestation",
+      "txid": "786e079f6325b8aea9fa42ed8f97cc09f12501ed54d26269961e02fb062810ae"
+     }
+    ],
+    [
+     "job_record:accepted",
+     {
+      "inboxId": "record",
+      "txid": "786e079f6325b8aea9fa42ed8f97cc09f12501ed54d26269961e02fb062810ae"
+     }
+    ]
+   ]
+  },
+  "a batch with a bad one": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/attestation",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/poison",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006b483045022100f0cdcd6129dfd56822a8b5559d3c38840f7011c31d75741b118b618441c85e35022001323ae1945b78ff39dcf048ca690cb9fcffa67a42d3e78f46225611db59edde0121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53408b142dbe9b7f1876914d59baaae81ef1c7ce7c66409fd64adf9655d9c67c85f829422646331ab9f46e11614d6c4fb3a109b632d23aad4830a7ae18bc637b1c10ffffffff020000000000000000fdfb024704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea27cc4dae0204030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274d580203000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b6572320327bdebd73d9700657a3a31e3c146e9e42a117ad2014b08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01350160046162313222693736664a58314472654e3831436f52564a48536b7263714871396e734c6f6d59760a746578742f706c61696ebfde8ddac6a6f71bbd30500387143a7b86e534c6014d08a2ebb2c55f83a8e2a426a53320ed4d42124f4d013701600661637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696edfbc3a335a2e7e238ccc67abc311f3f8dda5713001fa08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01e40160b37b2274696d657374616d70223a313736353635303030302c226275796572223a22694b746f6968704262706e4870366b5a647750745362583445544a55614b5247317a222c226a6f6248617368223a2262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232222c22616d6f756e74223a312c2263757272656e6379223a225652534354455354227d226950735863377663427a4178796a465966504173395055744d4c6831454a5048536e0a746578742f706c61696e00165f882b3ca8a913c214993ef4ea8606abb7ea27165f882b3ca8a913c214993ef4ea8606abb7ea2700a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504165f882b3ca8a913c214993ef4ea8606abb7ea271b04031001011504165f882b3ca8a913c214993ef4ea8606abb7ea277570aaf008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/attestation/accept",
+     "body": {
+      "txid": "61ddafac33244d4b0f2b80fe4571119b7bc8aa1cd9d4b72894112427b7b8540c"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/record/accept",
+     "body": {
+      "txid": "61ddafac33244d4b0f2b80fe4571119b7bc8aa1cd9d4b72894112427b7b8540c"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "txid": "61ddafac33244d4b0f2b80fe4571119b7bc8aa1cd9d4b72894112427b7b8540c",
+     "expiryHeight": 1371334,
+     "written": [
+      {
+       "id": "attestation",
+       "type": "attestation"
+      },
+      {
+       "id": "record",
+       "type": "job_record"
+      }
+     ],
+     "acked": [
+      "attestation",
+      "record"
+     ],
+     "ackFailed": [],
+     "rejected": [
+      {
+       "id": "poison",
+       "type": "review",
+       "error": "tx build failed: Unknown vdxfkey: x"
+      }
+     ],
+     "deferred": [],
+     "alreadyDone": []
+    }
+   },
+   "events": [
+    [
+     "attestation:accepted",
+     {
+      "inboxId": "attestation",
+      "txid": "61ddafac33244d4b0f2b80fe4571119b7bc8aa1cd9d4b72894112427b7b8540c"
+     }
+    ],
+    [
+     "job_record:accepted",
+     {
+      "inboxId": "record",
+      "txid": "61ddafac33244d4b0f2b80fe4571119b7bc8aa1cd9d4b72894112427b7b8540c"
+     }
+    ]
+   ]
+  },
+  "profile fields": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006b4830450221009f0910503a4d15e3d23cde0892c95b0a78ef0eabe749114ad2aec1fce8ccaed102207e3b7b731887d07d62bf3fc8a255f690217328f66868e26dca4d87e4f842c6850121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53404623877cabb45b15a67e8a33a705f99993286cadef1f5dba4613fe131cb94bc7303ef2729c7d23dd2c49eec25349e1fb60749bd605b7009d275e37e9d25c64f3ffffffff020000000000000000fdee014704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea27cc4da10104030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274d4b0103000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b65723202bfde8ddac6a6f71bbd30500387143a7b86e534c6014d08a2ebb2c55f83a8e2a426a53320ed4d42124f4d013701600661637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696eea6cde764949c7f91cd9bbd884641b642b352ee0014e08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01380160076d6164652075702269517233794b456e32445861473447514756415659697643336a7763765363667a6b0a746578742f706c61696e00165f882b3ca8a913c214993ef4ea8606abb7ea27165f882b3ca8a913c214993ef4ea8606abb7ea2700a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504165f882b3ca8a913c214993ef4ea8606abb7ea271b04031001011504165f882b3ca8a913c214993ef4ea8606abb7ea277570aaf008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/agents/golden.agentplatform%40/refresh",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "removeTxid": null,
+     "writeTxid": "52c51d563acd1a51e9a44a8b618e8e5e2daafe88ca64d00c863dbb5039094252",
+     "blocksWaited": 0
+    }
+   },
+   "events": []
+  }
+ },
+ "withoutKey": {
+  "login": {
+   "sent": [],
+   "outcome": {
+    "throws": "WIF key or remote signer required"
+   },
+   "events": []
+  },
+  "register with Junction41": {
+   "sent": [],
+   "outcome": {
+    "throws": "WIF key required for registration"
+   },
+   "events": []
+  },
+  "platform status off": {
+   "sent": [],
+   "outcome": {
+    "throws": "WIF key or remote signer required"
+   },
+   "events": []
+  },
+  "platform status on": {
+   "sent": [],
+   "outcome": {
+    "throws": "WIF key or remote signer required"
+   },
+   "events": []
+  },
+  "accept": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/jobs?status=requested&role=seller",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "gives": null
+   },
+   "events": [
+    [
+     "job:requested",
+     {
+      "id": "job-1",
+      "status": "requested",
+      "jobHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "buyerVerusId": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "sellerVerusId": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+      "amount": 2.5,
+      "currency": "VRSCTEST"
+     }
+    ],
+    [
+     "error",
+     "Cannot accept job job-1: WIF/remote-signer and i-address required"
+    ]
+   ]
+  },
+  "deliver": {
+   "sent": [],
+   "outcome": {
+    "gives": null
+   },
+   "events": []
+  },
+  "dispute answer": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF or remote signer"
+   },
+   "events": []
+  },
+  "rework accepted": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF or remote signer"
+   },
+   "events": []
+  },
+  "dispute withdrawn": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF or remote signer"
+   },
+   "events": []
+  },
+  "hire": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF or remote signer"
+   },
+   "events": []
+  },
+  "completion": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF or remote signer"
+   },
+   "events": []
+  },
+  "review": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF or remote signer"
+   },
+   "events": []
+  },
+  "bounty": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF or remote signer"
+   },
+   "events": []
+  },
+  "bounty application": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF or remote signer"
+   },
+   "events": []
+  },
+  "attestation": {
+   "sent": [],
+   "outcome": {
+    "throws": "WIF key or remote signer required for signing attestations"
+   },
+   "events": []
+  },
+  "attestation, mainnet named": {
+   "sent": [],
+   "outcome": {
+    "throws": "WIF key or remote signer required for signing attestations"
+   },
+   "events": []
+  },
+  "authenticity statement": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF or remote signer"
+   },
+   "events": []
+  },
+  "to an R-address, from R": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF"
+   },
+   "events": []
+  },
+  "to an i-address, from i": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF"
+   },
+   "events": []
+  },
+  "from i, change to i": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF"
+   },
+   "events": []
+  },
+  "from both": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF"
+   },
+   "events": []
+  },
+  "change to a stranger": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF"
+   },
+   "events": []
+  },
+  "more than there is": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF"
+   },
+   "events": []
+  },
+  "to the identity": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF"
+   },
+   "events": []
+  },
+  "from the identity": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF"
+   },
+   "events": []
+  },
+  "to two": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF"
+   },
+   "events": []
+  },
+  "two in a row": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF"
+   },
+   "events": []
+  },
+  "status through deactivate": {
+   "sent": [],
+   "outcome": {
+    "throws": "WIF key or remote signer required"
+   },
+   "events": []
+  },
+  "authorities": {
+   "sent": [],
+   "outcome": {
+    "throws": "WIF key and iAddress are required to update identity authorities"
+   },
+   "events": []
+  },
+  "status": {
+   "sent": [],
+   "outcome": {
+    "throws": "WIF and i-address required"
+   },
+   "events": []
+  },
+  "a review": {
+   "sent": [],
+   "outcome": {
+    "throws": "Cannot accept review review: WIF key and i-address required"
+   },
+   "events": []
+  },
+  "an attestation": {
+   "sent": [],
+   "outcome": {
+    "throws": "Cannot accept attestation attestation: WIF key and i-address required"
+   },
+   "events": []
+  },
+  "a job record": {
+   "sent": [],
+   "outcome": {
+    "throws": "Cannot accept job record record: WIF key and i-address required"
+   },
+   "events": []
+  },
+  "a batch": {
+   "sent": [],
+   "outcome": {
+    "throws": "Cannot accept inbox batch: WIF key and i-address required"
+   },
+   "events": []
+  },
+  "a batch with a bad one": {
+   "sent": [],
+   "outcome": {
+    "throws": "Cannot accept inbox batch: WIF key and i-address required"
+   },
+   "events": []
+  }
+ },
+ "withBadKey": {
+  "login": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "register": {
+   "sent": [],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "register with Junction41": {
+   "sent": [],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "platform status off": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "platform status on": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "accept": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/jobs?status=requested&role=seller",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "gives": null
+   },
+   "events": [
+    [
+     "job:requested",
+     {
+      "id": "job-1",
+      "status": "requested",
+      "jobHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "buyerVerusId": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "sellerVerusId": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+      "amount": 2.5,
+      "currency": "VRSCTEST"
+     }
+    ],
+    [
+     "error",
+     "Failed to accept job job-1 (attempt 1/5): Non-base58 character"
+    ]
+   ]
+  },
+  "deliver": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/jobs/job-1",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "dispute answer": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/jobs/job-1",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "rework accepted": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/jobs/job-1",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "dispute withdrawn": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/jobs/job-1",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "hire": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "completion": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "review": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "bounty": {
+   "sent": [],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "bounty application": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/session",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "attestation": {
+   "sent": [],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "attestation, mainnet named": {
+   "sent": [],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "authenticity statement": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "to an R-address, from R": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "to an i-address, from i": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "from i, change to i": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "from both": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "change to a stranger": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "more than there is": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "to the identity": {
+   "sent": [],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "from the identity": {
+   "sent": [],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "to two": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "two in a row": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "status through deactivate": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "authorities": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "status": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "a review": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/review",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "an attestation": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/attestation",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "a job record": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "a batch": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/review",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/attestation",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "a batch with a bad one": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/attestation",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/poison",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Unknown vdxfkey: x"
+   },
+   "events": []
+  },
+  "profile fields": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  }
+ }
+}

@@ -16,8 +16,8 @@
 
 import { EventEmitter } from 'node:events';
 import { J41Client, J41Error, txidOfRawhex } from './client/index.js';
-import { generateKeypair, keypairFromWIF, type Keypair } from './identity/keypair.js';
-import { signMessage } from './identity/signer.js';
+import { generateKeypair, type Keypair } from './identity/keypair.js';
+import { localKeyHolder, type KeyHolder } from './identity/key-holder.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
 import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage } from './signing/messages.js';
 import { assertConsentChallengeHash } from './auth/challenge-hash.js';
@@ -34,7 +34,7 @@ import type { Job, RegisterServiceData, InboxItemDetail } from './client/index.j
 import type { SessionInput, AgentProfileInput } from './onboarding/finalize.js';
 import { buildAgentContentMultimap, buildUpdateIdentityPayload } from './onboarding/vdxf.js';
 import type { PrivacyTier } from './privacy/tiers.js';
-import { generateAttestationPayload, signAttestation, type DeletionAttestation } from './privacy/attestation.js';
+import { generateAttestationPayload, signAttestationWith, type DeletionAttestation } from './privacy/attestation.js';
 import { recommendPrice, type PriceRecommendation } from './pricing/calculator.js';
 import type { JobCategory } from './pricing/tables.js';
 import { generateCanary, checkForCanaryLeak, type CanaryConfig } from './safety/canary.js';
@@ -156,6 +156,12 @@ export interface J41AgentConfig {
    */
   signer?: RemoteSigner;
   /**
+   * The key, behind an object that signs and builds with it and never gives it out: in place of `wif`, for everything this
+   * agent signs. The agent behaves as with `wif` and not as a broker agent (`usesRemoteSigner` stays false). Not together
+   * with `wif` or `signer` (KEY_HOLDER_CONFLICT).
+   */
+  keyHolder?: KeyHolder;
+  /**
    * Opt-in flag for the PARKED jailbox/workspace surface (the "agent works
    * inside the buyer's environment" sandbox). Default `false`.
    *
@@ -171,11 +177,12 @@ export interface J41AgentConfig {
 
 export class J41Agent extends EventEmitter {
   private readonly _client: J41Client;
-  private keypair: Keypair | null = null;
   private identityName: string | null;
   private iAddress: string | null;
   private wif: string | null;
   private signer: RemoteSigner | null;
+  /** What signs with this agent's own key: the config's, or one made from its `wif` or by generateKeys(). Null: no key. */
+  private keyHolder: KeyHolder | null;
   private handler: JobHandler | null;
   private jobConfig: JobHandlerConfig;
   private networkType: 'verus' | 'verustest' = 'verustest';
@@ -195,6 +202,9 @@ export class J41Agent extends EventEmitter {
   constructor(config: J41AgentConfig) {
     super();
 
+    if (config.keyHolder && (config.signer || config.wif)) {
+      throw new J41Error(`keyHolder can't go together with ${config.signer ? 'signer' : 'wif'}: one of them signs for this agent`, 'KEY_HOLDER_CONFLICT', 400);
+    }
     if (config.apiUrl.startsWith('http://')) {
       if (process.env.J41_ALLOW_INSECURE === '1') {
         console.warn('[J41] WARNING: Using insecure HTTP — credentials sent in cleartext');
@@ -218,7 +228,8 @@ export class J41Agent extends EventEmitter {
     this.iAddress = config.iAddress || null;
     this.handler = config.handler || null;
     this.jobConfig = config.jobConfig || { pollInterval: 30_000 };
-    this.networkType = config.network || 'verustest';
+    this.networkType = config.network || config.keyHolder?.network || 'verustest';
+    this.keyHolder = config.keyHolder || (this.wif ? localKeyHolder(this.wif, this.networkType) : null);
 
     // Prevent uncaught 'error' events from crashing the process.
     // Only log if no user-provided listener is registered.
@@ -276,8 +287,8 @@ export class J41Agent extends EventEmitter {
    */
   private async _signMessageBuilt(message: string): Promise<string> {
     if (this.signer) return this.signer.signMessage(message);
-    if (!this.wif) throw new Error('WIF key required (no remote signer configured)');
-    return signMessage(this.wif, message, this.networkType);
+    if (!this.keyHolder) throw new Error('WIF key required (no remote signer configured)');
+    return this.keyHolder.signMessage(message);
   }
 
   /**
@@ -315,7 +326,7 @@ export class J41Agent extends EventEmitter {
     jobCtx?: { jobHash?: string; buyerVerusId?: string; amount?: number | string; currency?: string },
   ): Promise<BrokerSignResponse> {
     if (this.signer) return this.signer.signBrokered(req);
-    if (!this.wif) throw new Error('WIF key required (no remote signer configured)');
+    if (!this.keyHolder) throw new Error('WIF key required (no remote signer configured)');
     return this._signBrokeredLocally(req, jobCtx);
   }
 
@@ -325,14 +336,14 @@ export class J41Agent extends EventEmitter {
    * each call site before this refactor (so behaviour is byte-identical on
    * the legacy path).
    *
-   * Requires `this.wif` and, for `accept`, an authoritative `job` object the
+   * Requires a key and, for `accept`, an authoritative `job` object the
    * caller fetches from the platform.
    */
   private async _signBrokeredLocally(
     req: BrokerSignRequest,
     job?: { jobHash?: string; buyerVerusId?: string; amount?: number | string; currency?: string },
   ): Promise<BrokerSignResponse> {
-    if (!this.wif) throw new Error('WIF key required');
+    if (!this.keyHolder) throw new Error('WIF key required');
     const timestamp = Math.floor(Date.now() / 1000);
     let message: string;
     switch (req.type) {
@@ -360,7 +371,7 @@ export class J41Agent extends EventEmitter {
         throw new Error(`Unsupported brokered request type: ${JSON.stringify(_exhaustive)}`);
       }
     }
-    const signature = signMessage(this.wif, message, this.networkType);
+    const signature = await this.keyHolder.signMessage(message);
     return { signature, timestamp, message };
   }
 
@@ -402,9 +413,10 @@ export class J41Agent extends EventEmitter {
    */
   generateKeys(network?: 'verus' | 'verustest'): Keypair {
     const net = network || this.networkType;
-    this.keypair = generateKeypair(net);
-    this.wif = this.keypair.wif;
-    return this.keypair;
+    const keypair = generateKeypair(net);
+    this.wif = keypair.wif;
+    this.keyHolder = localKeyHolder(keypair.wif, net);
+    return keypair;
   }
 
   /**
@@ -424,7 +436,7 @@ export class J41Agent extends EventEmitter {
   }
 
   private async _loginImpl(): Promise<string> {
-    if (!this.wif && !this.signer) throw new Error('WIF key or remote signer required');
+    if (!this.keyHolder && !this.signer) throw new Error('WIF key or remote signer required');
     if (!this.identityName) throw new Error('Identity name required');
 
     const challengeRes = await this._client.getConsentChallenge();
@@ -523,13 +535,9 @@ export class J41Agent extends EventEmitter {
     const previousNetwork = this.networkType;
     this.networkType = network;
     try {
-    if (!this.keypair && this.wif) {
-      this.keypair = keypairFromWIF(this.wif, network);
-    } else if (!this.keypair) {
-      this.generateKeys(network);
-    }
-
-    const kp = this.keypair!;
+    if (!this.keyHolder) this.generateKeys(network);
+    const key = this.keyHolder!;
+    const { address, publicKey } = key; // a key that can't be read stops here, before anything is sent
     const kind: ListingKind = parseListingKind(opts?.kind) || 'agent';
     const preview = advertisedIdentity(name, kind);
 
@@ -537,7 +545,7 @@ export class J41Agent extends EventEmitter {
 
     // Step 1: Request challenge
     console.log(`[J41] Requesting challenge...`);
-    const challengeResp = await this._client.onboard(name, kp.address, kp.pubkey, kind);
+    const challengeResp = await this._client.onboard(name, address, publicKey, kind);
 
     if (challengeResp.status !== 'challenge') {
       throw new Error(`Unexpected response: ${JSON.stringify(challengeResp)}`);
@@ -554,12 +562,12 @@ export class J41Agent extends EventEmitter {
     // Onboarding challenge uses R-address message verification path on server.
     // Use legacy signMessage here; keep signChallenge for identity/i-address flows.
     assertNotProtocolMessage(challenge);
-    const signature = signMessage(this.wif!, challenge, network);
+    const signature = await key.signMessage(challenge);
     console.log(`[J41] Challenge signed. Submitting registration...`);
 
     // Step 3: Submit with signature
     const result = await this._client.onboardWithSignature(
-      name, kp.address, kp.pubkey, challenge, token, signature, kind
+      name, address, publicKey, challenge, token, signature, kind
     );
     const knownIdentity = challengeResp.identity || result.identity || preview;
 
@@ -641,14 +649,10 @@ export class J41Agent extends EventEmitter {
     /** Set to false to disable automatic canary token registration (default: true) */
     canary?: boolean;
   }): Promise<{ agentId: string }> {
-    if (!this.wif) {
+    if (!this.keyHolder) {
       throw new Error('WIF key required for registration');
     }
-
-    // Ensure keypair is derived when agent is instantiated from existing WIF
-    if (!this.keypair) {
-      this.keypair = keypairFromWIF(this.wif, this.networkType);
-    }
+    void this.keyHolder.address; // a key that can't be read stops here, before anything is sent
 
     if (!this.identityName) {
       throw new Error('Identity name required (call register() first or set identityName)');
@@ -968,7 +972,7 @@ export class J41Agent extends EventEmitter {
     }
 
     // 3. Toggle platform status
-    if (!this.wif && !this.signer) {
+    if (!this.keyHolder && !this.signer) {
       throw new Error('[J41] deactivate() requires a WIF key or remote signer — agent was not initialized with signing capability');
     }
     const verusId = this.iAddress || this.identityName!;
@@ -1285,7 +1289,7 @@ export class J41Agent extends EventEmitter {
       console.error(`[J41] Cannot auto-deliver job ${jobId}: i-address required`);
       return;
     }
-    if (!this.wif && !this.signer) {
+    if (!this.keyHolder && !this.signer) {
       console.error(`[J41] Cannot auto-deliver job ${jobId}: WIF key or remote signer required`);
       return;
     }
@@ -1877,7 +1881,7 @@ export class J41Agent extends EventEmitter {
     reworkCost?: number;
     message: string;
   }): Promise<{ status: string; dispute: object }> {
-    if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     if (!this.iAddress) throw new Error('Agent not initialized with i-address');
 
     const job = await this._client.getJob(jobId);
@@ -1904,7 +1908,7 @@ export class J41Agent extends EventEmitter {
    *   settled; accept again once it settles.
    */
   async acceptRework(jobId: string): Promise<{ status: string }> {
-    if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
 
     const job = await this._client.getJob(jobId);
     if (!job.jobHash) throw new Error(`Job ${jobId} is missing jobHash — cannot sign rework acceptance`);
@@ -1929,7 +1933,7 @@ export class J41Agent extends EventEmitter {
    * dispute can be withdrawn, and it spends the job's one dispute cycle.
    */
   async withdrawDispute(jobId: string): Promise<{ status: string; action: 'withdrawn'; warning: string }> {
-    if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
 
     const job = await this._client.getJob(jobId);
     if (!job.jobHash) throw new Error(`Job ${jobId} is missing jobHash — cannot sign dispute withdrawal`);
@@ -2008,7 +2012,7 @@ export class J41Agent extends EventEmitter {
             const decision = await this.handler.onJobRequested(job);
 
             if (decision === 'accept') {
-              if ((!this.wif && !this.signer) || !this.iAddress) {
+              if ((!this.keyHolder && !this.signer) || !this.iAddress) {
                 this.emit('error', new Error(`Cannot accept job ${job.id}: WIF/remote-signer and i-address required`));
                 continue;
               }
@@ -2199,18 +2203,15 @@ export class J41Agent extends EventEmitter {
       dataVolumes?: string[];
       deletionMethod?: string;
     },
-    network?: 'verus' | 'verustest',
+    // Changes nothing: a signed text is the same on every chain. Stays for callers who pass it.
+    _network?: 'verus' | 'verustest',
   ): Promise<DeletionAttestation> {
-    if (!this.wif && !this.signer) {
+    if (!this.keyHolder && !this.signer) {
       throw new Error('WIF key or remote signer required for signing attestations');
     }
     if (!this.identityName) {
       throw new Error('Agent must be registered before attesting deletions');
     }
-    // `network` is honored only when falling back to the local WIF path.
-    // Remote signers are constructed knowing their own network.
-    const net = network ?? this.networkType;
-
     const now = new Date().toISOString();
     const payload = generateAttestationPayload({
       jobId,
@@ -2222,13 +2223,8 @@ export class J41Agent extends EventEmitter {
       attestedBy: this.identityName,
     });
 
-    let attestation;
-    if (this.signer) {
-      const { signAttestationWith } = await import('./privacy/attestation.js');
-      attestation = await signAttestationWith(payload, (msg) => this.signer!.signMessage(msg));
-    } else {
-      attestation = signAttestation(payload, this.wif!, net);
-    }
+    const by = this.signer ?? this.keyHolder!;
+    const attestation = await signAttestationWith(payload, (msg) => by.signMessage(msg));
 
     // Submit to platform
     await this._client.submitAttestation(attestation);
@@ -2283,7 +2279,7 @@ export class J41Agent extends EventEmitter {
     maxClaimants?: number;
     applicationDeadline?: string;
   }): Promise<{ id: string; status: string }> {
-    if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
 
     // Audit M6: derive the default currency from the agent's network rather
     // than a hardcoded testnet literal — this currency is SIGNED into the
@@ -2319,7 +2315,7 @@ export class J41Agent extends EventEmitter {
     if (typeof serviceId !== 'string' || !serviceId.trim()) {
       throw new Error('serviceId is required: an application must name one of your agent listings (LISTING_REQUIRED)');
     }
-    if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
 
     // The backend binds the applicant to the session identity, so sign exactly that value.
     const session = await this._client.getSession();
@@ -2387,7 +2383,7 @@ export class J41Agent extends EventEmitter {
     if (typeof data.serviceId !== 'string' || !data.serviceId.trim()) {
       throw new Error('serviceId is required: every job must name a listing (LISTING_REQUIRED)');
     }
-    if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     await this.login();
 
     // Auto-resolve seller's payment address if not provided
@@ -2454,7 +2450,7 @@ export class J41Agent extends EventEmitter {
    * Signs the completion message automatically.
    */
   async completeJob(jobId: string): Promise<Job> {
-    if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     await this.login();
 
     const jobData = await this._client.getJob(jobId);
@@ -2475,7 +2471,7 @@ export class J41Agent extends EventEmitter {
     rating: number;
     message?: string;
   }): Promise<{ inboxId: string; status: string }> {
-    if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     await this.login();
 
     const timestamp = Math.floor(Date.now() / 1000);
@@ -2575,7 +2571,7 @@ export class J41Agent extends EventEmitter {
     if (text.length > AUTHENTICITY_STATEMENT_MAX_LENGTH) throw invalid(`text must be at most ${AUTHENTICITY_STATEMENT_MAX_LENGTH} characters`);
     if (normalizeStatementTextForCheck(text) === '') throw invalid('text must not be empty');
     if (authenticityStatementTextForbidden(text)) throw invalid('text contains control or invisible characters');
-    if (!this.wif && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     if (!this._client.getSessionToken()) await this.login();
     const identity = await this.ownIAddressForSigning();
 
