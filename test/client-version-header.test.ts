@@ -62,7 +62,7 @@ it('getPlatformConfig says which contracts are sold; from an older Junction41, n
 
 it('the names of the new things are exported', () => {
   const notice: sdk.SellerNotice = { code: 'DISPATCHER_TOO_OLD', version: '2.38.0', needs: '2.39.0', message: '' };
-  const events: sdk.WebhookEventType[] = ['job.released', 'job.data_expiring', 'job.delivery_check_failed'];
+  const events: sdk.WebhookEventType[] = ['job.released', 'job.data_expiring', 'job.delivery_check_failed', 'workspace.reconnected', 'bounty.not_selected'];
   const answer: NonNullable<sdk.SaleView['disputeAnswer']> = { action: 'refund', refundPercent: 100 };
   const failed: sdk.JobDeliveryCheckFailedWebhookData = { jobId: 'j', codes: ['x'], deliveryNumber: 1, deliverAgainBy: '' };
   const expiring: sdk.JobDataExpiringWebhookData = { jobId: 'j', partsExpireAt: '' };
