@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { getDataKey } from 'verus-typescript-primitives';
-import { KEY_ROWS, KEYS_WITHOUT_NEW_NAME } from '../src/keys/index.js';
+import { KEY_OWNER, KEY_ROWS, KEYS_WITHOUT_NEW_NAME } from '../src/keys/index.js';
 import { PARENT_KEYS, VDXF_KEYS } from '../src/onboarding/vdxf.js';
 
 const ROOT = path.join(__dirname, '..');
@@ -58,8 +58,8 @@ const NOT_IN_USE = {
 };
 
 test('the table holds the names of the plan, each with its old name and how many values it has', () => {
-  const inUse = KEY_ROWS.filter((row) => row.used).map((row) => [row.name, row.before?.name, row.values]);
-  assert.deepEqual(inUse.sort(), [...IN_USE].sort());
+  const inUse = KEY_ROWS.filter((row) => row.used).map((row) => [row.name, row.before?.map((old) => old.name), row.values]);
+  assert.deepEqual(inUse.sort(), IN_USE.map(([name, before, values]) => [name, [`agentplatform::${before}`], values]).sort());
   for (const values of ['one', 'many'] as const) {
     const rows = KEY_ROWS.filter((row) => !row.used && row.values === values);
     assert.deepEqual(rows.map((row) => row.name).sort(), [...NOT_IN_USE[values]].sort());
@@ -70,24 +70,45 @@ test('the table holds the names of the plan, each with its old name and how many
 test('every address is the hash of its name', () => {
   assert.ok(KEY_ROWS.length > 0 && KEYS_WITHOUT_NEW_NAME.length > 0);
   for (const row of KEY_ROWS) {
-    assert.equal(row.verustest, idOf(`junction41.vrsctest::${row.name}`), row.name);
+    assert.equal(row.verustest, idOf(`agentplatform.vrsctest::${row.name}`), row.name);
     assert.equal(row.verus, idOf(`junction41.vrsc::${row.name}`), row.name);
   }
   for (const old of [...KEYS_WITHOUT_NEW_NAME, ...KEY_ROWS.flatMap((row) => row.before ?? [])]) {
-    assert.equal(old.address, idOf(`agentplatform::${old.name}`), old.name);
+    assert.match(old.name, /^agentplatform::[a-z.]+$/);
+    assert.equal(old.address, idOf(old.name), old.name);
+  }
+});
+
+test('the names belong to agentplatform@ on testnet and to junction41@ on mainnet', () => {
+  assert.deepEqual(KEY_OWNER, { verustest: 'agentplatform', verus: 'junction41' });
+  for (const row of KEY_ROWS) {
+    assert.equal(getDataKey(`${KEY_OWNER.verustest}.vrsctest::${row.name}`).namespace, 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW', row.name);
+    assert.equal(getDataKey(`${KEY_OWNER.verus}.vrsc::${row.name}`).namespace, 'iF5msyTRyby76q3cAjnYELD3n3FzXFRdCR', row.name);
   }
 });
 
 test('three addresses that were checked elsewhere', () => {
-  const kind = KEY_ROWS.find((row) => row.name === 'listing.kind');
-  assert.equal(kind?.verustest, 'iBiAPsyHJ3PMNYtTizPBEnYuHHvQuYUrBJ');
-  assert.equal(kind?.verus, 'iJgp3FnNhazQnUUAHP4MxFY4c8nQLwjo6i');
-  assert.equal(KEY_ROWS.find((row) => row.name === 'record.reviewTally')?.before?.address, 'i5rdLDZkDHRax2x1UYavwfViR1cE81fjVw');
+  assert.equal(idOf('agentplatform.vrsctest::job.record'), 'i72KqLiphK2CNZ5n8EqQY6LBSfi7Lrff9Z');
+  assert.equal(KEY_ROWS.find((row) => row.name === 'listing.kind')?.verus, 'iJgp3FnNhazQnUUAHP4MxFY4c8nQLwjo6i');
+  assert.equal(KEY_ROWS.find((row) => row.name === 'record.reviewTally')?.before?.[0].address, 'i5rdLDZkDHRax2x1UYavwfViR1cE81fjVw');
+});
+
+test('agentplatform::x and agentplatform.vrsctest::x look alike and are different keys', () => {
+  const ours = new Set(KEY_ROWS.map((row) => row.verustest));
+  const without = (name: string) => idOf(`agentplatform::${name}`);
+  for (const row of KEY_ROWS) {
+    assert.notEqual(row.verustest, without(row.name), row.name);
+    assert.ok(!ours.has(without(row.name)), row.name);
+    for (const old of row.before ?? []) {
+      assert.ok(!ours.has(old.address), old.name);
+      assert.notEqual(old.address, idOf(old.name.replace('agentplatform::', 'agentplatform.vrsctest::')), old.name);
+    }
+  }
 });
 
 test('no address stands twice', () => {
   const all = [
-    ...KEY_ROWS.flatMap((row) => [row.verustest, row.verus, ...(row.before ? [row.before.address] : [])]),
+    ...KEY_ROWS.flatMap((row) => [row.verustest, row.verus, ...(row.before ?? []).map((old) => old.address)]),
     ...KEYS_WITHOUT_NEW_NAME.map((old) => old.address),
   ];
   assert.ok(all.length > 100);
@@ -95,7 +116,7 @@ test('no address stands twice', () => {
 });
 
 test("every address of today's VDXF_KEYS has a new name, or is one of the three that get none", () => {
-  const before = new Set(KEY_ROWS.map((row) => row.before?.address));
+  const before = new Set(KEY_ROWS.flatMap((row) => row.before ?? []).map((old) => old.address));
   const today = Object.values(VDXF_KEYS).flatMap((group) => Object.values(group));
   assert.equal(today.length, 26);
   assert.deepEqual(today.filter((address) => !before.has(address)).sort(), [
@@ -125,7 +146,7 @@ test('derive-keys fills in every address, and --check names the ones that are wr
   assert.equal(derive(copy).status, 0);
   assert.equal(fs.readFileSync(copy, 'utf8'), table);
 
-  const wrong = table.replace('iBiAPsyHJ3PMNYtTizPBEnYuHHvQuYUrBJ', 'iEhCoe7PqmwdGG2HwHoSK5Y1o6pHwJKBSU');
+  const wrong = table.replace('iFG74PPUGNpq695hXXHJi6coBrE26myWim', 'iEhCoe7PqmwdGG2HwHoSK5Y1o6pHwJKBSU');
   fs.writeFileSync(copy, wrong);
   const r = derive('--check', copy);
   assert.equal(r.status, 1);

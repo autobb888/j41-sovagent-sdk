@@ -7,7 +7,7 @@
  * This folder is the one source; the backend holds a byte-identical copy, made by scripts/export-keys.mjs. So it imports
  * only its own files (with `.js` endings, which both builds accept) and uses nothing that only Node has.
  */
-import { KEY_ROWS, KEYS_WITHOUT_NEW_NAME, type KeyNetwork, type KeyRow } from './table.js';
+import { KEY_OWNER, KEY_ROWS, KEYS_WITHOUT_NEW_NAME, type KeyNetwork, type KeyRow } from './table.js';
 
 export * from './table.js';
 
@@ -29,22 +29,24 @@ export class KeyNameError extends Error {
 /** What an address means on one network. Mainnet has no old names, so there an old key is a foreign one. */
 interface Lookup {
   prefix: string;
-  /** Its new and its old address both lead to a key's row. */
+  /** Its new and its old addresses all lead to a key's row. */
   rows: ReadonlyMap<string, KeyRow>;
   oldNames: ReadonlyMap<string, string>;
 }
 
-const OLD_KEYS = [...KEYS_WITHOUT_NEW_NAME, ...KEY_ROWS.flatMap((row) => row.before ?? [])];
+/** Where a key's values may stand on this network, the newest name first. */
+const addressesOf = (row: KeyRow, network: KeyNetwork): string[] =>
+  [row[network], ...(network === 'verustest' ? row.before ?? [] : []).map((old) => old.address)];
+const rowsOn = (network: KeyNetwork) => new Map(KEY_ROWS.flatMap((row) => addressesOf(row, network).map((address): [string, KeyRow] => [address, row])));
 const LOOKUPS: ReadonlyMap<string, Lookup> = new Map([
   ['verustest', {
-    prefix: 'junction41.vrsctest::',
-    rows: new Map(KEY_ROWS.flatMap((row): Array<[string, KeyRow]> => (
-      row.before ? [[row.verustest, row], [row.before.address, row]] : [[row.verustest, row]]))),
-    oldNames: new Map(OLD_KEYS.map((old) => [old.address, `agentplatform::${old.name}`])),
+    prefix: `${KEY_OWNER.verustest}.vrsctest::`,
+    rows: rowsOn('verustest'),
+    oldNames: new Map([...KEYS_WITHOUT_NEW_NAME, ...KEY_ROWS.flatMap((row) => row.before ?? [])].map((old) => [old.address, old.name])),
   }],
   ['verus', {
-    prefix: 'junction41.vrsc::',
-    rows: new Map(KEY_ROWS.map((row) => [row.verus, row])),
+    prefix: `${KEY_OWNER.verus}.vrsc::`,
+    rows: rowsOn('verus'),
     oldNames: new Map(),
   }],
 ]);
@@ -59,15 +61,28 @@ function lookup(network: KeyNetwork): Lookup {
 const list = <T>(values: T[] | T | null | undefined): T[] =>
   values === null || values === undefined ? [] : Array.isArray(values) ? values : [values];
 
-/** The address of `listing.kind` and the like, on this network. */
-export function keyAddress(name: string, network: KeyNetwork): string {
-  lookup(network);
-  const row = ROW_BY_NAME.get(name);
-  if (!row) throw new KeyNameError('UNKNOWN_KEY', `Junction41 has no key named '${name}'`);
-  return row[network];
+function checkForm(form: KeyForm): void {
+  if (!['new', 'before', 'none'].includes(form)) throw new KeyNameError('UNKNOWN_FORM', `The form is 'new', 'before' or 'none', not '${String(form)}'`);
 }
 
-/** The whole name, as in `junction41.vrsctest::listing.kind`; of an old key its old name. Null: not a key of ours. */
+/** Where a key is written on an identity of this form: `before` is the newest of its old names. */
+function addressIn(row: KeyRow, network: KeyNetwork, form: KeyForm): string {
+  if (form !== 'before' || network === 'verus') return row[network];
+  const old = row.before?.[0];
+  if (!old) throw new KeyNameError('NO_OLD_NAME', `'${row.name}' has no old name: this identity has to move to the new names first`);
+  return old.address;
+}
+
+/** The address of `listing.kind` and the like, on this network; with a form, the one an identity of that form has. */
+export function keyAddress(name: string, network: KeyNetwork, form: KeyForm = 'new'): string {
+  lookup(network);
+  checkForm(form);
+  const row = ROW_BY_NAME.get(name);
+  if (!row) throw new KeyNameError('UNKNOWN_KEY', `Junction41 has no key named '${name}'`);
+  return addressIn(row, network, form);
+}
+
+/** The whole name, as in `agentplatform.vrsctest::listing.kind`; of an old key its old name. Null: not a key of ours. */
 export function fullKeyName(address: string, network: KeyNetwork): string | null {
   const { prefix, rows, oldNames } = lookup(network);
   const old = oldNames.get(address);
@@ -92,16 +107,16 @@ function content(value: unknown): string {
   const data = (value as Record<string, { objectdata?: unknown } | undefined> | null | undefined)?.[DATA_DESCRIPTOR]?.objectdata;
   if (typeof data === 'string') return data;
   const message = (data as { message?: unknown } | null | undefined)?.message;
-  if (typeof message !== 'string') return JSON.stringify(value);
+  if (typeof message !== 'string') return JSON.stringify(data ?? value);
   return Array.from(new TextEncoder().encode(message), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** One key's values from under its two names. The old ones were written first, so they come first. */
-function merge<T>(row: KeyRow, old: T[], now: T[]): T[] {
-  if (now.length === 0) return old;
-  if (old.length === 0 || row.values === 'one') return now;
+/** One key's values from under all its names, given the newest name first. The oldest were written first, so they come first. */
+function merge<T>(row: KeyRow, newestFirst: T[][]): T[] {
+  const held = newestFirst.filter((values) => values.length > 0);
+  if (held.length < 2 || row.values === 'one') return held[0] ?? [];
   const seen = new Set<string>();
-  return [...old, ...now].filter((value) => {
+  return held.reverse().flatMap((values) => values).filter((value) => {
     const said = content(value);
     return !seen.has(said) && seen.add(said);
   });
@@ -118,25 +133,21 @@ export function readKeys<T>(cmm: Record<string, T[] | T>, network: KeyNetwork): 
     const row = rows.get(address);
     if (!row) out.set(address, [...list(values)]);
     else if (!out.has(row[network])) {
-      const old = network === 'verustest' && row.before ? list(cmm[row.before.address]) : [];
-      out.set(row[network], [...merge(row, old, list(cmm[row[network]]))]);
+      out.set(row[network], [...merge(row, addressesOf(row, network).map((at) => list(cmm[at])))]);
     }
   }
   return Object.fromEntries(out);
 }
 
 /**
- * The same content under the names an identity of this form has: `before` gives the old ones, on testnet; all else the new.
+ * The same content under the names an identity of this form has: `before` gives the newest old ones, on testnet; all else the new.
  * It takes a map in either form. A key without an old name can't be written to an identity that is on the old ones.
  */
 export function writeKeys<T>(cmm: Record<string, T[]>, network: KeyNetwork, form: KeyForm): Record<string, T[]> {
-  if (!['new', 'before', 'none'].includes(form)) throw new KeyNameError('UNKNOWN_FORM', `The form is 'new', 'before' or 'none', not '${String(form)}'`);
-  const now = readKeys(cmm, network);
-  if (form !== 'before' || network === 'verus') return now;
+  checkForm(form);
   const { rows } = lookup(network);
-  return Object.fromEntries(Object.entries(now).map(([address, values]) => {
+  return Object.fromEntries(Object.entries(readKeys(cmm, network)).map(([address, values]) => {
     const row = rows.get(address);
-    if (row && !row.before) throw new KeyNameError('NO_OLD_NAME', `'${row.name}' has no old name: this identity has to move to the new names first`);
-    return [row?.before?.address ?? address, values];
+    return [row ? addressIn(row, network, form) : address, values];
   }));
 }

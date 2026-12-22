@@ -344,5 +344,5 @@ export { extractVdxfHistory, decodeReviewHistory } from './identity/history.js';
 export type { IdentityHistorySnapshot, VdxfHistoryEntry, HistoricalReview } from './identity/history.js';
 
 // Key names: every VDXF key with its address on each network, and the change between the old names and the new ones.
-export { KEY_ROWS, KEYS_WITHOUT_NEW_NAME, KeyNameError, keyAddress, fullKeyName, formOf, readKeys, writeKeys } from './keys/index.js';
-export type { KeyForm, KeyNameErrorCode, KeyNetwork, KeyRow } from './keys/index.js';
+export { KEY_OWNER, KEY_ROWS, KEYS_WITHOUT_NEW_NAME, KeyNameError, keyAddress, fullKeyName, formOf, readKeys, writeKeys } from './keys/index.js';
+export type { KeyForm, KeyNameErrorCode, KeyNetwork, KeyRow, OldKey } from './keys/index.js';

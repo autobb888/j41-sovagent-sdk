@@ -25,11 +25,15 @@ const derive = (name, line, right) => {
   return right;
 };
 const idOf = (name) => getDataKey(name).id;
+const [, testnet, mainnet] = table.match(/KEY_OWNER = \{ verustest: '([^']+)', verus: '([^']+)' \}/) ?? [];
+if (!testnet) {
+  console.error(`${file} has no KEY_OWNER`);
+  process.exit(1);
+}
 const derived = table
-  .replace(/\{ name: '([^']+)', address: '[^']*' \}/g, (old, name) =>
-    derive(`agentplatform::${name}`, old, `{ name: '${name}', address: '${idOf(`agentplatform::${name}`)}' }`))
+  .replace(/\{ name: '([^']+)', address: '[^']*' \}/g, (old, name) => derive(name, old, `{ name: '${name}', address: '${idOf(name)}' }`))
   .replace(/(\{ name: '([^']+)', values: .*) verustest: '[^']*', verus: '[^']*' \}/g, (row, start, name) =>
-    derive(name, row, `${start} verustest: '${idOf(`junction41.vrsctest::${name}`)}', verus: '${idOf(`junction41.vrsc::${name}`)}' }`));
+    derive(name, row, `${start} verustest: '${idOf(`${testnet}.vrsctest::${name}`)}', verus: '${idOf(`${mainnet}.vrsc::${name}`)}' }`));
 
 if (check && wrong.length > 0) {
   console.error(wrong.join('\n'));

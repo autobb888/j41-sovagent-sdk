@@ -1,9 +1,14 @@
 /** Reading and writing a content map that has the old key names, the new ones, or both. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { DATA_DESCRIPTOR_KEY, PARENT_KEYS, VDXF_KEYS, makeSubDD } from '../src/onboarding/vdxf.js';
 import * as sdk from '../src/index.js';
-import { KEY_ROWS, KeyNameError, formOf, fullKeyName, keyAddress, readKeys, writeKeys, type KeyForm, type KeyNetwork } from '../src/keys/index.js';
+import { KEY_OWNER, KEY_ROWS, KeyNameError, formOf, fullKeyName, keyAddress, readKeys, writeKeys, type KeyForm, type KeyNetwork } from '../src/keys/index.js';
 
 const NEW = (name: string) => keyAddress(name, 'verustest');
 const OLD = VDXF_KEYS;
@@ -16,13 +21,13 @@ const code = (want: string) => (e: unknown) => e instanceof KeyNameError && e.co
 const oldSeller = (): Record<string, unknown[]> => ({
   [FOREIGN]: ['00ff'],
   [OLD.workspace.capability]: [makeSubDD(OLD.workspace.capability, '{}')],
-  ...Object.fromEntries(KEY_ROWS.flatMap((row) => (row.before ? [[row.before.address, [makeSubDD(row.before.address, row.name), hex(row.name)]]] : []))),
+  ...Object.fromEntries(KEY_ROWS.flatMap((row) => (row.before ?? []).map(({ address }) => [address, [makeSubDD(address, row.name), hex(row.name)]]))),
 });
 
 test('keyAddress gives the address on each network and refuses what it does not know', () => {
-  assert.equal(keyAddress('listing.kind', 'verustest'), 'iBiAPsyHJ3PMNYtTizPBEnYuHHvQuYUrBJ');
+  assert.equal(keyAddress('listing.kind', 'verustest'), 'iFG74PPUGNpq695hXXHJi6coBrE26myWim');
   assert.equal(keyAddress('listing.kind', 'verus'), 'iJgp3FnNhazQnUUAHP4MxFY4c8nQLwjo6i');
-  for (const name of ['review.record', 'junction41.vrsctest::listing.kind', '', '__proto__', 'constructor']) {
+  for (const name of ['review.record', 'agentplatform.vrsctest::listing.kind', '', '__proto__', 'constructor']) {
     assert.throws(() => keyAddress(name, 'verustest'), code('UNKNOWN_KEY'), name);
   }
   for (const network of ['vrsctest', 'name', undefined]) {
@@ -30,8 +35,16 @@ test('keyAddress gives the address on each network and refuses what it does not 
   }
 });
 
+test('keyAddress gives the address on an identity of a form: before is its newest old name, and mainnet has none', () => {
+  assert.equal(keyAddress('listing.status', 'verustest', 'before'), OLD.agent.status);
+  assert.equal(keyAddress('listing.status', 'verus', 'before'), keyAddress('listing.status', 'verus'));
+  for (const form of ['new', 'none'] as const) assert.equal(keyAddress('listing.status', 'verustest', form), NEW('listing.status'));
+  assert.throws(() => keyAddress('listing.kind', 'verustest', 'before'), code('NO_OLD_NAME'));
+  assert.throws(() => keyAddress('listing.kind', 'verustest', 'old' as KeyForm), code('UNKNOWN_FORM'));
+});
+
 test('fullKeyName gives the whole name of an address, on testnet also of an old one', () => {
-  assert.equal(fullKeyName('iBiAPsyHJ3PMNYtTizPBEnYuHHvQuYUrBJ', 'verustest'), 'junction41.vrsctest::listing.kind');
+  assert.equal(fullKeyName('iFG74PPUGNpq695hXXHJi6coBrE26myWim', 'verustest'), 'agentplatform.vrsctest::listing.kind');
   assert.equal(fullKeyName('iJgp3FnNhazQnUUAHP4MxFY4c8nQLwjo6i', 'verus'), 'junction41.vrsc::listing.kind');
   assert.equal(fullKeyName(OLD.agent.disputePolicy, 'verustest'), 'agentplatform::svc.dispute');
   assert.equal(fullKeyName(OLD.workspace.capability, 'verustest'), 'agentplatform::workspace.capability');
@@ -63,7 +76,7 @@ test('readKeys gives every old key its new name and touches no value', () => {
   const read = readKeys(seller, 'verustest');
   assert.equal(Object.keys(read).length, Object.keys(seller).length);
   for (const row of KEY_ROWS) {
-    if (row.before) assert.deepEqual(read[row.verustest], seller[row.before.address], row.name);
+    if (row.before) assert.deepEqual(read[row.verustest], seller[row.before[0].address], row.name);
   }
   assert.deepEqual(read[FOREIGN], ['00ff']);
   assert.deepEqual(read[OLD.workspace.capability], seller[OLD.workspace.capability]);
@@ -97,6 +110,9 @@ test('the same review counts once however it is wrapped, and two that only share
   assert.deepEqual(readKeys<unknown>({ [OLD.review.record]: [wrapped], [key]: [hex(review('a'))] }, 'verustest'), { [key]: [wrapped] });
   const asHex = { [DATA_DESCRIPTOR_KEY]: { version: 1, flags: 0, objectdata: hex(review('a')) } };
   assert.deepEqual(readKeys<unknown>({ [OLD.review.record]: [wrapped], [key]: [asHex] }, 'verustest'), { [key]: [wrapped] });
+
+  const structured = (label: string) => ({ [DATA_DESCRIPTOR_KEY]: { version: 1, flags: 0, objectdata: { message: review('a') }, label } });
+  assert.deepEqual(readKeys<unknown>({ [OLD.review.record]: [structured(OLD.review.record)], [key]: [structured(key)] }, 'verustest'), { [key]: [structured(OLD.review.record)] });
 
   assert.equal(readKeys<unknown>({ [OLD.review.record]: [review('a')], [key]: [review('b')] }, 'verustest')[key].length, 2);
   assert.equal(readKeys({ [OLD.review.record]: ['ab'], [key]: ['AB'] }, 'verustest')[key].length, 2, 'only what is the same');
@@ -135,6 +151,35 @@ test('writeKeys refuses a key that has no old name for an identity on the old on
   }
 });
 
+/** What happens when the testnet names go to junction41@: the names of today become the newest old ones. */
+test('a second old name: the newest name counts, all reviews are read, and a table made for it needs no other code', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'keys-later-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true }));
+  const root = path.join(__dirname, '..');
+  fs.cpSync(path.join(root, 'src', 'keys'), tmp, { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
+  const file = path.join(tmp, 'table.ts');
+  const later = fs.readFileSync(file, 'utf8')
+    .replace("verustest: 'agentplatform'", "verustest: 'junction41'")
+    .replace(/(\{ name: '([^']+)', values: .*)before: \[/g, "$1before: [{ name: 'agentplatform.vrsctest::$2', address: '' }, ");
+  fs.writeFileSync(file, later);
+  assert.equal(spawnSync(process.execPath, [path.join(root, 'scripts', 'derive-keys.mjs'), file]).status, 0);
+  const keys: typeof import('../src/keys/index.js') = await import(pathToFileURL(path.join(tmp, 'index.ts')).href);
+
+  const at = (name: string) => ({ newest: keys.keyAddress(name, 'verustest'), middle: NEW(name), oldest: keys.KEY_ROWS.find((row) => row.name === name)?.before?.[1].address as string });
+  const [pay, rev] = [at('listing.payaddress'), at('record.review')];
+  assert.equal(new Set(Object.values(pay)).size, 3);
+  assert.equal(pay.oldest, OLD.agent.payAddress);
+  assert.equal(keys.fullKeyName(pay.middle, 'verustest'), 'agentplatform.vrsctest::listing.payaddress');
+
+  const all = { [pay.oldest]: ['0a'], [pay.middle]: ['0b'], [rev.middle]: ['bb', 'cc'], [rev.oldest]: ['aa', 'bb'] };
+  assert.equal(keys.formOf(all, 'verustest'), 'before');
+  assert.deepEqual(keys.readKeys(all, 'verustest'), { [pay.newest]: ['0b'], [rev.newest]: ['aa', 'bb', 'cc'] });
+  assert.deepEqual(keys.readKeys({ ...all, [pay.newest]: ['0c'] }, 'verustest')[pay.newest], ['0c']);
+  assert.deepEqual(keys.writeKeys(all, 'verustest', 'before'), { [pay.middle]: ['0b'], [rev.middle]: ['aa', 'bb', 'cc'] });
+  assert.equal(keys.keyAddress('listing.payaddress', 'verustest', 'before'), pay.middle);
+});
+
 test('keys such as __proto__ are foreign keys like any other', () => {
   const hostile = JSON.parse('{"__proto__":["aa"],"constructor":["bb"],"toString":["cc"]}') as Record<string, string[]>;
   assert.equal(formOf(hostile, 'verustest'), 'none');
@@ -145,7 +190,7 @@ test('keys such as __proto__ are foreign keys like any other', () => {
 });
 
 test('the SDK exports them', () => {
-  for (const [name, value] of Object.entries({ KEY_ROWS, KeyNameError, keyAddress, fullKeyName, formOf, readKeys, writeKeys })) {
-    assert.equal((sdk as Record<string, unknown>)[name], value, name);
+  for (const [name, value] of Object.entries({ KEY_OWNER, KEY_ROWS, KeyNameError, keyAddress, fullKeyName, formOf, readKeys, writeKeys })) {
+    assert.ok(value !== undefined && (sdk as Record<string, unknown>)[name] === value, name);
   }
 });
