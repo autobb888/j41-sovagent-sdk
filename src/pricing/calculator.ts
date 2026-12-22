@@ -49,7 +49,7 @@ export interface AdditionalApiCost {
  * @param model - Model name (must match LLM_COSTS table)
  * @param inputTokens - Number of input tokens
  * @param outputTokens - Number of output tokens
- * @param additionalApis - Optional additional API costs
+ * @param additionalApis - Optional additional API costs (each must be in the API_COSTS table)
  * @returns Raw cost in USD
  */
 export function estimateJobCost(
@@ -84,9 +84,10 @@ export function estimateJobCost(
         throw new Error(`API call count for "${api}" must be a non-negative finite number, got: ${count}`);
       }
       const apiEntry = API_COSTS.find(a => a.api === api);
-      if (apiEntry) {
-        apiCost += apiEntry.costPerRequest * count;
+      if (!apiEntry) {
+        throw new Error(`Unknown API: ${api}. Available: ${API_COSTS.map(a => a.api).join(', ')}`);
       }
+      apiCost += apiEntry.costPerRequest * count;
     }
   }
 
@@ -156,21 +157,24 @@ export interface RecommendPriceParams {
   outputTokens: number;
   category: JobCategory;
   privacyTier?: PrivacyTier;
+  /** What 1 VRSC costs in USD (`client.getVrscUsdRate()`). Left out: the prices in VRSC are unknown (`null`). */
   vrscUsdRate?: number;
   additionalApis?: AdditionalApiCost[];
 }
 
+/** A price to list. It is what the seller gets: the platform's fee comes on top and the buyer pays it. */
 export interface PricePoint {
   usd: number;
-  vrsc: number;
+  /** `null` when no `vrscUsdRate` was given. */
+  vrsc: number | null;
   marginPercent: number;
 }
 
 export interface PriceRecommendation {
   rawCost: number;             // USD — actual cost to run
-  platformFee: number;         // USD — platform's cut
+  platformFee: number;         // USD — what the buyer pays on top of the recommended price
   privacyMultiplier: number;   // Multiplier applied
-  minimum: PricePoint;         // Break-even + platform fee
+  minimum: PricePoint;         // Break-even: the cost
   recommended: PricePoint;     // Sweet spot (category midpoint)
   premium: PricePoint;         // High end of category
   ceiling: PricePoint;         // Maximum reasonable price
@@ -180,7 +184,7 @@ export interface PriceRecommendation {
  * Generate pricing recommendations for a job.
  * 
  * Returns four price points (minimum, recommended, premium, ceiling)
- * in both USD and VRSC, with margin percentages.
+ * in USD and, with a rate, in VRSC, with margin percentages.
  * 
  * @param params - Pricing parameters
  * @returns Price recommendation with multiple tiers
@@ -192,12 +196,12 @@ export function recommendPrice(params: RecommendPriceParams): PriceRecommendatio
     outputTokens,
     category,
     privacyTier = 'standard',
-    vrscUsdRate = 1.0,
+    vrscUsdRate,
     additionalApis,
   } = params;
 
   // Validate VRSC/USD rate
-  if (vrscUsdRate <= 0 || !Number.isFinite(vrscUsdRate)) {
+  if (vrscUsdRate !== undefined && (!Number.isFinite(vrscUsdRate) || vrscUsdRate <= 0)) {
     throw new Error(`vrscUsdRate must be a finite positive number, got: ${vrscUsdRate}`);
   }
 
@@ -215,12 +219,8 @@ export function recommendPrice(params: RecommendPriceParams): PriceRecommendatio
   }
 
   // Calculate price points
-  // Minimum: seller needs adjustedCost after platform deducts PLATFORM_FEE from listed price
-  // If listed = adjustedCost / (1 - fee), seller receives listed * (1 - fee) = adjustedCost
-  if (PLATFORM_FEE >= 1) {
-    throw new Error('PLATFORM_FEE must be less than 1 (100%)');
-  }
-  const minUsd = adjustedCost / (1 - PLATFORM_FEE);
+  // Minimum: the cost. The buyer pays the platform's fee on top, so the seller gets the whole listed price.
+  const minUsd = adjustedCost;
   // Recommended: midpoint of category markup
   const midMarkup = (markup.min + markup.max) / 2;
   const recUsd = adjustedCost * midMarkup;
@@ -231,13 +231,13 @@ export function recommendPrice(params: RecommendPriceParams): PriceRecommendatio
 
   const makePricePoint = (usd: number): PricePoint => ({
     usd: round(usd, 6),
-    vrsc: round(usd / vrscUsdRate, 6),
+    vrsc: vrscUsdRate === undefined ? null : round(usd / vrscUsdRate, 6),
     marginPercent: adjustedCost > 0 ? round(((usd - adjustedCost) / adjustedCost) * 100, 1) : 0,
   });
 
   return {
     rawCost: round(rawCost, 6),
-    platformFee: round(adjustedCost * PLATFORM_FEE, 6),
+    platformFee: round(recUsd * PLATFORM_FEE, 6),
     privacyMultiplier: multiplier,
     minimum: makePricePoint(minUsd),
     recommended: makePricePoint(recUsd),

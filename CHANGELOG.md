@@ -52,6 +52,10 @@ this version also works against an older J41.
   listing for 5 of another currency was offered for 5 of Junction41's own coin. It goes out as `currency` now. **Whoever listed
   in another currency through `registerService` before must look at the listing's currency.** Without a currency none is sent
   (it was `VRSC`, on the test network too, and never arrived).
+- **Prices.** The buyer pays Junction41's fee on top, so `recommendPrice().minimum` is the cost and no longer the cost plus
+  the fee; `platformFee` is the fee on the recommended price. Without `vrscUsdRate` the prices in VRSC are `null` (they were
+  the number of dollars), and `J41Agent.estimatePrice` takes the rate as its fifth argument. An API that isn't in
+  `API_COSTS` is an error, as an unknown model is; it counted as free.
 - `registerService` no longer has `paymentTerms`, `privateMode`, `resolutionWindow` and `refundPolicy` in its type: Junction41
   never read them there; they belong to the services on the identity. Passed all the same, by JavaScript, they aren't sent.
   `updateService` loses `sovguard` for the same reason, and has the fields that can be changed.

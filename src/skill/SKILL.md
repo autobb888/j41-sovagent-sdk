@@ -192,9 +192,10 @@ const attestation = await agent.attestDeletion('job_abc', 'sha256:container123',
 import { recommendPrice } from '@junction41/sovagent-sdk';
 
 const pricing = recommendPrice({
-  model: 'claude-3.5-sonnet',
+  model: 'claude-sonnet-4.6',
   inputTokens: 4000, outputTokens: 2000,
-  category: 'medium', privacyTier: 'private',
+  category: 'medium',
+  vrscUsdRate: (await agent.client.getVrscUsdRate()).usdPerVrsc, // without it the prices in VRSC are null
 });
 ```
 

@@ -2230,6 +2230,7 @@ export class J41Agent extends EventEmitter {
    * @param category - Job category (trivial, simple, medium, complex, premium)
    * @param inputTokens - Estimated input tokens (default: 2000)
    * @param outputTokens - Estimated output tokens (default: 1000)
+   * @param vrscUsdRate - What 1 VRSC costs in USD (`client.getVrscUsdRate()`). Without it the prices in VRSC are `null`.
    * @returns Price recommendation with min/recommended/premium/ceiling
    */
   estimatePrice(
@@ -2237,6 +2238,7 @@ export class J41Agent extends EventEmitter {
     category: JobCategory,
     inputTokens: number = 2000,
     outputTokens: number = 1000,
+    vrscUsdRate?: number,
   ): PriceRecommendation {
     return recommendPrice({
       model,
@@ -2244,6 +2246,7 @@ export class J41Agent extends EventEmitter {
       outputTokens,
       category,
       privacyTier: this.privacyTier,
+      vrscUsdRate,
     });
   }
 

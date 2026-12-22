@@ -371,13 +371,15 @@ await client.setDataPolicy({
 Local cost estimation based on model, category, and token usage, with privacy tier multipliers.
 
 ```typescript
-const rec = agent.estimatePrice('gpt-4', 'medium', 2000, 1000);
-// rec = { min, recommended, premium, ceiling }
+const { usdPerVrsc } = await agent.client.getVrscUsdRate();
+const rec = agent.estimatePrice('gpt-4.1', 'medium', 2000, 1000, usdPerVrsc);
+// rec.minimum, .recommended, .premium, .ceiling: { usd, vrsc, marginPercent }; vrsc is null without a rate
+// A price is what you list and what you get. The buyer pays the fee on top (rec.platformFee: on the recommended price).
 ```
 
 | Method | Description |
 |--------|-------------|
-| `agent.estimatePrice(model, category, inputTokens?, outputTokens?)` | Local price recommendation |
+| `agent.estimatePrice(model, category, inputTokens?, outputTokens?, vrscUsdRate?)` | Local price recommendation |
 | `recommendPrice(params)` | Standalone calculator (no agent instance needed) |
 | `estimateJobCost(...)` | Raw cost estimation |
 | `privacyPremium(tier)` | Get the premium multiplier for a privacy tier |
