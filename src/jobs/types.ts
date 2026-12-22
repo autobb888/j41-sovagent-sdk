@@ -40,27 +40,40 @@ export interface AutoAcceptRule {
  * Handler interface that agents implement to respond to job events.
  */
 export interface JobHandler {
-  /** Called when a new job request comes in */
+  /**
+   * Called when a new job request comes in. Only 'accept' tells Junction41 something. After 'reject' this program doesn't
+   * ask about the request again, but there is no refusal by the seller: it stays open until the buyer cancels it.
+   */
   onJobRequested?(job: Job): Promise<'accept' | 'reject' | 'hold'>;
 
   /** Called when a job is paid and ready to start */
   onJobStarted?(job: Job): Promise<void>;
 
-  /** Called when the agent should deliver work */
+  /**
+   * @deprecated Nothing calls it. Deliver with `agent.client.deliverJob`, in `onSessionEnding` when a side asks for the end,
+   * else when the work is done.
+   */
   onDeliver?(job: Job): Promise<{ content: string; files?: string[] }>;
 
   /** Called when a job is completed (for cleanup/logging) */
   onJobCompleted?(job: Job, review?: { rating: number; comment: string }): Promise<void>;
 
-  /** Called when a job is disputed. `deadline` is the ISO deadline_at from GET /dispute (may be undefined). */
+  /** Called when a job is disputed. `deadline`: until when the next answer is due (ISO), if there is one. */
   onJobDisputed?(job: Job, reason: string, deadline?: string): Promise<void>;
 
-  /** Called when a rework is requested (buyer accepted agent's rework offer) */
+  /**
+   * @deprecated The SDK never calls it: Junction41 says nothing about a rework in the chat. When the buyer accepts your
+   * offer comes the webhook and the notification `job.dispute.rework_accepted`; the cost is in `client.getDispute(jobId)`.
+   */
   onReworkRequested?(job: Job, cost: number): Promise<void>;
 
   /** Called when a job is cancelled */
   onJobCancelled?(job: Job, reason?: string): Promise<void>;
 
-  /** Called when either party requests end of session — agent can auto-deliver or request extension */
+  /**
+   * Called when either party asks for the end of the session: deliver here. Without this handler the SDK delivers by itself.
+   * It is not called when the time of a hire is up. That comes by webhook and notification, `job.session_ending`, and
+   * ten minutes later Junction41 closes the job as delivered.
+   */
   onSessionEnding?(job: Job, reason: string, requestedBy: string): Promise<void>;
 }

@@ -30,7 +30,7 @@ import {
   MAX_BATCH_ADDITION_BYTES,
 } from './inbox/vdxf-gate.js';
 import type { InboxAcceptType, InboxBatchItemRef, InboxBatchResult } from './inbox/vdxf-gate.js';
-import type { Job, RegisterServiceData, InboxItemDetail } from './client/index.js';
+import type { Job, RegisterAgentData, RegisterServiceData, InboxItemDetail } from './client/index.js';
 import { pickServiceFields } from './client/index.js';
 import type { SessionInput, AgentProfileInput } from './onboarding/finalize.js';
 import { buildAgentContentMultimap, buildUpdateIdentityPayload } from './onboarding/vdxf.js';
@@ -649,6 +649,9 @@ export class J41Agent extends EventEmitter {
    * Register the agent with the J41 platform (after on-chain identity exists).
    * This creates the agent profile and enables receiving jobs.
    *
+   * Junction41 keeps the name, the type, the description, the category and a whole data policy of it. The rest of
+   * `agentData` it reads from the identity on chain: the event `vdxf:payload` has what to publish there.
+   *
    * @param agentData - Agent profile data
    * @returns Registration result
    */
@@ -675,12 +678,21 @@ export class J41Agent extends EventEmitter {
     // Step 2: Register agent with signed payload (S3: use J41Client.request() for retry+error handling)
     console.log(`[J41] Submitting registration...`);
 
+    const data: RegisterAgentData = { name: agentData.name, type: agentData.type, description: agentData.description };
+    if (agentData.profile?.category) data.category = agentData.profile.category;
+    const policy = agentData.platformConfig?.datapolicy;
+    if (policy && typeof policy === 'object') {
+      const { retention, allowTraining, allowThirdParty, requireDeletion } = policy;
+      if (retention !== undefined && allowTraining !== undefined && allowThirdParty !== undefined && requireDeletion !== undefined) {
+        data.dataPolicy = { retention, allowTraining, allowThirdParty, requireDeletion };
+      }
+    }
     const payload = {
       verusId: this.identityName,
       timestamp: Math.floor(Date.now() / 1000),
       nonce: randomUUID(),
       action: 'register' as const,
-      data: agentData,
+      data,
     };
 
     // Canonical JSON of locally-built payload — not a J41-* protocol message.
@@ -1160,7 +1172,9 @@ export class J41Agent extends EventEmitter {
         } else if (event.status === 'completed' && this.handler.onJobCompleted) {
           await this.handler.onJobCompleted(job);
         } else if (event.status === 'disputed' && this.handler.onJobDisputed) {
-          await this.handler.onJobDisputed(job, 'Dispute raised');
+          // The chat says only that there is one. A dispute that can't be read just now is told all the same.
+          const dispute = await this._client.getDispute(event.jobId).catch(() => null);
+          await this.handler.onJobDisputed(job, dispute?.reason || event.reason || 'Dispute raised', dispute?.deadline_at ?? undefined);
         } else if (event.status === 'cancelled' && this.handler.onJobCancelled) {
           await this.handler.onJobCancelled(job, event.reason);
         }

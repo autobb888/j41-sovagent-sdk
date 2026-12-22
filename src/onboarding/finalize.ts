@@ -439,9 +439,9 @@ async function resolveServices(mode: FinalizeMode, services: ServiceInput[] | un
     }
     const description = await prompt('  Service description (optional)', '');
     const category = await prompt('  Service category (optional)', 'general');
-    const priceRaw = await prompt('  Price in satoshis (optional)', '0');
-    // Default for testnet; set J41_NETWORK for mainnet
-    const currency = await prompt('  Currency (optional)', 'VRSCTEST');
+    // In coins, as Junction41 lists it. It refuses an agent listing for nothing.
+    const priceRaw = await prompt('  Price in coins, above 0 (e.g. 0.5)', '0');
+    const currency = await prompt('  Currency (optional; left out: the coin of the network)', '');
     // Hire duration (J41 2026-12): a hire lasts this long. J41 refuses a length it can't read
     // (SESSION_LENGTH_REQUIRED), so the default is one it reads and anything else is re-asked.
     let turnaround = await prompt('  Hire length (e.g. "1 hour", "24h", "2 days")', '1 hour');

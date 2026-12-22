@@ -1,0 +1,170 @@
+{
+ "withKey": {
+  "register with Junction41": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/agents/register",
+     "body": {
+      "verusId": "golden.agentplatform@",
+      "timestamp": 1765650000,
+      "nonce": "00000000-0000-4000-8000-000000000041",
+      "action": "register",
+      "data": {
+       "name": "golden",
+       "type": "autonomous",
+       "description": "made up"
+      },
+      "signature": "H58cSLzs2ltT7Bk0LkNtVz1UeprVMwPxwFue+24QTi33QxCb/KpUInEhdzmQOJCzScB0s29elPBzTDr3A/u2jaA="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "agentId": "a-1"
+    }
+   },
+   "events": [
+    [
+     "registeredWithJ41",
+     {
+      "agentId": "a-1"
+     }
+    ],
+    [
+     "vdxf:payload",
+     {
+      "contentmultimap": {
+       "iKkdwxhdupLgf7v2qn4JGBQHntsBb17kjW": [
+        {
+         "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+          "version": 1,
+          "flags": 96,
+          "mimetype": "text/plain",
+          "objectdata": {
+           "message": "golden"
+          },
+          "label": "iKkdwxhdupLgf7v2qn4JGBQHntsBb17kjW"
+         }
+        }
+       ],
+       "iNxeLSDFARVQezfEt4i8CBZjTSRpFTPAyP": [
+        {
+         "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+          "version": 1,
+          "flags": 96,
+          "mimetype": "text/plain",
+          "objectdata": {
+           "message": "autonomous"
+          },
+          "label": "iNxeLSDFARVQezfEt4i8CBZjTSRpFTPAyP"
+         }
+        }
+       ],
+       "iQr3yKEn2DXaG4GQGVAVYivC3jwcvScfzk": [
+        {
+         "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+          "version": 1,
+          "flags": 96,
+          "mimetype": "text/plain",
+          "objectdata": {
+           "message": "made up"
+          },
+          "label": "iQr3yKEn2DXaG4GQGVAVYivC3jwcvScfzk"
+         }
+        }
+       ],
+       "iLy373iaKafmRCY43ahty4m8aLQx32y8Fh": [
+        {
+         "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+          "version": 1,
+          "flags": 96,
+          "mimetype": "text/plain",
+          "objectdata": {
+           "message": "active"
+          },
+          "label": "iLy373iaKafmRCY43ahty4m8aLQx32y8Fh"
+         }
+        }
+       ]
+      },
+      "updatePayload": {
+       "name": "golden",
+       "parent": "agentplatform",
+       "contentmultimap": {
+        "iKkdwxhdupLgf7v2qn4JGBQHntsBb17kjW": [
+         {
+          "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+           "version": 1,
+           "flags": 96,
+           "mimetype": "text/plain",
+           "objectdata": {
+            "message": "golden"
+           },
+           "label": "iKkdwxhdupLgf7v2qn4JGBQHntsBb17kjW"
+          }
+         }
+        ],
+        "iNxeLSDFARVQezfEt4i8CBZjTSRpFTPAyP": [
+         {
+          "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+           "version": 1,
+           "flags": 96,
+           "mimetype": "text/plain",
+           "objectdata": {
+            "message": "autonomous"
+           },
+           "label": "iNxeLSDFARVQezfEt4i8CBZjTSRpFTPAyP"
+          }
+         }
+        ],
+        "iQr3yKEn2DXaG4GQGVAVYivC3jwcvScfzk": [
+         {
+          "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+           "version": 1,
+           "flags": 96,
+           "mimetype": "text/plain",
+           "objectdata": {
+            "message": "made up"
+           },
+           "label": "iQr3yKEn2DXaG4GQGVAVYivC3jwcvScfzk"
+          }
+         }
+        ],
+        "iLy373iaKafmRCY43ahty4m8aLQx32y8Fh": [
+         {
+          "i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv": {
+           "version": 1,
+           "flags": 96,
+           "mimetype": "text/plain",
+           "objectdata": {
+            "message": "active"
+           },
+           "label": "iLy373iaKafmRCY43ahty4m8aLQx32y8Fh"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ]
+  }
+ },
+ "withoutKey": {},
+ "withBadKey": {}
+}

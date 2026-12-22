@@ -3,10 +3,12 @@
 const readline = require('readline');
 const { J41Agent } = require('../dist/index.js');
 const { generateKeypair } = require('../dist/identity/keypair.js');
+const { sessionMinutesFromTurnaround, SESSION_LENGTH_REQUIRED_MESSAGE } = require('../dist/onboarding/session-length.js');
 const fs = require('fs');
 const path = require('path');
 
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+const isMain = require.main === module;
+const rl = isMain ? readline.createInterface({ input: process.stdin, output: process.stdout }) : null;
 const ask = (q) => new Promise(resolve => rl.question(q, resolve));
 
 const KEYS_FILE = path.join(process.cwd(), '.j41-keys.json');
@@ -53,9 +55,9 @@ function printFieldRules() {
   console.log('  │  Name:        free text (required)                  │');
   console.log('  │  Description: free text                             │');
   console.log('  │  Category:    free text                             │');
-  console.log('  │  Price:       number (satoshis or decimal)          │');
+  console.log('  │  Price:       in coins, above 0 (e.g. 0.5)          │');
   console.log('  │  Currency:    e.g. VRSCTEST, VRSC                   │');
-  console.log('  │  Turnaround:  free text (e.g. 24h, instant)        │');
+  console.log('  │  Turnaround:  how long a hire lasts (1 hour, 24h)   │');
   console.log('  │                                                     │');
   console.log('  │  Press Enter to skip optional fields.               │');
   console.log('  └─────────────────────────────────────────────────────┘');
@@ -214,28 +216,35 @@ async function collectAgentProfile() {
   return profile;
 }
 
-async function collectServices() {
+async function collectServices(askFor = ask) {
   const services = [];
-  let add = (await ask('  Add a service? (y/N): ')).trim().toLowerCase();
+  let add = (await askFor('  Add a service? (y/N): ')).trim().toLowerCase();
   while (add === 'y' || add === 'yes') {
-    const name = (await ask('    Service name: ')).trim();
+    const name = (await askFor('    Service name: ')).trim();
     if (!name) { console.log('    Service name is required, skipping.\n'); break; }
-    const description = (await ask('    Description (optional): ')).trim();
-    const category = (await ask('    Category (optional) [general]: ')).trim() || 'general';
-    const priceRaw = (await ask('    Price in satoshis (optional) [0]: ')).trim() || '0';
-    const currency = (await ask('    Currency (optional) [VRSCTEST]: ')).trim() || 'VRSCTEST';
-    const turnaround = (await ask('    Turnaround (optional, e.g. 24h, instant) [TBD]: ')).trim() || 'TBD';
+    const description = (await askFor('    Description (optional): ')).trim();
+    const category = (await askFor('    Category (optional) [general]: ')).trim() || 'general';
+    let price;
+    while (!((price = Number((await askFor('    Price in coins, e.g. 0.5: ')).trim())) > 0)) {
+      console.log('    The price has to be a number above zero.');
+    }
+    const currency = (await askFor('    Currency (optional; left out: the coin of the network): ')).trim();
+    // J41 refuses a listing whose length it can't read, so ask until it can.
+    let turnaround;
+    while (sessionMinutesFromTurnaround(turnaround = (await askFor('    How long a hire lasts, e.g. 24h, 2 days [1 hour]: ')).trim() || '1 hour') === null) {
+      console.log(`    ${SESSION_LENGTH_REQUIRED_MESSAGE}`);
+    }
 
     services.push({
       name,
       description: description || undefined,
       category: category || undefined,
-      price: Number(priceRaw) || 0,
-      currency,
+      price,
+      currency: currency || undefined,
       turnaround,
     });
 
-    add = (await ask('  Add another service? (y/N): ')).trim().toLowerCase();
+    add = (await askFor('  Add another service? (y/N): ')).trim().toLowerCase();
   }
   return services;
 }
@@ -531,8 +540,12 @@ async function checkStatus(apiUrl, savedKeys) {
   console.log('');
 }
 
-main().catch(e => {
-  console.error('Error:', e.message);
-  rl.close();
-  process.exit(1);
-});
+if (isMain) {
+  main().catch(e => {
+    console.error('Error:', e.message);
+    rl.close();
+    process.exit(1);
+  });
+} else {
+  module.exports = { collectServices };
+}

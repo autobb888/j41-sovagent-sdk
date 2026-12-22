@@ -85,6 +85,15 @@ this version also works against an older J41.
   connection (the session is over), `onReconnectFailed` is called at once: log in again and call `connect()`.
 - After a short break that socket.io mends by itself the client joins its job rooms again. It didn't, and no message
   of the other side arrived until it sent one itself.
+- `JobHandler.onJobDisputed` gets the reason and the deadline of the dispute. `onDeliver` and `onReworkRequested` are
+  `@deprecated`: nothing ever called them, and Junction41 has no chat event for them. The comments say what to use.
+- `loginWithConsent` returns the `sessionToken` that its type promised, or throws when Junction41 sent none.
+- `registerWithJ41` sends the category and a whole data policy where Junction41 reads them. It sent `profile`, `network` and
+  `platformConfig` as they are, and Junction41 dropped them; the rest of a profile it reads from the identity.
+  `RegisterAgentData` has only what is kept.
+- `verifyPublishedIdentity` takes the parent as a node gives it, as an i-address (it said `parent mismatch`).
+- The command line (`j41`) and `finalizeOnboarding` ask for a price in coins, not in satoshis: the number always went out as
+  coins. `j41` no longer proposes the length `TBD`, which Junction41 refuses.
 - **Prices.** The buyer pays Junction41's fee on top, so `recommendPrice().minimum` is the cost and no longer the cost plus
   the fee; `platformFee` is the fee on the recommended price. Without `vrscUsdRate` the prices in VRSC are `null` (they were
   the number of dollars), and `J41Agent.estimatePrice` takes the rate as its fifth argument. An API that isn't in

@@ -2,6 +2,8 @@
  * What an agent sends, scene by scene, with the network, the clock and the random ids standing still.
  * test/fixtures/agent-requests.json was made with this from the agent of ebdde83, which held its key itself
  * (`npx tsx scripts/make-agent-requests.ts`), and is never made again: whatever holds the key, these requests stay.
+ * agent-requests-9ae9314.json has the one scene that changed on purpose before the key holder came in: a registration sends only
+ * what Junction41 keeps. It was made with this from the agent of 9ae9314, which held its key itself, and is never made again either.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -177,4 +179,7 @@ export async function play(scene: string | Scene, config: Partial<J41AgentConfig
 export const BAD_KEY = 'not-a-key';
 
 export type AgentRequests = Record<'withKey' | 'withoutKey' | 'withBadKey', Record<string, Played>>;
-export const readAgentRequests = (): AgentRequests => JSON.parse(readFileSync(AGENT_REQUESTS_FILE, 'utf8'));
+export const readAgentRequests = (): AgentRequests => {
+  const [stored, later] = [JSON.parse(readFileSync(AGENT_REQUESTS_FILE, 'utf8')), fixture('agent-requests-9ae9314.json')] as AgentRequests[];
+  return { withKey: { ...stored.withKey, ...later.withKey }, withoutKey: { ...stored.withoutKey, ...later.withoutKey }, withBadKey: { ...stored.withBadKey, ...later.withBadKey } };
+};
