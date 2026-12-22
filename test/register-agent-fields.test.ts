@@ -31,7 +31,11 @@ describe('registerWithJ41 sends what Junction41 keeps, under the names that it r
   it('half a data policy, or a word for one, is not sent: Junction41 would refuse the registration', async () => {
     const base = { name: 'My Agent', type: 'autonomous', description: 'reviews code' };
     assert.deepStrictEqual((await send({ platformConfig: { datapolicy: 'ephemeral' } })).data, base);
-    assert.deepStrictEqual((await send({ platformConfig: { datapolicy: { retention: 'session' } } })).data, base);
+    const whole = { retention: 'session', allowTraining: false, allowThirdParty: false, requireDeletion: true };
+    for (const missing of Object.keys(whole)) {
+      const { [missing as keyof typeof whole]: _left, ...rest } = whole;
+      assert.deepStrictEqual((await send({ platformConfig: { datapolicy: rest } })).data, base, `without ${missing}`);
+    }
   });
 });
 
