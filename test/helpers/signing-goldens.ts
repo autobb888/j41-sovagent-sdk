@@ -93,8 +93,11 @@ export function makeTransaction(kind: string, params: any): MultiPaymentResult {
  * What to build a stored identity update with. The one on mainnet is from before a key had the network in its name: it writes
  * testnet's old key, which an update now refuses (test/update-other-network.test.ts). Such a key can only go along with the
  * whole content, on an identity that has it. That makes the same transaction, so the stored bytes hold as they are.
+ *
+ * They are also from before an update paid for its content (`identityUpdateFee`): they have the fee of then.
  */
-export function identityParams(params: any): any {
+export function identityParams(given: any): any {
+  const params = { fee: 10_000, ...given };
   if (params.network !== 'verus') return params;
   const { identityData, vdxfAdditions } = params;
   return { ...params, clearContentmultimap: true, identityData: { ...identityData, identity: { ...identityData.identity, contentmultimap: vdxfAdditions } } };

@@ -22,9 +22,9 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
 - The names: `KEY_ROWS` has each with its address per network and the names it had before, `KEY_OWNER` whose they are.
   `keyAddress`, `fullKeyName`, `formOf` (which names an identity has: `new`, `before` or `none`), `readKeys` (old names to
   new ones), `writeKeys` and `renameKeys` (to the names an identity has; `renameKeys` takes the labels along).
-- `moveToNewKeys({ identity, network })`: the complete content of an identity under the new names, and the bytes the identity
-  then takes. It sends nothing. `KeyMoveError` with `ALREADY_MOVED` or `MOVE_TOO_LARGE` says why there is none. To write it:
-  `buildIdentityUpdate({ vdxfAdditions: contentmultimap, clearContentmultimap: true, … })`.
+- `moveToNewKeys({ identity, network })`: the complete content of an identity under the new names, the bytes the identity then
+  takes, and the fee. It sends nothing. `KeyMoveError` with `ALREADY_MOVED` or `MOVE_TOO_LARGE` says why there is none. To
+  write it: `buildIdentityUpdate({ vdxfAdditions: contentmultimap, clearContentmultimap: true, … })`.
 - `names` (`{ network, form }`) for `buildAgentContentMultimap`, `buildCanonicalAgentUpdate`, `buildJobCompletionAdditions`,
   `resolveVdxfFieldRef` and `buildInboxVdxfAdditions`, and `network` for `decodeContentMultimap`, `decodeReviewHistory`,
   `extractVdxfHistory` and `inboxAllowlistForType`. Without them each does what it did, on testnet. **On mainnet they are
@@ -32,6 +32,10 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
 
 ### Changed
 
+- **An identity update pays what the node asks for its content.** Since verusd 1.3.0 that is 0.0001 for each 128 bytes that
+  begin, of all the content that the identity has afterwards, so up to 0.0045; for less the node refuses the update
+  ("insufficient fee"). Every update of this SDK paid 0.0001, so only one with next to nothing on it went through.
+  `identityUpdateFee(identity)` gives the amount, and `fee` for `buildIdentityUpdateTx` still sets another.
 - `buildIdentityUpdateTx` refuses a key of the other network (`KEY_OF_OTHER_NETWORK`). Nobody reads it there. One that the
   identity has already stays, also when its content is written anew.
 - `J41Agent` (status, inbox) and `removeAndRewriteVdxfFields` read the identity and write under the names that it has.

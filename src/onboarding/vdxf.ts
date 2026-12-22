@@ -13,7 +13,7 @@ import type {
 } from './finalize.js';
 import { toIAddress } from 'verus-typescript-primitives';
 import type { RawIdentityData } from '../client/index.js';
-import { IDENTITY_EXPIRY_DELTA, identityWith } from '../identity/update.js';
+import { IDENTITY_EXPIRY_DELTA, identityUpdateFee, identityWith } from '../identity/update.js';
 import type { KeyHolder } from '../identity/key-holder.js';
 import { hasFeature } from '../backend-features.js';
 import { KEY_ROWS, formOf, keyAddress, readKeys, writeKeys, type KeyForm, type KeyNetwork } from '../keys/index.js';
@@ -1146,7 +1146,8 @@ export class KeyMoveError extends Error {
  *
  * `identity` is the current state (`getIdentityRaw`), not its history. Every value under one of our keys is in the result,
  * and where both names stand, the new one counts (all values, for reviews and the like). Keys that aren't ours, and old ones
- * without a new name, are carried as they are. `bytes` is the size of the whole identity, of at most MAX_IDENTITY_BYTES.
+ * without a new name, are carried as they are. `bytes` is the size of the whole identity, of at most MAX_IDENTITY_BYTES, and
+ * `fee` what the update costs, in satoshis.
  *
  * Write it with `buildIdentityUpdate({ vdxfAdditions: contentmultimap, clearContentmultimap: true, … })`: without
  * `clearContentmultimap` the old keys stay beside the new ones.
@@ -1156,6 +1157,7 @@ export class KeyMoveError extends Error {
 export function moveToNewKeys({ identity, network }: { identity: RawIdentityData['identity']; network: KeyNetwork }): {
   contentmultimap: Record<string, unknown[]>;
   bytes: number;
+  fee: number;
 } {
   // A removal instruction is never written again: it would remove what came after it.
   const { [MULTIMAPREMOVE_KEY]: _removal, ...current } = identity.contentmultimap ?? {};
@@ -1163,7 +1165,8 @@ export function moveToNewKeys({ identity, network }: { identity: RawIdentityData
   if (Object.keys(current).every((key) => Object.hasOwn(contentmultimap, key))) {
     throw new KeyMoveError('ALREADY_MOVED', `${identity.name} has no key under an old name that has a new one`);
   }
-  const bytes = identityWith(identity, contentmultimap).toBuffer().length;
+  const moved = identityWith(identity, contentmultimap);
+  const bytes = moved.toBuffer().length;
   if (bytes > MAX_IDENTITY_BYTES) {
     throw new KeyMoveError('MOVE_TOO_LARGE', `${identity.name} would take ${bytes} bytes under the new names, and an identity holds ${MAX_IDENTITY_BYTES}`);
   }
@@ -1172,7 +1175,7 @@ export function moveToNewKeys({ identity, network }: { identity: RawIdentityData
   } catch (e) {
     throw new KeyMoveError('MOVE_TOO_LARGE', (e as Error).message);
   }
-  return { contentmultimap, bytes };
+  return { contentmultimap, bytes, fee: identityUpdateFee(moved) };
 }
 
 // --- VDXF Update (remove + rewrite) ---

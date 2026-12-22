@@ -308,13 +308,15 @@ test('a move that does not fit is refused: the whole identity counts, as the nod
 test('what a move gives can be written: the transaction holds the new names and the rest of the identity as it was', async () => {
   const holder = localKeyHolder(goldenWif());
   const was = { ...identity({ ...build(), [FOREIGN]: ['00ff'] }, holder.address), name: 'dt3worker2' };
-  const { contentmultimap, bytes } = moveToNewKeys({ identity: was, network: 'verustest' });
+  const { contentmultimap, bytes, fee } = moveToNewKeys({ identity: was, network: 'verustest' });
   const fixture = require('./fixtures/identity-raw.json').identityData;
   const txHex = await holder.buildIdentityUpdate({
-    identityData: { ...fixture, identity: was }, utxos: [{ txid: 'ab'.repeat(32), vout: 0, satoshis: 100000, address: holder.address }] as any,
+    identityData: { ...fixture, identity: was }, utxos: [{ txid: 'ab'.repeat(32), vout: 0, satoshis: 1_000_000, address: holder.address }] as any,
     vdxfAdditions: contentmultimap, clearContentmultimap: true, expiryHeight: 2000000,
   });
-  const script: Buffer = (utxolib as any).Transaction.fromHex(txHex, (utxolib as any).networks.verustest).outs[0].script;
+  const [{ script }, change] = (utxolib as any).Transaction.fromHex(txHex, (utxolib as any).networks.verustest).outs;
+  assert.equal(1_000_000 - change.value, fee, 'the fee that was said before');
+  assert.ok(fee > 10_000);
   const parsed = new (IdentityScript as any)();
   parsed.fromBuffer(script);
   const bytesWritten: Buffer = parsed.getIdentity().toBuffer();
