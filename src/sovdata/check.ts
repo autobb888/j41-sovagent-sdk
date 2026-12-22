@@ -16,7 +16,7 @@ import type { CatalogDataset } from './catalog.js';
 import type { Hashes } from './hashes.js';
 import { contentHash, type Manifest } from './manifest.js';
 import { rootFromRows, rowLeaf } from './mmr.js';
-import { MAX_ROW_BYTES, compareRows, parseRow, rowTest, type NumberedRow } from './question.js';
+import { compareRows, parseRow, rowTest, type NumberedRow } from './question.js';
 import { decodeProof, type RowProof } from './row-proof.js';
 import { saleTerms, type SaleTerms } from './terms.js';
 import { isHex, isObject, isSize } from './values.js';
@@ -73,7 +73,7 @@ function checkCaller({ terms, record }: Delivered, h: Hashes): void {
 
 function hasRightSize({ content, manifest }: Delivered, fail: Fail): boolean {
   if (content instanceof Uint8Array && content.length === manifest?.bytes) return true;
-  fail('CONTENT_SIZE', 'The content does not have the size that the manifest says.');
+  fail('CONTENT_SIZE', "The data doesn't have the size that the seller signed for.");
   return false;
 }
 
@@ -102,12 +102,12 @@ function checkWhole(d: Delivered, h: Hashes, fail: Fail): number {
   const hash = contentHash(d.content, null, h);
   const isNamed = hash === d.manifest.content;
   const isPublished = hash === d.terms.editionSha256;
-  if (!isNamed) fail('CONTENT_HASH', 'The content does not have the fingerprint that the manifest says.');
-  if (!isPublished) fail('EDITION_HASH', 'The content is not the edition that the terms name.');
+  if (!isNamed) fail('CONTENT_HASH', 'The seller signed for other data than this.');
+  if (!isPublished) fail('EDITION_HASH', `The data isn't edition ${d.terms.edition} as the seller published it.`);
   if (!isNamed || !isPublished || d.record.kind === 'file') return 0;
   // These are the published bytes, so a line nobody can read is no reason to refuse them. A wrong count is the catalog's fault.
   const rows = countLines(d.content);
-  if (rows !== d.record.rows) fail('ROW_COUNT', `The edition has ${rows} rows, and the catalog says ${d.record.rows}.`);
+  if (rows !== d.record.rows) fail('ROW_COUNT', `This edition has ${rows} rows, and the seller's catalog says ${d.record.rows}.`);
   return rows;
 }
 
@@ -120,14 +120,14 @@ function readProof(bytes: Uint8Array): RowProof | null {
 }
 
 /** What is wrong with the proof's counts and row numbers, or null. There are as many numbers as rows. */
-function wrongNumbers({ rowsInEdition, indexes }: RowProof, { rows: editionRows, edition: { rowsRoot } }: Delivered['record']): string | null {
+function wrongNumbers({ rowsInEdition, indexes }: RowProof, { rows: editionRows, edition: { number, rowsRoot } }: Delivered['record']): string | null {
   // Refused, and not passed over: a caller who forgot the root would take these rows for proved.
-  if (rowsRoot == null && rowsInEdition !== 0) return 'The proof is for a root, and the edition has none.';
-  if (rowsRoot != null && rowsInEdition !== editionRows) return `The proof is for an edition of ${rowsInEdition} rows, and the catalog says ${editionRows}.`;
+  if (rowsRoot == null && rowsInEdition !== 0) return `The seller's proof doesn't belong to edition ${number}: nothing was published that it could be compared with.`;
+  if (rowsRoot != null && rowsInEdition !== editionRows) return `The seller's proof is for an edition of ${rowsInEdition} rows, and edition ${number} has ${editionRows}.`;
   const seen = new Set<number>();
   for (const [k, index] of indexes.entries()) {
-    if (index >= editionRows) return `Row ${k + 1} has a number that the edition does not have.`;
-    if (seen.has(index)) return `Row ${k + 1} has the number of a row before it.`;
+    if (index >= editionRows) return `Row ${k + 1} has a number in the seller's proof that edition ${number} doesn't have.`;
+    if (seen.has(index)) return `Row ${k + 1} has the same number in the seller's proof as a row before it.`;
     seen.add(index);
   }
   return null;
@@ -143,15 +143,15 @@ function checkEachRow(lines: Uint8Array[], indexes: number[] | null, { terms, re
     const place = k + 1;
     const row = parseRow(line) as Record<string, unknown> | null;
     if (!row) {
-      fail('ROW_UNREADABLE', `Row ${place} is not one JSON object in UTF-8 of at most ${MAX_ROW_BYTES} bytes.`);
+      fail('ROW_UNREADABLE', `Row ${place} can't be read.`);
       continue;
     }
-    if (!fits(row)) fail('ROW_NOT_MATCHING', `Row ${place} does not fit the conditions in the terms.`);
+    if (!fits(row)) fail('ROW_NOT_MATCHING', `Row ${place} doesn't fit what was asked for.`);
     if (!indexes) continue;
     // Only the column that sorts, because a parsed row can take many times the memory of its line.
     const sortedBy = sortField === undefined ? {} : { [sortField]: row[sortField] };
     const here = { row: sortedBy, index: indexes[k], place };
-    if (before && compare(before, here) > 0) fail('ORDER', `Row ${place} should come before row ${before.place} in the order that the terms ask for.`);
+    if (before && compare(before, here) > 0) fail('ORDER', `Row ${place} should come before row ${before.place} in the order that was asked for.`);
     before = here;
   }
 }
@@ -167,27 +167,27 @@ function leadsToRoot(lines: Uint8Array[], { indexes, salts, hashes }: RowProof, 
 function checkRows(d: Delivered, wanted: number, h: Hashes, fail: Fail): number {
   if (!hasRightSize(d, fail)) return 0;
   if (d.proof == null) {
-    fail('PROOF_MISSING', 'Bought rows come with a proof, and there is none.');
+    fail('PROOF_MISSING', `The seller's proof is missing, so nothing shows that these rows were in edition ${d.terms.edition}.`);
     return 0;
   }
   // Before the fingerprint, because the salt of the fingerprint is in it.
   const proof = readProof(d.proof);
   if (!proof) {
-    fail('ROW_PROOF', 'The proof cannot be read.');
+    fail('ROW_PROOF', "The seller's proof can't be read.");
     return 0;
   }
   if (contentHash(d.content, proof.contentSalt, h) !== d.manifest.content) {
-    fail('CONTENT_HASH', 'The content does not have the fingerprint that the manifest says.');
+    fail('CONTENT_HASH', 'The seller signed for other data than this.');
     return 0;
   }
   const rows = countLines(d.content);
   if (rows !== wanted) {
-    fail('ROW_COUNT', `The content has ${rows} rows, and the terms say ${wanted}.`);
+    fail('ROW_COUNT', `The data has ${rows} rows, and ${wanted} were bought.`);
     return rows;
   }
   const proved = proof.indexes.length;
   const wrong = proved === rows ? wrongNumbers(proof, d.record) : null;
-  if (proved !== rows) fail('ROW_COUNT', `The proof is for ${proved} rows, and the terms say ${wanted}.`);
+  if (proved !== rows) fail('ROW_COUNT', `The proof is for ${proved} rows, and ${wanted} were bought.`);
   if (wrong) fail('ROW_PROOF', wrong);
   const isNumbered = proved === rows && !wrong;
 
@@ -195,7 +195,7 @@ function checkRows(d: Delivered, wanted: number, h: Hashes, fail: Fail): number 
   checkEachRow(lines, isNumbered ? proof.indexes : null, d, fail);
   if (d.content[d.content.length - 1] !== LINE_BREAK) fail('ROW_UNREADABLE', `Row ${rows} has no line break at its end.`);
   if (isNumbered && d.record.edition.rowsRoot != null && !leadsToRoot(lines, proof, d.record, h)) {
-    fail('ROW_PROOF', 'The rows and their proof do not lead to the root that the seller published for this edition.');
+    fail('ROW_PROOF', `The seller's proof is wrong: it doesn't show that these rows were in edition ${d.terms.edition}.`);
   }
   return rows;
 }
