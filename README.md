@@ -501,6 +501,7 @@ Key helpers:
 | Export | Description |
 |--------|-------------|
 | `KEY_ROWS`, `keyAddress(name, network, form?)` | Every key with its addresses, and one address |
+| `namesToWrite` | The names to write on an identity: the ones it has, or for its first key the ones Junction41 reads |
 | `formOf`, `readKeys`, `renameKeys` | Which names an identity has; content from old names to new; content in the form of an identity |
 | `moveToNewKeys({ identity, network })` | The complete content under the new names, for one update |
 | `VDXF_KEYS` | **Deprecated** — the old flat keys, organized by group (testnet) |

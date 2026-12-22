@@ -56,6 +56,7 @@ function makeAgent(existingCmm: Record<string, unknown[]>, address: string, opts
   identity.identity.contentmultimap = existingCmm;
 
   const client = {
+    getBaseUrl: () => 'http://127.0.0.1:1', // nobody is there: an identity with none of our keys gets the old names
     async getIdentityRaw() { calls.push('getIdentityRaw'); return { data: identity }; },
     async getUtxos() {
       calls.push('getUtxos');

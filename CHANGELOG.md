@@ -8,15 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.20.0] - unreleased
 
 Not published, and neither are 2.18.0 and 2.19.0: whichever is published first carries them all. It works with the same
-Junction41, with one exception: an identity that has none of our keys yet gets the new names, and Junction41 has to know
-them (`vdxf.key-names-v2` in its feature list).
+Junction41, also with one that doesn't know the new names yet: an identity that has none of our keys gets them only if
+Junction41 says that it reads them (`vdxf.key-names-v2` in the features at `/v1/version`), and the old names until then.
 
 Every key has a new name with the network in it: `agentplatform.vrsctest::listing.status` on testnet,
 `junction41.vrsc::listing.status` on mainnet. A key on chain is a hash of its name, so all addresses are new. An identity
-that is on the old names stays on them until its owner moves it, and is read as before.
+that is on the old names stays on them until its owner moves it, and is read as before. For an identity that has moved,
+Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`: 409, `KEY_NAMES_TOO_NEW`).
 
 ### Added
 
+- `namesToWrite(contentmultimap, network, apiUrl)`: the names to write on an identity, after asking Junction41 where it matters.
 - The names: `KEY_ROWS` has each with its address per network and the names it had before, `KEY_OWNER` whose they are.
   `keyAddress`, `fullKeyName`, `formOf` (which names an identity has: `new`, `before` or `none`), `readKeys` (old names to
   new ones), `writeKeys` and `renameKeys` (to the names an identity has; `renameKeys` takes the labels along).
@@ -30,6 +32,8 @@ that is on the old names stays on them until its owner moves it, and is read as 
 
 ### Changed
 
+- `buildIdentityUpdateTx` refuses a key of the other network (`KEY_OF_OTHER_NETWORK`). Nobody reads it there. One that the
+  identity has already stays, also when its content is written anew.
 - `J41Agent` (status, inbox) and `removeAndRewriteVdxfFields` read the identity and write under the names that it has.
 - `decodeContentMultimap` and `decodeReviewHistory` read both names. Where an identity has both, the new one counts, for the
   payment address too; a review under both is one review.

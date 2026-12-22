@@ -89,6 +89,17 @@ export function makeTransaction(kind: string, params: any): MultiPaymentResult {
   return build({ ...params, wif: goldenWif(params.network), returnDetails: true });
 }
 
+/**
+ * What to build a stored identity update with. The one on mainnet is from before a key had the network in its name: it writes
+ * testnet's old key, which an update now refuses (test/update-other-network.test.ts). Such a key can only go along with the
+ * whole content, on an identity that has it. That makes the same transaction, so the stored bytes hold as they are.
+ */
+export function identityParams(params: any): any {
+  if (params.network !== 'verus') return params;
+  const { identityData, vdxfAdditions } = params;
+  return { ...params, clearContentmultimap: true, identityData: { ...identityData, identity: { ...identityData.identity, contentmultimap: vdxfAdditions } } };
+}
+
 export function makeIdentity(params: any): string {
-  return buildIdentityUpdateTx({ ...params, wif: goldenWif(params.network) });
+  return buildIdentityUpdateTx({ ...identityParams(params), wif: goldenWif(params.network) });
 }

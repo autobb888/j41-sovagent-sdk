@@ -1,7 +1,8 @@
 /** What an agent writes to its identity: under the names the identity has, whichever names the inbox item came with. */
-import { test } from 'node:test';
+import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { J41Agent } from '../src/agent.js';
+import { clearBackendFeatureCache } from '../src/backend-features.js';
 import { localKeyHolder, type KeyHolder } from '../src/identity/key-holder.js';
 import { keyAddress, type KeyNetwork } from '../src/keys/index.js';
 import { DATA_DESCRIPTOR_KEY, VDXF_KEYS as OLD, makeSubDD, moveToNewKeys, removeAndRewriteVdxfFields } from '../src/onboarding/vdxf.js';
@@ -12,6 +13,21 @@ const at = (key: string, value: string) => ({ [key]: [makeSubDD(key, value)] });
 const hex = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('hex');
 const ID = 'i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg';
 const FOREIGN = 'iBiAPsyHJ3PMNYtTizPBEnYuHHvQuYUrBJ';
+
+/** What Junction41 says it can do (null: it doesn't answer), and which addresses were asked. */
+let features: string[] | null;
+let versionAsked: string[];
+beforeEach((t) => {
+  features = ['vdxf.key-names-v2'];
+  versionAsked = [];
+  clearBackendFeatureCache();
+  (t as any).mock.method(globalThis, 'fetch', async (url: string) => {
+    if (!url.endsWith('/v1/version')) return new Response('{}', { headers: { 'content-type': 'application/json' } });
+    versionAsked.push(url);
+    if (!features) throw new Error('no answer');
+    return new Response(JSON.stringify({ version: '1', commit: 'c', features }));
+  });
+});
 
 /** An agent on an identity with this content. `writes` has what it would put on chain, `asked` what it asked Junction41. */
 function agentOn(contentmultimap: Record<string, unknown[]> | undefined, items: Record<string, any> = {}, network: KeyNetwork = 'verustest') {
@@ -94,6 +110,44 @@ for (const [what, content, network, key] of IDENTITIES) {
     }
   });
 }
+
+test('an identity with nothing of ours gets the new names only from a Junction41 that says it reads them', async () => {
+  const items = {
+    r: { type: 'review', vdxfData: { [OLD.review.record]: hex({ jobHash: 'a' }) } },
+    a: { type: 'attestation', vdxfData: { [OLD.review.attestation]: hex({ v: 1 }) } },
+    j: { type: 'job_record', jobHash: 'h' },
+  };
+  const everyWrite = async (content: Record<string, unknown[]> | undefined, network: KeyNetwork = 'verustest') => {
+    clearBackendFeatureCache();
+    const { agent, writes, keyHolder } = agentOn(content, network === 'verus' ? {} : items, network);
+    await agent.setOnChainStatus('active');
+    await agent.deactivate({ removeServices: false }).catch(() => {});
+    await removeAndRewriteVdxfFields({ agent, identityName: 'ann@', chain: network, keyHolder, fieldsToUpdate: { description: 'x' } });
+    if (network === 'verustest') {
+      await agent.acceptReview('r');
+      await agent.acceptAttestationTuple('a');
+      await agent.acceptJobRecord('j');
+      await agent.acceptInboxBatch([{ id: 'r', type: 'review' }]);
+    }
+    return writes.map((write) => Object.keys(write).join());
+  };
+  const [before, now] = (['before', 'new'] as const).map((form) =>
+    ['listing.status', 'listing.status', 'listing.description', 'record.review', 'record.reviewAttestation', 'record.job', 'record.review'].map((name) => keyAddress(name, 'verustest', form)));
+  for (const says of [['signing.canonical-v1'], [], null]) {
+    features = says;
+    for (const content of [{ [FOREIGN]: ['ab'] }, {}, undefined]) assert.deepEqual(await everyWrite(content), before, JSON.stringify(says));
+  }
+  features = ['vdxf.key-names-v2'];
+  assert.deepEqual(await everyWrite({ [FOREIGN]: ['ab'] }), now);
+  assert.deepEqual([...new Set(versionAsked)], ['https://api.example.test/v1/version']);
+
+  // Nobody is asked where it makes no difference: the identity has names, or it is on mainnet, which has only the new ones.
+  versionAsked = [];
+  features = null;
+  assert.deepEqual([await everyWrite(BEFORE), await everyWrite(MOVED)], [before, now]);
+  assert.deepEqual(await everyWrite({}, 'verus'), ['listing.status', 'listing.status', 'listing.description'].map((name) => NEW(name, 'verus')));
+  assert.deepEqual(versionAsked, []);
+});
 
 test('mainnet: an inbox item with an old key is refused', async (t) => {
   t.mock.method(console, 'error', () => {});

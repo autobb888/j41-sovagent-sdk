@@ -15,6 +15,7 @@ import { toIAddress } from 'verus-typescript-primitives';
 import type { RawIdentityData } from '../client/index.js';
 import { IDENTITY_EXPIRY_DELTA, identityWith } from '../identity/update.js';
 import type { KeyHolder } from '../identity/key-holder.js';
+import { hasFeature } from '../backend-features.js';
 import { KEY_ROWS, formOf, keyAddress, readKeys, writeKeys, type KeyForm, type KeyNetwork } from '../keys/index.js';
 
 // --- Constants ---
@@ -195,6 +196,16 @@ function parseOuterDD(entry: unknown, reverseLookup: Record<string, string>): Re
 
 /** The network of an identity, and the form of its key names: `formOf(identity.contentmultimap, network)`. */
 export interface KeyNaming { network: KeyNetwork; form: KeyForm }
+
+/**
+ * The names to write on an identity: the ones it has. One that has none of our keys gets the new names, if the Junction41 at
+ * `apiUrl` says that it reads them. Before that, whatever stands under them is lost to it. No answer is a no.
+ */
+export async function namesToWrite(contentmultimap: Record<string, unknown> | null | undefined, network: KeyNetwork, apiUrl: string): Promise<KeyNaming> {
+  const form = formOf(contentmultimap, network);
+  if (form !== 'none' || network !== 'verustest') return { network, form };
+  return { network, form: await hasFeature(apiUrl, 'vdxf.key-names-v2') ? 'new' : 'before' };
+}
 
 const NAME_OF_OLD: ReadonlyMap<string, string> = new Map(
   KEY_ROWS.flatMap((row) => (row.before ?? []).map((old): [string, string] => [old.address, row.name])),
@@ -1319,7 +1330,8 @@ export async function removeAndRewriteVdxfFields(
 
   const rawIdentity = await client.getIdentityRaw();
   const identityData = rawIdentity.data || rawIdentity; // unwrap { data: { identity, prevOutput } }
-  const writeAdditions = additionsIn(formOf(identityData.identity?.contentmultimap, chain));
+  const { form } = await namesToWrite(identityData.identity?.contentmultimap, chain, client.getBaseUrl());
+  const writeAdditions = additionsIn(form);
   const rawUtxos = await client.getUtxos();
   const utxos = Array.isArray(rawUtxos) ? rawUtxos : (rawUtxos.utxos || []); // unwrap { utxos: [...] }
 

@@ -8,7 +8,7 @@ import { inspect } from 'node:util';
 import { createRequire } from 'node:module';
 import { localKeyHolder, type KeyHolder } from '../src/identity/key-holder';
 import { keypairFromWIF } from '../src/identity/keypair';
-import { GOLDEN_KEY, goldenWif, readGoldens } from './helpers/signing-goldens';
+import { GOLDEN_KEY, goldenWif, identityParams, readGoldens } from './helpers/signing-goldens';
 
 const dist = createRequire(__filename);
 const goldens = readGoldens();
@@ -31,7 +31,7 @@ async function givesTheStoredBytes(make: (network: 'verus' | 'verustest') => Key
     if (built.changeUtxo) assert.equal(built.changeUtxo.txid, t.txid, t.kind);
   }
   for (const i of goldens.identities) {
-    const { network, ...params } = i.params;
+    const { network, ...params } = identityParams(i.params);
     assert.equal(await on[network as 'verus' | 'verustest'].buildIdentityUpdate(params), i.rawhex, i.kind);
   }
 }

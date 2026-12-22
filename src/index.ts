@@ -202,6 +202,7 @@ export {
   buildContentMultimapRemove,
   removeAndRewriteVdxfFields,
   resolveVdxfFieldRef,
+  namesToWrite,
   renameKeys,
   moveToNewKeys,
   KeyMoveError,

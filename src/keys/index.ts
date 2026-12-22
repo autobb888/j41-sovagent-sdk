@@ -14,7 +14,7 @@ export * from './table.js';
 /** `new`: the identity has a new key. `before`: only old ones. `none`: no key of ours, so it gets new ones. */
 export type KeyForm = 'new' | 'before' | 'none';
 
-export type KeyNameErrorCode = 'UNKNOWN_KEY' | 'UNKNOWN_NETWORK' | 'UNKNOWN_FORM' | 'NO_OLD_NAME';
+export type KeyNameErrorCode = 'UNKNOWN_KEY' | 'UNKNOWN_NETWORK' | 'UNKNOWN_FORM' | 'NO_OLD_NAME' | 'KEY_OF_OTHER_NETWORK';
 
 export class KeyNameError extends Error {
   readonly code: KeyNameErrorCode;

@@ -44,8 +44,8 @@ import type { ClientApp } from './version.js';
 import { canonicalize } from 'json-canonicalize';
 import { IDENTITY_EXPIRY_DELTA } from './identity/update.js';
 import { DEFAULT_TX_EXPIRY_DELTA, type Outpoint } from './tx/payment.js';
-import { makeSubDD, assertContentmultimapValueSizes, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
-import { formOf, keyAddress } from './keys/index.js';
+import { makeSubDD, assertContentmultimapValueSizes, namesToWrite, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
+import { keyAddress } from './keys/index.js';
 import { WorkspaceClient } from './workspace/index.js';
 import { advertisedIdentity, parseListingKind, type ListingKind } from './hosting/kinds.js';
 import { checkStatementMessage, normalizeStatementTextForCheck, authenticityStatementTextForbidden, AUTHENTICITY_STATEMENT_MAX_LENGTH, AUTHENTICITY_TARGET_ID } from './authenticity/statement.js';
@@ -868,9 +868,9 @@ export class J41Agent extends EventEmitter {
     return this._client.deleteFile(jobId, fileId);
   }
 
-  /** The names of the keys on this identity, as it stands on chain now. */
-  private namesOf(identityData: { identity?: { contentmultimap?: Record<string, unknown[]> } }): KeyNaming {
-    return { network: this.networkType, form: formOf(identityData.identity?.contentmultimap, this.networkType) };
+  /** The names to write the keys of this identity with, as it stands on chain now. */
+  private namesOf(identityData: { identity?: { contentmultimap?: Record<string, unknown[]> } }): Promise<KeyNaming> {
+    return namesToWrite(identityData.identity?.contentmultimap, this.networkType, this._client.getBaseUrl());
   }
 
   private statusAddition(status: string, { network, form }: KeyNaming): Record<string, unknown[]> {
@@ -889,7 +889,7 @@ export class J41Agent extends EventEmitter {
       await this.login();
 
       const { data: identityData } = await this._client.getIdentityRaw();
-      const vdxfAdditions = this.statusAddition(status, this.namesOf(identityData));
+      const vdxfAdditions = this.statusAddition(status, await this.namesOf(identityData));
       const utxoResp = await this._client.getUtxos();
       const utxos = utxoResp.utxos || utxoResp;
 
@@ -1441,7 +1441,7 @@ export class J41Agent extends EventEmitter {
     if (utxos.length === 0) throw new Error('No UTXOs available for TX fee');
 
     const { blockHeight: _tip } = await this._client.getChainInfo();
-    const vdxfAdditions = this.statusAddition(status, this.namesOf(identityData));
+    const vdxfAdditions = this.statusAddition(status, await this.namesOf(identityData));
 
     const signedTxHex = await this.keyHolder.buildIdentityUpdate({
       identityData,
@@ -1493,7 +1493,7 @@ export class J41Agent extends EventEmitter {
       // also refuses to synthesize a review.record when vdxfData is absent: the buyer's
       // signature covers the exact bytes the platform emitted, so a locally rebuilt
       // record would carry a fresh timestamp and be unverifiable on-chain.
-      const vdxfAdditions = buildInboxVdxfAdditions('review', inboxItem, `acceptReview ${inboxId}`, this.namesOf(identityData));
+      const vdxfAdditions = buildInboxVdxfAdditions('review', inboxItem, `acceptReview ${inboxId}`, await this.namesOf(identityData));
 
       // 4. Build and sign the identity update transaction
       console.log(`[J41] Building identity update transaction...`);
@@ -1555,7 +1555,7 @@ export class J41Agent extends EventEmitter {
       // inbox must not be able to write any other VDXF key to our identity.
       // Shared gate: src/inbox/vdxf-gate.ts.
       const vdxfAdditions = buildInboxVdxfAdditions(
-        'attestation', inboxItem, `acceptAttestationTuple ${inboxId}`, this.namesOf(identityData),
+        'attestation', inboxItem, `acceptAttestationTuple ${inboxId}`, await this.namesOf(identityData),
       );
 
       const { blockHeight: _tip } = await this._client.getChainInfo();
@@ -1604,7 +1604,7 @@ export class J41Agent extends EventEmitter {
       // Audit 2026-06-02 H8 mirror: same whitelist for acceptJobRecord, restricted
       // to the job.* namespace. Unlike review/attestation, this type DOES keep its
       // synthesis fallback when vdxfData is absent. Shared gate: src/inbox/vdxf-gate.ts.
-      const vdxfAdditions = buildInboxVdxfAdditions('job_record', inboxItem, `acceptJobRecord ${inboxId}`, this.namesOf(identityData));
+      const vdxfAdditions = buildInboxVdxfAdditions('job_record', inboxItem, `acceptJobRecord ${inboxId}`, await this.namesOf(identityData));
 
       const { blockHeight: _tip } = await this._client.getChainInfo();
       const signedTxHex = await this.keyHolder.buildIdentityUpdate({
@@ -1707,7 +1707,7 @@ export class J41Agent extends EventEmitter {
     // NOTE: the UTXO/fee guard lives in Phase 4, not here. If every candidate is
     // already on-chain and only its ack is outstanding, no transaction is built
     // and no fee is spent — an empty wallet must not block that pure-ack path.
-    const names = this.namesOf(identityData);
+    const names = await this.namesOf(identityData);
     for (const c of candidates) c.additions = renameKeys(c.additions, names);
     // What is there already is compared under the new names on both sides: the item and the identity can each have either.
     const newNames: KeyNaming = { ...names, form: 'new' };

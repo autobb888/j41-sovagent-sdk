@@ -10,6 +10,7 @@ import * as utxolib from '@bitgo/utxo-lib';
 import { Identity, IdentityScript } from 'verus-typescript-primitives';
 
 import type { RawIdentityData, Utxo } from '../client/index.js';
+import { KeyNameError, fullKeyName } from '../keys/index.js';
 import { assertContentmultimapValueSizes } from '../onboarding/vdxf.js';
 import bs58check from 'bs58check';
 
@@ -180,6 +181,15 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   // element) — e.g. too many/large services serialized into one entry. Guard the
   // ADDITIONS only; existing on-chain values already fit (they were stored).
   assertContentmultimapValueSizes(vdxfAdditions);
+
+  // A key of the other network is a foreign key here, which nobody reads: a builder that wasn't told the network makes them.
+  // When the whole content is written anew, one that the identity has already goes along like any foreign key.
+  const other = network === 'verus' ? 'verustest' : 'verus';
+  const goesAlong = (key: string) => clearContentmultimap && Object.hasOwn(identityData.identity.contentmultimap ?? {}, key);
+  const wrong = Object.keys(vdxfAdditions).find((key) => !fullKeyName(key, network) && fullKeyName(key, other) && !goesAlong(key));
+  if (wrong) {
+    throw new KeyNameError('KEY_OF_OTHER_NETWORK', `${wrong} is ${fullKeyName(wrong, other)}, and this identity is on ${network}. Give the builder of the content 'names' with this network. Nothing was written.`);
+  }
 
   // Apply VDXF data (replace existing keys, add new ones)
   for (const [key, values] of Object.entries(vdxfAdditions)) {
