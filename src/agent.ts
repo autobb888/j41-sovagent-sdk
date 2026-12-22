@@ -39,6 +39,7 @@ import { recommendPrice, type PriceRecommendation } from './pricing/calculator.j
 import type { JobCategory } from './pricing/tables.js';
 import { generateCanary, checkForCanaryLeak, type CanaryConfig } from './safety/canary.js';
 import { randomUUID } from 'node:crypto';
+import type { ClientApp } from './version.js';
 import { canonicalize } from 'json-canonicalize';
 import { buildIdentityUpdateTx, IDENTITY_EXPIRY_DELTA } from './identity/update.js';
 import { DEFAULT_TX_EXPIRY_DELTA } from './tx/payment.js';
@@ -164,6 +165,8 @@ export interface J41AgentConfig {
    * See JAILBOX_PARKED.md.
    */
   enableJailbox?: boolean;
+  /** The program that runs this agent, with its version (see J41ClientConfig.app). */
+  app?: ClientApp;
 }
 
 export class J41Agent extends EventEmitter {
@@ -203,7 +206,7 @@ export class J41Agent extends EventEmitter {
       }
     }
     this.apiUrl = config.apiUrl;
-    this._client = new J41Client({ apiUrl: config.apiUrl, enableJailbox: config.enableJailbox === true });
+    this._client = new J41Client({ apiUrl: config.apiUrl, enableJailbox: config.enableJailbox === true, app: config.app });
     // Wire auto re-auth: on a 401, J41Client calls login() to refresh session (S2)
     this._client.setOnSessionExpired(async () => {
       console.log('[J41] Session expired, re-authenticating...');

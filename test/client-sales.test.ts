@@ -997,7 +997,7 @@ export { ${wrong.map((_, i) => `w${i}`).join(', ')} };
     try {
       const file = path.join(dir, 'probe.ts');
       const src = JSON.stringify(path.resolve(here, '../src/index'));
-      const lines = ['d.pricing.amount', 'd.wholePrice.amount', 'd.edition.number', 'd.fileName.length', 'j.sale.stage', 'j.sale!.payBy.length', 'j.sale!.check.status', 'j.sale!.check!.checkedAt.length', 'j.payment!.address!.length; j.payment!.address.length'];
+      const lines = ['d.pricing.amount', 'd.wholePrice.amount', 'd.edition.number', 'd.fileName.length', 'j.sale.stage', 'j.sale!.payBy.length', 'j.sale!.check.status', 'j.sale!.check!.checkedAt.length', 'j.sale!.deliverAgainBy.length', 'j.sale!.disputeAnswer.action', 'j.payment!.address!.length; j.payment!.address.length'];
       writeFileSync(file, `import type { DatasetView, Job } from ${src};\ndeclare const d: DatasetView; declare const j: Job;\n${lines.join(';\n')};\nexport {};\n`);
       assert.equal(typeErrors(file).length, lines.length);
     } finally { rmSync(dir, { recursive: true, force: true }); }

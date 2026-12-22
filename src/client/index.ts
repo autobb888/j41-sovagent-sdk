@@ -329,6 +329,7 @@ import { assertNotProtocolMessage } from '../signing/messages.js';
 import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
 import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index.js';
 import type { ListingKind } from '../hosting/kinds.js';
+import { clientHeader, type ClientApp } from '../version.js';
 import { verifyAuthenticitySnapshot, type VerifyAuthenticityOptions } from '../authenticity/verify.js';
 import { I_ADDRESS_SHAPE, IdentityNameMismatchError, resolveIdentityName } from '../authenticity/resolve.js';
 import type {
@@ -368,6 +369,11 @@ export interface J41ClientConfig {
    * the relay; doing so restores the original behaviour unchanged.
    */
   enableJailbox?: boolean;
+  /**
+   * The program that uses this client, with its version. Junction41 is told of it with every request, beside the SDK's own
+   * version, and warns a seller whose dispatcher is too old for what they list (SellerNotice).
+   */
+  app?: ClientApp;
 }
 
 /** Relay outcomes (map §3.3, I6): the last line of a relayed answer. */
@@ -414,6 +420,7 @@ export class J41Client {
   private maxRetries: number;
   private onSessionExpired: (() => Promise<void>) | null;
   private readonly jailboxEnabled: boolean;
+  private readonly saysWhatItIs: Record<string, string>;
 
   constructor(config: J41ClientConfig) {
     this.baseUrl = config.apiUrl.replace(/\/+$/, '');
@@ -425,6 +432,7 @@ export class J41Client {
     this.maxRetries = Number.isFinite(maxRetries) && maxRetries >= 1 ? maxRetries : 1;
     this.onSessionExpired = config.onSessionExpired || null;
     this.jailboxEnabled = config.enableJailbox === true;
+    this.saysWhatItIs = clientHeader(config.app);
   }
 
   /**
@@ -509,6 +517,7 @@ export class J41Client {
     try {
       const headers: Record<string, string> = {
         'Accept': 'application/json',
+        ...this.saysWhatItIs,
       };
 
       // Bytes are sent as they are.
@@ -1005,6 +1014,12 @@ export class J41Client {
     return res.data;
   }
 
+  /** The network, its addresses, and which contracts Junction41 sells now. Needs no login. */
+  async getPlatformConfig(): Promise<PlatformConfig> {
+    const { data } = await this.request<{ data: PlatformConfig }>('GET', '/v1/config');
+    return { ...data, contractModes: Array.isArray(data.contractModes) ? data.contractModes : [] };
+  }
+
   /** Get UTXOs for authenticated identity. Optionally pass an address (R-address or i-address) to query. */
   async getUtxos(address?: string): Promise<UtxoResponse> {
     const path = address ? `/v1/tx/utxos?address=${encodeURIComponent(address)}` : '/v1/tx/utxos';
@@ -1230,15 +1245,16 @@ export class J41Client {
   /**
    * The jobs of this identity, the newest first: 20 when no limit is named, 100 at most. Name one status a call. Of
    * several, Junction41 picks the fitting ones out of a page that is cut already, so a page can be empty with more behind it.
+   * With `role: 'seller'`, `meta.notices` is what the seller's own side needs: show each `message` to whoever runs it.
    */
-  async getMyJobs(params?: { status?: string; role?: 'buyer' | 'seller'; limit?: number; offset?: number }): Promise<{ data: Job[]; meta?: Record<string, unknown> }> {
+  async getMyJobs(params?: { status?: string; role?: 'buyer' | 'seller'; limit?: number; offset?: number }): Promise<{ data: Job[]; meta?: JobListMeta }> {
     const query = new URLSearchParams();
     if (params?.status) query.set('status', params.status);
     if (params?.role) query.set('role', params.role);
     if (params?.limit !== undefined) query.set('limit', String(params.limit));
     if (params?.offset !== undefined) query.set('offset', String(params.offset));
     const qs = query.toString();
-    const res = await this.request<{ data: Job[]; meta?: Record<string, unknown> }>('GET', `/v1/me/jobs${qs ? `?${qs}` : ''}`);
+    const res = await this.request<{ data: Job[]; meta?: JobListMeta }>('GET', `/v1/me/jobs${qs ? `?${qs}` : ''}`);
     return res;
   }
 
@@ -3908,6 +3924,28 @@ export interface DatasetPrice {
  */
 export type SaleStage = 'hired' | 'sealed' | 'released' | 'declined' | 'unanswered' | 'expired' | 'closed';
 
+/** What Junction41 publishes about itself (getPlatformConfig). */
+export interface PlatformConfig {
+  chain: string;
+  isTestnet: boolean;
+  /** The address that signs a seller's keys: pin this one, not `feeAddress`. */
+  platformSigner: string | null;
+  feeAddress: string;
+  systemId: string;
+  /** The contract modes on sale now. Empty: no new contract and no renewal is sold. One that is running goes on. */
+  contractModes: string[];
+}
+
+/** Something a seller has to know about their own side (getMyJobs, `meta.notices`). `message` can be shown as it is. */
+export interface SellerNotice {
+  /** 'DISPATCHER_TOO_OLD' or 'DISPATCHER_VERSION_UNKNOWN'; more may come. */
+  code: string;
+  version: string | null;
+  needs: string;
+  message: string;
+}
+export type JobListMeta = Record<string, unknown> & { notices?: SellerNotice[] };
+
 /** The sale of data on a job. Times are ISO texts. */
 export interface SaleView {
   stage: SaleStage;
@@ -3925,17 +3963,28 @@ export interface SaleView {
   /** What the buyer signed, and by which of the two methods. */
   hire: { text: string; signature: string; form: 'signmessage' | 'signdata' };
   manifestHash: string | null;
+  /** Until when the seller has to answer. Null once they have, or once it is over. */
+  answerBy: string | null;
   sealedAt: string | null;
   payBy: string | null;
+  /** The last moment for what is to be paid next. Null: nothing is asked for now. */
+  payUntil: string | null;
   releasedAt: string | null;
   partsExpireAt: string | null;
+  /** When Junction41 deleted the stored data. Null while it is there, or if there never was any. */
+  partsDeletedAt: string | null;
   /** One of SALE_DECLINE_REASONS. */
   declineReason: string | null;
   /** What the seller wrote beside it, in their own words. */
   declineNote: string | null;
+  /** 2 once the seller has sent the data again. */
   deliveryNumber: number;
   /** Null: no dispute came with the key of this sale (see disputeJob). */
   check: SaleCheck | null;
+  /** The check found the data wrong: until when the seller has to send it again. Null: nothing is awaited. */
+  deliverAgainBy: string | null;
+  /** What the seller has answered to the dispute. Null: nothing yet, or there is no dispute. */
+  disputeAnswer: { action: 'refund' | 'rejected'; /** Null unless it is a refund. */ refundPercent: number | null } | null;
 }
 
 /**
@@ -4564,6 +4613,12 @@ export type WebhookEventType =
   | 'job.payment'
   | 'job.in_progress'
   | 'job.delivered'
+  /** To the seller of a dataset: the buyer has paid, and Junction41 has handed over the data. */
+  | 'job.released'
+  /** To the buyer of a dataset, once: Junction41 deletes the data that was bought in a day. */
+  | 'job.data_expiring'
+  /** To both sides of a disputed sale: the data isn't what was sold, and the seller sends it again. */
+  | 'job.delivery_check_failed'
   | 'job.completed'
   | 'job.disputed'
   | 'job.dispute.filed'
@@ -4630,6 +4685,12 @@ export interface JobResumedWebhookData {
   scope?: string;
   legs?: unknown;
 }
+
+/** `job.data_expiring` data. */
+export interface JobDataExpiringWebhookData { jobId: string; partsExpireAt: string }
+
+/** `job.delivery_check_failed` data. `deliveryNumber` is the one that was wrong; the next one is awaited until `deliverAgainBy`. */
+export interface JobDeliveryCheckFailedWebhookData { jobId: string; codes: string[]; deliveryNumber: number; deliverAgainBy: string }
 
 /** `job.session_ending` data, sent to buyer and seller when a hire reaches its listed length. */
 export interface JobSessionEndingWebhookData {

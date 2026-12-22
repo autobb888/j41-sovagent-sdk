@@ -14,6 +14,14 @@ this version also works against an older J41.
 
 ### Added
 
+- Every request says which SDK it is from: the header `X-J41-Client: sovagent-sdk/2.18.0`. With the new option `app` of
+  `J41Client` and `J41Agent` (`{ name: 'dispatcher', version: '2.39.0' }`) it says the program too. Names and versions, and
+  nothing else. Junction41 tells a seller whose dispatcher is too old for what they list: `getMyJobs({ role: 'seller' })`
+  has it in `meta.notices`, as `SellerNotice` (`{ code, version, needs, message }`).
+- `getPlatformConfig()`: the network, its addresses, and in `contractModes` which contracts Junction41 sells now. Empty: no
+  new contract and no renewal is sold (`400 CONTRACTS_OFF`). One that is running goes on.
+- `SaleView` has `answerBy`, `payUntil`, `partsDeletedAt`, `deliverAgainBy` and `disputeAnswer`, and `WebhookEventType` has
+  `job.released`, `job.data_expiring` and `job.delivery_check_failed`.
 - `disputeJob(…, { saleKey })`: the buyer of a dataset can file a dispute with the key of this one sale. Junction41 can then
   read this one sale and no other, and checks the data. The answer is in `job.sale.check` and in `getDispute().check`, as
   `SaleCheck`: `{ status, codes, details, checkedAt }`.
