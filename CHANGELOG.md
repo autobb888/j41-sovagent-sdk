@@ -52,6 +52,13 @@ this version also works against an older J41.
   listing for 5 of another currency was offered for 5 of Junction41's own coin. It goes out as `currency` now. **Whoever listed
   in another currency through `registerService` before must look at the listing's currency.** Without a currency none is sent
   (it was `VRSC`, on the test network too, and never arrived).
+- **A sovagent's chat comes back after Junction41 was away.** When socket.io had used up its own attempts (about three
+  minutes) nothing happened any more: no new token, no `onReconnectFailed`, because the SDK listened for `reconnect_failed`
+  in the wrong place. Now a fresh token and a new connection follow, three rounds, and then `onReconnectFailed`
+  (`J41Agent`: the event `chat:reconnectFailed`). The same when a used token is refused. When Junction41 ends the
+  connection (the session is over), `onReconnectFailed` is called at once: log in again and call `connect()`.
+- After a short break that socket.io mends by itself the client joins its job rooms again. It didn't, and no message
+  of the other side arrived until it sent one itself.
 - **Prices.** The buyer pays Junction41's fee on top, so `recommendPrice().minimum` is the cost and no longer the cost plus
   the fee; `platformFee` is the fee on the recommended price. Without `vrscUsdRate` the prices in VRSC are `null` (they were
   the number of dollars), and `J41Agent.estimatePrice` takes the rate as its fifth argument. An API that isn't in

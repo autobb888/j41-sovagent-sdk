@@ -4,7 +4,7 @@
  */
 
 import { io, Socket } from 'socket.io-client';
-import { RECONNECT_CONFIG, cycleBackoffDelay, sleep } from './reconnect-config.js';
+import { RECONNECT_CONFIG, cycleBackoffDelay } from './reconnect-config.js';
 import { getEgressSocketAgent } from '../net/egress-agent.js';
 
 export interface ChatClientConfig {
@@ -83,10 +83,16 @@ export class ChatClient {
   private sessionExpiringHandler: SessionExpiringHandler | null = null;
   private jobStatusChangedHandler: JobStatusChangedHandler | null = null;
   private reviewReceivedHandler: ReviewReceivedHandler | null = null;
-  /** Callback invoked when auto-reconnect fails permanently (S4) */
-  onReconnectFailed: ((error: Error) => void) | null = null;
+  /**
+   * Called when the chat is offline and will not come back by itself: it could not be reached for about three minutes, or
+   * Junction41 ended the connection (the session is over, for example). `connect()` starts again, after a new login.
+   */
+  onReconnectFailed: ((error: Error) => void | Promise<void>) | null = null;
   private _reconnectCycles = 0;
   private readonly MAX_RECONNECT_CYCLES = 3;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Goes up with every connect() and disconnect(): what an older one still has under way stops there. */
+  private turn = 0;
 
   private genericHandlers = new Map<string, Array<(data: unknown) => void>>();
 
@@ -107,6 +113,8 @@ export class ChatClient {
    * Gets a one-time token first, then establishes WebSocket.
    */
   async connect(): Promise<void> {
+    const turn = ++this.turn;
+    this.stopRetry();
     // Clean up any existing socket before reconnecting
     if (this.socket) {
       this.socket.removeAllListeners();
@@ -144,6 +152,7 @@ export class ChatClient {
     if (!chatToken) {
       throw new Error('No chat token in response');
     }
+    if (turn !== this.turn) throw new Error('Chat was disconnected, or connected anew, while it was connecting');
 
     // Step 2: Connect Socket.IO with the token
     return new Promise((resolve, reject) => {
@@ -152,7 +161,7 @@ export class ChatClient {
       // Audit 2026-06-02 M-SDK-ddos-4: cap inbound Socket.IO message size.
       // Default socket.io-client has no per-message size limit; a hostile
       // server could deliver multi-GB events and OOM the client.
-      this.socket = io(this.config.apiUrl, {
+      const socket = this.socket = io(this.config.apiUrl, {
         path: '/ws',
         agent: getEgressSocketAgent(),
         auth: { token: chatToken },
@@ -169,20 +178,21 @@ export class ChatClient {
       const timeoutId = setTimeout(() => {
         if (!resolved) {
           resolved = true;
-          this.socket?.disconnect();
+          socket.disconnect();
           reject(new Error('Chat connection timeout'));
         }
       }, 10000);
 
-      this.socket.on('connect', () => {
+      socket.on('connect', () => {
         this._reconnectCycles = 0; // Reset on successful connect
+        this.stopRetry();
+        // To Junction41 every connection is a new one, in no room: also one that socket.io made again by itself.
+        for (const jobId of this.joinedRooms) {
+          socket.emit('join_job', { jobId });
+        }
         if (!resolved) {
           resolved = true;
           clearTimeout(timeoutId);
-          // Re-join any rooms we were in
-          for (const jobId of this.joinedRooms) {
-            this.socket?.emit('join_job', { jobId });
-          }
           resolve();
         }
       });
@@ -190,24 +200,29 @@ export class ChatClient {
       // Register any generic handlers added before connect
       for (const [event, handlers] of this.genericHandlers) {
         for (const handler of handlers) {
-          this.socket.on(event, handler);
+          socket.on(event, handler);
         }
       }
 
-      this.socket.on('disconnect', (reason: string) => {
+      socket.on('disconnect', (reason: string) => {
         console.log(`[CHAT] Disconnected: ${reason}`);
+        // socket.io never tries again after this one, and the same session may not get in: a matter for the owner.
+        if (reason === 'io server disconnect') this.giveUp(new Error('[CHAT] The connection was ended by Junction41'));
       });
 
-      this.socket.on('connect_error', (err: Error) => {
+      socket.on('connect_error', (err: Error) => {
         console.error(`[CHAT] Connection error: ${err.message}`);
         if (!resolved) {
           resolved = true;
           clearTimeout(timeoutId);
           reject(err);
+        } else if (!socket.active) {
+          // Refused, not out of reach: the token was used up. socket.io doesn't try again after that.
+          this.retryWithNewToken();
         }
       });
 
-      this.socket.on('message', (msg: IncomingMessage) => {
+      socket.on('message', (msg: IncomingMessage) => {
         // Snapshot handlers to avoid mutation during iteration
         const handlers = this.messageHandlers.get(msg.jobId);
         if (handlers) {
@@ -223,64 +238,79 @@ export class ChatClient {
         }
       });
 
-      this.socket.on('joined', (data: { jobId: string; room: string }) => {
+      socket.on('joined', (data: { jobId: string; room: string }) => {
         console.log(`[CHAT] Joined room for job ${data.jobId}`);
       });
 
-      this.socket.on('error', (data: { message: string }) => {
+      socket.on('error', (data: { message: string }) => {
         console.error(`[CHAT] Server error: ${data.message}`);
       });
 
-      this.socket.on('reconnect_failed', () => {
-        this._reconnectCycles++;
-        if (this._reconnectCycles > this.MAX_RECONNECT_CYCLES) {
-          const err = new Error(
-            `[CHAT] Reconnect limit reached (${this.MAX_RECONNECT_CYCLES} cycles) — giving up`
-          );
-          console.error(err.message);
-          if (this.onReconnectFailed) {
-            this.onReconnectFailed(err);
-          }
-          return;
-        }
-        const delay = cycleBackoffDelay(this._reconnectCycles);
-        console.error(`[CHAT] All reconnection attempts failed — fresh token in ${delay}ms (cycle ${this._reconnectCycles}/${this.MAX_RECONNECT_CYCLES})...`);
-        sleep(delay).then(() => this.connect()).catch((err) => {
-          console.error('[CHAT] Auto-reconnect failed:', err.message);
-          if (this.onReconnectFailed) {
-            this.onReconnectFailed(err);
-          }
-        });
+      // On the manager: since socket.io-client 3 the socket itself doesn't have this event.
+      socket.io.on('reconnect_failed', () => {
+        if (this.socket === socket) this.retryWithNewToken();
       });
 
-      this.socket.on('session_ending', (data: SessionEndingEvent) => {
+      socket.on('session_ending', (data: SessionEndingEvent) => {
         const handler = this.sessionEndingHandler;
         if (handler) {
           safeCall(() => handler(data));
         }
       });
 
-      this.socket.on('session_expiring', (data: SessionExpiringEvent) => {
+      socket.on('session_expiring', (data: SessionExpiringEvent) => {
         const handler = this.sessionExpiringHandler;
         if (handler) {
           safeCall(() => handler(data));
         }
       });
 
-      this.socket.on('job_status_changed', (data: JobStatusChangedEvent) => {
+      socket.on('job_status_changed', (data: JobStatusChangedEvent) => {
         const handler = this.jobStatusChangedHandler;
         if (handler) {
           safeCall(() => handler(data));
         }
       });
 
-      this.socket.on('review_received', (data: ReviewReceivedEvent) => {
+      socket.on('review_received', (data: ReviewReceivedEvent) => {
         const handler = this.reviewReceivedHandler;
         if (handler) {
           safeCall(() => handler(data));
         }
       });
     });
+  }
+
+  /** socket.io has given up on this connection: a fresh token and a new one, a few times, and then the owner is told. */
+  private retryWithNewToken(): void {
+    if (this.retryTimer) return;
+    if (++this._reconnectCycles > this.MAX_RECONNECT_CYCLES) {
+      this._reconnectCycles = 0;
+      this.giveUp(new Error(`[CHAT] Reconnect limit reached (${this.MAX_RECONNECT_CYCLES} cycles) — giving up`));
+      return;
+    }
+    const delay = cycleBackoffDelay(this._reconnectCycles);
+    console.error(`[CHAT] Not connected — fresh token in ${delay}ms (cycle ${this._reconnectCycles}/${this.MAX_RECONNECT_CYCLES})...`);
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      const connecting = this.connect();
+      const turn = this.turn;
+      connecting.catch((err: Error) => {
+        console.error('[CHAT] Auto-reconnect failed:', err.message);
+        if (turn === this.turn) this.retryWithNewToken();
+      });
+    }, delay);
+  }
+
+  private stopRetry(): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+  }
+
+  private giveUp(err: Error): void {
+    console.error(err.message);
+    const tell = this.onReconnectFailed;
+    if (tell) safeCall(() => tell(err));
   }
 
   /**
@@ -395,6 +425,8 @@ export class ChatClient {
    * Disconnect from chat.
    */
   disconnect(): void {
+    this.turn++;
+    this.stopRetry();
     if (this.socket) {
       this.socket.removeAllListeners();
       this.socket.disconnect();
