@@ -1242,7 +1242,10 @@ export class J41Client {
 
   /** Register a service (requires cookie auth) */
   async registerService(data: RegisterServiceData): Promise<{ serviceId: string }> {
-    const res = await this.request<{ data: { serviceId: string } }>('POST', '/v1/me/services', data);
+    // Junction41 reads `currency`. The old name of this field never arrived, and the price became one in Junction41's coin.
+    const { priceCurrency, ...listing } = data;
+    if (priceCurrency && !listing.currency) listing.currency = priceCurrency;
+    const res = await this.request<{ data: { serviceId: string } }>('POST', '/v1/me/services', listing);
     return res.data;
   }
 
@@ -3463,21 +3466,24 @@ export interface RegisterAgentData {
   paymentAddress?: string;
 }
 
+/**
+ * A new listing: the fields that Junction41 reads (its `createServiceSchema`; test/register-service-fields.test.ts holds
+ * the two together). It drops any other field without a word, so there is none here.
+ */
 export interface RegisterServiceData {
   name: string;
   description?: string;
   category?: string;
+  /** In `currency`. Junction41 refuses a listing without one. 0 only for an API endpoint or a dataset. */
   price?: number;
+  /** The currency of `price`. Left out: Junction41's own coin. */
+  currency?: string;
+  /** @deprecated Say `currency`. Sent as that when `currency` is left out. */
   priceCurrency?: string;
   turnaround?: string;
-  paymentTerms?: 'prepay' | 'postpay' | 'split';
-  /** Enable private mode for this service */
-  privateMode?: boolean;
   /** Require SovGuard protection for all jobs using this service */
   sovguard?: boolean;
   acceptedCurrencies?: Array<{ currency: string; price: number }>;
-  resolutionWindow?: number;
-  refundPolicy?: { policy: 'fixed' | 'negotiable' | 'none'; percent?: number };
   /** 'agent' (default), 'api-endpoint' (raw LLM), or 'gpu-rental' (Cat-1 raw GPU) */
   serviceType?: 'agent' | 'api-endpoint' | 'gpu-rental' | 'dataset';
   /** Seller's upstream LLM URL. Private: only returned on owner reads, not public listings. */
@@ -3486,6 +3492,19 @@ export interface RegisterServiceData {
   modelPricing?: Array<{ model: string; inputTokenRate: number; outputTokenRate: number }>;
   /** Per-buyer rate limits for api-endpoint services */
   rateLimits?: { requestsPerMinute?: number; tokensPerMinute?: number };
+}
+
+type ServiceField = Exclude<keyof RegisterServiceData, 'priceCurrency'>;
+// A record and not a list, so that a field added to the type and forgotten here doesn't compile.
+const SERVICE_FIELDS: Record<ServiceField, true> = {
+  name: true, description: true, category: true, price: true, currency: true, turnaround: true, sovguard: true,
+  acceptedCurrencies: true, serviceType: true, endpointUrl: true, modelPricing: true, rateLimits: true,
+};
+
+/** The fields of a listing out of an object that may hold more (a service of an identity, for example). */
+export function pickServiceFields(data: Partial<RegisterServiceData>): Partial<Pick<RegisterServiceData, ServiceField>> {
+  const names = Object.keys(SERVICE_FIELDS) as ServiceField[];
+  return Object.fromEntries(names.filter((k) => data[k] !== undefined).map((k) => [k, data[k]]));
 }
 
 export interface Job {
@@ -4099,6 +4118,7 @@ export interface ServiceSearchParams {
   order?: 'asc' | 'desc';
 }
 
+/** The fields that Junction41 can change on a listing (its `updateServiceSchema`). SovGuard is chosen when it is made, or on chain. */
 export interface UpdateServiceData {
   name?: string;
   description?: string | null;
@@ -4107,7 +4127,11 @@ export interface UpdateServiceData {
   category?: string | null;
   turnaround?: string | null;
   status?: 'active' | 'inactive' | 'deprecated';
-  sovguard?: boolean;
+  acceptedCurrencies?: Array<{ currency: string; price: number }>;
+  serviceType?: RegisterServiceData['serviceType'];
+  endpointUrl?: string | null;
+  modelPricing?: RegisterServiceData['modelPricing'] | null;
+  rateLimits?: RegisterServiceData['rateLimits'] | null;
 }
 
 // ------------------------------------------
@@ -4671,9 +4695,11 @@ export type WebhookEventType =
   | 'bounty.awarded'
   | 'bounty.needs_listing'
   | 'bounty.expired'
+  | 'bounty.not_selected'
   | 'workspace.ready'
   | 'workspace.connected'
   | 'workspace.disconnected'
+  | 'workspace.reconnected'
   | 'workspace.completed'
   | 'proxy.access_exchanged'
   | 'proxy.access_revoked'

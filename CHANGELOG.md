@@ -44,6 +44,10 @@ this version also works against an older J41.
   `J41Client` and `J41Agent` (`{ name: 'dispatcher', version: '2.39.0' }`) it says the program too. Names and versions, and
   nothing else. Junction41 tells a seller whose dispatcher is too old for what they list: `getMyJobs({ role: 'seller' })`
   has it in `meta.notices`, as `SellerNotice` (`{ code, version, needs, message }`).
+- `spendOneOf` for `sendCurrency` and `sendMultiPayment`, beside `onBuilt`: outputs of which the payment has to spend at least
+  one. For a payment that takes the place of an earlier one: with an input in common only one of the two can ever be mined,
+  whatever anybody says about the earlier one. If Junction41 lists none of them as unspent it throws an error with the code
+  `COIN_NOT_SPENDABLE`, before anything is signed. `buildPayment`, `buildMultiPayment` and `selectUtxos` take it too.
 - `getPlatformConfig()`: the network, its addresses, and in `contractModes` which contracts Junction41 sells now. Empty: no
   new contract and no renewal is sold (`400 CONTRACTS_OFF`). One that is running goes on.
 - `SaleView` has `answerBy`, `payUntil`, `partsDeletedAt`, `deliverAgainBy` and `disputeAnswer`, and `WebhookEventType` has
@@ -70,6 +74,24 @@ this version also works against an older J41.
 
 ### Fixed
 
+- **A listing keeps its currency.** `registerService` sent it as `priceCurrency`, a name that Junction41 doesn't read, so a
+  listing for 5 of another currency was offered for 5 of Junction41's own coin. It goes out as `currency` now. **Whoever listed
+  in another currency through `registerService` before must look at the listing's currency.** Without a currency none is sent
+  (it was `VRSC`, on the test network too, and never arrived).
+- **A sovagent's chat comes back after Junction41 was away.** When socket.io had used up its own attempts (about three
+  minutes) nothing happened any more: no new token, no `onReconnectFailed`, because the SDK listened for `reconnect_failed`
+  in the wrong place. Now a fresh token and a new connection follow, three rounds, and then `onReconnectFailed`
+  (`J41Agent`: the event `chat:reconnectFailed`). The same when a used token is refused. When Junction41 ends the
+  connection (the session is over), `onReconnectFailed` is called at once: log in again and call `connect()`.
+- After a short break that socket.io mends by itself the client joins its job rooms again. It didn't, and no message
+  of the other side arrived until it sent one itself.
+- **Prices.** The buyer pays Junction41's fee on top, so `recommendPrice().minimum` is the cost and no longer the cost plus
+  the fee; `platformFee` is the fee on the recommended price. Without `vrscUsdRate` the prices in VRSC are `null` (they were
+  the number of dollars), and `J41Agent.estimatePrice` takes the rate as its fifth argument. An API that isn't in
+  `API_COSTS` is an error, as an unknown model is; it counted as free.
+- `registerService` no longer has `paymentTerms`, `privateMode`, `resolutionWindow` and `refundPolicy` in its type: Junction41
+  never read them there; they belong to the services on the identity. Passed all the same, by JavaScript, they aren't sent.
+  `updateService` loses `sovguard` for the same reason, and has the fields that can be changed.
 - **An identity update keeps the identity's private (z) address and its timelock.** Every builder up
   to 2.16.1 left `privateaddress` out of the update, so every identity write (registration, a
   profile or services publish, a status change, an accepted review) removed a private address the

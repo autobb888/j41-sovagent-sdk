@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
 const { estimateJobCost, recommendPrice, privacyPremium } = require('../dist/pricing/calculator.js');
+const { J41Agent } = require('../dist/agent.js');
 const { PLATFORM_FEE, CATEGORY_MARKUPS, LLM_COSTS } = require('../dist/pricing/tables.js');
 
 describe('Pricing Calculator', () => {
@@ -59,6 +60,39 @@ describe('Pricing Calculator', () => {
       assert.ok(rec.recommended.usd > 0, `${category}: recommended should be > 0`);
       assert.ok(rec.rawCost > 0, `${category}: rawCost should be > 0`);
     }
+  });
+
+  // Block 5 part 4, 7: the buyer pays the fee on top of the listing's price (junction41 src/api/routes/jobs.ts), so
+  // what is listed is what the seller gets.
+  it('the least price is the cost: the fee is not taken off the seller', () => {
+    const rec = recommendPrice({ model: 'gpt-4.1', inputTokens: 2000, outputTokens: 1000, category: 'medium', vrscUsdRate: 0.5 });
+    assert.strictEqual(rec.minimum.usd, 0.012);
+    assert.strictEqual(rec.minimum.vrsc, 0.024);
+    assert.strictEqual(rec.minimum.marginPercent, 0);
+    assert.strictEqual(rec.recommended.usd, 0.09);
+    assert.strictEqual(rec.platformFee, 0.0045, '5% of the recommended price, which the buyer pays on top');
+  });
+
+  it('without a rate the price in VRSC is unknown, not the number of dollars', () => {
+    const rec = recommendPrice({ model: 'gpt-4.1', inputTokens: 2000, outputTokens: 1000, category: 'medium' });
+    assert.strictEqual(rec.recommended.usd, 0.09);
+    assert.strictEqual(rec.recommended.vrsc, null);
+    assert.strictEqual(rec.minimum.vrsc, null);
+    for (const bad of [0, -1, NaN, Infinity, null as any]) {
+      assert.throws(() => recommendPrice({ model: 'gpt-4.1', inputTokens: 1, outputTokens: 1, category: 'medium', vrscUsdRate: bad }), /vrscUsdRate/);
+    }
+  });
+
+  it('J41Agent.estimatePrice passes the rate on', () => {
+    const agent = new J41Agent({ apiUrl: 'https://api.example.com', wif: 'x' });
+    assert.strictEqual(agent.estimatePrice('gpt-4.1', 'medium', 2000, 1000, 0.5).recommended.vrsc, 0.18);
+    assert.strictEqual(agent.estimatePrice('gpt-4.1', 'medium').recommended.vrsc, null);
+  });
+
+  it('an API that is not in the table is an error, never free', () => {
+    assert.throws(() => estimateJobCost('gpt-4.1', 1000, 1000, [{ api: 'web-serch', count: 100 }]), /Unknown API: web-serch\. Available: web-search,/);
+    assert.throws(() => recommendPrice({ model: 'gpt-4.1', inputTokens: 1, outputTokens: 1, category: 'medium', additionalApis: [{ api: 'maps', count: 1 }] }), /Unknown API: maps/);
+    assert.ok(Math.abs(estimateJobCost('gpt-4.1', 2000, 1000, [{ api: 'web-search', count: 2 }]) - 0.022) < 1e-12);
   });
 
   it('platform fee is 5%', () => {

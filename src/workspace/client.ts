@@ -258,7 +258,8 @@ export class WorkspaceClient {
         // Don't resolve yet — wait for workspace to be active
       });
 
-      this.socket.on('reconnect_attempt', () => {
+      // On the manager: since socket.io-client 3 the socket itself doesn't have this event.
+      this.socket.io.on('reconnect_attempt', () => {
         this._reconnectCycles++;
         if (this._reconnectCycles > MAX_RECONNECT_CYCLES) {
           // Audit L-SDK-ddos-2: hard-stop further reconnect attempts after

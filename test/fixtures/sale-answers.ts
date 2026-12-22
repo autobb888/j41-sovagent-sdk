@@ -36,7 +36,7 @@ const HIRED: SaleView = {
 const RELEASED: SaleView = {
   ...HIRED, hire: { ...HIRED.hire, form: 'signdata' }, stage: 'released', manifestHash: 'f'.repeat(64), sealedAt: '2026-12-16T01:00:00.000Z', payBy: '2026-12-16T02:00:00.000Z',
   releasedAt: '2026-12-16T03:00:00.000Z', partsExpireAt: '2026-12-16T04:00:00.000Z', declineReason: 'other', declineNote: 'It is older than 8 days.', deliveryNumber: 2,
-  check: { status: 'failed', codes: ['ROW_PROOF'], details: ['The rows and their proof do not lead to the root that the seller published for this edition.'], checkedAt: '2026-12-16T05:00:00.000Z' },
+  check: { status: 'failed', codes: ['ROW_PROOF'], details: ["The seller's proof is wrong: it doesn't show that these rows were in edition 3."], checkedAt: '2026-12-16T05:00:00.000Z' },
   answerBy: null, deliverAgainBy: '2026-12-17T05:00:00.000Z', disputeAnswer: { action: 'refund', refundPercent: 100 },
 };
 export const SALES = [HIRED, RELEASED];

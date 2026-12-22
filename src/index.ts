@@ -97,7 +97,7 @@ export { loginWithConsent, type LoginConsentResult } from './auth/login-consent.
 export { buildIdentityUpdateTx, type IdentityUpdateParams } from './identity/update.js';
 
 // Transaction builder
-export { buildPayment, buildMultiPayment, selectUtxos, wifToAddress, wifToPubkey, buildP2IDScript, isIAddress, type PaymentParams, type MultiPaymentParams, type MultiPaymentResult, type PaymentOutput } from './tx/payment.js';
+export { buildPayment, buildMultiPayment, selectUtxos, wifToAddress, wifToPubkey, buildP2IDScript, isIAddress, type PaymentParams, type MultiPaymentParams, type MultiPaymentResult, type PaymentOutput, type Outpoint } from './tx/payment.js';
 
 // Safety — canary tokens + communication policy
 export { generateCanary, checkForCanaryLeak, protectSystemPrompt, type CanaryConfig } from './safety/canary.js';

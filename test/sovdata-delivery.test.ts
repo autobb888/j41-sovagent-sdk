@@ -212,6 +212,8 @@ const codes = (r: ContentCheck) => {
   assert.equal(r.ok, r.failures.length === 0);
   assert.equal(new Set(r.failures.map((f) => f.code)).size, r.failures.length, 'one entry for each code');
   for (const f of r.failures) assert.ok(f.detail.length > 10 && f.detail.length <= 200 && /^[\x20-\x7e]+$/.test(f.detail), f.detail);
+  // Buyer and seller read these in a dispute, so none of the words of the format are in them.
+  for (const f of r.failures) assert.doesNotMatch(f.detail, /manifest|root\b|fingerprint|UTF-8|JSON|\bterms\b|bytes|content/i);
   return r.failures.map((f) => f.code);
 };
 const passes = (d: Delivered, rows: number, what = '') => assert.deepEqual(checkContent(d, H), { ok: true, rows, failures: [] }, what);

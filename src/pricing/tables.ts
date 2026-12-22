@@ -138,7 +138,7 @@ export const CATEGORY_MARKUPS: Record<JobCategory, MarkupRange> = {
 } as const;
 
 /**
- * Platform fee — 5% of transaction value.
- * Deducted from the seller's payout.
+ * Platform fee — 5% of the price of a hire.
+ * The buyer pays it on top; the seller gets the whole price.
  */
 export const PLATFORM_FEE = 0.05;

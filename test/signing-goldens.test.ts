@@ -36,7 +36,8 @@ test('nothing is missing from the file', () => {
     assert.ok(kinds.includes(kind), kind);
   }
   assert.deepEqual(goldens.bound.filter((b) => b.network === 'verustest').map((b) => b.blockHeight), [1, 1371134, 4294967295]);
-  assert.equal(goldens.transactions.length, 16);
+  assert.equal(goldens.transactions.length, 18);
+  assert.equal(goldens.transactions.filter((t) => t.params.spendOneOf).length, 2);
   assert.equal(goldens.identities.length, 6);
 });
 

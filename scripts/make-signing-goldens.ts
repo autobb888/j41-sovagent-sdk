@@ -90,6 +90,7 @@ const bound: Array<{ network: Network; signerIAddress: string; datahashHex: stri
 const rScript = utxolib.address.toOutputScript(R, utxolib.networks.verustest).toString('hex');
 const iScript = buildP2IDScript(ID).toString('hex');
 const coin = (n: number, satoshis: number, address: string, script?: string) => ({ txid: n.toString(16).padStart(2, '0').repeat(32), vout: n % 3, satoshis, address, ...(script ? { script } : {}) });
+const out = ({ txid, vout }: { txid: string; vout: number }) => ({ txid, vout });
 const rCoins = [coin(1, 150_000_000, R, rScript), coin(2, 80_000_000, R), coin(3, 10_000, R, rScript)];
 const iCoins = [coin(4, 120_000_000, ID, iScript), coin(5, 90_000_000, ID, iScript)];
 const two = [{ address: OTHER_ID, amount: 1.9 }, { address: OTHER_R, amount: 0.095 }];
@@ -110,6 +111,9 @@ const transactions = payments.flatMap(({ kind, params }) => [
 ]).concat([
   { kind: 'pay from R, mainnet', params: { ...payments[0].params, network: 'verus', expiryHeight: EXPIRY } },
   { kind: 'multi from i, mainnet', params: { ...payments[6].params, network: 'verus', expiryHeight: EXPIRY } },
+  // Made on 1a176a6, the code before the door that first knew spendOneOf: the wallet alone would take the largest coin.
+  { kind: 'pay from R, in place of an earlier one', params: { toAddress: OTHER_R, amount: 0.5, utxos: rCoins, network: 'verustest', expiryHeight: EXPIRY, spendOneOf: [out(coin(9, 0, R)), out(rCoins[1])] } },
+  { kind: 'multi from i, in place of an earlier one', params: { outputs: two, utxos: iCoins, network: 'verustest', expiryHeight: EXPIRY, spendOneOf: [out(iCoins[1])] } },
 ]);
 
 // --- Identity updates --------------------------------------------------------------------------------------------------
