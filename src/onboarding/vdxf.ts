@@ -198,13 +198,13 @@ function parseOuterDD(entry: unknown, reverseLookup: Record<string, string>): Re
 export interface KeyNaming { network: KeyNetwork; form: KeyForm }
 
 /**
- * The names to write on an identity: the ones it has. One that has none of our keys gets the new names, if the Junction41 at
- * `apiUrl` says that it reads them. Before that, whatever stands under them is lost to it. No answer is a no.
+ * The names to write on an identity: the ones it has. One that has none of our keys gets the new names, if the Junction41 that
+ * `client` talks to says that it reads them. Before that, whatever stands under them is lost to it. No answer is a no.
  */
-export async function namesToWrite(contentmultimap: Record<string, unknown> | null | undefined, network: KeyNetwork, apiUrl: string): Promise<KeyNaming> {
+export async function namesToWrite(contentmultimap: Record<string, unknown> | null | undefined, network: KeyNetwork, client: { getBaseUrl(): string }): Promise<KeyNaming> {
   const form = formOf(contentmultimap, network);
   if (form !== 'none' || network !== 'verustest') return { network, form };
-  return { network, form: await hasFeature(apiUrl, 'vdxf.key-names-v2') ? 'new' : 'before' };
+  return { network, form: await hasFeature(client.getBaseUrl(), 'vdxf.key-names-v2') ? 'new' : 'before' };
 }
 
 const NAME_OF_OLD: ReadonlyMap<string, string> = new Map(
@@ -1330,7 +1330,7 @@ export async function removeAndRewriteVdxfFields(
 
   const rawIdentity = await client.getIdentityRaw();
   const identityData = rawIdentity.data || rawIdentity; // unwrap { data: { identity, prevOutput } }
-  const { form } = await namesToWrite(identityData.identity?.contentmultimap, chain, client.getBaseUrl());
+  const { form } = await namesToWrite(identityData.identity?.contentmultimap, chain, client);
   const writeAdditions = additionsIn(form);
   const rawUtxos = await client.getUtxos();
   const utxos = Array.isArray(rawUtxos) ? rawUtxos : (rawUtxos.utxos || []); // unwrap { utxos: [...] }

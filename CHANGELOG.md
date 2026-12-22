@@ -18,7 +18,7 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
 
 ### Added
 
-- `namesToWrite(contentmultimap, network, apiUrl)`: the names to write on an identity, after asking Junction41 where it matters.
+- `namesToWrite(contentmultimap, network, client)`: the names to write on an identity, after asking Junction41 where it matters.
 - The names: `KEY_ROWS` has each with its address per network and the names it had before, `KEY_OWNER` whose they are.
   `keyAddress`, `fullKeyName`, `formOf` (which names an identity has: `new`, `before` or `none`), `readKeys` (old names to
   new ones), `writeKeys` and `renameKeys` (to the names an identity has; `renameKeys` takes the labels along).

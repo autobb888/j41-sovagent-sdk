@@ -870,7 +870,7 @@ export class J41Agent extends EventEmitter {
 
   /** The names to write the keys of this identity with, as it stands on chain now. */
   private namesOf(identityData: { identity?: { contentmultimap?: Record<string, unknown[]> } }): Promise<KeyNaming> {
-    return namesToWrite(identityData.identity?.contentmultimap, this.networkType, this._client.getBaseUrl());
+    return namesToWrite(identityData.identity?.contentmultimap, this.networkType, this._client);
   }
 
   private statusAddition(status: string, { network, form }: KeyNaming): Record<string, unknown[]> {
