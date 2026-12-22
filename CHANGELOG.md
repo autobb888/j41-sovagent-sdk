@@ -48,6 +48,13 @@ this version also works against an older J41.
 
 ### Fixed
 
+- **A listing keeps its currency.** `registerService` sent it as `priceCurrency`, a name that Junction41 doesn't read, so a
+  listing for 5 of another currency was offered for 5 of Junction41's own coin. It goes out as `currency` now. **Whoever listed
+  in another currency through `registerService` before must look at the listing's currency.** Without a currency none is sent
+  (it was `VRSC`, on the test network too, and never arrived).
+- `registerService` no longer has `paymentTerms`, `privateMode`, `resolutionWindow` and `refundPolicy` in its type: Junction41
+  never read them there; they belong to the services on the identity. Passed all the same, by JavaScript, they aren't sent.
+  `updateService` loses `sovguard` for the same reason, and has the fields that can be changed.
 - **An identity update keeps the identity's private (z) address and its timelock.** Every builder up
   to 2.16.1 left `privateaddress` out of the update, so every identity write (registration, a
   profile or services publish, a status change, an accepted review) removed a private address the

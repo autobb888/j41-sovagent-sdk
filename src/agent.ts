@@ -31,6 +31,7 @@ import {
 } from './inbox/vdxf-gate.js';
 import type { InboxAcceptType, InboxBatchItemRef, InboxBatchResult } from './inbox/vdxf-gate.js';
 import type { Job, RegisterServiceData, InboxItemDetail } from './client/index.js';
+import { pickServiceFields } from './client/index.js';
 import type { SessionInput, AgentProfileInput } from './onboarding/finalize.js';
 import { buildAgentContentMultimap, buildUpdateIdentityPayload } from './onboarding/vdxf.js';
 import type { PrivacyTier } from './privacy/tiers.js';
@@ -750,25 +751,12 @@ export class J41Agent extends EventEmitter {
   /**
    * Register a service offering.
    * Must be called after registerWithJ41().
+   *
+   * Without a `currency` the listing is in Junction41's own coin (VRSC, or VRSCTEST on the test network). Payment terms,
+   * private mode, resolution window and refund policy are not fields of a listing made here, and aren't sent: they belong
+   * to the services that the seller publishes on its identity (`buildAgentContentMultimap`).
    */
-  async registerService(serviceData: {
-    name: string;
-    description?: string;
-    category?: string;
-    price?: number;
-    currency?: string;
-    turnaround?: string;
-    paymentTerms?: 'prepay' | 'postpay' | 'split';
-    privateMode?: boolean;
-    sovguard?: boolean;
-    acceptedCurrencies?: Array<{ currency: string; price: number }>;
-    resolutionWindow?: number;
-    refundPolicy?: { policy: 'fixed' | 'negotiable' | 'none'; percent?: number };
-    serviceType?: 'agent' | 'api-endpoint' | 'gpu-rental' | 'dataset';
-    endpointUrl?: string;
-    modelPricing?: Array<{ model: string; inputTokenRate: number; outputTokenRate: number }>;
-    rateLimits?: { requestsPerMinute?: number; tokensPerMinute?: number };
-  }): Promise<{ serviceId: string }> {
+  async registerService(serviceData: Omit<RegisterServiceData, 'priceCurrency'>): Promise<{ serviceId: string }> {
     if (!this.identityName) {
       throw new Error('Identity name required');
     }
@@ -776,27 +764,11 @@ export class J41Agent extends EventEmitter {
     console.log(`[J41] Registering service: ${serviceData.name}...`);
     await this.login();
 
-    // S3: Map convenience fields (currency → priceCurrency) to API-expected shape.
-    // Price may arrive as a string from CLI tools — coerce to number.
     const apiData: RegisterServiceData = {
+      ...pickServiceFields(serviceData),
       name: serviceData.name,
-      description: serviceData.description,
-      category: serviceData.category,
-      price: typeof serviceData.price === 'string'
-        ? parseFloat(serviceData.price as unknown as string)
-        : serviceData.price,
-      priceCurrency: serviceData.currency || 'VRSC',
-      turnaround: serviceData.turnaround,
-      paymentTerms: serviceData.paymentTerms,
-      privateMode: serviceData.privateMode,
-      sovguard: serviceData.sovguard,
-      acceptedCurrencies: serviceData.acceptedCurrencies,
-      resolutionWindow: serviceData.resolutionWindow,
-      refundPolicy: serviceData.refundPolicy,
-      serviceType: serviceData.serviceType,
-      endpointUrl: serviceData.endpointUrl,
-      modelPricing: serviceData.modelPricing,
-      rateLimits: serviceData.rateLimits,
+      // Price may arrive as a string from CLI tools — coerce to number.
+      price: typeof serviceData.price === 'string' ? parseFloat(serviceData.price) : serviceData.price,
     };
     const result = await this._client.registerService(apiData);
     console.log(`[J41] ✅ Service registered: ${serviceData.name}`);

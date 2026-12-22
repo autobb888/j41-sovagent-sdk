@@ -445,7 +445,7 @@ describe('Job completion helpers (flat format)', () => {
 // ─── 6. Existing tests that still apply ──────────────────────────────
 
 describe('registerService field mapping', () => {
-  it('maps currency to priceCurrency and coerces string price', () => {
+  it('sends the currency under its own name and coerces string price', () => {
     const { J41Agent } = require('../dist/agent.js');
     const { generateKeypair } = require('../dist/identity/keypair.js');
     const kp = generateKeypair('verustest');
@@ -468,14 +468,14 @@ describe('registerService field mapping', () => {
       privateMode: true,
       sovguard: false,
     }).then(() => {
-      assert.strictEqual(captured.priceCurrency, 'VRSC', 'should map currency to priceCurrency');
+      assert.strictEqual(captured.currency, 'VRSC');
       assert.strictEqual(captured.price, 0.5, 'should coerce string price to number');
       assert.strictEqual(typeof captured.price, 'number');
       assert.strictEqual(captured.turnaround, '5 minutes');
-      assert.strictEqual(captured.paymentTerms, 'prepay');
-      assert.strictEqual(captured.privateMode, true);
+      // A service of an identity holds more than a listing: what Junction41 doesn't read here isn't sent.
+      assert.strictEqual('paymentTerms' in captured, false);
+      assert.strictEqual('privateMode' in captured, false);
       assert.strictEqual(captured.sovguard, false);
-      assert.strictEqual(captured.currency, undefined, 'should not pass raw currency');
     });
   });
 });
