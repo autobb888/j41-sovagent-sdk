@@ -13,6 +13,9 @@ import path from 'node:path';
 import { J41Client, J41Error, SALE_DECLINE_REASONS, type Job, type SaleStage } from '../src/client/index.js';
 import { MAX_PART_BYTES } from '../src/sovdata/index.js';
 import { DELIVERY, DATASETS, JOB, ORDER, PRICE } from './fixtures/sale-answers.js';
+import { aSignature } from './helpers/a-signature';
+
+const SIG = aSignature();
 
 const require = createRequire(import.meta.url);
 const BYTES = { 'content-type': 'application/octet-stream' };
@@ -119,7 +122,7 @@ const stored = (bytes: Uint8Array = PART, over: object = {}): Reply =>
   ({ status: 201, body: { data: { deliveryNumber: 1, no: 2, bytes: bytes.length, sha256: sha256(bytes), ...over } } });
 const put = (c: J41Client, bytes: Uint8Array = PART) => c.putSealedPart(ID, 1, 2, bytes, sha256(bytes));
 const QUESTION = { buy: 'rows', where: [{ field: 'genre', op: 'in', value: ['Sci-Fi', '剧情'] }], limit: 100 } as const;
-const SEAL = { manifest: { v: 1, job: 'h' } as any, timestamp: 1_765_900_000, signature: 'c2ln' };
+const SEAL = { manifest: { v: 1, job: 'h' } as any, timestamp: 1_765_900_000, signature: SIG };
 /** The job as both parties read it, with its sale at this stage. */
 const jobAt = (stage: SaleStage, id = ID): Job => ({ ...JOB, id, sale: { ...JOB.sale!, stage } });
 const price = (c: J41Client) => c.getDatasetPrice('Orchard & Co.@', 'na/movies', { edition: 3, question: QUESTION as any });
@@ -904,16 +907,16 @@ describe('a dispute with the key of the sale', () => {
 
   it('the key goes in the body with the filing, and nowhere else', async () => {
     const s = await answering({ body: { data: JOB } });
-    assert.deepEqual(await client(s.url).c.disputeJob('job/1', 'Rows are missing', 'sig', 7, { saleKey: KEY }), JOB);
-    assert.deepEqual([s.seen[0].method, s.seen[0].url, body(s.seen)], ['POST', '/v1/jobs/job%2F1/dispute', { reason: 'Rows are missing', timestamp: 7, signature: 'sig', saleKey: KEY }]);
+    assert.deepEqual(await client(s.url).c.disputeJob('job/1', 'Rows are missing', SIG, 7, { saleKey: KEY }), JOB);
+    assert.deepEqual([s.seen[0].method, s.seen[0].url, body(s.seen)], ['POST', '/v1/jobs/job%2F1/dispute', { reason: 'Rows are missing', timestamp: 7, signature: SIG, saleKey: KEY }]);
     assert.ok(!JSON.stringify([s.seen[0].url, s.seen[0].headers]).includes(KEY));
   });
 
   it('without one the request is the one of before', async () => {
     for (const none of [[], [{}], [{ saleKey: undefined }]] as Array<[{ saleKey?: string }?]>) {
       const s = await answering({ body: { data: JOB } });
-      await client(s.url).c.disputeJob('j', 'r', 'sig', 7, ...none);
-      assert.deepEqual(body(s.seen), { reason: 'r', timestamp: 7, signature: 'sig' });
+      await client(s.url).c.disputeJob('j', 'r', SIG, 7, ...none);
+      assert.deepEqual(body(s.seen), { reason: 'r', timestamp: 7, signature: SIG });
     }
   });
 
@@ -921,7 +924,7 @@ describe('a dispute with the key of the sale', () => {
     const s = await answering({ body: { data: JOB } });
     const { c } = client(s.url);
     for (const bad of [KEY.toUpperCase(), KEY.slice(1), `${KEY}\n`, `0x${KEY.slice(2)}`, '', null, { ivk: KEY }, [KEY], Buffer.from(KEY, 'hex')]) {
-      const e = await failed(c.disputeJob('j', 'r', 'sig', 7, { saleKey: bad as string }));
+      const e = await failed(c.disputeJob('j', 'r', SIG, 7, { saleKey: bad as string }));
       assert.deepEqual(shown(e), [400, 'INVALID_SALE_KEY']);
       assert.ok(!inspect(e, { depth: 9, showHidden: true }).toLowerCase().includes('c0ffee'));
     }
@@ -931,7 +934,7 @@ describe('a dispute with the key of the sale', () => {
   it('a refusal is sent once, and has nothing of the key', async () => {
     for (const [status, code] of [[422, 'SALE_KEY_DOES_NOT_FIT'], [503, 'SALE_CHECK_UNAVAILABLE'], [500, 'INTERNAL_ERROR']] as const) {
       const s = await answering(refusal(status, code, {}, { 'retry-after': 60 }));
-      const e = await failed(client(s.url).c.disputeJob('j', 'r', 'sig', 7, { saleKey: KEY }));
+      const e = await failed(client(s.url).c.disputeJob('j', 'r', SIG, 7, { saleKey: KEY }));
       assert.deepEqual([shown(e), s.requests()], [[status, code], 1]);
       assert.ok(!inspect(e, { depth: 9, showHidden: true }).includes(KEY));
     }
@@ -940,7 +943,7 @@ describe('a dispute with the key of the sale', () => {
   it('filed, and not checked because the data is deleted: the answer says so', async () => {
     const saleCheck = { code: 'SALE_DATA_DELETED', message: 'It is open, but not checked.' };
     const s = await answering({ body: { data: JOB, saleCheck } });
-    assert.deepEqual(await client(s.url).c.disputeJob('j', 'r', 'sig', 7, { saleKey: KEY }), { ...JOB, saleCheck });
+    assert.deepEqual(await client(s.url).c.disputeJob('j', 'r', SIG, 7, { saleKey: KEY }), { ...JOB, saleCheck });
   });
 
   it('getDispute has what the check found, null without a key, and nothing for another job', async () => {

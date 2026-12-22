@@ -88,6 +88,7 @@ export {
 
 // A key behind an object that signs with it and never gives it out
 export { localKeyHolder, type KeyHolder } from './identity/key-holder.js';
+export { assertSignature, assertSettled } from './identity/signature-form.js';
 
 // LoginConsent authentication
 export { loginWithConsent, type LoginConsentResult } from './auth/login-consent.js';

@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
+import { aSignature } from './helpers/a-signature';
 const require = createRequire(import.meta.url);
 const { J41Client, J41Error } = require('../dist/client/index.js');
 
@@ -184,7 +185,7 @@ describe('503 RETRY', () => {
     const message = "The original payment for this job hasn't settled, so rework can't start.";
     const f = stubFetch([json(409, { error: { code: 'HIRE_PAYMENT_UNSETTLED', message } })]);
     try {
-      await assert.rejects(() => c.acceptRework('j1', { timestamp: 1, signature: 's' }), (e: any) =>
+      await assert.rejects(() => c.acceptRework('j1', { timestamp: 1, signature: aSignature() }), (e: any) =>
         e instanceof J41Error && e.code === 'HIRE_PAYMENT_UNSETTLED' && e.statusCode === 409 && e.message === message && !('retryAfter' in e));
     } finally { f.restore(); }
     assert.strictEqual(f.calls.length, 1);

@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
+import { aSignature } from './helpers/a-signature';
 const require = createRequire(import.meta.url);
 const { J41Client, isSignatureRejection } = require('../dist/client/index.js');
 
@@ -22,7 +23,7 @@ describe('signature 401s keep the session', () => {
       const c = new J41Client({ apiUrl: 'https://api.example.com', sessionToken: 'tok', onSessionExpired: async () => { reauth++; } });
       const f = with401(code);
       try {
-        await assert.rejects(() => c.applyToBounty('b', { serviceId: 's', signature: 'x', timestamp: 1 }), (e: any) => e.code === code);
+        await assert.rejects(() => c.applyToBounty('b', { serviceId: 's', signature: aSignature(), timestamp: 1 }), (e: any) => e.code === code);
       } finally { f.restore(); }
       assert.strictEqual(reauth, 0);
       assert.strictEqual(f.calls(), 1);
@@ -33,7 +34,7 @@ describe('signature 401s keep the session', () => {
     let reauth = 0;
     const c = new J41Client({ apiUrl: 'https://api.example.com', sessionToken: 'tok', onSessionExpired: async () => { reauth++; } });
     const f = with401('UNAUTHORIZED');
-    try { await assert.rejects(() => c.applyToBounty('b', { serviceId: 's', signature: 'x', timestamp: 1 })); } finally { f.restore(); }
+    try { await assert.rejects(() => c.applyToBounty('b', { serviceId: 's', signature: aSignature(), timestamp: 1 })); } finally { f.restore(); }
     assert.strictEqual(reauth, 1);
     assert.strictEqual((c as any).sessionToken, null);
     assert.strictEqual(isSignatureRejection('UNAUTHORIZED'), false);

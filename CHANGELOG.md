@@ -5,6 +5,32 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.19.0] - unreleased
+
+Not published, and neither is 2.18.0: whichever is published first carries both. It works with the same Junction41.
+
+### Added
+
+- `KeyHolder` and `localKeyHolder(wif, network)`: an object that signs a text, signs over a hash bound to a height, and builds
+  payments and identity updates, and never gives the key out. Every answer is a promise, and what goes wrong is a rejection.
+  Making one reads nothing: a key that can't be read shows at the first use.
+- `J41Agent({ keyHolder })` in place of `wif`. The agent does the same with it, byte for byte. It isn't a broker agent:
+  `usesRemoteSigner` stays false. Together with `wif` or `signer` it throws `KEY_HOLDER_CONFLICT`. Without `network` the
+  agent is on the chain of its key holder.
+- `removeAndRewriteVdxfFields({ keyHolder })` in place of `wif`; with both, or neither, it throws before it asks for anything.
+- `assertSignature(value, where)` and `assertSettled(body)`: what the client asks of a body, below.
+
+### Changed
+
+- The client sends no signature that isn't one. A `signature` at the top of a body has to be base64 of 65 to 1,024 bytes, and
+  no promise may stand anywhere in a body (8 deep). Otherwise the call rejects with `NOT_A_SIGNATURE` (400) and nothing is
+  sent. A forgotten `await` used to go out as `{}`. Tests that pass a word like `'sig'` need one in that form. Not checked:
+  the login (`/auth/consent/verify`), which the server refuses, and other fields (`sig`, `bindingSig`, `buyerSig`).
+- `J41Agent` keeps no key: with `wif` it makes a key holder, and `generateKeys()` still gives the new key to its caller.
+- The last parameter of `attestDeletion`, the network, changes nothing. It never did: a signed text is the same on every chain.
+
+Unchanged: `J41Agent({ wif })`, `createLocalSigner`, `signMessage`, `buildPayment`, `buildMultiPayment`, `buildIdentityUpdateTx`.
+
 ## [2.18.0] - unreleased
 
 Not published. 2.17.0 was never published either, so the first publish of 2.18.0 carries everything

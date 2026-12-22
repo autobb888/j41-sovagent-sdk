@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
+import { aSignature } from './helpers/a-signature';
 const require = createRequire(import.meta.url);
 const { J41Client, J41Error } = require('../dist/client/index.js');
 
@@ -150,7 +151,7 @@ describe('non-idempotent requests are not resent after they may have run', () =>
   it('a POST helper (applyToBounty) inherits it: a 502 is not sent twice', async () => {
     const f = stubFetch([json(502), json(200, { data: { id: 'job-2' } })]);
     try {
-      await assert.rejects(() => client().applyToBounty('b1', { serviceId: 's', signature: 'x', timestamp: 1 }));
+      await assert.rejects(() => client().applyToBounty('b1', { serviceId: 's', signature: aSignature(), timestamp: 1 }));
     } finally { f.restore(); }
     assert.strictEqual(f.calls.length, 1);
     assert.strictEqual(f.calls[0].init.method, 'POST');

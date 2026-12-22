@@ -19,6 +19,7 @@ import { J41Client, J41Error, AuthenticityUnavailableError, IdentityRevokedError
 import { J41Agent } from '../src/agent.js';
 import { generateKeypair } from '../src/identity/keypair.js';
 import { verifyMessage } from '../src/identity/signer.js';
+import { aSignature } from './helpers/a-signature';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const viewGolden = JSON.parse(readFileSync(join(here, 'fixtures', 'authenticity-view-golden.json'), 'utf8'));
@@ -308,11 +309,11 @@ describe('J41Agent.postAuthenticityStatement', () => {
 
   it('signs through the remote signer when one is configured', async () => {
     const signed: string[] = [];
-    const { a } = agent({ signer: { async signMessage(m: string) { signed.push(m); return 'sig-remote'; }, async signBrokered() { throw new Error('no'); } } });
+    const { a } = agent({ signer: { async signMessage(m: string) { signed.push(m); return aSignature('remote'); }, async signBrokered() { throw new Error('no'); } } });
     stub(() => messageAnswer(), () => created);
     await withNow(G.timestamp, () => a.postAuthenticityStatement({ targetKind: 'flag', targetId: G.targetId, text: G.rawText }));
     assert.deepEqual(signed, [G.message]);
-    assert.equal(posts()[1].body.signature, 'sig-remote');
+    assert.equal(posts()[1].body.signature, aSignature('remote'));
   });
 
   for (const [name, over] of [
@@ -402,7 +403,7 @@ describe('J41Agent.postAuthenticityStatement', () => {
     let now = G.timestamp;
     const signed: string[] = [];
     // The remote signer takes 700 s on the first message (a human approving on a phone, say).
-    const { a } = agent({ signer: { async signMessage(m: string) { if (signed.push(m) === 1) now += 700; return 'sig'; }, async signBrokered() { throw new Error('no'); } } });
+    const { a } = agent({ signer: { async signMessage(m: string) { if (signed.push(m) === 1) now += 700; return aSignature(); }, async signBrokered() { throw new Error('no'); } } });
     const later = G.timestamp + 700;
     const fresh = { ...G, timestamp: later, message: (G.message as string).replace(`Timestamp: ${G.timestamp}`, `Timestamp: ${later}`) };
     stub(() => messageAnswer(), () => messageAnswer(fresh), () => created);

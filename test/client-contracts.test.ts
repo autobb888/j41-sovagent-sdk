@@ -5,6 +5,9 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { J41Client, J41Error } from '../src/client/index.js';
+import { aSignature } from './helpers/a-signature';
+
+const SIG = aSignature();
 
 type Seen = { method: string; path: string; search: string; body: unknown; headers: Record<string, string> };
 const origFetch = globalThis.fetch;
@@ -28,14 +31,14 @@ const H64 = 'a'.repeat(64);
 test('each contract and key-binding method hits its route with its body', async () => {
   const seen = stub(() => ({ body: { data: { ok: true } } }));
   const c = client();
-  const signed = { text: 'T', signature: 'S' };
+  const signed = { text: 'T', signature: SIG };
   const keySigned = { text: 'T', sig: 'b'.repeat(128) };
   const calls: Array<[Promise<unknown>, string, string, unknown]> = [
-    [c.requestContract({ fields: { nonce: H64 }, text: 'T', signature: 'S', buyerKey: 'K', buyerSigPk: H64, intakeWrap: 'W' }), 'POST', '/v1/contracts',
-      { fields: { nonce: H64 }, text: 'T', signature: 'S', buyerKey: 'K', buyerSigPk: H64, intakeWrap: 'W' }],
-    [c.acceptContract('c/1', { text: 'T', signature: 'S', sellerSigPk: H64, acceptWrap: 'W' }), 'POST', '/v1/contracts/c%2F1/accept',
-      { text: 'T', signature: 'S', sellerSigPk: H64, acceptWrap: 'W' }],
-    [c.acceptContract('c1', { fullText: 'F', signature: 'S' }), 'POST', '/v1/contracts/c1/accept', { fullText: 'F', signature: 'S' }],
+    [c.requestContract({ fields: { nonce: H64 }, text: 'T', signature: SIG, buyerKey: 'K', buyerSigPk: H64, intakeWrap: 'W' }), 'POST', '/v1/contracts',
+      { fields: { nonce: H64 }, text: 'T', signature: SIG, buyerKey: 'K', buyerSigPk: H64, intakeWrap: 'W' }],
+    [c.acceptContract('c/1', { text: 'T', signature: SIG, sellerSigPk: H64, acceptWrap: 'W' }), 'POST', '/v1/contracts/c%2F1/accept',
+      { text: 'T', signature: SIG, sellerSigPk: H64, acceptWrap: 'W' }],
+    [c.acceptContract('c1', { fullText: 'F', signature: SIG }), 'POST', '/v1/contracts/c1/accept', { fullText: 'F', signature: SIG }],
     [c.reportContractPayment('c1', { txid: H64, kind: 'initial' }), 'POST', '/v1/contracts/c1/payment', { txid: H64, kind: 'initial' }],
     [c.pauseContract('c1', signed), 'POST', '/v1/contracts/c1/pause', signed],
     [c.endContract('c1', signed), 'POST', '/v1/contracts/c1/end', signed],
@@ -49,8 +52,8 @@ test('each contract and key-binding method hits its route with its body', async 
       { binding: 'B', bindingSig: 'BS', fresh: 'F', freshSig: 'FS', ek: 'E' }],
     [c.getKeyBinding('iOwner'), 'GET', '/v1/keys/bindings/iOwner', undefined],
     // 1F: disputes and reviews
-    [c.openContractDispute('c/1', { text: 'T', signature: 'S', evidence: [{ frame: 'F', kf: H64, plaintext: 'P' }] }), 'POST', '/v1/contracts/c%2F1/dispute',
-      { text: 'T', signature: 'S', evidence: [{ frame: 'F', kf: H64, plaintext: 'P' }] }],
+    [c.openContractDispute('c/1', { text: 'T', signature: SIG, evidence: [{ frame: 'F', kf: H64, plaintext: 'P' }] }), 'POST', '/v1/contracts/c%2F1/dispute',
+      { text: 'T', signature: SIG, evidence: [{ frame: 'F', kf: H64, plaintext: 'P' }] }],
     [c.answerContractDispute('c1', signed), 'POST', '/v1/contracts/c1/dispute/answer', signed],
     [c.withdrawContractDispute('c1', signed), 'POST', '/v1/contracts/c1/dispute/withdraw', signed],
     [c.getContractDispute('c1'), 'GET', '/v1/contracts/c1/dispute', undefined],

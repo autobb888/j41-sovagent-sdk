@@ -17,6 +17,7 @@ import { verifyVerusMessage } from '../src/identity/verus-message';
 import { removeAndRewriteVdxfFields } from '../src/onboarding/vdxf';
 import { GOLDEN_KEY, goldenWif } from './helpers/signing-goldens';
 import { BAD_KEY, ID, OTHER, PAYMENTS, TEXTS, WRITES, play, readAgentRequests } from './helpers/agent-scenes';
+import { aSignature } from './helpers/a-signature';
 
 const stored = readAgentRequests();
 const API = { apiUrl: 'https://api.example.test', identityName: 'golden.agentplatform@', iAddress: ID };
@@ -86,9 +87,9 @@ describe('an agent with a keyHolder', () => {
 
   it('signs with what the holder gives, and waits for it', async () => {
     const asked: string[] = [];
-    const keyHolder = { ...localKeyHolder(goldenWif()), signMessage: async (text: string) => { asked.push(text); await new Promise((r) => setTimeout(r, 20)); return `slow ${asked.length}`; } };
+    const keyHolder = { ...localKeyHolder(goldenWif()), signMessage: async (text: string) => { asked.push(text); await new Promise((r) => setTimeout(r, 20)); return aSignature(`slow ${asked.length}`); } };
     const { sent } = await play('completion', { keyHolder });
-    assert.deepEqual(sent.map((s: any) => s.body?.signature).filter(Boolean), ['slow 1', 'slow 2']);
+    assert.deepEqual(sent.map((s: any) => s.body?.signature).filter(Boolean), [aSignature('slow 1'), aSignature('slow 2')]);
     assert.match(asked[1], /^J41-COMPLETE\|/);
   });
 });

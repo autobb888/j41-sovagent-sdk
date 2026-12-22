@@ -325,6 +325,7 @@ export { txidOfRawhex }; // for agent.ts, not for the package
 export type { DisputePolicy, CostBreakdown } from '../onboarding/finalize.js';
 import { keypairFromWIF } from '../identity/keypair.js';
 import { signMessage as verusSignMessage, verifyMessage as verusVerifyMessage } from '../identity/signer.js';
+import { assertSettled, assertSignature } from '../identity/signature-form.js';
 import { assertNotProtocolMessage } from '../signing/messages.js';
 import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
 import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index.js';
@@ -510,6 +511,9 @@ export class J41Client {
 
   /** Core request logic (single attempt) */
   private async _doRequest<T>(method: string, path: string, body?: unknown, timeoutMs = this.timeout, check?: AnswerCheck): Promise<T> {
+    assertSettled(body);
+    if (isRecord(body) && body.signature !== undefined) assertSignature(body.signature, `${method} ${path}`);
+
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const timedOut = () => new J41Error(`Request to ${method} ${path} timed out after ${timeoutMs}ms`, 'TIMEOUT', 408);
