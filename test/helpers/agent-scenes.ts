@@ -68,7 +68,7 @@ function answer(method: string, path: string, body: any): unknown {
   return { data: { id: 'id-1', agentId: 'a-1', status: 'ok', inboxId: 'inbox-1', success: true } };
 }
 
-type Scene = (agent: J41Agent, config: Partial<J41AgentConfig>) => Promise<unknown>;
+export type Scene = (agent: J41Agent, config: Partial<J41AgentConfig>) => Promise<unknown>;
 const priv = (agent: J41Agent) => agent as any;
 
 /** Texts, the login and the registration. */
@@ -135,8 +135,8 @@ export const WRITES: Record<string, Scene> = {
 
 export const SCENES: Record<string, Scene> = { ...TEXTS, ...PAYMENTS, ...WRITES };
 
-/** Plays one scene with an agent made from `config`, and gives what it sent, what came out and what it told its listeners. */
-export async function play(name: string, config: Partial<J41AgentConfig>): Promise<Played> {
+/** Plays one scene, a stored one by its name or another, with an agent made from `config`, and gives what it sent, what came out and what it told its listeners. */
+export async function play(scene: string | Scene, config: Partial<J41AgentConfig>): Promise<Played> {
   const crypto = require('node:crypto');
   const real = { fetch: globalThis.fetch, now: Date.now, uuid: crypto.randomUUID, log: console.log, warn: console.warn, error: console.error };
   const sent: Sent[] = [];
@@ -160,7 +160,7 @@ export async function play(name: string, config: Partial<J41AgentConfig>): Promi
     agent.emit = ((event: string, ...args: unknown[]) => { events.push([event, ...args.map((v) => (v instanceof Error ? v.message : v))]); return emit(event, ...args); }) as any;
     let outcome: unknown;
     try {
-      outcome = { gives: await SCENES[name](agent, config) ?? null };
+      outcome = { gives: await (typeof scene === 'string' ? SCENES[scene] : scene)(agent, config) ?? null };
     } catch (e) {
       outcome = { throws: (e as Error).message };
     }

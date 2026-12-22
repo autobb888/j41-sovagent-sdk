@@ -2657,8 +2657,8 @@ export class J41Agent extends EventEmitter {
      */
     trustPlatformResolution?: boolean;
   } & PaymentHooks): Promise<string> {
-    if (!this.wif) throw new Error('Agent not initialized with WIF');
-    const wif = this.wif;
+    const key = this.keyHolder;
+    if (!key) throw new Error('Agent not initialized with WIF');
     return this.serializeSend(async () => {
     await this.login();
 
@@ -2702,7 +2702,7 @@ export class J41Agent extends EventEmitter {
     }
 
     // Determine change address
-    const { buildPayment, wifToAddress, isIAddress } = await import('./tx/payment.js');
+    const { isIAddress } = await import('./tx/payment.js');
     let changeAddress = opts?.changeAddress;
     if (!changeAddress) {
       // Default: change goes back to the source address type
@@ -2712,7 +2712,7 @@ export class J41Agent extends EventEmitter {
       if (allFromI && this.iAddress) {
         changeAddress = this.iAddress;
       } else {
-        changeAddress = wifToAddress(wif, this.networkType);
+        changeAddress = key.address;
       }
     }
 
@@ -2720,21 +2720,19 @@ export class J41Agent extends EventEmitter {
     // caller-supplied changeAddress pointing elsewhere would divert wallet
     // change — frequently the bulk of the balance — to a third party. This
     // protects every caller (MCP tools and SDK-direct) at the construction point.
-    const ownRAddress = wifToAddress(wif, this.networkType);
+    const ownRAddress = key.address;
     const selfAddrs = new Set([ownRAddress, this.iAddress].filter(Boolean) as string[]);
     if (!selfAddrs.has(changeAddress)) {
       throw new Error(`Refusing to send change to a non-self address (${changeAddress}); change must go to the agent's own R-address or i-address.`);
     }
 
     const { blockHeight: _tip } = await this._client.getChainInfo();
-    const built = buildPayment({
-      wif,
+    // Slow or not: serializeSend lets no other payment look at the coins until these are marked.
+    const built = await key.buildPayment({
       toAddress,
       amount,
       utxos,
       changeAddress,
-      network: this.networkType,
-      returnDetails: true,
       expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
     });
 
@@ -2831,8 +2829,8 @@ export class J41Agent extends EventEmitter {
    *   transaction (these inputs stay marked spent) and could pay twice.
    */
   async sendMultiPayment(outputs: Array<{ address: string; amount: number }>, opts?: PaymentHooks): Promise<string> {
-    if (!this.wif) throw new Error('Agent not initialized with WIF');
-    const wif = this.wif;
+    const key = this.keyHolder;
+    if (!key) throw new Error('Agent not initialized with WIF');
     return this.serializeSend(async () => {
     await this.login();
 
@@ -2848,17 +2846,13 @@ export class J41Agent extends EventEmitter {
       throw new Error('No UTXOs available — wallet is empty or all outputs are unconfirmed');
     }
 
-    const { buildMultiPayment, wifToAddress } = await import('./tx/payment.js');
-    const changeAddress = wifToAddress(wif, this.networkType);
+    const changeAddress = key.address;
     const { blockHeight: _tip } = await this._client.getChainInfo();
 
-    const result = (buildMultiPayment as any)({
-      wif,
+    const result = await key.buildMultiPayment({
       outputs,
       utxos: allUtxos,
       changeAddress,
-      network: this.networkType,
-      returnDetails: true,
       expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
     });
 
@@ -2896,11 +2890,10 @@ export class J41Agent extends EventEmitter {
    * @throws As sendCurrency: an ambiguous broadcast failure carries `txid` and `broadcastAmbiguous`.
    */
   async transferFunds(direction: 'to-identity' | 'to-r-address', amount: number): Promise<string> {
-    if (!this.wif) throw new Error('Agent not initialized with WIF');
+    if (!this.keyHolder) throw new Error('Agent not initialized with WIF');
     if (!this.iAddress) throw new Error('Agent has no i-address');
 
-    const { wifToAddress } = await import('./tx/payment.js');
-    const rAddress = wifToAddress(this.wif, this.networkType);
+    const rAddress = this.keyHolder.address;
 
     if (direction === 'to-identity') {
       // R-address → i-address
