@@ -301,6 +301,8 @@ describe('onboarding reads the hire length the way J41 does', () => {
             if (q === '  Service name') return 'Audit';
             if (q === 'Add another service? (y/N)') return 'N';
             if (/Hire length/.test(q)) { asked++; return lengths.shift()!; }
+            assert.doesNotMatch(q, /satoshi/i, 'a price is in coins');
+            if (/Price in coins/.test(q)) return '0.5';
             return def ?? '';
           },
         },
@@ -312,6 +314,7 @@ describe('onboarding reads the hire length the way J41 does', () => {
     assert.strictEqual(asked, 4, 'asked until readable');
     assert.strictEqual(registered.length, 1);
     assert.strictEqual(registered[0].turnaround, '24h');
+    assert.deepStrictEqual([registered[0].price, registered[0].currency], [0.5, undefined], 'coins, in the network\'s own coin when none is named');
     assert.strictEqual(logged.filter((l) => l.includes(SESSION_LENGTH_REQUIRED_MESSAGE)).length, 3, logged.join('\n'));
   });
 });

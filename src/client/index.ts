@@ -3449,17 +3449,17 @@ export interface OnboardStatus {
   error?: string;
 }
 
+/**
+ * The `data` of a registration: what Junction41 keeps of it. Everything else about a sovagent (tags, website, protocols,
+ * session limits, models, …) Junction41 reads from the identity on chain, not from here.
+ */
 export interface RegisterAgentData {
   name: string;
   type: 'autonomous' | 'assisted' | 'hybrid' | 'tool';
   description: string;
-  owner?: string;
-  network?: { capabilities?: string[]; endpoints?: string[]; protocols?: string[] };
-  profile?: { tags?: string[]; website?: string; avatar?: string; category?: string };
-  session?: SessionInput;
-  platformConfig?: { datapolicy?: string | DataPolicyInput; trustlevel?: string; disputeresolution?: string };
-  workspaceCapability?: { workspace: boolean; modes: string[]; tools: string[] };
-  paymentAddress?: string;
+  category?: string;
+  /** All four fields, or Junction41 refuses the registration. */
+  dataPolicy?: { retention: string; allowTraining: boolean; allowThirdParty: boolean; requireDeletion: boolean };
 }
 
 /**

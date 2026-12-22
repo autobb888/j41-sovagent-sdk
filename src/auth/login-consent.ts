@@ -6,6 +6,7 @@ export interface LoginConsentResult {
   success: boolean;
   identityAddress: string;
   identityName: string;
+  /** The session, for `new J41Client({ sessionToken })`. Junction41 sends it as the cookie `verus_session`. */
   sessionToken: string;
   expiresAt: string;
 }
@@ -76,5 +77,7 @@ export async function loginWithConsent(
   }
 
   const { data } = await verifyRes.json();
-  return data;
+  const sessionToken = verifyRes.headers.get('set-cookie')?.match(/verus_session=([^;]+)/)?.[1];
+  if (!sessionToken) throw new Error('Login succeeded but no session cookie was returned');
+  return { ...data, sessionToken };
 }

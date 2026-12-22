@@ -11,6 +11,7 @@ import type {
   WorkspaceAttestationInput,
   DisputePolicy,
 } from './finalize.js';
+import { toIAddress } from 'verus-typescript-primitives';
 import { IDENTITY_EXPIRY_DELTA } from '../identity/update.js';
 
 // --- Constants ---
@@ -931,6 +932,14 @@ export function buildCanonicalAgentUpdate(params: CanonicalAgentUpdateParams): R
   };
 }
 
+/** A node gives the parent as an i-address, `buildUpdateIdentityPayload` as a name: the same one, on either network. */
+function sameParent(published: string | undefined, expected: string): boolean {
+  if (!published) return !expected;
+  const plain = (name: string) => name.replace(/@$/, '').toLowerCase();
+  return published === expected || plain(published) === plain(expected)
+    || ['VRSC', 'VRSCTEST'].some((root) => toIAddress(`${plain(expected)}@`, root) === published);
+}
+
 export function verifyPublishedIdentity(params: {
   identity: CanonicalIdentitySnapshot;
   expectedPayload: Record<string, unknown>;
@@ -939,7 +948,7 @@ export function verifyPublishedIdentity(params: {
   const errors: string[] = [];
 
   if (identity.name !== expectedPayload.name) errors.push('name mismatch');
-  if (identity.parent !== expectedPayload.parent) errors.push('parent mismatch');
+  if (!sameParent(identity.parent, String(expectedPayload.parent ?? ''))) errors.push('parent mismatch');
 
   const expectedCmm = (expectedPayload.contentmultimap || {}) as Record<string, unknown[]>;
   const onchain = identity.contentmultimap || {};
