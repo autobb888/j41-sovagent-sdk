@@ -73,6 +73,64 @@ function selectUtxos(utxos: Utxo[], targetSatoshis: number): { selected: Utxo[];
 }
 
 /**
+ * The identity as an update writes it: with this content, and the rest as it was read. In hash160 order of the keys, the
+ * only order the node accepts.
+ */
+export function identityWith(
+  identity: RawIdentityData['identity'],
+  contentmultimap: Record<string, unknown[]>,
+  authorities: { revocationauthority?: string; recoveryauthority?: string } = {},
+): Identity {
+  // Serialize contentmultimap keys in canonical hash160 order.
+  //
+  // NOT cosmetic — this is a correctness requirement the daemon enforces but does
+  // not document. Verus returns the map already hash160-sorted; a JS object
+  // preserves insertion order, so REPLACING a key kept the order valid by
+  // accident while ADDING one appended it at the end and broke the ordering. The
+  // daemon then rejects the transaction with a bare
+  // `-25 bad-txns-failed-precheck`, which names nothing.
+  //
+  // Symptom this caused (2026-08-04): no identity could ever gain a VDXF field it
+  // did not already have — dispute policies, new profile fields, and the
+  // action-3 MULTIMAPREMOVE key (itself a new key, hence `update-profile`'s
+  // two-phase failure) were all unwritable. Replacing an existing value worked,
+  // which made it look like a chain-side restriction on new keys. It was ours.
+  //
+  // Proven by pre-inserting a new key in sorted position and broadcasting the
+  // otherwise-identical transaction: accepted (agent-1 tx 68875887).
+  const sortedCmm: Record<string, unknown[]> = {};
+  for (const key of Object.keys(contentmultimap).sort((a, b) => {
+    const ha = hash160Hex(a), hb = hash160Hex(b);
+    return ha < hb ? -1 : ha > hb ? 1 : 0;
+  })) {
+    sortedCmm[key] = contentmultimap[key];
+  }
+
+  // Matching getidentity RPC output format
+  const idJson: Record<string, unknown> = {
+    version: identity.version ?? 3,
+    flags: identity.flags ?? 0,
+    minimumsignatures: identity.minimumsignatures,
+    primaryaddresses: identity.primaryaddresses,
+    parent: identity.parent,
+    name: identity.name,
+    contentmap: identity.contentmap || {},
+    contentmultimap: sortedCmm,
+    revocationauthority: authorities.revocationauthority || identity.revocationauthority,
+    recoveryauthority: authorities.recoveryauthority || identity.recoveryauthority,
+    systemid: identity.systemid || identity.parent,
+    // Carried as read, like the private address below: a hard-coded 0 would clear a timelock the identity has.
+    timelock: typeof identity.timelock === 'number' ? identity.timelock : 0,
+  };
+  // The identity's private (Sapling) address is part of the identity, not of the contentmultimap: an update that
+  // leaves it out removes it on chain. Carry it as read (owner round 2026-12-11, Task 3 review I-1).
+  if (typeof identity.privateaddress === 'string' && identity.privateaddress) {
+    idJson.privateaddress = identity.privateaddress;
+  }
+  return Identity.fromJson(idJson);
+}
+
+/**
  * Build a signed updateidentity transaction that adds VDXF data to contentmultimap.
  *
  * @returns Signed raw transaction hex ready for broadcast
@@ -128,55 +186,8 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
     currentCmm[key] = [...values];
   }
 
-  // Serialize contentmultimap keys in canonical hash160 order.
-  //
-  // NOT cosmetic — this is a correctness requirement the daemon enforces but does
-  // not document. Verus returns the map already hash160-sorted; a JS object
-  // preserves insertion order, so REPLACING a key kept the order valid by
-  // accident while ADDING one appended it at the end and broke the ordering. The
-  // daemon then rejects the transaction with a bare
-  // `-25 bad-txns-failed-precheck`, which names nothing.
-  //
-  // Symptom this caused (2026-08-04): no identity could ever gain a VDXF field it
-  // did not already have — dispute policies, new profile fields, and the
-  // action-3 MULTIMAPREMOVE key (itself a new key, hence `update-profile`'s
-  // two-phase failure) were all unwritable. Replacing an existing value worked,
-  // which made it look like a chain-side restriction on new keys. It was ours.
-  //
-  // Proven by pre-inserting a new key in sorted position and broadcasting the
-  // otherwise-identical transaction: accepted (agent-1 tx 68875887).
-  const sortedCmm: Record<string, unknown[]> = {};
-  for (const key of Object.keys(currentCmm).sort((a, b) => {
-    const ha = hash160Hex(a), hb = hash160Hex(b);
-    return ha < hb ? -1 : ha > hb ? 1 : 0;
-  })) {
-    sortedCmm[key] = currentCmm[key];
-  }
-
-  // 2. Build updated identity JSON (matching getidentity RPC output format)
-  const idJson: Record<string, unknown> = {
-    version: identityData.identity.version ?? 3,
-    flags: identityData.identity.flags ?? 0,
-    minimumsignatures: identityData.identity.minimumsignatures,
-    primaryaddresses: identityData.identity.primaryaddresses,
-    parent: identityData.identity.parent,
-    name: identityData.identity.name,
-    contentmap: identityData.identity.contentmap || {},
-    contentmultimap: sortedCmm,
-    revocationauthority: revocationauthority || identityData.identity.revocationauthority,
-    recoveryauthority: recoveryauthority || identityData.identity.recoveryauthority,
-    systemid: identityData.identity.systemid || identityData.identity.parent,
-    // Carried as read, like the private address below: a hard-coded 0 would clear a timelock the identity has.
-    timelock: typeof identityData.identity.timelock === 'number' ? identityData.identity.timelock : 0,
-  };
-  // The identity's private (Sapling) address is part of the identity, not of the contentmultimap: an update that
-  // leaves it out removes it on chain. Carry it as read (owner round 2026-12-11, Task 3 review I-1).
-  if (typeof identityData.identity.privateaddress === 'string' && identityData.identity.privateaddress) {
-    idJson.privateaddress = identityData.identity.privateaddress;
-  }
-
-  // 3. Create Identity object and get output script
-  const identity = Identity.fromJson(idJson);
+  // 2-3. Build the updated identity and get its output script
+  const identity = identityWith(identityData.identity, currentCmm, { revocationauthority, recoveryauthority });
   const idOutputScript = IdentityScript.fromIdentity(identity).toBuffer();
 
   // 4. Create key pair from WIF

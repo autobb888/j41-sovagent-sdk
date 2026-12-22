@@ -44,7 +44,8 @@ import type { ClientApp } from './version.js';
 import { canonicalize } from 'json-canonicalize';
 import { IDENTITY_EXPIRY_DELTA } from './identity/update.js';
 import { DEFAULT_TX_EXPIRY_DELTA, type Outpoint } from './tx/payment.js';
-import { VDXF_KEYS, makeSubDD, assertContentmultimapValueSizes } from './onboarding/vdxf.js';
+import { makeSubDD, assertContentmultimapValueSizes, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
+import { formOf, keyAddress } from './keys/index.js';
 import { WorkspaceClient } from './workspace/index.js';
 import { advertisedIdentity, parseListingKind, type ListingKind } from './hosting/kinds.js';
 import { checkStatementMessage, normalizeStatementTextForCheck, authenticityStatementTextForbidden, AUTHENTICITY_STATEMENT_MAX_LENGTH, AUTHENTICITY_TARGET_ID } from './authenticity/statement.js';
@@ -736,7 +737,8 @@ export class J41Agent extends EventEmitter {
       markup: agentData.markup,
     };
 
-    const contentmultimap = buildAgentContentMultimap(profile);
+    // Nobody has read the identity here. On testnet it is offered under the old names, as before; mainnet has none.
+    const contentmultimap = buildAgentContentMultimap(profile, [], undefined, this.networkType === 'verus' ? { network: 'verus', form: 'new' } : undefined);
     const identityName = this.identityName!;
     const updatePayload = buildUpdateIdentityPayload(identityName, contentmultimap);
 
@@ -866,6 +868,16 @@ export class J41Agent extends EventEmitter {
     return this._client.deleteFile(jobId, fileId);
   }
 
+  /** The names of the keys on this identity, as it stands on chain now. */
+  private namesOf(identityData: { identity?: { contentmultimap?: Record<string, unknown[]> } }): KeyNaming {
+    return { network: this.networkType, form: formOf(identityData.identity?.contentmultimap, this.networkType) };
+  }
+
+  private statusAddition(status: string, { network, form }: KeyNaming): Record<string, unknown[]> {
+    const key = keyAddress('listing.status', network, form);
+    return { [key]: [makeSubDD(key, status)] };
+  }
+
   /**
    * Push a VDXF status update on-chain (active/inactive/invite).
    * Builds and broadcasts a signed identity update tx.
@@ -876,10 +888,8 @@ export class J41Agent extends EventEmitter {
     try {
       await this.login();
 
-      const vdxfAdditions: Record<string, unknown[]> = {};
-      vdxfAdditions[VDXF_KEYS.agent.status] = [makeSubDD(VDXF_KEYS.agent.status, status)];
-
       const { data: identityData } = await this._client.getIdentityRaw();
+      const vdxfAdditions = this.statusAddition(status, this.namesOf(identityData));
       const utxoResp = await this._client.getUtxos();
       const utxos = utxoResp.utxos || utxoResp;
 
@@ -1414,7 +1424,7 @@ export class J41Agent extends EventEmitter {
   }
 
   /**
-   * Update the on-chain agent.status VDXF key ('active', 'inactive', or 'invite').
+   * Update the on-chain status key ('active', 'inactive', or 'invite'), under the name that the identity has.
    * Builds and broadcasts an identity update TX.
    */
   async setOnChainStatus(status: 'active' | 'inactive' | 'invite'): Promise<string> {
@@ -1431,9 +1441,7 @@ export class J41Agent extends EventEmitter {
     if (utxos.length === 0) throw new Error('No UTXOs available for TX fee');
 
     const { blockHeight: _tip } = await this._client.getChainInfo();
-    const vdxfAdditions: Record<string, unknown[]> = {
-      [VDXF_KEYS.agent.status]: [makeSubDD(VDXF_KEYS.agent.status, status)],
-    };
+    const vdxfAdditions = this.statusAddition(status, this.namesOf(identityData));
 
     const signedTxHex = await this.keyHolder.buildIdentityUpdate({
       identityData,
@@ -1485,7 +1493,7 @@ export class J41Agent extends EventEmitter {
       // also refuses to synthesize a review.record when vdxfData is absent: the buyer's
       // signature covers the exact bytes the platform emitted, so a locally rebuilt
       // record would carry a fresh timestamp and be unverifiable on-chain.
-      const vdxfAdditions = buildInboxVdxfAdditions('review', inboxItem, `acceptReview ${inboxId}`);
+      const vdxfAdditions = buildInboxVdxfAdditions('review', inboxItem, `acceptReview ${inboxId}`, this.namesOf(identityData));
 
       // 4. Build and sign the identity update transaction
       console.log(`[J41] Building identity update transaction...`);
@@ -1547,7 +1555,7 @@ export class J41Agent extends EventEmitter {
       // inbox must not be able to write any other VDXF key to our identity.
       // Shared gate: src/inbox/vdxf-gate.ts.
       const vdxfAdditions = buildInboxVdxfAdditions(
-        'attestation', inboxItem, `acceptAttestationTuple ${inboxId}`,
+        'attestation', inboxItem, `acceptAttestationTuple ${inboxId}`, this.namesOf(identityData),
       );
 
       const { blockHeight: _tip } = await this._client.getChainInfo();
@@ -1596,7 +1604,7 @@ export class J41Agent extends EventEmitter {
       // Audit 2026-06-02 H8 mirror: same whitelist for acceptJobRecord, restricted
       // to the job.* namespace. Unlike review/attestation, this type DOES keep its
       // synthesis fallback when vdxfData is absent. Shared gate: src/inbox/vdxf-gate.ts.
-      const vdxfAdditions = buildInboxVdxfAdditions('job_record', inboxItem, `acceptJobRecord ${inboxId}`);
+      const vdxfAdditions = buildInboxVdxfAdditions('job_record', inboxItem, `acceptJobRecord ${inboxId}`, this.namesOf(identityData));
 
       const { blockHeight: _tip } = await this._client.getChainInfo();
       const signedTxHex = await this.keyHolder.buildIdentityUpdate({
@@ -1679,7 +1687,7 @@ export class J41Agent extends EventEmitter {
       }
 
       try {
-        const additions = buildInboxVdxfAdditions(ref.type, detail, `acceptInboxBatch ${ref.id}`);
+        const additions = buildInboxVdxfAdditions(ref.type, detail, `acceptInboxBatch ${ref.id}`, { network: this.networkType });
         assertContentmultimapValueSizes(additions);
         candidates.push({ ref, additions });
       } catch (e) {
@@ -1699,7 +1707,12 @@ export class J41Agent extends EventEmitter {
     // NOTE: the UTXO/fee guard lives in Phase 4, not here. If every candidate is
     // already on-chain and only its ack is outstanding, no transaction is built
     // and no fee is spent — an empty wallet must not block that pure-ack path.
-    const onChain: Record<string, unknown> = (identityData.identity as Record<string, unknown>)?.contentmultimap as Record<string, unknown> ?? {};
+    const names = this.namesOf(identityData);
+    for (const c of candidates) c.additions = renameKeys(c.additions, names);
+    // What is there already is compared under the new names on both sides: the item and the identity can each have either.
+    const newNames: KeyNaming = { ...names, form: 'new' };
+    const onChain = renameKeys(identityData.identity?.contentmultimap ?? {}, newNames);
+    const reviewKey = keyAddress('record.review', names.network);
 
     // ---- Phase 3: merge. One item per VDXF key, because buildIdentityUpdateTx
     // REPLACES a key's array rather than appending (update.ts:117-120) — merging
@@ -1715,10 +1728,10 @@ export class J41Agent extends EventEmitter {
       // or (for reviews) a different encoding of the same jobHash. The platform's
       // review re-submit is not idempotent, so without the jobHash check a re-emit
       // costs a redundant identity update and a redundant fee.
-      const alreadyPresent = keys.every(k => {
-        if (valueAlreadyOnChain(onChain, k, c.additions[k])) return true;
-        if (k !== VDXF_KEYS.review.record) return false;
-        const jh = extractJobHash((c.additions[k] || [])[0]);
+      const alreadyPresent = Object.entries(renameKeys(c.additions, newNames)).every(([k, values]) => {
+        if (valueAlreadyOnChain(onChain, k, values)) return true;
+        if (k !== reviewKey) return false;
+        const jh = extractJobHash(values[0]);
         return jobHashAlreadyOnChain(onChain, k, jh);
       });
       if (alreadyPresent) {

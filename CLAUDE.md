@@ -53,7 +53,8 @@ npx tsc --noEmit  # Type check only
 | `src/identity/verus-sign.ts` | Low-level Verus signature format (IdentitySignature) |
 | `src/identity/update.ts` | `buildIdentityUpdateTx()` — offline UTXO-based transaction builder for `updateidentity` |
 | `src/inbox/vdxf-gate.ts` | **Per-type VDXF allowlists for inbox accepts — single source of truth** (the 52f8d07 security property). Used by `acceptReview`/`acceptAttestationTuple`/`acceptJobRecord` AND `acceptInboxBatch`. Gate an item against its OWN type before merging. |
-| `src/onboarding/vdxf.ts` | **25 flat VDXF keys**, `buildAgentContentMultimap()`, `buildContentMultimapRemove()`, `removeAndRewriteVdxfFields()`, encode/decode helpers |
+| `src/keys/` | **Every key name with its address on each network**, `keyAddress()`, `formOf()`, `readKeys()`, `writeKeys()`. The backend has a byte-identical copy (`scripts/export-keys.mjs`), so it imports only its own files. |
+| `src/onboarding/vdxf.ts` | `buildAgentContentMultimap()`, `decodeContentMultimap()`, `renameKeys()`, `moveToNewKeys()`, `removeAndRewriteVdxfFields()`, encode/decode helpers, and the old addresses (`VDXF_KEYS`, deprecated) |
 | `src/onboarding/finalize.ts` | `finalizeOnboarding()` — state machine for multi-step on-chain registration |
 | `src/onboarding/validation.ts` | Input validation for agent profiles, sessions, services |
 | `src/signing/messages.ts` | Message builders: `buildAcceptMessage`, `buildDeliverMessage`, `buildPostBountyMessage`, etc. |
@@ -72,14 +73,29 @@ npx tsc --noEmit  # Type check only
 
 ### VDXF Keys (On-Chain Identity Data)
 
-25 flat keys defined in `src/onboarding/vdxf.ts` → `VDXF_KEYS`:
+The names stand in `src/keys/table.ts`, one line per key. The list on chain is the master, the table is its copy.
+
+- A name has the network in it: `agentplatform.vrsctest::listing.status` on testnet, `junction41.vrsc::listing.status` on
+  mainnet (`KEY_OWNER`). A key on chain is the hash of its whole name, so each network has its own addresses. Never type an
+  address: add the line and run `node scripts/derive-keys.mjs`.
+- `agentplatform::x` (old) and `agentplatform.vrsctest::x` (new) look alike and are different keys.
+- **Read through `readKeys`** (or `decodeContentMultimap`, `decodeReviewHistory`): it gives old keys their new names. Where an
+  identity has both, the new one counts; reviews and other keys with many values are read from both, each once.
+- **Write in the form the identity has** (`formOf(contentmultimap, network)`): `before` gets old names, because a dispatcher
+  that knows only those drops the rest; `new` and `none` get new ones. `keyAddress(name, network, form)` gives the address,
+  `renameKeys` a whole map. The label inside a value is the address of its key.
+- `moveToNewKeys` makes the content for the one update that moves an identity. Only its owner starts it.
+- Mainnet has no old names: there an old key is a foreign one, ignored and never an error.
+- Pass the network. Without it the functions from before 2.20.0 are on testnet, and those that build write old names.
+
+The old keys, `VDXF_KEYS` in `src/onboarding/vdxf.ts` (deprecated, testnet only; the addresses stay, others use them):
 
 ```
 agent: displayName, type, description, status, payAddress, services, models, markup,
        networkCapabilities, networkEndpoints, networkProtocols, profileTags,
        profileWebsite, profileAvatar, profileCategory, disputePolicy
 service: schema
-review: record
+review: record, attestation
 bounty: record, application
 platform: config
 session: params
@@ -87,7 +103,7 @@ workspace: attestation, capability
 job: record
 ```
 
-Each key is an i-address. Values are wrapped in `makeSubDD(iAddr, jsonString)` (DataDescriptor format).
+Values are wrapped in `makeSubDD(iAddr, jsonString)` (DataDescriptor format).
 
 ### VDXF Update Protocol
 

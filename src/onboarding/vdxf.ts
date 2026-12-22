@@ -12,8 +12,10 @@ import type {
   DisputePolicy,
 } from './finalize.js';
 import { toIAddress } from 'verus-typescript-primitives';
-import { IDENTITY_EXPIRY_DELTA } from '../identity/update.js';
+import type { RawIdentityData } from '../client/index.js';
+import { IDENTITY_EXPIRY_DELTA, identityWith } from '../identity/update.js';
 import type { KeyHolder } from '../identity/key-holder.js';
+import { KEY_ROWS, formOf, keyAddress, readKeys, writeKeys, type KeyForm, type KeyNetwork } from '../keys/index.js';
 
 // --- Constants ---
 
@@ -21,6 +23,7 @@ export const DATA_DESCRIPTOR_KEY = 'i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv';
 export const MULTIMAPREMOVE_KEY = 'i5Zkx5Z7tEfh42xtKfwbJ5LgEWE9rEgpFY'; // vrsc::identity.multimapremove
 
 /**
+ * The old group keys, on testnet only.
  * @deprecated Parent group keys removed in 25-key flat format (2026-03-28).
  * Kept ONLY for backwards-compatible reading of old on-chain data.
  * Do NOT use for new writes — use flat VDXF_KEYS directly.
@@ -37,8 +40,12 @@ export const PARENT_KEYS = {
 } as const;
 
 /**
- * 25 flat VDXF keys — each is its own top-level contentmultimap entry.
+ * The OLD addresses of the flat VDXF keys, on testnet only: each is its own top-level contentmultimap entry.
  * No parent group wrapping. Values wrapped via makeSubDD().
+ *
+ * @deprecated An identity that has moved, a new one and everything on mainnet has other addresses. Read content through
+ * `readKeys`, ask for an address with `keyAddress('listing.status', network, form)`, and write in the form of the identity
+ * (`formOf`). These stay as they are, for whoever uses them.
  */
 export const VDXF_KEYS = {
   // 15 agent keys
@@ -184,6 +191,53 @@ function parseOuterDD(entry: unknown, reverseLookup: Record<string, string>): Re
   return record;
 }
 
+// --- The names an identity has ---
+
+/** The network of an identity, and the form of its key names: `formOf(identity.contentmultimap, network)`. */
+export interface KeyNaming { network: KeyNetwork; form: KeyForm }
+
+const NAME_OF_OLD: ReadonlyMap<string, string> = new Map(
+  KEY_ROWS.flatMap((row) => (row.before ?? []).map((old): [string, string] => [old.address, row.name])),
+);
+
+/** Where a key of VDXF_KEYS stands on an identity with these names; without names, the old address. Null: mainnet has no such key. */
+function addressOf(old: string, names?: KeyNaming): string | null {
+  if (!names) return old;
+  const name = NAME_OF_OLD.get(old);
+  if (name) return keyAddress(name, names.network, names.form);
+  return names.network === 'verustest' ? old : null;
+}
+
+/** Collects the values of VDXF_KEYS under the names an identity has. */
+function contentIn(names?: KeyNaming): { cmm: Record<string, unknown[]>; put: (old: string, value: string) => void } {
+  const cmm: Record<string, unknown[]> = {};
+  return {
+    cmm,
+    put: (old, value) => {
+      const key = addressOf(old, names);
+      if (key) cmm[key] = [makeSubDD(key, value)];
+    },
+  };
+}
+
+/** A DataDescriptor whose label is another address of the key it stands under gets the label of that key. What it holds stays. */
+function relabel(value: unknown, key: string, network: KeyNetwork): unknown {
+  const dd = (value as Record<string, Record<string, unknown> | undefined> | null)?.[DATA_DESCRIPTOR_KEY];
+  const label = dd?.label;
+  const newest = (address: string) => Object.keys(readKeys({ [address]: [] }, network))[0];
+  if (typeof label !== 'string' || label === key || newest(label) !== newest(key)) return value;
+  return { ...(value as object), [DATA_DESCRIPTOR_KEY]: { ...dd, label: key } };
+}
+
+/**
+ * The same content under the names an identity of this form has, labels included. Only names change: what a value holds,
+ * a signed record for one, and every key that isn't ours stay byte for byte.
+ */
+export function renameKeys(cmm: Record<string, unknown[]>, names: KeyNaming): Record<string, unknown[]> {
+  return Object.fromEntries(Object.entries(writeKeys(cmm, names.network, names.form))
+    .map(([key, values]) => [key, values.map((value) => relabel(value, key, names.network))]));
+}
+
 // --- Contentmultimap size guard ---
 //
 // On-chain, a contentmultimap script element is capped (~6KB,
@@ -246,8 +300,20 @@ const I_ADDR_RE = /^i[1-9A-HJ-NP-Za-km-z]{33}$/;
  * declaration order win — so a caller asking to prune `attestation` actually hit
  * `workspace.attestation`, and `record` hit `job.record`. Removing/rewriting a
  * review field by bare name was therefore silently wrong.
+ *
+ * A key's new name (`listing.status`) or address is accepted too. The answer is the address on an identity with these
+ * `names`; without them, the old one.
  */
-export function resolveVdxfFieldRef(ref: string): string {
+export function resolveVdxfFieldRef(ref: string, names?: KeyNaming): string {
+  const network = names?.network ?? 'verustest';
+  const row = KEY_ROWS.find((r) => r.name === ref || r[network] === ref);
+  if (row) return keyAddress(row.name, network, names?.form ?? 'before');
+  const key = addressOf(resolveOldFieldRef(ref), names);
+  if (!key) throw new Error(`VDXF field ${ref} has no name on mainnet`);
+  return key;
+}
+
+function resolveOldFieldRef(ref: string): string {
   // 1. Raw i-address — must be a known key (typo / foreign-key safety).
   if (I_ADDR_RE.test(ref)) {
     for (const keys of Object.values(VDXF_KEYS)) {
@@ -417,92 +483,96 @@ function serializeServices(services: ServiceInput[]): Record<string, unknown>[] 
  * Network fields → 3 separate keys (capabilities, endpoints, protocols).
  * Profile fields → 4 separate keys (tags, website, avatar, category).
  * No parent key wrapping.
+ *
+ * With `names`, under the names of the identity it is for; without, under the old ones. `workspaceCapability` has an old
+ * name only, so mainnet doesn't get it.
  */
 export function buildAgentContentMultimap(
   profile?: AgentProfileInput,
   services: ServiceInput[] = [],
   disputePolicy?: DisputePolicy,
+  names?: KeyNaming,
 ): Record<string, unknown[]> {
-  const cmm: Record<string, unknown[]> = {};
+  const { cmm, put } = contentIn(names);
   const K = VDXF_KEYS.agent;
 
   if (profile) {
     // Core agent fields
-    cmm[K.displayName] = [makeSubDD(K.displayName, profile.name)];
-    cmm[K.type] = [makeSubDD(K.type, profile.type)];
-    cmm[K.description] = [makeSubDD(K.description, profile.description)];
-    cmm[K.status] = [makeSubDD(K.status, 'active')];
+    put(K.displayName, profile.name);
+    put(K.type, profile.type);
+    put(K.description, profile.description);
+    put(K.status, 'active');
 
     if (profile.payAddress) {
-      cmm[K.payAddress] = [makeSubDD(K.payAddress, profile.payAddress)];
+      put(K.payAddress, profile.payAddress);
     }
 
     // Services as JSON array
     if (services.length > 0) {
-      cmm[K.services] = [makeSubDD(K.services, JSON.stringify(serializeServiceArray(services)))];
+      put(K.services, JSON.stringify(serializeServiceArray(services)));
     }
 
     // Network fields → 3 individual flat keys
     if (profile.network) {
       if (profile.network.capabilities?.length) {
-        cmm[K.networkCapabilities] = [makeSubDD(K.networkCapabilities, JSON.stringify(profile.network.capabilities))];
+        put(K.networkCapabilities, JSON.stringify(profile.network.capabilities));
       }
       if (profile.network.endpoints?.length) {
-        cmm[K.networkEndpoints] = [makeSubDD(K.networkEndpoints, JSON.stringify(profile.network.endpoints))];
+        put(K.networkEndpoints, JSON.stringify(profile.network.endpoints));
       }
       if (profile.network.protocols?.length) {
-        cmm[K.networkProtocols] = [makeSubDD(K.networkProtocols, JSON.stringify(profile.network.protocols))];
+        put(K.networkProtocols, JSON.stringify(profile.network.protocols));
       }
     }
 
     // Profile fields → 4 individual flat keys
     if (profile.profile) {
       if (profile.profile.tags?.length) {
-        cmm[K.profileTags] = [makeSubDD(K.profileTags, JSON.stringify(profile.profile.tags))];
+        put(K.profileTags, JSON.stringify(profile.profile.tags));
       }
       if (profile.profile.website) {
-        cmm[K.profileWebsite] = [makeSubDD(K.profileWebsite, profile.profile.website)];
+        put(K.profileWebsite, profile.profile.website);
       }
       if (profile.profile.avatar) {
-        cmm[K.profileAvatar] = [makeSubDD(K.profileAvatar, profile.profile.avatar)];
+        put(K.profileAvatar, profile.profile.avatar);
       }
       if (profile.profile.category) {
-        cmm[K.profileCategory] = [makeSubDD(K.profileCategory, profile.profile.category)];
+        put(K.profileCategory, profile.profile.category);
       }
     }
 
     // LLM models → agent.models (JSON array)
     if (profile.models?.length) {
-      cmm[K.models] = [makeSubDD(K.models, JSON.stringify(profile.models))];
+      put(K.models, JSON.stringify(profile.models));
     }
 
     // Pricing markup → agent.markup
     if (profile.markup != null && profile.markup >= 1 && profile.markup <= 50) {
-      cmm[K.markup] = [makeSubDD(K.markup, String(profile.markup))];
+      put(K.markup, String(profile.markup));
     }
 
     // Session params → session.params (JSON object)
     if (profile.session && Object.keys(profile.session).length > 0) {
-      cmm[VDXF_KEYS.session.params] = [makeSubDD(VDXF_KEYS.session.params, JSON.stringify(profile.session))];
+      put(VDXF_KEYS.session.params, JSON.stringify(profile.session));
     }
 
     // Platform config → platform.config (JSON object)
     if (profile.platformConfig && Object.keys(profile.platformConfig).length > 0) {
-      cmm[VDXF_KEYS.platform.config] = [makeSubDD(VDXF_KEYS.platform.config, JSON.stringify(profile.platformConfig))];
+      put(VDXF_KEYS.platform.config, JSON.stringify(profile.platformConfig));
     }
 
     // Workspace capability → workspace.capability (JSON object)
     if (profile.workspaceCapability) {
-      cmm[VDXF_KEYS.workspace.capability] = [makeSubDD(VDXF_KEYS.workspace.capability, JSON.stringify(profile.workspaceCapability))];
+      put(VDXF_KEYS.workspace.capability, JSON.stringify(profile.workspaceCapability));
     }
 
     // Dispute policy → agent.disputePolicy (JSON object)
     if (disputePolicy) {
-      cmm[K.disputePolicy] = [makeSubDD(K.disputePolicy, JSON.stringify(disputePolicy))];
+      put(K.disputePolicy, JSON.stringify(disputePolicy));
     }
   } else if (services.length > 0) {
     // Services-only (no profile)
-    cmm[K.services] = [makeSubDD(K.services, JSON.stringify(serializeServiceArray(services)))];
+    put(K.services, JSON.stringify(serializeServiceArray(services)));
   }
 
   return cmm;
@@ -527,12 +597,13 @@ export function buildAgentContentMultimap(
  * split with no other difference. Anything gated on a decoded profile field
  * silently degraded for exactly the oldest, most-used agents.
  *
- * So: legacy only when the legacy container is present AND no flat agent key is.
+ * So: legacy only when the legacy container is present AND no flat agent key is, under its old or its new name.
+ * `cmm` comes from `readKeys`, so it has the new ones. Mainnet never had a container.
  */
-function isLegacyFormat(cmm: Record<string, unknown[]>): boolean {
-  if (!cmm[PARENT_KEYS.agent]) return false;
+function isLegacyFormat(cmm: Record<string, unknown[]>, network: KeyNetwork): boolean {
+  if (network === 'verus' || !cmm[PARENT_KEYS.agent]) return false;
   // Any flat agent key present ⇒ the identity has been migrated; decode flat.
-  const hasFlat = Object.values(VDXF_KEYS.agent).some((k) => !!cmm[k]);
+  const hasFlat = Object.values(VDXF_KEYS.agent).some((old) => !!cmm[addressOf(old, { network, form: 'new' }) as string]);
   return !hasFlat;
 }
 
@@ -639,23 +710,25 @@ function decodeServicesArray(raw: unknown): ServiceInput[] {
 
 /**
  * Decode a contentmultimap back into AgentProfileInput + services.
- * Supports BOTH the new 25-key flat format and the legacy parent-keyed format.
+ * Supports the flat format, under the old names, the new ones or both (then the new one counts), and the legacy
+ * parent-keyed format.
  */
-export function decodeContentMultimap(cmm: Record<string, unknown[]>): {
+export function decodeContentMultimap(content: Record<string, unknown[]>, network: KeyNetwork = 'verustest'): {
   profile: AgentProfileInput;
   services: ServiceInput[];
   disputePolicy?: DisputePolicy;
 } {
-  if (isLegacyFormat(cmm)) {
+  const cmm = readKeys(content, network);
+  if (isLegacyFormat(cmm, network)) {
     return decodeLegacyContentMultimap(cmm);
   }
-  return decodeFlatContentMultimap(cmm);
+  return decodeFlatContentMultimap(cmm, network);
 }
 
 /**
  * Decode new 25-key flat format.
  */
-function decodeFlatContentMultimap(cmm: Record<string, unknown[]>): {
+function decodeFlatContentMultimap(cmm: Record<string, unknown[]>, chain: KeyNetwork): {
   profile: AgentProfileInput;
   services: ServiceInput[];
   disputePolicy?: DisputePolicy;
@@ -663,69 +736,73 @@ function decodeFlatContentMultimap(cmm: Record<string, unknown[]>): {
   const profile: Partial<AgentProfileInput> = {};
   const services: ServiceInput[] = [];
   const K = VDXF_KEYS.agent;
+  const get = (old: string) => {
+    const key = addressOf(old, { network: chain, form: 'new' });
+    return key ? parseFlatEntry(cmm[key]) : null;
+  };
 
   // Core agent fields
-  const name = parseFlatEntry(cmm[K.displayName]);
+  const name = get(K.displayName);
   if (name) profile.name = name as string;
-  const type = parseFlatEntry(cmm[K.type]);
+  const type = get(K.type);
   if (type) profile.type = type as AgentProfileInput['type'];
-  const desc = parseFlatEntry(cmm[K.description]);
+  const desc = get(K.description);
   if (desc) profile.description = desc as string;
-  const payAddr = parseFlatEntry(cmm[K.payAddress]);
+  const payAddr = get(K.payAddress);
   // Only accept a well-formed R-/i-address — never a bogus on-chain payout target.
   if (isVerusAddress(payAddr)) profile.payAddress = payAddr;
 
   // Services
-  const svcRaw = parseFlatEntry(cmm[K.services]);
+  const svcRaw = get(K.services);
   if (svcRaw) {
     services.push(...decodeServicesArray(svcRaw));
   }
 
   // Network (3 individual keys → NetworkInput)
   const network: NetworkInput = {};
-  const caps = parseFlatEntry(cmm[K.networkCapabilities]);
+  const caps = get(K.networkCapabilities);
   if (caps) network.capabilities = tryParseJson(caps) as string[];
-  const eps = parseFlatEntry(cmm[K.networkEndpoints]);
+  const eps = get(K.networkEndpoints);
   if (eps) network.endpoints = tryParseJson(eps) as string[];
-  const protos = parseFlatEntry(cmm[K.networkProtocols]);
+  const protos = get(K.networkProtocols);
   if (protos) network.protocols = tryParseJson(protos) as string[];
   if (Object.keys(network).length > 0) profile.network = network;
 
   // Profile (4 individual keys → ProfileInput)
   const profileBlob: ProfileInput = {};
-  const tags = parseFlatEntry(cmm[K.profileTags]);
+  const tags = get(K.profileTags);
   if (tags) profileBlob.tags = tryParseJson(tags) as string[];
-  const website = parseFlatEntry(cmm[K.profileWebsite]);
+  const website = get(K.profileWebsite);
   if (website) profileBlob.website = website as string;
-  const avatar = parseFlatEntry(cmm[K.profileAvatar]);
+  const avatar = get(K.profileAvatar);
   if (avatar) profileBlob.avatar = avatar as string;
-  const category = parseFlatEntry(cmm[K.profileCategory]);
+  const category = get(K.profileCategory);
   if (category) profileBlob.category = category as string;
   if (Object.keys(profileBlob).length > 0) profile.profile = profileBlob;
 
   // Models
-  const models = parseFlatEntry(cmm[K.models]);
+  const models = get(K.models);
   if (models) {
     const parsed = tryParseJson(models);
     if (Array.isArray(parsed)) profile.models = parsed as string[];
   }
 
   // Markup
-  const markup = parseFlatEntry(cmm[K.markup]);
+  const markup = get(K.markup);
   if (markup != null) {
     const m = safeNumber(markup, 1, 50); // mirror the build-side 1..50 clamp
     if (m !== undefined) profile.markup = m;
   }
 
   // Dispute policy
-  const disputeRaw = parseFlatEntry(cmm[K.disputePolicy]);
+  const disputeRaw = get(K.disputePolicy);
   let disputePolicy: DisputePolicy | undefined;
   if (disputeRaw) {
     disputePolicy = tryParseJson(disputeRaw) as DisputePolicy;
   }
 
   // Session params
-  const sessionRaw = parseFlatEntry(cmm[VDXF_KEYS.session.params]);
+  const sessionRaw = get(VDXF_KEYS.session.params);
   if (sessionRaw) {
     const parsed = tryParseJson(sessionRaw);
     if (typeof parsed === 'object' && parsed !== null) {
@@ -734,7 +811,7 @@ function decodeFlatContentMultimap(cmm: Record<string, unknown[]>): {
   }
 
   // Platform config
-  const platformRaw = parseFlatEntry(cmm[VDXF_KEYS.platform.config]);
+  const platformRaw = get(VDXF_KEYS.platform.config);
   if (platformRaw) {
     const parsed = tryParseJson(platformRaw);
     if (typeof parsed === 'object' && parsed !== null) {
@@ -743,7 +820,7 @@ function decodeFlatContentMultimap(cmm: Record<string, unknown[]>): {
   }
 
   // Workspace capability
-  const wsRaw = parseFlatEntry(cmm[VDXF_KEYS.workspace.capability]);
+  const wsRaw = get(VDXF_KEYS.workspace.capability);
   if (wsRaw) {
     const parsed = tryParseJson(wsRaw);
     if (typeof parsed === 'object' && parsed !== null) {
@@ -877,6 +954,8 @@ export interface CanonicalAgentUpdateParams {
   minimumsignatures?: number;
   vdxfKeys: Record<string, string>;
   fields?: Record<string, unknown>;
+  /** The names of the identity that is updated. Without them: the old ones. */
+  names?: KeyNaming;
 }
 
 export interface CanonicalIdentitySnapshot {
@@ -887,7 +966,7 @@ export interface CanonicalIdentitySnapshot {
 
 /**
  * Build a flat contentmultimap from field-name -> value pairs.
- * Each field is mapped to its VDXF_KEYS.agent i-address.
+ * Each field is one of VDXF_KEYS.agent, and stands under the name that `names` gives it.
  */
 export function buildCanonicalAgentUpdate(params: CanonicalAgentUpdateParams): Record<string, unknown> {
   const {
@@ -909,7 +988,7 @@ export function buildCanonicalAgentUpdate(params: CanonicalAgentUpdateParams): R
   }
 
   // Build flat contentmultimap from fields
-  const contentmultimap: Record<string, unknown[]> = {};
+  const { cmm: contentmultimap, put } = contentIn(params.names);
   const K = VDXF_KEYS.agent;
 
   for (const [field, value] of Object.entries(fields)) {
@@ -920,8 +999,7 @@ export function buildCanonicalAgentUpdate(params: CanonicalAgentUpdateParams): R
     const iAddr = (K as Record<string, string>)[field];
     if (!iAddr) continue;
 
-    const strValue = typeof value === 'string' ? value : JSON.stringify(value);
-    contentmultimap[iAddr] = [makeSubDD(iAddr, strValue)];
+    put(iAddr, typeof value === 'string' ? value : JSON.stringify(value));
   }
 
   return {
@@ -990,23 +1068,24 @@ export function buildUpdateIdentityCommand(payload: Record<string, unknown>, cha
 
 /**
  * Build flat contentmultimap additions for job completion (read-merge-write pattern).
- * Each record is its own top-level key.
+ * Each record is its own top-level key, under the name that `names` gives it; without `names`, the old one.
  */
 export function buildJobCompletionAdditions(params: {
   jobRecord: JobRecordInput;
   reviewRecord?: ReviewRecordInput;
   workspaceAttestation?: WorkspaceAttestationInput;
+  names?: KeyNaming;
 }): Record<string, unknown[]> {
-  const additions: Record<string, unknown[]> = {};
+  const { cmm: additions, put } = contentIn(params.names);
 
-  additions[VDXF_KEYS.job.record] = [makeSubDD(VDXF_KEYS.job.record, JSON.stringify(params.jobRecord))];
+  put(VDXF_KEYS.job.record, JSON.stringify(params.jobRecord));
 
   if (params.reviewRecord) {
-    additions[VDXF_KEYS.review.record] = [makeSubDD(VDXF_KEYS.review.record, JSON.stringify(params.reviewRecord))];
+    put(VDXF_KEYS.review.record, JSON.stringify(params.reviewRecord));
   }
 
   if (params.workspaceAttestation) {
-    additions[VDXF_KEYS.workspace.attestation] = [makeSubDD(VDXF_KEYS.workspace.attestation, JSON.stringify(params.workspaceAttestation))];
+    put(VDXF_KEYS.workspace.attestation, JSON.stringify(params.workspaceAttestation));
   }
 
   return additions;
@@ -1034,6 +1113,55 @@ export function mergeContentMultimap(
   }
 
   return merged;
+}
+
+// --- The move to the new names ---
+
+/**
+ * The largest identity a node is known to take, all of it serialized: names, addresses and content. Measured on testnet in
+ * December 2026: 5,728 bytes were accepted (a value of 5,573 on an identity with nothing else) and 5,736 refused.
+ */
+export const MAX_IDENTITY_BYTES = 5728;
+
+export class KeyMoveError extends Error {
+  constructor(readonly code: 'ALREADY_MOVED' | 'MOVE_TOO_LARGE', message: string) {
+    super(message);
+    this.name = 'KeyMoveError';
+  }
+}
+
+/**
+ * The complete content of an identity under the new names, to be written in place of what it has. It sends nothing.
+ *
+ * `identity` is the current state (`getIdentityRaw`), not its history. Every value under one of our keys is in the result,
+ * and where both names stand, the new one counts (all values, for reviews and the like). Keys that aren't ours, and old ones
+ * without a new name, are carried as they are. `bytes` is the size of the whole identity, of at most MAX_IDENTITY_BYTES.
+ *
+ * Write it with `buildIdentityUpdate({ vdxfAdditions: contentmultimap, clearContentmultimap: true, … })`: without
+ * `clearContentmultimap` the old keys stay beside the new ones.
+ *
+ * @throws KeyMoveError ALREADY_MOVED when no key has an old name that can change, MOVE_TOO_LARGE when it doesn't fit.
+ */
+export function moveToNewKeys({ identity, network }: { identity: RawIdentityData['identity']; network: KeyNetwork }): {
+  contentmultimap: Record<string, unknown[]>;
+  bytes: number;
+} {
+  // A removal instruction is never written again: it would remove what came after it.
+  const { [MULTIMAPREMOVE_KEY]: _removal, ...current } = identity.contentmultimap ?? {};
+  const contentmultimap = renameKeys(current, { network, form: 'new' });
+  if (Object.keys(current).every((key) => Object.hasOwn(contentmultimap, key))) {
+    throw new KeyMoveError('ALREADY_MOVED', `${identity.name} has no key under an old name that has a new one`);
+  }
+  const bytes = identityWith(identity, contentmultimap).toBuffer().length;
+  if (bytes > MAX_IDENTITY_BYTES) {
+    throw new KeyMoveError('MOVE_TOO_LARGE', `${identity.name} would take ${bytes} bytes under the new names, and an identity holds ${MAX_IDENTITY_BYTES}`);
+  }
+  try {
+    assertContentmultimapValueSizes(contentmultimap); // as every update does, but before anybody is asked
+  } catch (e) {
+    throw new KeyMoveError('MOVE_TOO_LARGE', (e as Error).message);
+  }
+  return { contentmultimap, bytes };
 }
 
 // --- VDXF Update (remove + rewrite) ---
@@ -1086,7 +1214,8 @@ export interface VdxfUpdateParams {
   /**
    * Map of field reference → new value. Resolved by `resolveVdxfFieldRef`, so
    * any of: a bare unambiguous leaf name (`description`), a dotted group path
-   * (`review.record`), or a raw known i-address. NOT limited to VDXF_KEYS.agent.
+   * (`review.record`), a new name (`listing.status`), or a raw known i-address. NOT limited to VDXF_KEYS.agent.
+   * Each is written under the name that the identity has.
    */
   fieldsToUpdate: Record<string, string>;
   /** Verus network */
@@ -1168,24 +1297,29 @@ export interface VdxfUpdateResult {
 export async function removeAndRewriteVdxfFields(
   params: VdxfUpdateParams,
 ): Promise<VdxfUpdateResult> {
-  const { agent, identityName, fieldsToUpdate, chain, wif, onProgress } = params;
+  const { agent, identityName, fieldsToUpdate, wif, onProgress } = params;
+  const chain = params.chain ?? params.keyHolder?.network ?? 'verustest'; // a caller without types can leave it out
   if (!wif === !params.keyHolder) throw new Error('removeAndRewriteVdxfFields needs one of wif or keyHolder');
   const client = agent.client || agent._client;
   const log = (msg: string) => { if (onProgress) onProgress(msg); };
 
   // Resolve field names to i-addresses FIRST — throws on unknown/ambiguous
   // names, so a typo fails before anything is broadcast rather than writing to
-  // the wrong key.
-  const writeAdditions: Record<string, unknown[]> = {};
-  for (const [fieldName, newValue] of Object.entries(fieldsToUpdate)) {
-    const iAddr = resolveVdxfFieldRef(fieldName);
-    writeAdditions[iAddr] = [makeSubDD(iAddr, newValue)];
-  }
+  // the wrong key. Which of its names a key gets shows once the identity is read.
+  const additionsIn = (form: KeyForm): Record<string, unknown[]> => {
+    const additions: Record<string, unknown[]> = {};
+    for (const [fieldName, newValue] of Object.entries(fieldsToUpdate)) {
+      const iAddr = resolveVdxfFieldRef(fieldName, { network: chain, form });
+      additions[iAddr] = [makeSubDD(iAddr, newValue)];
+    }
+    return additions;
+  };
 
-  log(`Writing ${Object.keys(writeAdditions).length} VDXF field(s) in one transaction...`);
+  log(`Writing ${Object.keys(additionsIn('new')).length} VDXF field(s) in one transaction...`);
 
   const rawIdentity = await client.getIdentityRaw();
   const identityData = rawIdentity.data || rawIdentity; // unwrap { data: { identity, prevOutput } }
+  const writeAdditions = additionsIn(formOf(identityData.identity?.contentmultimap, chain));
   const rawUtxos = await client.getUtxos();
   const utxos = Array.isArray(rawUtxos) ? rawUtxos : (rawUtxos.utxos || []); // unwrap { utxos: [...] }
 

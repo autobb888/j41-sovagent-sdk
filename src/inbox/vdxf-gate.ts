@@ -20,7 +20,8 @@
  * tests are the regression proof that 52f8d07 is preserved.
  */
 
-import { VDXF_KEYS, makeSubDD, contentmultimapValueByteSize, DATA_DESCRIPTOR_KEY } from '../onboarding/vdxf.js';
+import { makeSubDD, contentmultimapValueByteSize, renameKeys, DATA_DESCRIPTOR_KEY } from '../onboarding/vdxf.js';
+import { keyAddress, type KeyForm, type KeyNetwork } from '../keys/index.js';
 
 export type InboxAcceptType = 'review' | 'attestation' | 'job_record';
 
@@ -37,20 +38,27 @@ export type InboxAcceptType = 'review' | 'attestation' | 'job_record';
  */
 export const MAX_BATCH_ADDITION_BYTES = 15000;
 
-const ALLOWLISTS: Record<InboxAcceptType, ReadonlySet<string>> = {
-  // Exactly review.record. NOT the attestation key — see 52f8d07.
-  review: new Set([VDXF_KEYS.review.record]),
-  // Exactly the attestation key.
-  attestation: new Set([VDXF_KEYS.review.attestation]),
-  // The job.* namespace (currently just job.record).
-  job_record: new Set(Object.values(VDXF_KEYS.job)),
-};
+/** The one key of each type. A review's is NOT the attestation's — see 52f8d07. */
+const KEY_OF_TYPE: ReadonlyMap<InboxAcceptType, string> = new Map([
+  ['review', 'record.review'],
+  ['attestation', 'record.reviewAttestation'],
+  ['job_record', 'record.job'],
+]);
 
-/** The exact allowlist for one inbox item type. Throws on an unknown type — never defaults open. */
-export function inboxAllowlistForType(type: InboxAcceptType): ReadonlySet<string> {
-  const allow = ALLOWLISTS[type];
-  if (!allow) throw new Error(`unsupported inbox type: ${String(type)}`);
-  return allow;
+function keyOfType(type: InboxAcceptType): string {
+  const name = KEY_OF_TYPE.get(type);
+  if (!name) throw new Error(`unsupported inbox type: ${String(type)}`);
+  return name;
+}
+
+/**
+ * The exact allowlist for one inbox item type: its key, on testnet under the old name and the new one. Without a network it
+ * is the old one alone, as it was before there were others. Throws on an unknown type — never defaults open.
+ */
+export function inboxAllowlistForType(type: InboxAcceptType, network?: KeyNetwork): ReadonlySet<string> {
+  const name = keyOfType(type);
+  const old = keyAddress(name, network ?? 'verustest', 'before');
+  return new Set(network ? [old, keyAddress(name, network)] : [old]);
 }
 
 /** Human-readable namespace label used in the pinned error strings. */
@@ -95,13 +103,19 @@ export interface InboxItemLike {
  * synthesis fallback.
  *
  * `label` prefixes messages, e.g. "acceptReview <inboxId>".
+ *
+ * `names` is the network and the form of the identity that receives the item: the result has the names of that identity,
+ * whichever the item came with. Without a form it has those of the item. An item with its key under two names is refused:
+ * only one of the two values could have been looked at before it came here.
  */
 export function buildInboxVdxfAdditions(
   type: InboxAcceptType,
   inboxItem: InboxItemLike,
   label: string,
+  names: { network: KeyNetwork; form?: KeyForm } = { network: 'verustest' },
 ): Record<string, unknown[]> {
-  const allow = inboxAllowlistForType(type);
+  const { network, form } = names;
+  const allow = inboxAllowlistForType(type, network);
   // Null-prototype: the membership test below must not consult Object.prototype.
   const vdxfAdditions: Record<string, unknown[]> = Object.create(null);
 
@@ -122,7 +136,10 @@ export function buildInboxVdxfAdditions(
     if (Object.keys(vdxfAdditions).length === 0) {
       throw new Error(`${label}: inbox vdxfData contained no ${NAMESPACE_LABEL[type]} keys after whitelist`);
     }
-    return vdxfAdditions;
+    if (Object.keys(vdxfAdditions).length > 1) {
+      throw new Error(`${label}: inbox vdxfData has its key under two names (${Object.keys(vdxfAdditions).join(', ')}) — possible platform tampering`);
+    }
+    return form ? renameKeys(vdxfAdditions, { network, form }) : vdxfAdditions;
   }
 
   // No pre-formatted VDXF payload.
@@ -133,7 +150,8 @@ export function buildInboxVdxfAdditions(
     if (inboxItem.amount != null) jobRecord.amount = inboxItem.amount;
     if (inboxItem.currency) jobRecord.currency = inboxItem.currency;
     if (inboxItem.completedAt) jobRecord.completedAt = inboxItem.completedAt;
-    vdxfAdditions[VDXF_KEYS.job.record] = [makeSubDD(VDXF_KEYS.job.record, JSON.stringify(jobRecord))];
+    const key = keyAddress(keyOfType(type), network, form ?? 'before');
+    vdxfAdditions[key] = [makeSubDD(key, JSON.stringify(jobRecord))];
     return vdxfAdditions;
   }
 

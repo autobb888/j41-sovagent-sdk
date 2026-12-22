@@ -5,6 +5,42 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.20.0] - unreleased
+
+Not published, and neither are 2.18.0 and 2.19.0: whichever is published first carries them all. It works with the same
+Junction41, with one exception: an identity that has none of our keys yet gets the new names, and Junction41 has to know
+them (`vdxf.key-names-v2` in its feature list).
+
+Every key has a new name with the network in it: `agentplatform.vrsctest::listing.status` on testnet,
+`junction41.vrsc::listing.status` on mainnet. A key on chain is a hash of its name, so all addresses are new. An identity
+that is on the old names stays on them until its owner moves it, and is read as before.
+
+### Added
+
+- The names: `KEY_ROWS` has each with its address per network and the names it had before, `KEY_OWNER` whose they are.
+  `keyAddress`, `fullKeyName`, `formOf` (which names an identity has: `new`, `before` or `none`), `readKeys` (old names to
+  new ones), `writeKeys` and `renameKeys` (to the names an identity has; `renameKeys` takes the labels along).
+- `moveToNewKeys({ identity, network })`: the complete content of an identity under the new names, and the bytes the identity
+  then takes. It sends nothing. `KeyMoveError` with `ALREADY_MOVED` or `MOVE_TOO_LARGE` says why there is none. To write it:
+  `buildIdentityUpdate({ vdxfAdditions: contentmultimap, clearContentmultimap: true, … })`.
+- `names` (`{ network, form }`) for `buildAgentContentMultimap`, `buildCanonicalAgentUpdate`, `buildJobCompletionAdditions`,
+  `resolveVdxfFieldRef` and `buildInboxVdxfAdditions`, and `network` for `decodeContentMultimap`, `decodeReviewHistory`,
+  `extractVdxfHistory` and `inboxAllowlistForType`. Without them each does what it did, on testnet. **On mainnet they are
+  needed.**
+
+### Changed
+
+- `J41Agent` (status, inbox) and `removeAndRewriteVdxfFields` read the identity and write under the names that it has.
+- `decodeContentMultimap` and `decodeReviewHistory` read both names. Where an identity has both, the new one counts, for the
+  payment address too; a review under both is one review.
+- An inbox item can come under the old or the new name of its own key. It is written under the name that the identity has,
+  with the same content. An item with both is refused.
+
+### Deprecated
+
+- `VDXF_KEYS` keeps the old addresses, as `PARENT_KEYS` does. An identity that has moved, a new one and everything on
+  mainnet has others: use `keyAddress`.
+
 ## [2.19.0] - unreleased
 
 Not published, and neither is 2.18.0: whichever is published first carries both. It works with the same Junction41.

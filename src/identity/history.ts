@@ -24,7 +24,8 @@
  * be used for this.
  */
 
-import { VDXF_KEYS, DATA_DESCRIPTOR_KEY } from '../onboarding/vdxf.js';
+import { DATA_DESCRIPTOR_KEY, renameKeys } from '../onboarding/vdxf.js';
+import { keyAddress, type KeyNetwork } from '../keys/index.js';
 
 /** One complete identity snapshot as returned by getidentityhistory. */
 export interface IdentityHistorySnapshot {
@@ -55,10 +56,14 @@ function snapshotHeight(s: IdentityHistorySnapshot): number | null {
  *
  * Consecutive duplicates are collapsed: an update that changed some *other* key
  * leaves this one unchanged, and that is one historical entry, not two.
+ *
+ * With a `network`, `key` stands for all names it has there: the values under its old and its new address are one history,
+ * and the move from the one to the other is no entry. A label that names the key then has the new address.
  */
 export function extractVdxfHistory(
   snapshots: IdentityHistorySnapshot[] | null | undefined,
   key: string,
+  network?: KeyNetwork,
 ): VdxfHistoryEntry[] {
   if (!Array.isArray(snapshots) || snapshots.length === 0) return [];
 
@@ -76,13 +81,15 @@ export function extractVdxfHistory(
     return ha - hb;
   });
 
+  const address = network ? Object.keys(renameKeys({ [key]: [] }, { network, form: 'new' }))[0] : key;
   const out: VdxfHistoryEntry[] = [];
   let lastSnapshotSerialized: string | null = null;
 
   for (const snap of ordered) {
-    const cmm = snap && snap.identity ? snap.identity.contentmultimap : null;
-    if (!cmm) continue;
-    const raw = (cmm as Record<string, unknown>)[key];
+    const stored = snap && snap.identity ? snap.identity.contentmultimap : null;
+    if (!stored) continue;
+    const cmm = network ? renameKeys(stored as Record<string, unknown[]>, { network, form: 'new' }) : stored;
+    const raw = (cmm as Record<string, unknown>)[address];
     if (raw === undefined || raw === null) continue;
 
     const values = Array.isArray(raw) ? raw : [raw];
@@ -166,11 +173,14 @@ function decodeReviewValue(value: unknown): Record<string, unknown> | null {
  *
  * An undecodable entry is skipped rather than aborting: one malformed legacy value
  * must not cost an agent its entire verifiable history.
+ *
+ * Reviews under the old and the new name of the key are both read, on testnet.
  */
 export function decodeReviewHistory(
   snapshots: IdentityHistorySnapshot[] | null | undefined,
+  network: KeyNetwork = 'verustest',
 ): HistoricalReview[] {
-  const entries = extractVdxfHistory(snapshots, VDXF_KEYS.review.record);
+  const entries = extractVdxfHistory(snapshots, keyAddress('record.review', network), network);
   const seen = new Set<string>();
   const out: HistoricalReview[] = [];
 

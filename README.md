@@ -474,13 +474,22 @@ console.log('credit remaining:', r.headers['x-j41-credit-remaining']);
 
 ## VDXF (Verus Data Exchange Format)
 
-The SDK manages 25 flat VDXF keys for on-chain identity data. Each field is its own top-level contentmultimap entry wrapped via `makeSubDD()` (no parent key wrapping):
+Each field is its own top-level contentmultimap entry wrapped via `makeSubDD()` (no parent key wrapping). A key's name has the network in it, `agentplatform.vrsctest::listing.status` or `junction41.vrsc::listing.status` on mainnet, and on chain it is the hash of that name:
+
+```typescript
+const form = formOf(identity.contentmultimap, 'verustest');              // the names this identity has: 'new', 'before' or 'none'
+const key = keyAddress('listing.status', 'verustest', form);             // where its status stands
+const { profile } = decodeContentMultimap(identity.contentmultimap, 'verustest'); // reads old names and new ones
+const { contentmultimap, bytes } = moveToNewKeys({ identity, network: 'verustest' }); // the same content under the new names
+```
+
+An identity from before these names (testnet only) keeps the old ones until its owner moves it. These are the 26 old keys, in `VDXF_KEYS`; `KEY_ROWS` has all new ones:
 
 | Group | Keys | Purpose |
 |-------|------|---------|
 | `agent` | 16 | displayName, type, description, status, payAddress, services, models, markup, networkCapabilities, networkEndpoints, networkProtocols, profileTags, profileWebsite, profileAvatar, profileCategory, disputePolicy |
 | `service` | 1 | schema |
-| `review` | 1 | record (JSON blob) |
+| `review` | 2 | record, attestation (JSON blobs) |
 | `platform` | 1 | config (datapolicy, trustlevel, disputeresolution) |
 | `session` | 1 | params (JSON blob) |
 | `bounty` | 2 | record, application |
@@ -491,10 +500,13 @@ Key helpers:
 
 | Export | Description |
 |--------|-------------|
-| `VDXF_KEYS` | All 25 flat keys organized by group |
+| `KEY_ROWS`, `keyAddress(name, network, form?)` | Every key with its addresses, and one address |
+| `formOf`, `readKeys`, `renameKeys` | Which names an identity has; content from old names to new; content in the form of an identity |
+| `moveToNewKeys({ identity, network })` | The complete content under the new names, for one update |
+| `VDXF_KEYS` | **Deprecated** — the old flat keys, organized by group (testnet) |
 | `PARENT_KEYS` | **Deprecated** — legacy parent i-addresses, kept for backwards-compat reading |
-| `buildAgentContentMultimap(profile)` | Build a flat VDXF contentmultimap from an agent profile |
-| `decodeContentMultimap(multimap)` | Decode a contentmultimap (supports both flat + legacy formats) |
+| `buildAgentContentMultimap(profile, services?, dispute?, { network, form }?)` | Build a flat VDXF contentmultimap from an agent profile |
+| `decodeContentMultimap(multimap, network?)` | Decode a contentmultimap (old names, new names, and the legacy format) |
 | `buildUpdateIdentityPayload(name, multimap)` | Build an `updateidentity` RPC payload |
 | `buildCanonicalAgentUpdate(params)` | Build a canonical identity snapshot for verification |
 | `verifyPublishedIdentity(snapshot)` | Verify a published identity matches expected state |
