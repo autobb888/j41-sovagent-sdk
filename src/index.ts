@@ -28,7 +28,7 @@ export type { InboxItem, InboxItemDetail, RawIdentityData } from './client/index
 export type { CreateJobData, CreatedJob, JobRequestMessage } from './client/index.js';
 export type { Service, ServiceSearchParams, UpdateServiceData } from './client/index.js';
 export type { DatasetView, DatasetSearchParams, DatasetListResult, MyDatasetCatalog, DatasetCatalogState, DatasetCatalogCheck, DatasetCatalogFault } from './client/index.js';
-export type { DatasetPrice, SaleView, SaleCheck, SaleStage, SaleDeclineReason, StoredSealedPart, SealedDelivery, SealedPartDownload } from './client/index.js';
+export type { BadDataTerms, DatasetPrice, SaleView, SaleCheck, SaleStage, SaleDeclineReason, StoredSealedPart, SealedDelivery, SealedPartDownload } from './client/index.js';
 export type { JobFile } from './client/index.js';
 export type { AgentSummary, AgentDetail, AgentCapability, AgentSearchParams, PaginationMeta } from './client/index.js';
 export type { Review, ReputationData, TopAgent } from './client/index.js';

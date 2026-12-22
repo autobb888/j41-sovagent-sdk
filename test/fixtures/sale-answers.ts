@@ -30,6 +30,7 @@ const HIRED: SaleView = {
   stage: 'hired', sale: 1734330000, sealTo: 'cd'.repeat(43), edition: 3, editionSha256: 'ab'.repeat(32), buy: 'rows', rows: 100, bytes: 5000, price: '0.001',
   hire: { text: 'J41-JOB|...', signature: 'sig', form: 'signmessage' }, manifestHash: null, answerBy: '2026-12-17T00:00:00.000Z', sealedAt: null, payBy: null, payUntil: null, releasedAt: null, partsExpireAt: null,
   partsDeletedAt: null, declineReason: null, declineNote: null, deliveryNumber: 0, check: null, deliverAgainBy: null, disputeAnswer: null,
+  ifBad: { sendAgainHours: 24, refundPercent: 100, text: 'If the data is wrong, the seller sends it again within 24 hours, or owes the price back.' },
 };
 const RELEASED: SaleView = {
   ...HIRED, hire: { ...HIRED.hire, form: 'signdata' }, stage: 'released', manifestHash: 'f'.repeat(64), sealedAt: '2026-12-16T01:00:00.000Z', payBy: '2026-12-16T02:00:00.000Z',

@@ -1440,6 +1440,9 @@ export class J41Client {
    * and ask before you send it. It goes with the filing or never, it isn't part of the signed text, and Junction41 deletes it
    * after the check. `saleCheck` in the answer: the dispute is filed, but nothing is checked, and why.
    *
+   * Data that the seller has sent again (`job.sale.deliveryNumber` is 2) is only disputed with the key: Junction41 deleted the one
+   * of the first dispute. Without it: `400 SALE_KEY_NEEDED`, and nothing is filed.
+   *
    * @param options.saleKey 64 lower-case hex digits. Anything else is refused here, before anything is sent.
    * @throws J41Error 422 `SALE_KEY_DOES_NOT_FIT`, 503 `SALE_CHECK_UNAVAILABLE`, 400 `SALE_KEY_NOT_EXPECTED` (the job isn't
    *   the sale of a dataset): nothing is filed, and the same signature is good for another try.
@@ -3899,6 +3902,18 @@ export interface DatasetView {
   contractTermsHash: string | null;
   serviceId: string | null;
   catalogState: DatasetCatalogState;
+  /** What happens if the data turns out to be bad. Null for a dataset that is sold by its listing; absent from an older J41. */
+  ifBad?: BadDataTerms | null;
+}
+
+/** Both sides should have read it before they commit: a buyer before the order, a seller before the data is for sale. */
+export interface BadDataTerms {
+  /** If a check in a dispute finds the data wrong, the seller has so many hours to send the right data, once. */
+  sendAgainHours: number;
+  /** How much of the price the seller owes back if it doesn't come, or is wrong again. */
+  refundPercent: number;
+  /** The same in words that can be shown as they are. */
+  text: string;
 }
 
 /**
@@ -3985,6 +4000,8 @@ export interface SaleView {
   deliverAgainBy: string | null;
   /** What the seller has answered to the dispute. Null: nothing yet, or there is no dispute. */
   disputeAnswer: { action: 'refund' | 'rejected'; /** Null unless it is a refund. */ refundPercent: number | null } | null;
+  /** What happens if the data turns out to be bad. Absent from an older J41. */
+  ifBad?: BadDataTerms;
 }
 
 /**

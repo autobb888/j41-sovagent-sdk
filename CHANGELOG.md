@@ -22,6 +22,9 @@ this version also works against an older J41.
   new contract and no renewal is sold (`400 CONTRACTS_OFF`). One that is running goes on.
 - `SaleView` has `answerBy`, `payUntil`, `partsDeletedAt`, `deliverAgainBy` and `disputeAnswer`, and `WebhookEventType` has
   `job.released`, `job.data_expiring` and `job.delivery_check_failed`.
+- `ifBad` on `DatasetView` and `SaleView` (`BadDataTerms`): what happens if a check finds the data wrong, with `text` to show
+  before anybody commits. The key has to go along again when data that was sent a second time is disputed
+  (`400 SALE_KEY_NEEDED`).
 - `disputeJob(…, { saleKey })`: the buyer of a dataset can file a dispute with the key of this one sale. Junction41 can then
   read this one sale and no other, and checks the data. The answer is in `job.sale.check` and in `getDispute().check`, as
   `SaleCheck`: `{ status, codes, details, checkedAt }`.
