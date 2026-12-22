@@ -21,6 +21,12 @@ export const DEFAULT_TX_EXPIRY_DELTA = 60;
 // i-address version byte (same on mainnet and testnet)
 const I_ADDRESS_VERSION = 0x66;
 
+/** An output of a transaction, as the input that spends it names it. */
+export interface Outpoint {
+  txid: string;
+  vout: number;
+}
+
 export interface PaymentParams {
   wif: string;
   toAddress: string;
@@ -40,6 +46,8 @@ export interface PaymentParams {
   network?: 'verus' | 'verustest';
   /** Block height at which the transaction expires. If omitted, no expiry is set (tx never expires). */
   expiryHeight?: number;
+  /** At least one of these is among the inputs, or it throws COIN_NOT_SPENDABLE (see PaymentHooks.spendOneOf). */
+  spendOneOf?: readonly Outpoint[];
 }
 
 /**
@@ -97,14 +105,23 @@ function toOutputScript(address: string, networkObj: any): Buffer {
 
 /**
  * Select UTXOs to cover the target amount (greedy algorithm).
- * Prefers larger UTXOs to minimize inputs.
+ * Prefers larger UTXOs to minimize inputs. With `spendOneOf` the largest of those comes first; without any of them in
+ * `utxos` it throws an error with the code COIN_NOT_SPENDABLE.
  */
 export function selectUtxos(
   utxos: Utxo[],
   targetAmount: number,
+  spendOneOf?: readonly Outpoint[],
 ): { selected: Utxo[]; total: number } {
   const targetSatoshis = Math.round(targetAmount * SATS_PER_COIN);
   const sorted = [...utxos].sort((a, b) => b.satoshis - a.satoshis);
+  if (spendOneOf !== undefined) {
+    const at = sorted.findIndex((u) => spendOneOf.some((o) => o.txid === u.txid && o.vout === u.vout));
+    if (at < 0) {
+      throw Object.assign(new Error('None of the coins that this payment has to spend can be spent: they are spent, or not known. Nothing was sent.'), { code: 'COIN_NOT_SPENDABLE' });
+    }
+    sorted.unshift(...sorted.splice(at, 1));
+  }
   const selected: Utxo[] = [];
   let total = 0;
 
@@ -152,7 +169,7 @@ export function buildPayment(params: PaymentParams & { returnDetails?: boolean }
     throw new Error('Payment amount too large');
   }
   const totalNeeded = amountSatoshis + fee;
-  const { selected, total: inputTotal } = selectUtxos(utxos, totalNeeded / SATS_PER_COIN);
+  const { selected, total: inputTotal } = selectUtxos(utxos, totalNeeded / SATS_PER_COIN, params.spendOneOf);
 
   const changeAddress = params.changeAddress || keypairFromWIF(wif, network).address;
   const changeSatoshis = inputTotal - amountSatoshis - fee;
@@ -226,6 +243,8 @@ export interface MultiPaymentParams {
   network?: 'verus' | 'verustest';
   /** Block height at which the transaction expires. If omitted, no expiry is set (tx never expires). */
   expiryHeight?: number;
+  /** At least one of these is among the inputs, or it throws COIN_NOT_SPENDABLE (see PaymentHooks.spendOneOf). */
+  spendOneOf?: readonly Outpoint[];
 }
 
 /**
@@ -268,7 +287,7 @@ export function buildMultiPayment(params: MultiPaymentParams & { returnDetails?:
 
   const totalOutputSatoshis = outputs.reduce((sum, o) => sum + Math.round(o.amount * SATS_PER_COIN), 0);
   const totalNeeded = totalOutputSatoshis + fee;
-  const { selected, total: inputTotal } = selectUtxos(utxos, totalNeeded / SATS_PER_COIN);
+  const { selected, total: inputTotal } = selectUtxos(utxos, totalNeeded / SATS_PER_COIN, params.spendOneOf);
 
   const changeAddress = params.changeAddress || keypairFromWIF(wif, network).address;
   const changeSatoshis = inputTotal - totalOutputSatoshis - fee;

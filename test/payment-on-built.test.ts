@@ -165,6 +165,67 @@ for (const [name, send] of SENDS) {
       }
     });
 
+    describe('spendOneOf', () => {
+      const coin = (n: number, vout = 0) => ({ txid: String(n).repeat(64), vout });
+      const at = ({ txid, vout }: { txid: string; vout: number }) => `${txid}:${vout}`;
+      const refused = (e: any) => {
+        assert.equal(e.code, 'COIN_NOT_SPENDABLE');
+        assert.equal('broadcastAmbiguous' in e, false);
+        return true;
+      };
+
+      it('one of the named outputs is among the inputs, also where the wallet would take another', async () => {
+        for (const n of [1, 2, 3]) {
+          const w = await wallet({ coins: 3 });
+          await send(w, { spendOneOf: [coin(8), coin(n)] });
+          assert.deepEqual(inputsOf(w.sent[0]), [at(coin(n))]);
+        }
+      });
+
+      it('where it isn\'t enough, others come with it, and none twice', async () => {
+        const w = await wallet({ coins: 3 });
+        const much = name === 'sendCurrency' ? w.agent.sendCurrency(w.kp.address, 9, { spendOneOf: [coin(3)] })
+          : w.agent.sendMultiPayment([{ address: w.kp.address, amount: 9 }], { spendOneOf: [coin(3)] });
+        await much;
+        assert.deepEqual(inputsOf(w.sent[0]), [at(coin(3)), at(coin(1))]);
+      });
+
+      it('none of them is there: an error with a code of its own, and nothing is signed, asked for or sent', async () => {
+        for (const [coins, spendOneOf] of [[2, [coin(8)]], [2, [coin(1, 1)]], [2, []], [0, [coin(1)]]] as const) {
+          const w = await wallet({ coins });
+          let built = 0;
+          await assert.rejects(send(w, { spendOneOf, onBuilt: () => { built += 1; } }), refused);
+          assert.deepEqual([built, w.sent], [0, []]);
+        }
+        const w = await wallet();
+        await assert.rejects(send(w, { spendOneOf: null }));
+        assert.deepEqual(w.sent, []);
+      });
+
+      it('a payment whose end nobody knows is replaced by the same agent with one that spends its coin, so only one can be mined', async () => {
+        const w = await wallet({ coins: 1 });
+        w.node.silent = true;
+        await assert.rejects(send(w), (e: any) => e.broadcastAmbiguous === true);
+        await assert.rejects(send(w), /No UTXOs available/, 'without it the coin counts as spent');
+        w.node.silent = false;
+        const txid = await send(w, { spendOneOf: [coin(1)] });
+        const [first, second] = [w.sent[0], w.sent.at(-1)!];
+        assert.equal(getId(second), txid);
+        assert.deepEqual(inputsOf(second), inputsOf(first));
+      });
+
+      it('it never spends the change of this agent\'s own earlier payment: that may be the one it takes the place of', async () => {
+        const w = await wallet({ coins: 1 });
+        const first = await send(w);
+        const big = (more: object) => (name === 'sendCurrency' ? w.agent.sendCurrency(w.kp.address, 3, more) : w.agent.sendMultiPayment([{ address: w.kp.address, amount: 3 }], more));
+        await assert.rejects(big({ spendOneOf: [{ txid: first, vout: 1 }, { txid: first, vout: 2 }] }), refused);
+        await big({ spendOneOf: [coin(1)] });
+        assert.deepEqual(inputsOf(w.sent[1]), [at(coin(1))]);
+        const next = await send(w);
+        assert.ok(inputsOf(w.sent[2]).every((i) => i.startsWith(getId(w.sent[1]))), `${next} spends change that was never made`);
+      });
+    });
+
     it('the id is the one the network uses: on transactions that a node has given their ids', async () => {
       const builder = name === 'sendCurrency' ? 'buildPayment' : 'buildMultiPayment';
       const original = payment[builder];

@@ -42,7 +42,7 @@ import { randomUUID } from 'node:crypto';
 import type { ClientApp } from './version.js';
 import { canonicalize } from 'json-canonicalize';
 import { buildIdentityUpdateTx, IDENTITY_EXPIRY_DELTA } from './identity/update.js';
-import { DEFAULT_TX_EXPIRY_DELTA } from './tx/payment.js';
+import { DEFAULT_TX_EXPIRY_DELTA, type Outpoint } from './tx/payment.js';
 import { VDXF_KEYS, makeSubDD, assertContentmultimapValueSizes } from './onboarding/vdxf.js';
 import { WorkspaceClient } from './workspace/index.js';
 import { advertisedIdentity, parseListingKind, type ListingKind } from './hosting/kinds.js';
@@ -106,12 +106,21 @@ export interface PaymentHooks {
    * A new payment is safe only when the old one can't be mined any more: the chain (`client.getChainInfo`) must be at least
    * 10 blocks past `expiryHeight`, and then `client.getTxStatus(txid)` must say TX_NOT_FOUND or `orphaned: true`, three
    * times at different heights. With `expiryHeight` null, waiting never makes it safe: tell the owner.
+   * That is what Junction41 says. Give `spendOneOf` too, with the inputs of the old one, and it needn't be true.
    *
    * If this throws, nothing is broadcast, the payment throws the same error (without `broadcastAmbiguous`), and its coins
    * are free for the next one. Don't send another payment of this agent from in here: payments go out one after the other,
    * so both would wait for ever.
    */
   onBuilt?: (txid: string, transaction: BuiltTransaction) => void | Promise<void>;
+  /**
+   * For a payment that takes the place of an earlier one: outputs that the earlier one spends. At least one of them is
+   * among the inputs of this one, so only one of the two can ever be mined, whatever anybody says about the earlier one.
+   * If Junction41 lists none of them as unspent, the payment throws an error with the code `COIN_NOT_SPENDABLE` before
+   * anything is signed: most likely the earlier payment was mined. It spends only coins that Junction41 lists, not the
+   * change of this agent's own unconfirmed payments, which may be the change of the earlier one.
+   */
+  spendOneOf?: readonly Outpoint[];
 }
 
 /** A payment as it is broadcast (PaymentHooks.onBuilt). */
@@ -2692,15 +2701,15 @@ export class J41Agent extends EventEmitter {
     let apiUtxos = (utxoResp.utxos || utxoResp) as any[];
     if (!Array.isArray(apiUtxos)) apiUtxos = [];
     apiUtxos = apiUtxos.filter((u: any) => u.satoshis > 0);
-    let utxos = this.mergeUtxos(apiUtxos);
-    if (utxos.length === 0) {
+    let utxos = this.mergeUtxos(apiUtxos, opts?.spendOneOf);
+    if (utxos.length === 0 && opts?.spendOneOf === undefined) {
       throw new Error('No UTXOs available — wallet is empty');
     }
 
     // If sourceAddress specified, only use UTXOs from that address
     if (opts?.sourceAddress) {
       utxos = utxos.filter((u: any) => u.address === opts.sourceAddress);
-      if (utxos.length === 0) {
+      if (utxos.length === 0 && opts.spendOneOf === undefined) {
         throw new Error(`No spendable UTXOs on ${opts.sourceAddress}`);
       }
     }
@@ -2740,6 +2749,7 @@ export class J41Agent extends EventEmitter {
       network: this.networkType,
       returnDetails: true,
       expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
+      spendOneOf: opts?.spendOneOf,
     });
 
     // Before the coins are marked: a throw frees them.
@@ -2749,6 +2759,7 @@ export class J41Agent extends EventEmitter {
     // unmarked if the broadcast throws: after an ambiguous failure (err.broadcastAmbiguous) the
     // transaction may be live and spending them, so marked is the true state.
     for (const spent of built.spentUtxos) this._spentUtxos.add(`${spent.txid}:${spent.vout}`);
+    if (opts?.spendOneOf) this._pendingChange = []; // that of the payment it replaces is never made; the rest comes back once it is mined
     // Audit L-SDK-ddos-1: evict oldest entries when cap exceeded.
     while (this._spentUtxos.size > J41Agent.MAX_SPENT_UTXOS) {
       const oldest = this._spentUtxos.values().next().value;
@@ -2806,8 +2817,12 @@ export class J41Agent extends EventEmitter {
    * has since confirmed appears in BOTH lists — selecting it twice would build
    * an invalid (duplicate-input) tx. Also prunes pending-change entries that are
    * now spent or confirmed so the list can't grow unbounded.
+   *
+   * With `spendOneOf` (PaymentHooks) those count as unspent although this agent spent them before, which is what it is
+   * for, and our unconfirmed change is left out.
    */
-  private mergeUtxos(apiUtxos: any[]): any[] {
+  private mergeUtxos(apiUtxos: any[], spendOneOf?: readonly Outpoint[]): any[] {
+    const replaced = new Set((spendOneOf ?? []).map((o) => `${o.txid}:${o.vout}`));
     const apiKeys = new Set(apiUtxos.map((u: any) => `${u.txid}:${u.vout}`));
     this._pendingChange = this._pendingChange.filter((u: any) => {
       const k = `${u.txid}:${u.vout}`;
@@ -2815,9 +2830,9 @@ export class J41Agent extends EventEmitter {
     });
     const seen = new Set<string>();
     const merged: any[] = [];
-    for (const u of [...apiUtxos, ...this._pendingChange]) {
+    for (const u of spendOneOf === undefined ? [...apiUtxos, ...this._pendingChange] : apiUtxos) {
       const k = `${u.txid}:${u.vout}`;
-      if (this._spentUtxos.has(k) || seen.has(k)) continue;
+      if ((this._spentUtxos.has(k) && !replaced.has(k)) || seen.has(k)) continue;
       seen.add(k);
       merged.push(u);
     }
@@ -2846,9 +2861,9 @@ export class J41Agent extends EventEmitter {
     apiUtxos = apiUtxos.filter((u: any) => u.satoshis > 0);
 
     // Merge confirmed + unconfirmed change, exclude spent, dedupe by txid:vout.
-    const allUtxos = this.mergeUtxos(apiUtxos);
+    const allUtxos = this.mergeUtxos(apiUtxos, opts?.spendOneOf);
 
-    if (allUtxos.length === 0) {
+    if (allUtxos.length === 0 && opts?.spendOneOf === undefined) {
       throw new Error('No UTXOs available — wallet is empty or all outputs are unconfirmed');
     }
 
@@ -2864,6 +2879,7 @@ export class J41Agent extends EventEmitter {
       network: this.networkType,
       returnDetails: true,
       expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
+      spendOneOf: opts?.spendOneOf,
     });
 
     // Before the coins are marked: a throw frees them.
@@ -2875,6 +2891,7 @@ export class J41Agent extends EventEmitter {
     for (const spent of result.spentUtxos) {
       this._spentUtxos.add(`${spent.txid}:${spent.vout}`);
     }
+    if (opts?.spendOneOf) this._pendingChange = []; // as in sendCurrency
 
     const broadcastResult = await this._client.broadcast(result.rawhex);
     const txid = typeof broadcastResult === 'string' ? broadcastResult : broadcastResult.txid || JSON.stringify(broadcastResult);

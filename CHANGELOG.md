@@ -18,6 +18,10 @@ this version also works against an older J41.
   `J41Client` and `J41Agent` (`{ name: 'dispatcher', version: '2.39.0' }`) it says the program too. Names and versions, and
   nothing else. Junction41 tells a seller whose dispatcher is too old for what they list: `getMyJobs({ role: 'seller' })`
   has it in `meta.notices`, as `SellerNotice` (`{ code, version, needs, message }`).
+- `spendOneOf` for `sendCurrency` and `sendMultiPayment`, beside `onBuilt`: outputs of which the payment has to spend at least
+  one. For a payment that takes the place of an earlier one: with an input in common only one of the two can ever be mined,
+  whatever anybody says about the earlier one. If Junction41 lists none of them as unspent it throws an error with the code
+  `COIN_NOT_SPENDABLE`, before anything is signed. `buildPayment`, `buildMultiPayment` and `selectUtxos` take it too.
 - `getPlatformConfig()`: the network, its addresses, and in `contractModes` which contracts Junction41 sells now. Empty: no
   new contract and no renewal is sold (`400 CONTRACTS_OFF`). One that is running goes on.
 - `SaleView` has `answerBy`, `payUntil`, `partsDeletedAt`, `deliverAgainBy` and `disputeAnswer`, and `WebhookEventType` has
