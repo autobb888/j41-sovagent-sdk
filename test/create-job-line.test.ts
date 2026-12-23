@@ -86,6 +86,20 @@ test('a line that says anything else is not signed, and the field is named', asy
   }
 });
 
+test('2,000 letters that take 18 KB in an address: Junction41 is not asked for its line, and the hire is made', async () => {
+  for (const [description, asks] of [['a'.repeat(2000), true], ['ж'.repeat(1300), true], ['剧'.repeat(2000), false], ['🍎'.repeat(1000), false]] as Array<[string, boolean]>) {
+    const w = world();
+    const request = (w.agent as any)._client.request;
+    (w.agent as any)._client.request = async (method: string, path: string, body: any) => {
+      if (path.length > 15000) throw Object.assign(new Error('Request Header Fields Too Large'), { statusCode: 431 });
+      return request(method, path, body);
+    };
+    await w.agent.createJob({ ...HIRE, description });
+    assert.equal(w.paths.includes('GET /v1/jobs/message/request'), asks);
+    assert.deepEqual([w.signed, w.posted[0].description], [[textOfPost(w.posted[0])], description]);
+  }
+});
+
 test('a hire whose line could be read in two ways is refused before anything is sent', async () => {
   const facts = '|Amt:9.0000 VRSC|Fee:0.4500 VRSC|Pay:prepay|SovGuard:yes|Retain:none|Train:no|3rdParty:no|DelAttest:yes|Deadline:None|Ts:1|';
   for (const more of [{ description: `a page${facts}` }, { sellerVerusId: 'a|b' }, { amount: NaN }, { amount: -1 }, { currency: 'V|C' }]) {

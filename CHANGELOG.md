@@ -40,6 +40,8 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
 - `createJob` and `submitReview` sign the text that they build themselves. Junction41's own text is checked against it, and nothing is
   signed if it says anything else (`HIRE_LINE_DIFFERS`, with the field; `REVIEW_LINE_DIFFERS`). `createJob` refuses a hire whose text could
   be read in two ways (`HIRE_LINE_UNCLEAR`). A hire with data terms is asked for with them.
+- A hire with a long text in a script like Chinese or Hindi (more than about 1,300 letters) works. Junction41 was asked for its line
+  with the text in the address, and refused one so long. It is not asked now, and checks the signature against its own line as before.
 - `buildIdentityUpdateTx` refuses a key of the other network (`KEY_OF_OTHER_NETWORK`). Nobody reads it there. One that the
   identity has already stays, also when its content is written anew.
 - `J41Agent` (status, inbox) and `removeAndRewriteVdxfFields` read the identity and write under the names that it has.
