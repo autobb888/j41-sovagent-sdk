@@ -44,7 +44,7 @@ const IN_USE: Array<[string, string, 'one' | 'many']> = [
   ['record.bounty', 'bounty.record', 'many'],
   ['record.bountyApplication', 'bounty.application', 'many'],
 ];
-/** Names that are settled and that nothing writes yet: those of the June list, then the five added since. */
+/** Names that are settled and that nothing writes yet: those of the June list, then the six added since. */
 const NOT_IN_USE = {
   one: [
     'schema.root', 'schema.version', 'schema.kind', 'listing.kind', 'listing.schemaVersion', 'listing.profile.links',
@@ -52,7 +52,7 @@ const NOT_IN_USE = {
     'compute.protocol', 'compute.models', 'compute.unit', 'compute.deposit', 'compute.uptime',
     'data.contentHash', 'data.provenance', 'data.license', 'data.format', 'data.sample',
     'skill.packageHash', 'skill.auditRef', 'skill.versionRange',
-    'schema.signers', 'listing.endpoints', 'agent.access', 'terms.hosting',
+    'schema.signers', 'listing.endpoints', 'listing.sealkeys', 'agent.access', 'terms.hosting',
   ],
   many: ['record.license', 'record.orderReview'],
 };

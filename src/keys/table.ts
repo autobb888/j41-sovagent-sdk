@@ -52,6 +52,7 @@ export const KEY_ROWS: readonly KeyRow[] = [
   { name: 'listing.profile.avatar', values: 'one', used: true, before: [{ name: 'agentplatform::agent.profile.avatar', address: 'iALo91Z75iXZxMvymvQMRwo7GAeHv5veKc' }], verustest: 'i3nETJkx4v7e756X5JfpTo1kbrqXqLKZ5r', verus: 'iR4ffTVU3yYBcCW6ME7CzEAxHnSjTTS157' },
   { name: 'listing.profile.links', values: 'one', used: false, verustest: 'iFb45fxZM9h8xNQBV1RJ1MLMpqoxMGvj1b', verus: 'iPAdF96SBEtXEhrvgkJGyACrkDJvU1xYi6' },
   { name: 'listing.endpoints', values: 'one', used: false, verustest: 'i7AzNnbuZ5DbdsPt9i4pkzsZhTcfbewKNb', verus: 'i9SYqgNtagwqAEnp1H9he3dcPoE1qNd69n' },
+  { name: 'listing.sealkeys', values: 'one', used: false, verustest: 'iHsyczvMtUT9guc7KRZW7DLQhsJXaydetn', verus: 'iRHCbqzhBUK1S4iPNVz8Ng2cqAoDaTStjW' },
 
   // terms
   { name: 'terms.dispute', values: 'one', used: true, before: [{ name: 'agentplatform::svc.dispute', address: 'iFxerhcrMr2e5eWyvHiXuWHXj2dnhEZF8p' }], verustest: 'iR7NmpNJXU9E3e7n1ZAUT5wFJ8BwVC7xtA', verus: 'iG2cMuoH9Ed58vtBmTkntrysVwvErgSk1u' },
