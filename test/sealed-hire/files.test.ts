@@ -190,7 +190,7 @@ test('what a list of files may hold', async () => {
   await assert.rejects(seller.sealManifest(Array.from({ length: 51 }, (_, i) => file({}, i))), refused('HIRE_FILES_TOO_MANY'));
   await assert.rejects(seller.sealManifest(Array.from({ length: 50 }, (_, i) => file({ name: 'x'.repeat(255) }, i))), refused('HIRE_FILES_TOO_MANY'));
   const wrong = [[], [file(), file()], [file({ name: '' })], [file({ name: '../../.ssh/config' })], [file({ name: 'a\\b' })], [file({ name: '..' })], [file({ name: 'a\nb' })], [file({ name: '€'.repeat(86) })],
-    [file({ name: '\ud800' })], [file({ type: '' })], [file({ type: 'é' })], [file({ stored: '../x' })], [file({ key: 'x' })], [file({ size: HIRE_FILE_MAX + 1 })], [file({ hash: changed(h64('1')).toUpperCase() })], [null], null];
+    [file({ name: '\ud800' })], [file({ name: 'bill\u202efdp.exe' })], [file({ name: 'a\u2066b' })], [file({ type: '' })], [file({ type: 'é' })], [file({ stored: '../x' })], [file({ key: 'x' })], [file({ size: HIRE_FILE_MAX + 1 })], [file({ hash: changed(h64('1')).toUpperCase() })], [null], null];
   for (const w of wrong) await assert.rejects(seller.sealManifest(w as any), refused('HIRE_VALUE', 'files'), JSON.stringify(w));
   assert.throws(() => sealFile([], { name: '../x' }), refused('HIRE_VALUE', 'name'));
   assert.throws(() => sealFile([], { name: 'x', type: 'é' }), refused('HIRE_VALUE', 'type'));

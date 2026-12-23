@@ -122,22 +122,23 @@ const all = (list: unknown, is: (x: any) => boolean): boolean => Array.isArray(l
 const withoutHole = (o: Other): number => (o.gaps.length ? o.gaps[0].from - 1 : o.last);
 
 export class HireFrames {
-  private readonly o: HireFramesOptions;
-  private readonly ownSigKey: string;
+  /** Really private, so that a log of this object shows no key. */
+  readonly #o: HireFramesOptions;
+  readonly #ownSigKey: string;
 
   constructor(options: HireFramesOptions) {
     const o = { ...options };
     if (o.role !== 'buyer' && o.role !== 'seller') throw new SealedHireError('HIRE_VALUE', 'role');
-    this.ownSigKey = b64u(ed25519.getPublicKey(key32('signSecret', o.signSecret)));
-    if (!isSigKey(o.otherSigKey) || o.otherSigKey === this.ownSigKey) throw new SealedHireError('HIRE_VALUE', 'otherSigKey');
+    this.#ownSigKey = b64u(ed25519.getPublicKey(key32('signSecret', o.signSecret)));
+    if (!isSigKey(o.otherSigKey) || o.otherSigKey === this.#ownSigKey) throw new SealedHireError('HIRE_VALUE', 'otherSigKey');
     if (typeof o.store?.update !== 'function') throw new SealedHireError('HIRE_VALUE', 'store');
     if (typeof o.now !== 'function') throw new SealedHireError('HIRE_VALUE', 'now');
-    this.o = o;
+    this.#o = o;
   }
 
   /** Seals a text for the other side. For a delivery, `manifest` is the hash of the sealed list of its files. */
   async seal(kind: HireKind, text: string, { manifest = null }: { manifest?: string | null } = {}): Promise<SealedFrame> {
-    if (!HIRE_KINDS.includes(kind) || kind === 'file' || !canSend(this.o.role, kind)) throw new SealedHireError('HIRE_FRAME_KIND');
+    if (!HIRE_KINDS.includes(kind) || kind === 'file' || !canSend(this.#o.role, kind)) throw new SealedHireError('HIRE_FRAME_KIND');
     if (typeof text !== 'string') throw new SealedHireError('HIRE_VALUE', 'text');
     if (manifest !== null && !(kind === 'delivery' && isHash(manifest))) throw new SealedHireError('HIRE_VALUE', 'manifest');
     if (kind === 'review_note' && text.length > NOTE_MAX) throw new SealedHireError('HIRE_MESSAGE_TOO_LONG');
@@ -152,9 +153,9 @@ export class HireFrames {
   /** Opens a message of the other side, once. The same one again, or another with its number, is refused. */
   async open(frame: string): Promise<OpenedFrame> {
     const f = this.ofThisHire(frame);
-    if (f.header.sender === this.o.role) throw new SealedHireError('HIRE_FRAME_OWN');
-    const { said } = openedWith(frame, f, this.keyOf(f.header), this.o.otherSigKey);
-    return this.o.store.update((saved) => {
+    if (f.header.sender === this.#o.role) throw new SealedHireError('HIRE_FRAME_OWN');
+    const { said } = openedWith(frame, f, this.keyOf(f.header), this.#o.otherSigKey);
+    return this.#o.store.update((saved) => {
       const state = this.notes(saved);
       const came = arrived(state, f.header, said.hash);
       return { state, result: { ...said, ...came, oldCopy: this.isSeen(state, f.header.lastSeen) } };
@@ -191,7 +192,7 @@ export class HireFrames {
 
   /** How many messages of the other side are missing here, and how many of this side's the other side hasn't reported yet. */
   async status(): Promise<{ missing: number; notSeen: number }> {
-    return this.o.store.update((saved) => {
+    return this.#o.store.update((saved) => {
       const state = this.notes(saved);
       const result = {
         missing: state.others.reduce((n, o) => o.gaps.reduce((m, g) => m + g.to - g.from + 1, n), 0),
@@ -203,7 +204,7 @@ export class HireFrames {
 
   /** The messages that were sealed and not yet noted as sent, oldest first. After a restart they go out again, unchanged. */
   async unsent(): Promise<string[]> {
-    return this.o.store.update((saved) => {
+    return this.#o.store.update((saved) => {
       const state = this.notes(saved);
       return { state: (saved ?? state) as FrameNotes, result: state.unsent };
     });
@@ -211,7 +212,7 @@ export class HireFrames {
 
   /** Junction41 has taken this message. */
   async sent(frame: string): Promise<void> {
-    await this.o.store.update((saved) => {
+    await this.#o.store.update((saved) => {
       const state = this.notes(saved);
       state.unsent = state.unsent.filter((f) => f !== frame);
       return { state, result: undefined };
@@ -224,7 +225,7 @@ export class HireFrames {
    */
   async noteOwn(frame: string): Promise<boolean> {
     const { header, hash } = this.own(frame);
-    return this.o.store.update((saved) => {
+    return this.#o.store.update((saved) => {
       const state = this.notes(saved);
       const me = state.mine.find((m) => m.device === header.device);
       if (!me || header.seq < me.last || (header.seq === me.last && hash === me.hash)) return { state: (saved ?? state) as FrameNotes, result: false };
@@ -250,16 +251,16 @@ export class HireFrames {
 
   private ofThisHire(frame: string): HireFrame {
     const f = parseHireFrame(frame);
-    if (f.header.jobRef !== this.o.keys.ref) throw new SealedHireError('HIRE_FRAME_OTHER_HIRE');
+    if (f.header.jobRef !== this.#o.keys.ref) throw new SealedHireError('HIRE_FRAME_OTHER_HIRE');
     return f;
   }
 
   private sigKeyOf(sender: HireSender): string {
-    return sender === this.o.role ? this.ownSigKey : this.o.otherSigKey;
+    return sender === this.#o.role ? this.#ownSigKey : this.#o.otherSigKey;
   }
 
   private keyOf(h: HireFrameHeader): Uint8Array {
-    return hkdf32('j41/v2/msg', h.sender === 'buyer' ? this.o.keys.b2s : this.o.keys.s2b, lp(frameHeaderBytes(h)));
+    return hkdf32('j41/v2/msg', h.sender === 'buyer' ? this.#o.keys.b2s : this.#o.keys.s2b, lp(frameHeaderBytes(h)));
   }
 
   private opened(frame: string) {
@@ -269,13 +270,13 @@ export class HireFrames {
 
   private own(frame: string) {
     const f = this.ofThisHire(frame);
-    const { said, content } = openedWith(frame, f, this.keyOf(f.header), this.ownSigKey);
+    const { said, content } = openedWith(frame, f, this.keyOf(f.header), this.#ownSigKey);
     return { header: f.header, hash: said.hash, content };
   }
 
   /** A copy of the saved notes, or new ones. Notes that can't be read are never replaced: they say what was opened before. */
   private notes(saved: unknown): FrameNotes {
-    const { keys: { ref }, role } = this.o;
+    const { keys: { ref }, role } = this.#o;
     if (saved === null || saved === undefined) return { v: 1, ref, role, mine: [], others: [], unsent: [] };
     const s = saved as any;
     const fine = s.v === 1 && s.ref === ref && s.role === role && all(s.mine, (m) => isDevice(m) && isNumber(m.seen, -1))
@@ -285,7 +286,7 @@ export class HireFrames {
   }
 
   private newDevice(state: FrameNotes): Mine {
-    const me: Mine = { device: b64u(fresh(this.o.random, 9)), last: -1, hash: this.o.keys.ref, seen: -1 };
+    const me: Mine = { device: b64u(fresh(this.#o.random, 9)), last: -1, hash: this.#o.keys.ref, seen: -1 };
     state.mine.push(me);
     return me;
   }
@@ -310,8 +311,8 @@ export class HireFrames {
   /** The number, the message before it and the sealing are one change: two programs never get the same number. */
   private write(kind: HireKind, content: Uint8Array, first: (state: FrameNotes) => void = () => {}): Promise<SealedFrame> {
     if (content.length > MAX_FRAME_PLAINTEXT) throw new SealedHireError('HIRE_MESSAGE_TOO_LONG');
-    const { role, keys, signSecret, random, now } = this.o;
-    return this.o.store.update((saved) => {
+    const { role, keys, signSecret, random, now } = this.#o;
+    return this.#o.store.update((saved) => {
       const state = this.notes(saved);
       first(state);
       const me = state.mine.at(-1) ?? this.newDevice(state);

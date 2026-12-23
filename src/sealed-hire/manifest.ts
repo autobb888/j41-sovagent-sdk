@@ -33,8 +33,8 @@ export const HIRE_FILES_MAX = 50;
 const NAME_BYTES = 255;
 const STORED = /^[0-9a-f]{32}$/;
 const TYPE = /^[\x20-\x7e]{1,100}$/;
-/** Separators of folders, and what a terminal or a disk doesn't take as a letter. */
-const NO_NAME = /[/\\\u0000-\u001f\u007f-\u009f\u2028\u2029\ud800-\udfff]/u;
+/** Separators of folders, what a terminal or a disk doesn't take as a letter, and marks that make `exe` look like `pdf`. */
+const NO_NAME = /[/\\\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u;
 
 export const isFileName = (v: unknown): v is string => typeof v === 'string' && v !== '' && v !== '.' && v !== '..' && !NO_NAME.test(v) && utf8(v).length <= NAME_BYTES;
 export const isFileType = (v: unknown): v is string => typeof v === 'string' && TYPE.test(v);

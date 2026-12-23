@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
+import { inspect } from 'node:util';
 import { ed25519 } from '@noble/curves/ed25519';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha';
 import {
@@ -476,4 +477,11 @@ test('what a program is built with is checked', () => {
   for (const [part, field] of [[{ role: 'judge' }, 'role'], [{ signSecret: new Uint8Array(31) }, 'signSecret'], [{ otherSigKey: 'x' }, 'otherSigKey'], [{ otherSigKey: pub('buyer') }, 'otherSigKey'], [{ store: null }, 'store'], [{ now: undefined }, 'now']] as const) {
     assert.throws(() => side('buyer', undefined, part), refused('HIRE_VALUE', field), field);
   }
+});
+
+test('a program that is written to a log shows no key', async () => {
+  const buyer = side('buyer');
+  await buyer.seal('chat', 'x');
+  const seen = inspect(buyer, { depth: 9, showHidden: true }) + JSON.stringify(buyer);
+  assert.doesNotMatch(seen, /Uint8Array|b2s|signSecret/);
 });
