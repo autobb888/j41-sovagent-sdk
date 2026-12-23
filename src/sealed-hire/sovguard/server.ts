@@ -1,32 +1,35 @@
 /**
  * SovGuard's half: its keys, a question that comes in, and the answer. scripts/export-sovguard.mjs hands it over with all that
- * it needs. It keeps nothing by itself and writes no log. Whoever builds the server around it: see "For SovGuard" in the plan's
- * report, and the routes in short:
+ * it needs. It knows nothing of hires: what it gets are words or a file, sealed for it. It keeps nothing by itself and writes
+ * no log. The routes that a server builds around it:
  *
- *   GET  /sealed/keys    → `keys.list`
- *   POST /sealed/check   { question, sealed }               → 200, `asked.answer(…)`
- *                        { question, sealed, piece, tag }   → 202, { next } after each piece of a file but the last
+ *   GET  /sealed/keys    → 200, `keys.list`
+ *   POST /sealed/check   { question, piece, sealed } → 202, { next } after each piece of a file but the last, else 200 and `asked.answer(…)`
  *   A SovguardRefusal → its `status` and `body`. Busy → 503 with Retry-After in seconds, before anything is opened.
+ *
+ * One request:
+ *
+ *   const asked = files.get(askHash(body)) ?? (await openAsk(body, keys));   // then look at asked.pass
+ *   const { content, last } = asked.take(body);
+ *   if (last) … look at asked.words, or at the file, then asked.answer(…); else files.set(asked.hash, asked) …
  */
 import { decodeSealPublicKey } from '../../contracts/wire';
 import type { SealKeyPair, SealPublicKey } from '../../crypto/seal-v2/keys';
 import { ed25519 } from '@noble/curves/ed25519';
-import { b64u, equalText, hashOf, toHex, utf8 } from '../format/bytes.js';
+import { b64u, hashOf, sha256, toHex, utf8 } from '../format/bytes.js';
 import { SealedHireError } from '../format/errors.js';
-import { parseHireFrame, type HireKind } from '../format/frame.js';
-import { parsePacket, WIRE_MAX, wireHash } from '../format/packet.js';
 import type { RandomBytes } from '../given';
-import { FileOpener, sealedFileSize } from '../open-file';
-import { openFrameAlone, openPacketAlone } from '../open';
 import { answerText, isAnswer, sealAnswer, type AnswerWire, type SovguardAnswer } from './answer';
 import { checkSealer, checkSigner, readSealingBinding, readSigningBinding, type KeyList, type KeyTrust, type Signer } from './bindings';
+import { filledContent, openPiece, PIECE_TAG_BYTES, readWords, SOVGUARD_PIECE } from './content';
 import { coversIdentity, type IdentitySigned } from './identity-signature';
 import { sealingPair, type KeptKey } from './make-keys';
-import { openQuestion, parseQuestion, pieceTag, QUESTION_MAX, SOVGUARD_PIECE, type QuestionKeys, type SovguardFile, type SovguardQuestion } from './question';
+import { openQuestion, parseQuestion, QUESTION_MAX, type QuestionKeys, type SovguardQuestion } from './question';
 import { NotChecked } from './reasons';
 
 export { makeSealingKey, makeSigningKey, type KeptKey, type NewSigningKey } from './make-keys';
-export { QUESTION_MAX, SOVGUARD_BODY_MAX, SOVGUARD_FILE_MAX, SOVGUARD_PIECE, type SovguardFile, type SovguardMode, type SovguardThing } from './question';
+export { SOVGUARD_PIECE } from './content';
+export { QUESTION_MAX, SOVGUARD_BODY_MAX, SOVGUARD_FILE_MAX, type SovguardMode, type SovguardThing } from './question';
 export { readSealingBinding, readSigningBinding, type KeyList } from './bindings';
 export { NotChecked } from './reasons';
 export type { AnswerWire, SovguardAnswer, SovguardVerdict } from './answer';
@@ -112,24 +115,22 @@ export async function loadSovguardKeys(kept: { signing: readonly KeptKey[]; seal
   return new SovguardKeys({ v: 1, signing: signing.map(served), sealing: sealing.map(served) }, newest.pub, openers);
 }
 
-/** The largest piece in base64url. A sealed message is shorter, and has a limit of its own. */
-const SEALED_MAX = Math.ceil((SOVGUARD_PIECE * 4) / 3);
+/** The largest piece in base64url. */
+const SEALED_MAX = Math.ceil(((SOVGUARD_PIECE + PIECE_TAG_BYTES) * 4) / 3);
 
-interface Body { question: string; sealed: string; piece: number | null; tag: string | null }
+interface Body { question: string; piece: number; sealed: string }
 
 function readBody(body: unknown): Body {
   const b = body as any;
-  const names = typeof b === 'object' && b !== null && !Array.isArray(b) ? Object.keys(b).sort().join() : '';
-  const isPiece = names === 'piece,question,sealed,tag';
-  if ((!isPiece && names !== 'question,sealed') || typeof b.question !== 'string' || typeof b.sealed !== 'string') throw new SovguardRefusal('form');
-  if (b.question.length > QUESTION_MAX || b.sealed.length > SEALED_MAX) throw new SovguardRefusal('form');
-  if (isPiece && (!Number.isInteger(b.piece) || b.piece < 0 || typeof b.tag !== 'string')) throw new SovguardRefusal('form');
-  return { question: b.question, sealed: b.sealed, piece: isPiece ? b.piece : null, tag: isPiece ? b.tag : null };
+  const isBody = typeof b === 'object' && b !== null && Object.keys(b).sort().join() === 'piece,question,sealed'
+    && typeof b.question === 'string' && b.question.length <= QUESTION_MAX && Number.isInteger(b.piece) && b.piece >= 0 && typeof b.sealed === 'string' && b.sealed.length <= SEALED_MAX;
+  if (!isBody) throw new SovguardRefusal('form');
+  return b;
 }
 
 /** SHA-256 of the question in a request. Under it a server finds the file whose next piece this is. */
 export function askHash(body: unknown): string {
-  return wireHash(readBody(body).question);
+  return hashOf(utf8(readBody(body).question));
 }
 
 /** One question, opened. After `answer` or `forget` nothing of it is left but its hash. */
@@ -137,82 +138,61 @@ export class Asked {
   readonly hash: string;
   readonly what: SovguardQuestion['what'];
   readonly mode: SovguardQuestion['mode'];
-  readonly file: SovguardFile | null;
-  /** The kind of a message (chat, delivery, …). Null for an order and a file. */
-  readonly kind: HireKind | null = null;
+  /** Null for words. The name was written by the other side too: look at it, and never write to a place of that name. */
+  readonly file: { name: string; type: string; size: number } | null;
   canaries: readonly string[];
   exceptions: readonly string[];
   /** To be checked before anything is computed. */
   pass: string | null;
-  /**
-   * All words that the other side wrote; every one of them has to be looked at. Null: the key doesn't open it (answer
-   * `not_opened`), or it is a file, whose content `take` gives.
-   */
+  /** All texts, once `take` has run; every one of them has to be looked at. Null for a file. */
   words: readonly string[] | null = null;
-  readonly #sealed: string;
+  readonly #wanted: { hash: string; size: number };
   readonly #signSecret: Uint8Array;
   readonly #pieces: number;
+  readonly #digest = sha256.create();
   #keys: QuestionKeys | null;
-  #opener: FileOpener | null = null;
   #next = 0;
   /** Everything was opened, to its end. Only then `passed` can be signed. */
   #whole = false;
 
-  constructor(q: SovguardQuestion, keys: QuestionKeys, signSecret: Uint8Array, sealed: string) {
+  constructor(q: SovguardQuestion, keys: QuestionKeys, signSecret: Uint8Array) {
     this.hash = keys.hash;
     this.what = q.what;
     this.mode = q.mode;
-    this.file = q.file;
+    this.file = q.file && { ...q.file, size: q.size };
     this.canaries = q.canaries;
     this.exceptions = q.exceptions;
     this.pass = q.pass;
+    this.#wanted = { hash: q.hash, size: q.size };
     this.#keys = keys;
     this.#signSecret = signSecret;
-    this.#sealed = q.sealed;
-    this.#pieces = q.file ? Math.ceil(sealedFileSize(q.file.size) / SOVGUARD_PIECE) : 0;
-    if (q.file) {
-      this.#opener = new FileOpener({ key: b64u(q.key), size: q.file.size, hash: q.sealed });
-      return;
-    }
-    if (sealed.length > WIRE_MAX || wireHash(sealed) !== q.sealed) throw new SovguardRefusal('form');
-    const opened = q.what === 'order' ? openOrder(sealed, q.key) : openMessage(sealed, q.key);
-    q.key.fill(0);
-    this.kind = opened.kind;
-    this.words = opened.words;
-    this.#whole = opened.words !== null;
-  }
-
-  /** Whether this is the next piece of this file, and nobody changed it. */
-  private pieceOf(b: Body): Uint8Array | null {
-    if (!this.file || !this.#keys || !this.#opener || b.piece !== this.#next || wireHash(b.question) !== this.hash) return null;
-    // `tag` is over the bytes, so it doesn't matter how strictly they are read here, and this way is fast.
-    const bytes = Buffer.from(b.sealed, 'base64url');
-    const length = b.piece < this.#pieces - 1 ? SOVGUARD_PIECE : sealedFileSize(this.file.size) - (this.#pieces - 1) * SOVGUARD_PIECE;
-    return bytes.length === length && equalText(b.tag!, pieceTag(this.#keys, b.piece, bytes)) ? bytes : null;
-  }
-
-  /** Refuses a first request whose piece isn't right, before a server keeps anything of it. */
-  checkFirst(b: Body): void {
-    if (!this.pieceOf(b)) throw new SovguardRefusal('form');
+    this.#pieces = Math.ceil(filledContent(q.size) / SOVGUARD_PIECE);
   }
 
   /**
-   * The next piece of a file, the first one too. `content` is what was opened. `last`: the file is complete, and now it gets
-   * its answer. `opened: false`: it isn't the file that the question names; answer `not_opened`.
+   * Opens the next piece, the first one too: of words there is only one. `content` is what is in it. `last`: that was all, and
+   * now it gets its answer. Refuses a piece that isn't the next one of this question, or whose end shows that the content isn't
+   * the one that the question names.
    */
-  take(body: unknown): { content: Uint8Array[]; last: boolean; opened: boolean } {
-    const bytes = this.pieceOf(readBody(body));
-    if (!bytes) throw new SovguardRefusal('form');
-    const last = this.#next === this.#pieces - 1;
+  take(body: unknown): { content: Uint8Array; last: boolean } {
+    const { piece, sealed } = readBody(body);
+    const { hash, size } = this.#wanted;
+    const at = piece * SOVGUARD_PIECE;
+    // The piece is sealed, so it doesn't matter how strictly its letters are read, and this way is fast.
+    const bytes = this.#keys && piece === this.#next ? openPiece(this.#keys, piece, Buffer.from(sealed, 'base64url')) : null;
+    if (!bytes || piece >= this.#pieces || bytes.length !== Math.min(SOVGUARD_PIECE, filledContent(size) - at)) throw new SovguardRefusal('form');
+    const content = bytes.subarray(0, Math.max(0, size - at));
+    if (bytes.subarray(content.length).some((b) => b !== 0)) throw new SovguardRefusal('form');
+    this.#digest.update(content);
     this.#next++;
-    try {
-      const content = [...this.#opener!.push(bytes), ...(last ? this.#opener!.end() : [])];
-      this.#whole = last;
-      return { content, last, opened: true };
-    } catch {
-      this.#opener = null;
-      return { content: [], last, opened: false };
+    const last = this.#next === this.#pieces;
+    if (last) {
+      const words = this.file ? null : readWords(content);
+      if (toHex(this.#digest.digest()) !== hash || (!this.file && !words)) throw new SovguardRefusal('form');
+      this.words = words;
+      this.#whole = true;
     }
+    return { content, last };
   }
 
   /**
@@ -222,17 +202,16 @@ export class Asked {
   answer({ result, code, rules, now, random }: Omit<SovguardAnswer, 'ts'> & { now: number; random?: RandomBytes }): AnswerWire {
     if (!this.#keys || (result === 'passed' && !this.#whole)) throw new SealedHireError('HIRE_VALUE', 'result');
     if (!isAnswer({ result, code, rules, ts: now })) throw new SealedHireError('HIRE_VALUE', 'answer');
-    const wire = sealAnswer(answerText({ question: this.hash, sealed: this.#sealed, result, code, rules, ts: now }), this.#signSecret, this.#keys, random);
+    const wire = sealAnswer(answerText({ question: this.hash, result, code, rules, ts: now }), this.#signSecret, this.#keys, random);
     this.forget();
     return wire;
   }
 
   /** Forgets the question unanswered: when the asker is gone, or the next piece doesn't come within 60 seconds. */
   forget(): void {
+    this.#keys?.content.fill(0);
     this.#keys?.answer.fill(0);
-    this.#keys?.piece.fill(0);
     this.#keys = null;
-    this.#opener = null;
     this.words = null;
     this.canaries = [];
     this.exceptions = [];
@@ -240,52 +219,19 @@ export class Asked {
   }
 }
 
-function openOrder(sealed: string, key: Uint8Array): { kind: null; words: string[] | null } {
-  try {
-    parsePacket(sealed);
-  } catch {
-    throw new SovguardRefusal('form');
-  }
-  try {
-    return { kind: null, words: [openPacketAlone(sealed, key)] };
-  } catch {
-    return { kind: null, words: null };
-  }
-}
-
-function openMessage(sealed: string, key: Uint8Array): { kind: HireKind; words: string[] | null } {
-  let f: ReturnType<typeof parseHireFrame>;
-  try {
-    f = parseHireFrame(sealed);
-  } catch {
-    throw new SovguardRefusal('form');
-  }
-  const { kind } = f.header;
-  // It holds the keys of all files, so no program hands it in.
-  if (kind === 'file') throw new SovguardRefusal('form');
-  try {
-    const { text, about } = openFrameAlone(f, key);
-    return { kind, words: about?.breakdown ? [text, about.breakdown] : [text] };
-  } catch {
-    return { kind, words: null };
-  }
-}
-
 /**
- * Opens a request to POST /sealed/check, for a file its first one. Later pieces go to the same `Asked`, found by askHash.
- * Refuses (SovguardRefusal) whatever isn't as it has to be: `key` when the sealing key is gone, `gone` for a later piece whose
- * file isn't here any more.
+ * Opens the question of a request to POST /sealed/check, for a file that of its first piece. Then `take` opens what it is about.
+ * Later pieces go to the same `Asked`, found by askHash. Refuses (SovguardRefusal) whatever isn't as it has to be: `key` when
+ * the sealing key is gone, `gone` for a later piece whose file isn't here any more.
  */
 export async function openAsk(body: unknown, keys: SovguardKeys): Promise<Asked> {
-  const b = readBody(body);
-  const p = parseQuestion(b.question);
+  const { question, piece } = readBody(body);
+  const p = parseQuestion(question);
   if (typeof p === 'string') throw new SovguardRefusal(p);
-  if (b.piece !== null && b.piece > 0) throw new SovguardRefusal('gone');
+  if (piece > 0) throw new SovguardRefusal('gone');
   const opener = keys.opener(p.key);
   if (!opener) throw new SovguardRefusal('key');
-  const opened = await openQuestion(b.question, opener.pair);
-  if (!opened || (opened.q.what === 'file') !== (b.piece !== null)) throw new SovguardRefusal('form');
-  const asked = new Asked(opened.q, opened.keys, opener.signSecret, b.sealed);
-  if (b.piece !== null) asked.checkFirst(b);
-  return asked;
+  const opened = await openQuestion(question, opener.pair);
+  if (!opened) throw new SovguardRefusal('form');
+  return new Asked(opened.q, opened.keys, opener.signSecret);
 }

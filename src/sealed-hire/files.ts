@@ -8,11 +8,12 @@
  *
  * The other side gets the key, the true size and the hash of all the sealed bytes in the sealed list of files.
  */
+import { filledSize } from './filled';
 import { b64u, sha256, toHex } from './format/bytes.js';
 import { SealedHireError } from './format/errors.js';
 import { fresh, type RandomBytes } from './given';
 import { HIRE_FILE_MAX, isFileName, isFileType, type HireFile, type HireFileKey } from './manifest';
-import { bytesOf, cipher, FileOpener, filledSize, HEAD_BYTES, PIECE, PREFIX_BYTES, START } from './open-file';
+import { bytesOf, cipher, FileOpener, HEAD_BYTES, PIECE, PREFIX_BYTES, START } from './open-file';
 
 export { sealedFileSize } from './open-file';
 
@@ -90,8 +91,8 @@ export function sealFile(source: ByteSource, { name, type }: { name: string; typ
  * Opens a sealed file with its entry in the list.
  *
  * DON'T USE A PIECE BEFORE THIS HAS ENDED WITHOUT AN ERROR. Only at its end is it known that the file is whole and the one
- * that was sent: somebody else who has its key (SovGuard, if it was asked) could seal other content with it, and all pieces
- * but the last come out before that is seen. Write them to a temporary place, and throw it away on an error. openFileInto
+ * that was sent: somebody else who got its key could seal other content with it, and all pieces but the last come out
+ * before that is seen. Write them to a temporary place, and throw it away on an error. openFileInto
  * does just that.
  */
 export async function* openFile(source: ByteSource, file: HireFileKey): AsyncGenerator<Uint8Array> {

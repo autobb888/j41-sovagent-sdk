@@ -10,7 +10,7 @@ import { fixedB64u, isHash, utf8 } from './format/bytes.js';
 import { SealedHireError } from './format/errors.js';
 import { readJson } from './format/packet.js';
 
-/** What opens one file, and only that one: SovGuard gets this and nothing else of a hire. */
+/** What opens one file, and only that one. */
 export interface HireFileKey {
   /** 32 bytes, base64url. */
   key: string;

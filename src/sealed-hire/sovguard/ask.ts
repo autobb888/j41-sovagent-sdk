@@ -2,33 +2,33 @@
  * A program asks SovGuard about something that it opened, before it shows it or hands it to a model.
  *
  *   const guard = junction41Sovguard('verustest', { sources: [junction41, aNode], notes });
- *   const said = await askSovguard(guard, { what: 'message', sealed: frame, key: frames.frameKey(frame), mode: 'user_chat', pass }, { timeoutMs: 10_000 });
+ *   const said = await askSovguard(guard, { what: 'message', words: [read.text], mode: 'user_chat', pass }, { timeoutMs: 10_000 });
  *   if (said.result !== 'passed') …
  *
  * It never throws. Only `passed` is a yes, and that comes from one place: an answer that SovGuard signed for exactly this
  * question. All else is `stopped`, or `not_checked` with a reason.
  *
+ * SovGuard gets the opened words or the opened file, and what to hold them against, sealed for it alone. It learns nothing of
+ * where they come from: not the hire, not who wrote them, not who asks. The sealed original never leaves this program.
+ *
  * This is the one file of sealed hires that uses the network and a clock. Before the first question it fetches SovGuard's keys
  * from SovGuard and holds them against the keys fixed in this package and against the identity on the chain (bindings.ts). That
- * counts for ten minutes. SovGuard learns the text of what is asked, and which hire it belongs to by a hash; not who asks.
+ * counts for ten minutes.
  */
 import { createHash } from 'node:crypto';
 import type { SealPublicKey } from '../../crypto/seal-v2/keys';
 import { verifySigndataOffline } from '../../identity/witness-verify';
 import type { KeyNetwork } from '../../keys/table.js';
-import { hashOf, utf8 } from '../format/bytes.js';
+import { hashOf, isHash, utf8 } from '../format/bytes.js';
 import { SealedHireError } from '../format/errors.js';
-import { parseHireFrame } from '../format/frame.js';
-import { parsePacket, wireHash } from '../format/packet.js';
 import type { ByteSource } from '../files';
 import { isSigKey } from '../given';
-import { isFileKey, type HireFile } from '../manifest';
-import { sealedFileSize } from '../open-file';
 import { openAnswer, type SovguardAnswer, type SovguardVerdict } from './answer';
 import { pickKeys, SKEW, type SeenEpochs } from './bindings';
 import { agreedState, type ChainSource } from './chain';
+import { filledContent, isWords, sealPiece, SOVGUARD_PIECE, wordsBytes } from './content';
 import { isNetwork, SOVGUARD } from './identity';
-import { pieceTag, sealQuestion, SOVGUARD_FILE_MAX, SOVGUARD_PIECE, wrongValue, type SovguardMode, type SovguardQuestion } from './question';
+import { sealQuestion, SOVGUARD_FILE_MAX, wrongValue, type SovguardMode, type SovguardQuestion } from './question';
 import { answerSentence, NotChecked } from './reasons';
 
 /** What goes with every question. */
@@ -43,10 +43,13 @@ interface Rules {
 }
 
 export type SovguardAsk = Rules & (
-  /** `sealed`: the packet of an order, with packetKey(kHire, hireNonce). Or a message, with frameKey(frame). */
-  | { what: 'order' | 'message'; sealed: string; key: Uint8Array }
-  /** `source`: the sealed file, as it lies on the disk. `file`: its entry in the list of files. */
-  | { what: 'file'; source: ByteSource; file: Pick<HireFile, 'key' | 'size' | 'hash' | 'name' | 'type'> }
+  /** `words`: every text that the other side wrote in it, for example the words of a budget and its breakdown. */
+  | { what: 'order' | 'message' | 'delivery'; words: readonly string[] }
+  /**
+   * `read` gives the bytes of the opened file, which still has its temporary name: `() => fs.createReadStream(path)`. It is
+   * called twice, for its hash and for sending it. After a `passed`, hand the file over only if isPassedFile says yes.
+   */
+  | { what: 'file'; read: () => ByteSource; name: string; type: string }
 );
 
 export interface SovguardResult {
@@ -61,6 +64,8 @@ export interface SovguardResult {
   /** A hash over SovGuard's own patterns and models, and the time by its clock. Null when this program says it. */
   rules: string | null;
   ts: number | null;
+  /** Of a file that passed: SHA-256 of exactly the bytes that were looked at, for isPassedFile. Else null. */
+  hash: string | null;
   /** With the code `busy`: ask again in so many seconds. */
   retryAfter: number | null;
 }
@@ -253,53 +258,75 @@ export function ownSovguard(own: { address: string; key: string }, options: Sovg
   return new Sovguard({ address: own.address, identity: null, signingKeys: [own.key], network: null }, options);
 }
 
-const FIELDS = { rules: ['what', 'mode', 'canaries', 'exceptions', 'pass'], text: ['sealed', 'key'], file: ['source', 'file'] };
+const RULES = ['what', 'mode', 'canaries', 'exceptions', 'pass'];
+
+/** The bytes of a source, one part after the other, for as long as there is time. */
+async function* partsOf(read: () => ByteSource, signal: AbortSignal): AsyncGenerator<Uint8Array> {
+  for await (const some of read()) {
+    signal.throwIfAborted();
+    if (!(some instanceof Uint8Array)) throw new NotChecked('value', { field: 'read' });
+    yield some;
+  }
+}
 
 /** The question, or NotChecked for the first value that isn't right: then nothing is sent, not even for the keys. */
-function questionOf(ask: SovguardAsk): SovguardQuestion {
+async function questionOf(ask: SovguardAsk, signal: AbortSignal): Promise<{ q: SovguardQuestion; read: () => ByteSource }> {
   const wrong = (field: string) => new NotChecked('value', { field });
   if (typeof ask !== 'object' || ask === null) throw wrong('question');
-  const known = [...FIELDS.rules, ...(ask.what === 'file' ? FIELDS.file : FIELDS.text)];
+  const isFile = ask.what === 'file';
+  const known = [...RULES, ...(isFile ? ['read', 'name', 'type'] : ['words'])];
   if (Object.keys(ask).some((name) => !known.includes(name))) throw wrong('question');
-  const rules = { mode: ask.mode, canaries: ask.canaries ?? [], exceptions: ask.exceptions ?? [], pass: ask.pass ?? null };
-  let q: SovguardQuestion;
+  let size = 0;
+  const digest = createHash('sha256');
+  let read: () => ByteSource;
   if (ask.what === 'file') {
-    if (!isFileKey(ask.file) || (ask.source as any)?.[Symbol.asyncIterator] === undefined && (ask.source as any)?.[Symbol.iterator] === undefined) throw wrong('file');
-    if (ask.file.size > SOVGUARD_FILE_MAX) throw new NotChecked('file_too_large');
-    const { key, size, hash, name, type } = ask.file;
-    q = { what: 'file', sealed: hash, key: Uint8Array.from(Buffer.from(key, 'base64url')), file: { size, name, type }, ...rules };
-  } else {
-    try {
-      // A list of files holds the keys of all files: SovGuard doesn't get it.
-      if (ask.what === 'message' ? parseHireFrame(ask.sealed).header.kind === 'file' : ask.what !== 'order' || !parsePacket(ask.sealed)) throw wrong('sealed');
-    } catch {
-      throw wrong('sealed');
+    if (typeof ask.read !== 'function') throw wrong('read');
+    read = ask.read;
+    for await (const some of partsOf(read, signal)) {
+      size += some.length;
+      if (size > SOVGUARD_FILE_MAX) throw new NotChecked('file_too_large');
+      digest.update(some);
     }
-    q = { what: ask.what, sealed: wireHash(ask.sealed), key: ask.key, file: null, ...rules };
+  } else {
+    if (!isWords(ask.words)) throw wrong('words');
+    const bytes = wordsBytes(ask.words);
+    if (bytes.length > SOVGUARD_PIECE) throw wrong('words');
+    size = bytes.length;
+    digest.update(bytes);
+    read = () => [bytes];
   }
+  const q: SovguardQuestion = {
+    what: ask.what, hash: digest.digest('hex'), size, file: ask.what === 'file' ? { name: ask.name, type: ask.type } : null, mode: ask.mode, canaries: ask.canaries ?? [], exceptions: ask.exceptions ?? [], pass: ask.pass ?? null,
+  };
   const field = wrongValue(q);
   if (field !== null) throw wrong(field);
-  return q;
+  return { q, read };
 }
 
 /**
- * The sealed file in pieces as SovGuard takes them. The last one only comes once the file turned out to be the one of the
- * list, so what isn't gets no answer.
+ * The content in pieces as SovGuard takes them, filled up. The last one only comes once the bytes turned out to be the same as
+ * at the first reading, so what changed in between gets no answer.
  */
-async function* inPieces(source: ByteSource, { size, hash }: { size: number; hash: string }): AsyncGenerator<{ bytes: Uint8Array; last: boolean }> {
+async function* inPieces(read: () => ByteSource, { size, hash }: { size: number; hash: string }, signal: AbortSignal): AsyncGenerator<{ bytes: Uint8Array; last: boolean }> {
   const changed = () => new NotChecked('file_changed');
-  let left = sealedFileSize(size);
-  let piece = new Uint8Array(Math.min(left, SOVGUARD_PIECE));
+  let toFill = filledContent(size);
+  const next = (): Uint8Array => {
+    const piece = new Uint8Array(Math.min(toFill, SOVGUARD_PIECE));
+    toFill -= piece.length;
+    return piece;
+  };
+  let left = size;
+  let piece = next();
   let at = 0;
   const digest = createHash('sha256');
-  for await (const some of source) {
-    if (!(some instanceof Uint8Array) || some.length > left) throw changed();
+  for await (const some of partsOf(read, signal)) {
+    if (some.length > left) throw changed();
     digest.update(some);
     left -= some.length;
     for (let from = 0; from < some.length;) {
       if (at === piece.length) {
         yield { bytes: piece, last: false };
-        piece = new Uint8Array(Math.min(left + some.length - from, SOVGUARD_PIECE));
+        piece = next();
         at = 0;
       }
       const n = Math.min(piece.length - at, some.length - from);
@@ -309,6 +336,7 @@ async function* inPieces(source: ByteSource, { size, hash }: { size: number; has
     }
   }
   if (left > 0 || digest.digest('hex') !== hash) throw changed();
+  // The filling is always less than a piece, so it is in this one.
   yield { bytes: piece, last: true };
 }
 
@@ -319,47 +347,40 @@ function refusalOf(said: Said): NotChecked {
   return new NotChecked(typeof error === 'string' && Object.prototype.hasOwnProperty.call(codes, error) ? codes[error] : 'no_answer');
 }
 
-async function work(guard: Sovguard, ask: SovguardAsk, signal: AbortSignal): Promise<SovguardAnswer> {
-  const q = questionOf(ask);
-  const pieces = ask.what === 'file' ? inPieces(ask.source, ask.file) : null;
+async function work(guard: Sovguard, ask: SovguardAsk, signal: AbortSignal): Promise<SovguardAnswer & { hash: string | null }> {
+  const { q, read } = await questionOf(ask, signal);
   /** The question, sealed once: it stays the same for all pieces of a file, and so does the key that has to sign the answer. */
   const begin = async () => {
     const held = await guard.keys();
     return { held, ...(await sealQuestion(q, held.sealing)) };
   };
   let on: Awaited<ReturnType<typeof begin>> | null = null;
-  const send = async (n: number, bytes: Uint8Array | null): Promise<Said> => {
+  const send = async (n: number, bytes: Uint8Array): Promise<Said> => {
     on ??= await begin();
-    const body = bytes === null
-      ? { question: on.question, sealed: (ask as { sealed: string }).sealed }
-      : { question: on.question, sealed: Buffer.from(bytes).toString('base64url'), piece: n, tag: pieceTag(on.keys, n, bytes) };
-    return guard.send('sealed/check', body, signal);
+    return guard.send('sealed/check', { question: on.question, piece: n, sealed: Buffer.from(sealPiece(on.keys, n, bytes)).toString('base64url') }, signal);
   };
 
-  try {
-    for (let n = 0; ; n++) {
-      const piece = pieces ? (await pieces.next()).value! : null;
-      const last = piece ? piece.last : true;
-      let said = await send(n, piece && piece.bytes);
-      if (n === 0 && said.json?.error === 'key') {
-        // SovGuard has a new sealing key, and no longer the one that is held here.
-        guard.drop(on!.held);
-        on = null;
-        said = await send(0, piece && piece.bytes);
-      }
-      if (said.status === 202 && !last && said.json?.next === n + 1) continue;
-      if (said.status >= 300) throw refusalOf(said);
-      const { held, keys } = on!;
-      const a = openAnswer(said.json, keys, q.sealed, held.signer);
-      if (a.result === 'passed') {
-        if (!last) throw new NotChecked('answer_early');
-        if (Math.abs(a.ts - guard.now()) > SKEW) throw new NotChecked('clock');
-      }
-      return a;
+  let n = 0;
+  for await (const { bytes, last } of inPieces(read, q, signal)) {
+    let said = await send(n, bytes);
+    if (n === 0 && said.json?.error === 'key') {
+      // SovGuard has a new sealing key, and no longer the one that is held here.
+      guard.drop(on!.held);
+      on = null;
+      said = await send(0, bytes);
     }
-  } finally {
-    await pieces?.return(undefined);
+    n++;
+    if (said.status === 202 && !last && said.json?.next === n) continue;
+    if (said.status >= 300) throw refusalOf(said);
+    const { held, keys } = on!;
+    const a = openAnswer(said.json, keys, held.signer);
+    if (a.result !== 'passed') return { ...a, hash: null };
+    if (!last) throw new NotChecked('answer_early');
+    if (Math.abs(a.ts - guard.now()) > SKEW) throw new NotChecked('clock');
+    return { ...a, hash: q.file && q.hash };
   }
+  // The last piece has an answer or throws.
+  throw new NotChecked('program');
 }
 
 /** Asks. `timeoutMs`: the limit for all of it, up to an hour; a file of 25 MB goes up within it. */
@@ -368,10 +389,21 @@ export async function askSovguard(guard: Sovguard, ask: SovguardAsk, options: { 
     if (!(guard instanceof Sovguard)) throw new NotChecked('value', { field: 'guard' });
     const ms = options?.timeoutMs;
     if (!Number.isInteger(ms) || ms <= 0 || ms > LIMIT_MAX_MS) throw new NotChecked('value', { field: 'timeoutMs' });
-    const { result, code, rules, ts } = await within(ms, (signal) => work(guard, ask, signal));
-    return { result, code, by: 'sovguard', why: answerSentence(code), rules, ts, retryAfter: null };
+    const { result, code, rules, ts, hash } = await within(ms, (signal) => work(guard, ask, signal));
+    return { result, code, by: 'sovguard', why: answerSentence(code), rules, ts, hash, retryAfter: null };
   } catch (e) {
     const no = e instanceof NotChecked ? e : e instanceof SealedHireError && e.code === 'HIRE_VALUE' ? new NotChecked('value', { field: e.field }) : new NotChecked('program');
-    return { result: 'not_checked', code: no.code, by: 'program', why: no.message, rules: null, ts: null, retryAfter: no.retryAfter };
+    return { result: 'not_checked', code: no.code, by: 'program', why: no.message, rules: null, ts: null, hash: null, retryAfter: no.retryAfter };
   }
+}
+
+/**
+ * Whether a file is the one that passed, byte for byte. Between the question and the handing over somebody could have changed it.
+ * Ask this once it lies where nobody else can write, right before it is handed over. An error while reading is thrown.
+ */
+export async function isPassedFile(said: SovguardResult, read: () => ByteSource): Promise<boolean> {
+  if (said?.result !== 'passed' || !isHash(said.hash)) return false;
+  const digest = createHash('sha256');
+  for await (const some of read()) digest.update(some);
+  return digest.digest('hex') === said.hash;
 }

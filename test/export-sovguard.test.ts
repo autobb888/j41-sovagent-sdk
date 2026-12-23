@@ -18,14 +18,16 @@ const run = (cwd: string, ...args: string[]) => {
 };
 const files = (dir: string): string[] => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => !e.isDirectory()).map((e) => path.relative(dir, path.join(e.parentPath, e.name))).sort();
 
-test('it hands over SovGuard\'s half and what that needs, and nothing that asks, orders or signs a hire', (t) => {
+test('it hands over SovGuard\'s half and what that needs, and nothing of a hire or of who asks', (t) => {
   const tmp = tmpDir(t);
   const r = run(tmp, 'sealed');
   const at = (...p: string[]) => path.join(tmp, 'sealed', ...p);
   const names = files(at());
   assert.deepEqual(r, { status: 0, text: `${names.length - 1} files written to sealed\n` });
   for (const name of ['src/sealed-hire/sovguard/server.ts', 'src/crypto/seal-v2/wrap.ts', 'src/bs58check.d.ts', 'vendor/veruszsupport/veruszsupport_bg.wasm', 'vectors/vectors.json', 'vectors/check.ts', 'webassembly.d.ts', 'SOURCE.json']) assert.ok(names.includes(name), name);
-  for (const name of ['sovguard/ask.ts', 'sovguard/chain.ts', 'sovguard/identity.ts', 'frames.ts', 'packet.ts', 'files.ts', 'keys.ts', 'index.ts'].map((n) => `src/sealed-hire/${n}`)) assert.ok(!names.includes(name), name);
+  assert.deepEqual(names.filter((n) => n.startsWith('src/sealed-hire/')).map((n) => n.slice(16)), [
+    'filled.ts', 'format/bytes.ts', 'format/errors.ts', 'given.ts', ...['answer', 'bindings', 'content', 'identity-signature', 'make-keys', 'question', 'reasons', 'server'].map((n) => `sovguard/${n}.ts`),
+  ]);
   assert.ok(!names.some((n) => /^src\/(client|identity|signing|tx|agent|keys)/.test(n)), names.join());
   for (const name of names.filter((n) => /^(src|vendor)\//.test(n))) assert.ok(fs.readFileSync(at(name)).equals(fs.readFileSync(path.join(ROOT, name))), name);
   // The packages that it needs, with the versions that this one was checked with. Neither comes straight from GitHub.
@@ -34,9 +36,9 @@ test('it hands over SovGuard\'s half and what that needs, and nothing that asks,
   assert.deepEqual(packages, { '@noble/ciphers': '1.3.0', '@noble/curves': '1.9.7', '@noble/hashes': '1.8.0', '@noble/post-quantum': '0.4.1', bs58check: '2.0.0' });
 
   assert.deepEqual(run(tmp, '--check', 'sealed'), { status: 0, text: 'sealed matches\n' });
-  fs.appendFileSync(at('src', 'sealed-hire', 'open.ts'), '\n');
+  fs.appendFileSync(at('src', 'sealed-hire', 'given.ts'), '\n');
   fs.writeFileSync(at('src', 'extra.ts'), '');
-  assert.deepEqual(run(tmp, '--check', 'sealed'), { status: 1, text: 'src/sealed-hire/open.ts differs\nsrc/extra.ts is not in the source\n' });
+  assert.deepEqual(run(tmp, '--check', 'sealed'), { status: 1, text: 'src/sealed-hire/given.ts differs\nsrc/extra.ts is not in the source\n' });
 });
 
 test('it writes over nobody\'s files, and through no link', (t) => {

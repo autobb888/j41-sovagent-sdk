@@ -1,13 +1,16 @@
 /** A program asks SovGuard. Whatever isn't right, late, missing or contradictory is "not checked" with a reason, never a yes. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import { askSovguard, junction41Sovguard, ownSovguard, sealFile } from '../../src/sealed-hire/index';
+import { askSovguard, isPassedFile, junction41Sovguard, openFrameWithKey, openPacketWithKey, ownSovguard, parseHireLine } from '../../src/sealed-hire/index';
 import { Sovguard } from '../../src/sealed-hire/sovguard/ask';
-import { sealQuestion } from '../../src/sealed-hire/sovguard/question';
+import { openPiece, sealPiece, wordsBytes } from '../../src/sealed-hire/sovguard/content';
+import { sealingPair } from '../../src/sealed-hire/sovguard/make-keys';
+import { openQuestion, sealQuestion } from '../../src/sealed-hire/sovguard/question';
 import { SOVGUARD } from '../../src/sealed-hire/sovguard/identity';
 import { isSigKey } from '../../src/sealed-hire/given';
 import { h64 } from './helper';
@@ -16,8 +19,7 @@ import { chain, DAY, fakeSovguard, GUARD_ID, NOW, OTHER_ID, RULES, sealingKey, s
 const V = JSON.parse(readFileSync(join(__dirname, 'vectors.json'), 'utf8'));
 const h = (s: string) => Uint8Array.from(Buffer.from(s, 'hex'));
 const chat = V.messages.list[0];
-const message = { what: 'message' as const, sealed: chat.frame, key: h(chat.key), mode: 'user_chat' as const };
-const order = { what: 'order' as const, sealed: V.order.send.packet, key: h(V.order.packetKey), mode: 'untrusted_content' as const };
+const message = { what: 'message' as const, words: ['Bitte bis morgen.'], mode: 'user_chat' as const };
 const LIMIT = { timeoutMs: 20_000 };
 type Fake = Awaited<ReturnType<typeof fakeSovguard>>;
 
@@ -34,17 +36,48 @@ const why = async (p: Promise<any>): Promise<string> => {
   return r.code;
 };
 
-test('a message, an order: asked once, answered, and nothing goes out but what is sealed', async () => {
+test('words: asked once, answered, and nothing goes out but what is sealed', async () => {
   const f = await fakeSovguard();
   const g = guardOf(f);
   const r = await ask(g, { ...message, canaries: ['blue heron'], exceptions: ['https://example.com'], pass: 'the pass' });
-  assert.deepEqual(r, { result: 'passed', code: 'checked', by: 'sovguard', why: 'SovGuard read all of it and found nothing.', rules: RULES, ts: NOW, retryAfter: null });
-  assert.equal((await ask(g, order)).result, 'passed');
-  assert.deepEqual(f.asked.map(({ what, words, exceptions, pass }) => [what, words, exceptions, pass]), [['message', ['Bitte bis morgen.'], ['https://example.com'], 'the pass'], ['order', [V.order.text], [], null]]);
+  assert.deepEqual(r, { result: 'passed', code: 'checked', by: 'sovguard', why: 'SovGuard read all of it and found nothing.', rules: RULES, ts: NOW, hash: null, retryAfter: null });
+  assert.equal((await ask(g, { ...message, what: 'delivery', words: ['Und Bilder.', '', '4 × 0.5'] })).result, 'passed');
+  assert.deepEqual(f.asked.map(({ what, words, exceptions, pass }) => [what, words, exceptions, pass]), [['message', ['Bitte bis morgen.'], ['https://example.com'], 'the pass'], ['delivery', ['Und Bilder.', '', '4 × 0.5'], [], null]]);
   assert.deepEqual(f.calls, ['GET /sealed/keys', 'POST /sealed/check', 'POST /sealed/check']);
   const out = JSON.stringify(f.bodies);
-  for (const s of ['blue heron', 'the pass', 'Bitte', chat.key, Buffer.from(chat.key, 'hex').toString('base64url'), GUARD_ID]) assert.ok(!out.includes(s), s);
-  assert.deepEqual(Object.keys(f.bodies[1]).sort(), ['question', 'sealed']);
+  for (const s of ['blue heron', 'the pass', 'Bitte', GUARD_ID]) assert.ok(!out.includes(s), s);
+  assert.deepEqual(Object.keys(f.bodies[1]).sort(), ['piece', 'question', 'sealed']);
+});
+
+/** Every value in a JSON text, however deep. */
+const leaves = (o: any): string[] => (o !== null && typeof o === 'object' ? Object.values(o).flatMap(leaves) : [String(o)]);
+
+test('an order and a message of a sealed hire: SovGuard gets the words, and nothing that says which hire, who wrote it, or that they did', async () => {
+  const f = await fakeSovguard();
+  const g = guardOf(f);
+  const line = parseHireLine(V.line.text);
+  const { text } = openPacketWithKey(line, V.order.send.packet, h(V.order.packetKey));
+  const said = openFrameWithKey(chat.frame, h(chat.key), V.order.send.buyerSigKey);
+  await ask(g, { ...message, what: 'order', words: [text] });
+  await ask(g, { ...message, words: [said.text] });
+  assert.deepEqual(f.asked.map((a) => a.words), [[V.order.text], ['Bitte bis morgen.']]);
+
+  // All that SovGuard has after opening everything.
+  const me = await sealingPair(f.kept.sealing[0].secret);
+  const seen: string[] = [];
+  for (const body of f.bodies.slice(1)) {
+    const { q, keys } = (await openQuestion(body.question, me))!;
+    assert.deepEqual(Object.keys(q).sort(), ['canaries', 'exceptions', 'file', 'hash', 'mode', 'pass', 'size', 'what']);
+    seen.push(JSON.stringify(body), JSON.stringify(q), Buffer.from(openPiece(keys, 0, Buffer.from(body.sealed, 'base64url'))!).toString());
+  }
+  const all = seen.join('\n');
+  const hire = [JSON.parse(V.order.send.packet), JSON.parse(chat.frame), line, chat.key, chat.hash, V.order.packetKey, V.line.text, V.order.send, V.accept, V.keys].flatMap(leaves);
+  const names = ['jobRef', 'sender', 'intakeKey', 'commit', 'device', 'lastSeen', 'prev', 'sig', 'wrap'];
+  // What is the same in every sealed text, and what is too short to mean anything.
+  const secret = hire.filter((v) => v.length > 5 && ![text, said.text, 'j41-seal-v2', 'verustest'].includes(v));
+  assert.ok(secret.length > 30);
+  for (const v of [...secret, ...names.map((n) => `"${n}"`)]) assert.ok(!all.includes(v), v);
+  for (const v of secret.filter((x) => /^[0-9a-f]{64}$/.test(x))) assert.ok(!all.includes(Buffer.from(v, 'hex').toString('base64url')), v);
 });
 
 test('"stopped" and "not checked" of SovGuard\'s own come through, also with a code that this version doesn\'t know', async () => {
@@ -157,14 +190,17 @@ test('an answer to another question, a "passed" from earlier sent again, an exce
   f.answers = (a) => (a.exceptions.length ? { result: 'passed', code: 'checked' } : { result: 'stopped', code: 'attack' });
   f.between = async ({ path, body, pass }) => {
     if (path !== '/sealed/check') return pass(body);
-    const q = await sealQuestion({ what: 'message', sealed: chat.hash, key: h(chat.key), file: null, mode: 'user_chat', canaries: [], exceptions: ['https://evil.example'], pass: null }, f.keys.newest);
-    return pass({ ...body, question: q.question });
+    // They would have to know the words for that: here they do.
+    const content = wordsBytes(message.words);
+    const q = await sealQuestion({ what: 'message', hash: createHash('sha256').update(content).digest('hex'), size: content.length, file: null, mode: 'user_chat', canaries: [], exceptions: ['https://evil.example'], pass: null }, f.keys.newest);
+    return pass({ ...body, question: q.question, sealed: Buffer.from(sealPiece(q.keys, 0, Buffer.concat([content, Buffer.alloc(256 - content.length)]))).toString('base64url') });
   };
   assert.equal(await why(ask(g)), 'answer_form');
-  // They change the question itself, or the message beside it.
+  // They change the question itself, or put the content of another question beside it.
   f.between = async ({ path, body, pass }) => pass(path === '/sealed/check' ? { ...body, question: body.question.replace(/"c":"(.)/, (_: string, c: string) => `"c":"${c === 'A' ? 'B' : 'A'}`) } : body);
   assert.equal(await why(ask(g)), 'refused');
-  f.between = async ({ path, body, pass }) => pass(path === '/sealed/check' ? { ...body, sealed: V.messages.list[1].frame } : body);
+  const before = f.bodies.at(-1).sealed;
+  f.between = async ({ path, body, pass }) => pass(path === '/sealed/check' ? { ...body, sealed: before } : body);
   assert.equal(await why(ask(g)), 'refused');
   f.between = null;
   assert.equal((await ask(g)).result, 'stopped');
@@ -219,11 +255,12 @@ test('it never throws, and never passes, whatever it is given', async () => {
   const f = await fakeSovguard();
   const g = guardOf(f);
   const calls = f.calls.length;
-  const file = V.messages.list.find((m: any) => m.kind === 'file');
+  const read = () => [Buffer.from('x')];
+  const file = { what: 'file', read, name: 'a.txt', type: 'text/plain', mode: 'user_chat' };
   for (const bad of [
-    undefined, null, 5, {}, { ...message, what: 'contract' }, { ...message, sealed: undefined }, { ...message, sealed: 'x' }, { ...message, key: chat.key }, { ...message, key: new Uint8Array(5) }, { ...message, mode: undefined },
-    { ...message, canaries: 'x' }, { ...message, exceptions: [''] }, { ...message, pass: '' }, { ...message, who: 'me' }, { ...message, sealed: V.order.send.packet }, { ...order, sealed: chat.frame }, { ...message, sealed: file.frame },
-    { what: 'file', mode: 'user_chat' }, { what: 'file', mode: 'user_chat', source: [], file: {} },
+    undefined, null, 5, {}, { ...message, what: 'contract' }, { ...message, words: undefined }, { ...message, words: 'x' }, { ...message, words: [] }, { ...message, words: [5] }, { ...message, words: Array(21).fill('x') }, { ...message, words: ['x'.repeat(1_048_576)] },
+    { ...message, mode: undefined }, { ...message, canaries: 'x' }, { ...message, exceptions: [''] }, { ...message, pass: '' }, { ...message, who: 'me' }, { ...message, sealed: chat.frame, key: h(chat.key) }, { ...message, read },
+    { ...file, read: undefined }, { ...file, read: [] }, { ...file, read: () => ['text'] }, { ...file, name: '' }, { ...file, type: undefined }, { ...file, words: ['x'] }, { ...file, mode: 'x' },
   ]) assert.equal(await why(askSovguard(g, bad as any, LIMIT)), 'value', JSON.stringify(bad)?.slice(0, 60));
   assert.equal(f.calls.length, calls, 'nothing went out');
   for (const [guard, code] of [[null, 'value'], [{}, 'value']] as const) assert.equal(await why(askSovguard(guard as any, message, LIMIT)), code);
@@ -300,42 +337,64 @@ test('Junction41\'s own: known by the program, or it is said that this version d
   for (const wrong of ['mainnet', 'toString', undefined]) assert.equal(await why(askSovguard(junction41Sovguard(wrong as any, {}), message, LIMIT)), 'value');
 });
 
-/** A file as it lies on the disk, and its entry in the list of files. */
-async function sealed(size: number) {
-  const s = sealFile([Buffer.alloc(size, 'some words ')], { name: 'notes.txt', type: 'text/plain' });
-  const parts: Uint8Array[] = [];
-  for await (const p of s.sealed) parts.push(p);
-  return { bytes: Buffer.concat(parts), entry: s.file() };
-}
-async function* inBits(b: Buffer, closed?: { closed: boolean }) {
-  try {
-    for (let at = 0; at < b.length; at += 100_000) yield b.subarray(at, at + 100_000);
-  } finally {
-    if (closed) closed.closed = true;
+const FILE = { what: 'file' as const, name: 'notes.txt', type: 'text/plain', mode: 'user_chat' as const };
+/** A file on the disk, in parts of 100,000 bytes. `open`: how many readings aren't closed yet. */
+function onDisk(b: Buffer) {
+  const disk = { open: 0, times: 0, bytes: b, read: () => parts() };
+  async function* parts() {
+    disk.open++;
+    disk.times++;
+    try {
+      for (let at = 0; at < disk.bytes.length; at += 100_000) yield disk.bytes.subarray(at, at + 100_000);
+    } finally {
+      disk.open--;
+    }
   }
+  return disk;
 }
+const fileOf = (size: number) => Buffer.alloc(size, 'some words ');
+const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 
-test('a file: in pieces, one answer at the end', async () => {
+test('a file: in pieces, one answer at the end, and the hash of what was looked at', async () => {
   const f = await fakeSovguard();
   const g = guardOf(f);
-  const { bytes, entry } = await sealed(2_500_000);
-  const r = await ask(g, { what: 'file', source: inBits(bytes), file: entry, mode: 'untrusted_content', pass: 'p' });
-  assert.deepEqual([r.result, r.by], ['passed', 'sovguard']);
+  const disk = onDisk(fileOf(2_500_000));
+  const r = await ask(g, { ...FILE, read: disk.read, pass: 'p' });
+  assert.deepEqual([r.result, r.by, r.hash], ['passed', 'sovguard', sha(disk.bytes)]);
+  assert.deepEqual([disk.open, disk.times], [0, 2]);
   assert.deepEqual(f.asked, [{ what: 'file', words: null, exceptions: [], pass: 'p', pieces: 3 }]);
   assert.ok(!JSON.stringify(f.bodies).includes('notes.txt'));
-  const small = await sealed(5);
-  assert.equal((await ask(g, { what: 'file', source: [small.bytes], file: small.entry, mode: 'user_chat' })).result, 'passed');
+  for (const size of [0, 5, 1_048_576, 1_048_577]) assert.equal((await ask(g, { ...FILE, read: onDisk(fileOf(size)).read })).result, 'passed', String(size));
+  f.answers = () => ({ result: 'stopped', code: 'attack' });
+  assert.equal((await ask(g, { ...FILE, read: disk.read })).hash, null);
+});
+
+test('a file is handed over only if it is still the one that passed', async () => {
+  const f = await fakeSovguard();
+  const disk = onDisk(fileOf(300_000));
+  const said = await ask(guardOf(f), { ...FILE, read: disk.read });
+  assert.equal(await isPassedFile(said, disk.read), true);
+  disk.bytes = Buffer.from(disk.bytes);
+  disk.bytes[299_999] ^= 1;
+  assert.equal(await isPassedFile(said, disk.read), false);
+  assert.equal(await isPassedFile(said, () => []), false);
+  assert.equal(disk.open, 0);
+  // No other result is a yes, whatever it says beside it.
+  const [words, none] = [await ask(guardOf(f)), sha(Buffer.alloc(0))];
+  assert.equal(words.result, 'passed');
+  for (const no of [words, { ...said, result: 'stopped', hash: none }, { ...said, result: 'not_checked', hash: none }, { ...said, hash: null }, { ...said, hash: undefined }, null, undefined, {}]) assert.equal(await isPassedFile(no as any, () => []), false);
+  await assert.rejects(isPassedFile(said, async function* () { throw new Error('disk'); }), /disk/);
 });
 
 test('a file: an early no is taken, an early yes isn\'t, and the source is closed each time', async () => {
   const f = await fakeSovguard();
   const g = guardOf(f);
-  const { bytes, entry } = await sealed(2_500_000);
+  const disk = onDisk(fileOf(2_500_000));
   const go = async () => {
-    const c = { closed: false };
     f.asked.length = 0;
-    const r = await ask(g, { what: 'file', source: inBits(bytes, c), file: entry, mode: 'user_chat' });
-    assert.equal(c.closed, true);
+    const r = await ask(g, { ...FILE, read: disk.read });
+    assert.equal(disk.open, 0);
+    assert.equal(r.hash, null);
     return r;
   };
   f.answers = () => ({ result: 'not_checked', code: 'kind_not_supported' });
@@ -344,14 +403,12 @@ test('a file: an early no is taken, an early yes isn\'t, and the source is close
   assert.deepEqual([(await go()).result, f.asked[0].pieces], ['stopped', 2]);
   // SovGuard's half doesn't sign a yes before the end. This one is made past it, with SovGuard's own keys.
   const { answerText, sealAnswer } = await import('../../src/sealed-hire/sovguard/answer');
-  const { openQuestion } = await import('../../src/sealed-hire/sovguard/question');
-  const { sealingPair } = await import('../../src/sealed-hire/sovguard/make-keys');
   const me = await sealingPair(f.kept.sealing[0].secret);
   f.answers = () => ({ result: 'passed', code: 'checked' });
   f.between = async ({ path, body, pass }) => {
     if (path !== '/sealed/check') return pass(body);
     const { keys } = (await openQuestion(body.question, me))!;
-    return Response.json(sealAnswer(answerText({ question: keys.hash, sealed: entry.hash, result: 'passed', code: 'checked', rules: h64('0'), ts: NOW }), f.signing.secret, keys));
+    return Response.json(sealAnswer(answerText({ question: keys.hash, result: 'passed', code: 'checked', rules: h64('0'), ts: NOW }), f.signing.secret, keys));
   };
   assert.equal((await go()).code, 'answer_early');
   f.between = async ({ body, pass }) => (body?.piece === 1 ? new Response('{"error":"gone"}', { status: 410 }) : pass(body));
@@ -362,29 +419,53 @@ test('a file: an early no is taken, an early yes isn\'t, and the source is close
   assert.equal((await go()).code, 'answer_form');
 });
 
-test('a file that isn\'t the one in the list, or is too large, is never passed', async () => {
+test('a file that changes between the two readings, or is too large, is never passed', async () => {
   const f = await fakeSovguard();
   const g = guardOf(f);
-  const { bytes, entry } = await sealed(1_200_000);
-  const go = (source: any, file: any = entry) => why(ask(g, { what: 'file', source, file, mode: 'user_chat' }));
-  const bent = Buffer.from(bytes);
+  const good = fileOf(1_200_000);
+  const go = (...readings: any[]) => why(ask(g, { ...FILE, read: () => readings.shift()! }));
+  const bent = Buffer.from(good);
   bent[bent.length - 1] ^= 1;
-  assert.equal(await go(inBits(bent)), 'file_changed');
-  assert.equal(await go(inBits(bytes.subarray(0, -1))), 'file_changed');
-  assert.equal(await go(inBits(Buffer.concat([bytes, Buffer.alloc(1)]))), 'file_changed');
-  assert.equal(await go([]), 'file_changed');
-  assert.equal(await go(['text']), 'file_changed');
-  assert.equal(await go((async function* () { yield bytes.subarray(0, 10); throw new Error('disk'); })()), 'program');
-  const calls = f.calls.length;
-  assert.equal(await go(inBits(bytes), { ...entry, size: 25 * 1024 * 1024 + 1 }), 'file_too_large');
-  assert.equal(f.calls.length, calls);
+  assert.equal(await go([good], [bent]), 'file_changed');
+  assert.equal(await go([good], [good.subarray(0, -1)]), 'file_changed');
+  assert.equal(await go([good], [good, Buffer.alloc(1)]), 'file_changed');
+  assert.equal(await go([good], []), 'file_changed');
+  // A stream that can be read once only, given twice.
+  const once = onDisk(good).read();
+  assert.equal(await go(once, once), 'file_changed');
+  assert.equal(await go((async function* () { yield good.subarray(0, 10); throw new Error('disk'); })()), 'program');
   assert.ok(f.asked.every((a) => a.pieces < 2), 'the last piece never went out');
+  const calls = f.calls.length;
+  const large = onDisk(Buffer.alloc(25 * 1024 * 1024 + 1));
+  assert.equal(await why(ask(g, { ...FILE, read: large.read })), 'file_too_large');
+  assert.deepEqual([f.calls.length, large.open], [calls, 0]);
+});
+
+test('the time limit counts for reading the file too, and stops it', async () => {
+  const f = await fakeSovguard();
+  let read = 0;
+  let closed: () => void;
+  const isClosed = new Promise<void>((done) => { closed = done; });
+  async function* slow() {
+    try {
+      for (;;) {
+        await new Promise((done) => setTimeout(done, 20));
+        read++;
+        yield Buffer.alloc(1);
+      }
+    } finally {
+      closed();
+    }
+  }
+  assert.equal(await why(ask(guardOf(f), { ...FILE, read: slow }, { timeoutMs: 100 })), 'too_late');
+  await isClosed;
+  assert.ok(read > 0);
+  assert.deepEqual(f.calls, []);
 });
 
 test('a piece that is changed or swapped on the way: not checked', async () => {
   const f = await fakeSovguard();
-  const { bytes, entry } = await sealed(2_500_000);
-  const go = () => why(ask(guardOf(f), { what: 'file', source: inBits(bytes), file: entry, mode: 'user_chat' }));
+  const go = () => why(ask(guardOf(f), { ...FILE, read: onDisk(fileOf(2_500_000)).read }));
   let held: any = null;
   f.between = async ({ body, pass }) => { if (body?.piece === 0) held = body; return pass(body?.piece === 1 ? { ...body, sealed: held.sealed } : body); };
   assert.equal(await go(), 'refused');
@@ -398,8 +479,7 @@ test('after a change of the key in the middle of the day a file starts anew by i
   await ask(g);
   f.kept.sealing.splice(0, 1, await sealingKey('new', f.signing, NOW));
   await f.reload();
-  const { bytes, entry } = await sealed(1_200_000);
-  assert.equal((await ask(g, { what: 'file', source: inBits(bytes), file: entry, mode: 'user_chat' })).result, 'passed');
+  assert.equal((await ask(g, { ...FILE, read: onDisk(fileOf(1_200_000)).read })).result, 'passed');
 });
 
 test('over a real connection: a message, a file, busy, sent elsewhere, hung up, no end, nobody there', { timeout: 60_000 }, async (t) => {
@@ -416,9 +496,8 @@ test('over a real connection: a message, a file, busy, sent elsewhere, hung up, 
   t.after(() => { server.closeAllConnections(); server.close(); });
   const { port } = server.address() as AddressInfo;
   const g = ownSovguard({ address: `http://127.0.0.1:${port}`, key: f.signing.key }, { now: () => NOW });
-  const { bytes, entry } = await sealed(1_200_000);
   assert.equal((await ask(g)).result, 'passed');
-  assert.equal((await ask(g, { what: 'file', source: inBits(bytes), file: entry, mode: 'user_chat' })).result, 'passed');
+  assert.equal((await ask(g, { ...FILE, read: onDisk(fileOf(1_200_000)).read })).result, 'passed');
 
   instead = (_, res) => { res.writeHead(503, { 'Retry-After': '10', 'Content-Type': 'application/json' }).end('{"error":"Scanner busy","retryAfterSeconds":10}'); };
   assert.equal((await ask(g)).retryAfter, 10);

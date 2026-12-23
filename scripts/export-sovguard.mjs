@@ -1,6 +1,6 @@
 /**
  * Hands SovGuard its half of the sealed questions: src/sealed-hire/sovguard/server.ts and every file that it needs, the Verus
- * library, and the vectors with their check. Not the half that asks, and nothing that places, opens or signs a hire.
+ * library, and the vectors with their check. Not the half that asks, and nothing of the formats of a hire.
  *
  *   node scripts/export-sovguard.mjs <folder>           copy the files, and write SOURCE.json with their fingerprints
  *   node scripts/export-sovguard.mjs --check <folder>   exit 1 and name each file that isn't the same as here

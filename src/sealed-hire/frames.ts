@@ -134,7 +134,7 @@ export interface OpenedFrame extends ReadFrame, OldCopy {
   unseen: number;
 }
 
-/** The content of one message with frameKey(frame) and the sender's signing key. This is all that SovGuard needs, and has. */
+/** The content of one message, for somebody who has frameKey(frame) and the sender's signing key and nothing else of the hire. */
 export function openFrameWithKey(frame: string, key: Uint8Array, senderSigKey: string): ReadFrame {
   return openedWith(frame, parseHireFrame(frame), key32('key', key), senderSigKey).said;
 }
@@ -253,8 +253,8 @@ export class HireFrames {
   }
 
   /**
-   * The key of this one message, 32 bytes. SovGuard gets it, sealed for SovGuard, together with the message. A list of files
-   * has none to give: it would open them all. For a file, give its own entry (HireFileKey).
+   * The key of this one message, 32 bytes. A list of files has none to give: it would open them all. For a file, give its own
+   * entry (HireFileKey). SovGuard needs none of them: it gets the words (askSovguard).
    */
   frameKey(frame: string): Uint8Array {
     const { header } = this.ofThisHire(frame);

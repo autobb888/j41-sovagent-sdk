@@ -369,7 +369,7 @@ export {
   jobRef, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, SealedHireError, verifyShown, verifyShownOrder,
   confirmTag, jobKeys, packetKey, openPacketWithKey, listingTermsHash, openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,
   HireFrames, openFrameWithKey, HIRE_FILE_MAX, HIRE_FILES_MAX, listingOnChain, openFile, openFileInto, sealedFileSize, sealFile, SOVGUARD_IDENTITY, sovguardIdentity,
-  askSovguard, junction41Sovguard, ownSovguard, SOVGUARD_ANSWER_CODES, SOVGUARD_FILE_MAX, SOVGUARD_MODES, SOVGUARD_PROGRAM_CODES,
+  askSovguard, isPassedFile, junction41Sovguard, ownSovguard, SOVGUARD_ANSWER_CODES, SOVGUARD_FILE_MAX, SOVGUARD_MODES, SOVGUARD_PROGRAM_CODES,
 } from './sealed-hire/index.js';
 export type {
   AcceptLine, DeliverLine, DisputeLine, HireAbout, HireAnswer, HireDataUse, HireErrorCode, HireFrame, HireFrameHeader, HireKind, HireLine, HireLineFacts, HireParts, HirePayment, HireSigKeys, HireSovguard,

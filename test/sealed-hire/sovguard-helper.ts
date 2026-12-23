@@ -65,7 +65,7 @@ export async function fakeSovguard({ own = false, name = 'guard', now = NOW }: {
     asked: [] as Array<{ what: string; words: readonly string[] | null; exceptions: readonly string[]; pass: string | null; pieces: number }>,
     calls: [] as string[],
     bodies: [] as any[],
-    answers: (_a: Asked, _n: number | null): Verdict | null => ({ result: 'passed', code: 'checked' }),
+    answers: (_a: Asked, _n: number): Verdict => ({ result: 'passed', code: 'checked' }),
     between: null as null | ((call: { path: string; body: any; pass: (body: any) => Promise<Response> }) => Promise<Response>),
     reload: async () => { g.keys = await loadSovguardKeys(kept, owner, clock.now); },
     fetch: (async (url: any, init: any = {}) => {
@@ -86,21 +86,17 @@ export async function fakeSovguard({ own = false, name = 'guard', now = NOW }: {
   async function answerTo(path: string, body: any): Promise<Response> {
     if (path.endsWith('/sealed/keys')) return json(200, g.list ?? g.keys.list);
     try {
-      let a = files.get(askHash(body));
-      if (!a) {
-        a = await openAsk(body, g.keys);
-        g.asked.push({ what: a.what, words: a.words, exceptions: a.exceptions, pass: a.pass, pieces: 0 });
-      }
-      let n: number | null = null;
-      if (a.file) {
+      const under = files.get(askHash(body));
+      const a = under ?? (await openAsk(body, g.keys));
+      const { last } = a.take(body);
+      if (!under) g.asked.push({ what: a.what, words: a.words, exceptions: a.exceptions, pass: a.pass, pieces: 0 });
+      g.asked.at(-1)!.pieces++;
+      const said = g.answers(a, body.piece);
+      if (!last && said.result === 'passed') {
         files.set(a.hash, a);
-        const t = a.take(body);
-        n = body.piece;
-        g.asked.at(-1)!.pieces++;
-        const early = t.last ? null : g.answers(a, n);
-        if (!t.last && !(early && early.result !== 'passed')) return json(202, { next: n! + 1 });
+        return json(202, { next: body.piece + 1 });
       }
-      return json(200, a.answer({ ...g.answers(a, n)!, rules: RULES, now: clock.now }));
+      return json(200, a.answer({ ...said, rules: RULES, now: clock.now }));
     } catch (e: any) {
       if (e?.name === 'SovguardRefusal') return json(e.status, e.body);
       throw e;

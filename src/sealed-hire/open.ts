@@ -1,13 +1,10 @@
-/**
- * Opens one thing with its own key: an order, a message; a file in open-file.ts. That is what somebody can do who is given one
- * key and nothing else, as SovGuard is.
- */
+/** Opens one thing with its own key: an order, a message; a file in open-file.ts. */
 import { aeadOpen, unpad } from '../crypto/seal-v2/primitives';
 import { equalText, fromUtf8 } from './format/bytes.js';
 import { SealedHireError, type HireErrorCode } from './format/errors.js';
 import { canSend, frameCommit, frameHeaderBytes, readContent, type HireAbout, type HireFrame } from './format/frame.js';
 import type { HireLine } from './format/lines.js';
-import { checkPacket, HIRE_TEXT_MAX, packetHeaderBytes, parsePacket, textCommit, type SealedPacket } from './format/packet.js';
+import { checkPacket, HIRE_TEXT_MAX, packetHeaderBytes, textCommit } from './format/packet.js';
 import { key32 } from './given';
 
 const COMMIT_KEY_BYTES = 32;
@@ -24,24 +21,16 @@ function openSealed(key: Uint8Array, nonce: Uint8Array, ct: Uint8Array, header: 
   return { k: body.slice(0, COMMIT_KEY_BYTES), content: body.slice(COMMIT_KEY_BYTES) };
 }
 
-const openOrder = (p: SealedPacket, key: Uint8Array) => openSealed(key32('key', key), p.nonce, p.ct, packetHeaderBytes(p.header), 'HIRE_NOT_OPENED');
-
-function orderText(content: Uint8Array): string {
+/** The order that a line names, opened with packetKey(kHire, line.hireNonce). `kd` is the key of DescCommit. */
+export function openPacketWithKey(line: HireLine, packet: string, key: Uint8Array): { text: string; kd: Uint8Array } {
+  const p = checkPacket(line, packet);
+  const { k: kd, content } = openSealed(key32('key', key), p.nonce, p.ct, packetHeaderBytes(p.header), 'HIRE_NOT_OPENED');
+  if (!equalText(textCommit(kd, content), line.descCommit)) throw new SealedHireError('HIRE_TEXT_CHANGED');
   const text = fromUtf8(content);
   if (text === null) throw new SealedHireError('HIRE_PACKET_FORM');
   if (text.length > HIRE_TEXT_MAX) throw new SealedHireError('HIRE_TEXT_TOO_LONG');
-  return text;
+  return { text, kd };
 }
-
-/** The order that a line names, opened with packetKey(kHire, line.hireNonce). `kd` is the key of DescCommit. */
-export function openPacketWithKey(line: HireLine, packet: string, key: Uint8Array): { text: string; kd: Uint8Array } {
-  const { k: kd, content } = openOrder(checkPacket(line, packet), key);
-  if (!equalText(textCommit(kd, content), line.descCommit)) throw new SealedHireError('HIRE_TEXT_CHANGED');
-  return { text: orderText(content), kd };
-}
-
-/** The same for somebody who has no line to hold it against: SovGuard. Whoever asked it has checked the order. */
-export const openPacketAlone = (packet: string, key: Uint8Array): string => orderText(openOrder(parsePacket(packet), key).content);
 
 /** What a message says. Who signed it isn't looked at here: openFrameWithKey does that first. */
 export function openFrameAlone(f: HireFrame, key: Uint8Array): { text: string; about: HireAbout | null; content: string; kf: Uint8Array } {

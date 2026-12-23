@@ -29,12 +29,12 @@ const FROM_PROGRAM = {
   // The answer
   answer_form: 'The answer can\'t be opened or read, so it isn\'t SovGuard\'s answer to this question',
   answer_signature: 'The answer isn\'t signed by SovGuard, so it doesn\'t count',
-  answer_other: 'The answer is for another question or another message, so it doesn\'t count',
+  answer_other: 'The answer is for another question, so it doesn\'t count',
   answer_early: 'SovGuard passed a file before it had all of it, so the answer doesn\'t count',
   clock: 'The time in the answer is more than 15 minutes off. Look whether this machine\'s clock is right',
   // Files
   file_too_large: 'SovGuard checks files of up to 25 MB, and this one is larger',
-  file_changed: 'The sealed file isn\'t the one that the list of files names. Load it again',
+  file_changed: 'The file changed while it was read for SovGuard. Open it again',
   program: 'Something went wrong in this program while it asked SovGuard',
 } as const;
 
@@ -44,7 +44,6 @@ const FROM_SOVGUARD = {
   attack: 'SovGuard found an attempt to give orders to the program that reads this',
   canary: 'SovGuard found one of your own marked words in it, so a secret text got out',
   harmful: 'SovGuard found something in it that does harm',
-  not_opened: 'SovGuard couldn\'t open it with the key that it was given',
   kind_not_supported: 'SovGuard can\'t look into this kind of file',
   too_long: 'It is longer than what SovGuard reads whole',
   patterns_only: 'Only the word patterns looked at it, and the model didn\'t',

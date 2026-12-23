@@ -24,7 +24,7 @@ export { openFile, openFileInto, sealedFileSize, sealFile, type ByteSource, type
 export { listingOnChain } from './listing.js';
 export { SOVGUARD_IDENTITY, sovguardIdentity } from './sovguard/identity.js';
 export {
-  askSovguard, junction41Sovguard, ownSovguard, type Sovguard, type SovguardAsk, type SovguardOptions, type SovguardResult, type SovguardSeen,
+  askSovguard, isPassedFile, junction41Sovguard, ownSovguard, type Sovguard, type SovguardAsk, type SovguardOptions, type SovguardResult, type SovguardSeen,
 } from './sovguard/ask.js';
 export type { ChainSource, IdentityState } from './sovguard/chain.js';
 export type { SovguardVerdict } from './sovguard/answer.js';

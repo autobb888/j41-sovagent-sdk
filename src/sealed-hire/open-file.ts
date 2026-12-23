@@ -1,27 +1,16 @@
-/**
- * How a sealed file is built, and the opening of one that comes piece after piece: files.ts has the description. SovGuard's
- * copy has this file and not that one.
- */
+/** How a sealed file is built, and the opening of one that comes piece after piece: files.ts has the description. */
 import { xchacha20poly1305 } from '@noble/ciphers/chacha';
+import { filledSize } from './filled';
 import { fixedB64u, sha256, toHex, utf8 } from './format/bytes.js';
 import { SealedHireError } from './format/errors.js';
 import { TAG_BYTES } from './format/packet.js';
 import { HIRE_FILE_MAX, isFileKey, type HireFileKey } from './manifest';
 
 export const PIECE = 65536;
-const MIB = 1048576;
-const SMALLEST = 1024;
 export const START = Uint8Array.of(0x4a, 0x34, 0x31, 0x46, 2);
 export const PREFIX_BYTES = 19;
 export const HEAD_BYTES = START.length + PREFIX_BYTES;
 const MARK = utf8('j41/v2/file');
-
-export function filledSize(size: number): number {
-  if (size > MIB) return Math.ceil(size / MIB) * MIB;
-  let step = SMALLEST;
-  while (step < size) step *= 2;
-  return step;
-}
 
 /** How many bytes a file of this size has once it is sealed. */
 export function sealedFileSize(size: number): number {

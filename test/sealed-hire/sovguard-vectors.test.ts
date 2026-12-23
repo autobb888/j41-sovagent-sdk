@@ -8,7 +8,8 @@ import { xchacha20poly1305 } from '@noble/ciphers/chacha';
 import { verifySigndataOffline } from '../../src/identity/witness-verify';
 import { openAnswer } from '../../src/sealed-hire/sovguard/answer';
 import { pickKeys } from '../../src/sealed-hire/sovguard/bindings';
-import { pieceTag, sealQuestion } from '../../src/sealed-hire/sovguard/question';
+import { sealPiece } from '../../src/sealed-hire/sovguard/content';
+import { sealQuestion } from '../../src/sealed-hire/sovguard/question';
 import * as half from '../../src/sealed-hire/sovguard/server';
 import { checkVectors } from './sovguard-check';
 import { hex } from './helper';
@@ -39,17 +40,17 @@ test('the asking half takes these keys and these answers', () => {
     signedByIdentity: (text, sig) => verifySigndataOffline({ datahashHex: sha(text), signature: sig, signerIAddress: V.owner.identity, ...V.owner }).verified,
   });
   assert.equal(hex(picked.sealing.keyId), V.sealingKeyId);
-  for (const { asked, body, keys, answer } of V.questions) {
-    const k = { hash: keys.hash, answer: h(keys.answer), piece: h(keys.piece) };
-    assert.deepEqual(openAnswer(answer.wire, k, asked.sealed, picked.signer), { result: answer.result, code: answer.code, rules: answer.rules, ts: answer.now });
-    if (body.tag) assert.equal(pieceTag(k, 0, raw(body.sealed)), body.tag);
+  for (const { body, content, keys, answer } of V.questions) {
+    const k = { hash: keys.hash, content: h(keys.content), answer: h(keys.answer) };
+    assert.deepEqual(openAnswer(answer.wire, k, picked.signer), { result: answer.result, code: answer.code, rules: answer.rules, ts: answer.now });
+    assert.equal(Buffer.from(sealPiece(k, 0, Buffer.concat([h(content), Buffer.alloc(256 - content.length / 2)]))).toString('base64url'), body.sealed);
   }
 });
 
 test('the same question again is the same but for the wrap and what comes from it', async () => {
   const { asked, random, body } = V.questions[0];
   const left = [...random];
-  const again = await sealQuestion({ ...asked, key: h(asked.key) }, (await half.loadSovguardKeys({ signing: V.kept.signing.map((k: any) => ({ ...k, secret: h(k.secret) })), sealing: V.kept.sealing.map((k: any) => ({ ...k, secret: h(k.secret) })) }, V.owner, V.now)).newest, (n) => {
+  const again = await sealQuestion(asked, (await half.loadSovguardKeys({ signing: V.kept.signing.map((k: any) => ({ ...k, secret: h(k.secret) })), sealing: V.kept.sealing.map((k: any) => ({ ...k, secret: h(k.secret) })) }, V.owner, V.now)).newest, (n) => {
     const next = h(left.shift());
     assert.equal(next.length, n);
     return next;
@@ -68,24 +69,27 @@ test('question, answer and bindings, calculated without this package', () => {
   assert.ok(sealing.binding.includes(`|${sha(raw(signing.key))}|`));
   assert.ok(sealing.binding.includes(`|${hex(seal.subarray(0, 43))}|${sha(seal.subarray(43))}|sealed-check|`));
   assert.ok(signedBy(signing.key, sealing.binding, sealing.sig));
-  for (const { asked, random, keys, body, answer } of V.questions) {
+  for (const { asked, random, keys, body, content: about, answer } of V.questions) {
     assert.equal(sha(body.question), keys.hash);
     const o = JSON.parse(body.question);
     // The first random number is the one of the content, then the fresh key, then the nonce.
     const [nonce, secret, n] = random.map(h);
     const info = lp(raw(o.w));
     assert.equal(hex(hkdf('j41/v2/sovguard-answer', secret, info)), keys.answer);
-    assert.equal(hex(hkdf('j41/v2/sovguard-piece', secret, info)), keys.piece);
+    assert.equal(hex(hkdf('j41/v2/sovguard-content', secret, info)), keys.content);
     assert.deepEqual(raw(o.n), n);
     const own = hkdf('j41/v2/sovguard-question', secret, info);
     const content = unfilled(xchacha20poly1305(own, n, lp('j41/v2/sovguard-question', JSON.stringify(o.h))).decrypt(raw(o.c)));
-    const { what, sealed, key, file, mode, canaries, exceptions, pass } = asked;
-    assert.equal(content, JSON.stringify({ v: 1, what, sealed, key: Buffer.from(key, 'hex').toString('base64url'), file, mode, canaries, exceptions, pass, nonce: hex(nonce) }));
-    if (body.tag) assert.equal(hmac(h(keys.piece), lp('j41/v2/sovguard-piece', Buffer.alloc(4), createHash('sha256').update(raw(body.sealed)).digest())).toString('base64url'), body.tag);
+    const { what, hash, size, file, mode, canaries, exceptions, pass } = asked;
+    assert.equal(content, JSON.stringify({ v: 1, what, hash, size, file, mode, canaries, exceptions, pass, nonce: hex(nonce) }));
+    // What it is about: filled up to 256 bytes, and the nonce of the first piece is all zeros.
+    const opened = Buffer.from(xchacha20poly1305(h(keys.content), new Uint8Array(24)).decrypt(raw(body.sealed)));
+    assert.equal(opened.toString('hex'), about.padEnd(512, '0'));
+    assert.deepEqual([sha(h(about)), about.length / 2], [hash, size]);
 
     const { wire, result, code, rules, now } = answer;
     const { text, sig } = JSON.parse(unfilled(xchacha20poly1305(h(keys.answer), raw(wire.n), lp('j41/v2/sovguard-answer', keys.hash)).decrypt(raw(wire.c))));
-    assert.equal(text, `J41-SG-ANSWER|v:1|Question:${keys.hash}|Sealed:${sealed}|Result:${result}|Code:${code}|Rules:${rules}|Ts:${now}`);
+    assert.equal(text, `J41-SG-ANSWER|v:1|Question:${keys.hash}|Result:${result}|Code:${code}|Rules:${rules}|Ts:${now}`);
     assert.ok(signedBy(signing.key, text, sig));
     assert.equal(raw(wire.c).length, 1024 + 16);
   }
