@@ -8,50 +8,15 @@
  *
  * The other side gets the key, the true size and the hash of all the sealed bytes in the sealed list of files.
  */
-import { xchacha20poly1305 } from '@noble/ciphers/chacha';
-import { b64u, fixedB64u, sha256, toHex, utf8 } from './format/bytes.js';
+import { b64u, sha256, toHex } from './format/bytes.js';
 import { SealedHireError } from './format/errors.js';
-import { TAG_BYTES } from './format/packet.js';
-import { fresh, type RandomBytes } from './keys';
-import { HIRE_FILE_MAX, isFileKey, isFileName, isFileType, type HireFile, type HireFileKey } from './manifest';
+import { fresh, type RandomBytes } from './given';
+import { HIRE_FILE_MAX, isFileName, isFileType, type HireFile, type HireFileKey } from './manifest';
+import { bytesOf, cipher, FileOpener, filledSize, HEAD_BYTES, PIECE, PREFIX_BYTES, START } from './open-file';
 
-const PIECE = 65536;
-const MIB = 1048576;
-const SMALLEST = 1024;
-const START = Uint8Array.of(0x4a, 0x34, 0x31, 0x46, 2);
-const PREFIX_BYTES = 19;
-const HEAD_BYTES = START.length + PREFIX_BYTES;
-const MARK = utf8('j41/v2/file');
+export { sealedFileSize } from './open-file';
 
 export type ByteSource = AsyncIterable<Uint8Array> | Iterable<Uint8Array>;
-
-function filledSize(size: number): number {
-  if (size > MIB) return Math.ceil(size / MIB) * MIB;
-  let step = SMALLEST;
-  while (step < size) step *= 2;
-  return step;
-}
-
-/** How many bytes a file of this size has once it is sealed. */
-export function sealedFileSize(size: number): number {
-  if (!Number.isInteger(size) || size < 0) throw new SealedHireError('HIRE_VALUE', 'size');
-  if (size > HIRE_FILE_MAX) throw new SealedHireError('HIRE_FILE_TOO_LARGE');
-  const filled = filledSize(size);
-  return HEAD_BYTES + filled + TAG_BYTES * Math.ceil(filled / PIECE);
-}
-
-function cipher(key: Uint8Array, prefix: Uint8Array, i: number, last: boolean) {
-  const nonce = new Uint8Array(24);
-  nonce.set(prefix);
-  new DataView(nonce.buffer).setUint32(PREFIX_BYTES, i, false);
-  nonce[23] = last ? 1 : 0;
-  return xchacha20poly1305(key, nonce, MARK);
-}
-
-function bytesOf(piece: unknown): Uint8Array {
-  if (!(piece instanceof Uint8Array)) throw new SealedHireError('HIRE_VALUE', 'source');
-  return piece;
-}
 
 /**
  * Seals a file. Read `sealed` to its end and write it to the folder of the hire; then `file()` is its entry for sealManifest.
@@ -130,62 +95,9 @@ export function sealFile(source: ByteSource, { name, type }: { name: string; typ
  * does just that.
  */
 export async function* openFile(source: ByteSource, file: HireFileKey): AsyncGenerator<Uint8Array> {
-  if (!isFileKey(file)) throw new SealedHireError('HIRE_VALUE', 'file');
-  const key = fixedB64u(file.key, 32)!;
-  const total = sealedFileSize(file.size);
-  const filled = filledSize(file.size);
-  const count = Math.ceil(filled / PIECE);
-  const hash = sha256.create();
-  const buffer = new Uint8Array(PIECE + TAG_BYTES);
-  let prefix: Uint8Array | null = null;
-  let need = HEAD_BYTES;
-  let at = 0;
-  let i = 0;
-  let read = 0;
-  let left = file.size;
-  let held: Uint8Array | null = null;
-
-  const openPiece = (): Uint8Array => {
-    let plain: Uint8Array;
-    try {
-      plain = cipher(key, prefix!, i, i === count - 1).decrypt(buffer.subarray(0, at));
-    } catch {
-      throw new SealedHireError('HIRE_FILE_CHANGED');
-    }
-    i++;
-    const content = plain.subarray(0, Math.min(left, plain.length));
-    if (plain.subarray(content.length).some((b) => b !== 0)) throw new SealedHireError('HIRE_FILE_CHANGED');
-    left -= content.length;
-    return content;
-  };
-
-  for await (const some of source) {
-    read += bytesOf(some).length;
-    if (read > total) throw new SealedHireError('HIRE_FILE_CHANGED');
-    hash.update(some);
-    for (let from = 0; from < some.length;) {
-      const n = Math.min(need - at, some.length - from);
-      buffer.set(some.subarray(from, from + n), at);
-      at += n;
-      from += n;
-      if (at < need) break;
-      if (!prefix) {
-        if (START.some((b, j) => b !== buffer[j])) throw new SealedHireError('HIRE_FILE_CHANGED');
-        prefix = buffer.slice(START.length, HEAD_BYTES);
-      } else {
-        const content = openPiece();
-        if (content.length) {
-          if (held) yield held;
-          held = content;
-        }
-      }
-      at = 0;
-      need = Math.min(PIECE, filled - i * PIECE) + TAG_BYTES;
-    }
-  }
-  if (read < total) throw new SealedHireError('HIRE_FILE_INCOMPLETE');
-  if (toHex(hash.digest()) !== file.hash) throw new SealedHireError('HIRE_FILE_CHANGED');
-  if (held) yield held;
+  const opener = new FileOpener(file);
+  for await (const some of source) yield* opener.push(some);
+  yield* opener.end();
 }
 
 /** Where openFileInto writes, for example a file under a temporary name beside the place where it belongs. */

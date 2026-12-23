@@ -25,16 +25,16 @@
 import { ed25519 } from '@noble/curves/ed25519';
 import { hkdf32 } from '../crypto/seal-v2/primitives';
 import { MAX_FRAME_PLAINTEXT } from '../crypto/seal-v2/frame';
-import { b64u, equalText, fromUtf8, isHash, lp, utf8 } from './format/bytes.js';
+import { b64u, isHash, lp, utf8 } from './format/bytes.js';
 import { SealedHireError, type HireErrorCode } from './format/errors.js';
 import {
-  canSend, canShow, checkFrameSignature, DEVICE, encodeHireFrame, frameCommit, frameDigest, frameHeaderBytes, HIRE_KINDS, hireFrameHash, LAST_SEEN_MAX, NOTE_MAX, parseHireFrame, readContent, readSeen,
+  canSend, canShow, checkFrameSignature, DEVICE, encodeHireFrame, frameCommit, frameDigest, frameHeaderBytes, HIRE_KINDS, hireFrameHash, LAST_SEEN_MAX, NOTE_MAX, parseHireFrame, readSeen,
   SEQ_MAX, writeContent, type HireAbout, type HireFrame, type HireFrameHeader, type HireKind, type HireSender, type ShownFrame, type ShownLine,
 } from './format/frame.js';
 import { NONCE_BYTES } from './format/packet.js';
 import { fresh, isSigKey, key32, type HireKeys, type HireRole, type RandomBytes } from './keys';
 import { readManifest, writeManifest, type HireFile } from './manifest';
-import { openSealed } from './open';
+import { openFrameAlone } from './open';
 import { sealText } from './packet';
 
 /** Messages `from` to `to` haven't come. `before` is the hash of the one before them, `after` that of the last of them. */
@@ -140,16 +140,11 @@ export function openFrameWithKey(frame: string, key: Uint8Array, senderSigKey: s
 }
 
 function openedWith(wire: string, f: HireFrame, key: Uint8Array, senderSigKey: string): { said: ReadFrame; kf: Uint8Array; content: string } {
-  const { sender, device, seq, kind, ts, commit } = f.header;
+  const { sender, device, seq, kind, ts } = f.header;
   checkFrameSignature(f, senderSigKey);
-  const { k: kf, content: bytes } = openSealed(key, f.nonce, f.ct, frameHeaderBytes(f.header), 'HIRE_FRAME_NOT_OPENED');
-  if (!equalText(frameCommit(kf, bytes), commit)) throw new SealedHireError('HIRE_FRAME_COMMIT');
-  if (!canSend(sender, kind)) throw new SealedHireError('HIRE_FRAME_KIND');
-  const content = fromUtf8(bytes);
-  const said = content === null ? null : readContent(kind, content);
-  if (content === null || !said) throw new SealedHireError('HIRE_FRAME_FORM');
+  const { text, about, content, kf } = openFrameAlone(f, key);
   const files = kind === 'file' ? readManifest(content) : null;
-  return { said: { sender, kind, ...said, text: files ? '' : said.text, files, device, seq, ts, hash: hireFrameHash(wire) }, kf, content };
+  return { said: { sender, kind, text: files ? '' : text, about, files, device, seq, ts, hash: hireFrameHash(wire) }, kf, content };
 }
 
 const isNumber = (v: unknown, from: number): boolean => typeof v === 'number' && Number.isInteger(v) && v >= from && v <= SEQ_MAX;

@@ -5,7 +5,7 @@
  *
  * The real names are written by the other side. One that could lead to another folder is refused, here and when it is read.
  */
-import { MAX_FRAME_PLAINTEXT } from '../crypto/seal-v2/frame';
+import { MAX_PADDED_CONTENT } from '../crypto/seal-v2/primitives';
 import { fixedB64u, isHash, utf8 } from './format/bytes.js';
 import { SealedHireError } from './format/errors.js';
 import { readJson } from './format/packet.js';
@@ -30,6 +30,8 @@ export interface HireFile extends HireFileKey {
 /** 100 MB, as a file of a hire is allowed to have. */
 export const HIRE_FILE_MAX = 100 * 1024 * 1024;
 export const HIRE_FILES_MAX = 50;
+/** Beside it lies the key of the commit, 32 bytes. */
+const CONTENT_MAX = MAX_PADDED_CONTENT - 32;
 const NAME_BYTES = 255;
 const STORED = /^[0-9a-f]{32}$/;
 const TYPE = /^[\x20-\x7e]{1,100}$/;
@@ -55,7 +57,7 @@ export function writeManifest(files: readonly HireFile[]): string {
   if (Array.isArray(files) && files.length > HIRE_FILES_MAX) throw new SealedHireError('HIRE_FILES_TOO_MANY');
   if (!isList(files)) throw new SealedHireError('HIRE_VALUE', 'files');
   const text = write(files);
-  if (utf8(text).length > MAX_FRAME_PLAINTEXT) throw new SealedHireError('HIRE_FILES_TOO_MANY');
+  if (utf8(text).length > CONTENT_MAX) throw new SealedHireError('HIRE_FILES_TOO_MANY');
   return text;
 }
 

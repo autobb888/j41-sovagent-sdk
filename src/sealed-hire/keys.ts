@@ -10,17 +10,16 @@
  * `s` is sealed for the buyer's key of this one hire, never for the seller's intake key. So whoever steals an intake key
  * later reads the orders sealed for it, and no message, file or delivery.
  */
-import { randomBytes } from '@noble/ciphers/webcrypto';
-import { ed25519 } from '@noble/curves/ed25519';
 import { hmac } from '@noble/hashes/hmac';
 import { deriveDirectionKeys } from '../crypto/seal-v2/frame';
 import { hkdf32 } from '../crypto/seal-v2/primitives';
-import { concat, fixedB64u, isHash, lp, sha256, toHex, utf8 } from './format/bytes.js';
+import { concat, isHash, lp, sha256, toHex, utf8 } from './format/bytes.js';
 import { SealedHireError } from './format/errors.js';
+import { key32 } from './given';
+
+export { fresh, isSigKey, key32, type RandomBytes } from './given';
 
 export type HireRole = 'buyer' | 'seller';
-/** Where random numbers come from. Only vectors and tests give one of their own. */
-export type RandomBytes = (n: number) => Uint8Array;
 
 export interface HireKeys {
   ref: string;
@@ -28,30 +27,6 @@ export interface HireKeys {
   job: Uint8Array;
   b2s: Uint8Array;
   s2b: Uint8Array;
-}
-
-const KEY_BYTES = 32;
-
-export function key32(field: string, v: unknown): Uint8Array {
-  if (!(v instanceof Uint8Array) || v.length !== KEY_BYTES) throw new SealedHireError('HIRE_VALUE', field);
-  return v;
-}
-
-/** Whether signatures can be checked with this Ed25519 key at all. One of small order is no one's key, and the check refuses it. */
-export function isSigKey(s: unknown): boolean {
-  const b = fixedB64u(s, KEY_BYTES);
-  try {
-    return b !== null && !ed25519.Point.fromHex(b, false).isSmallOrder();
-  } catch {
-    return false;
-  }
-}
-
-/** Exactly n fresh bytes. */
-export function fresh(random: RandomBytes | undefined, n: number): Uint8Array {
-  const out = (random ?? randomBytes)(n);
-  if (!(out instanceof Uint8Array) || out.length !== n) throw new SealedHireError('HIRE_VALUE', 'random');
-  return out;
 }
 
 export function packetKey(kHire: Uint8Array, hireNonce: string): Uint8Array {
