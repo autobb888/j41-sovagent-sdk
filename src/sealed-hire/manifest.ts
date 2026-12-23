@@ -6,7 +6,7 @@
  * The real names are written by the other side. One that could lead to another folder is refused, here and when it is read.
  */
 import { MAX_FRAME_PLAINTEXT } from '../crypto/seal-v2/frame';
-import { b64u, fixedB64u, isHash, utf8 } from './format/bytes.js';
+import { fixedB64u, isHash, utf8 } from './format/bytes.js';
 import { SealedHireError } from './format/errors.js';
 import { readJson } from './format/packet.js';
 
@@ -64,5 +64,3 @@ export function readManifest(content: string): HireFile[] {
   if (!isList(files) || files.length > HIRE_FILES_MAX || write(files) !== content) throw new SealedHireError('HIRE_FILES_FORM');
   return files;
 }
-
-export const fileKeyText = (key: Uint8Array): string => b64u(key);
