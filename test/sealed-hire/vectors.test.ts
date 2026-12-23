@@ -100,10 +100,10 @@ test('the messages: sealed again to the same bytes, and opened', async () => {
   for (const [i, m] of V.messages.list.entries()) {
     const [me, other] = m.by === 'buyer' ? [sides.buyer, sides.seller] : [sides.seller, sides.buyer];
     me.at(V.messages.firstTs + i);
-    const again = m.kind === 'file' ? await me.frames.sealManifest([V.file.entry]) : await me.frames.seal(m.kind, m.text, { manifest: m.manifest });
+    const again = m.kind === 'file' ? await me.frames.sealManifest([V.file.entry]) : await me.frames.seal(m.kind, m.text, m.about ?? undefined);
     assert.deepEqual(again, { frame: m.frame, hash: m.hash, commit: m.commit }, String(i));
     const got = await other.frames.open(m.frame);
-    assert.deepEqual([got.kind, got.text, got.manifest, got.files, got.missing, got.broken], [m.kind, m.text ?? '', m.manifest, m.kind === 'file' ? [V.file.entry] : null, 0, false]);
+    assert.deepEqual([got.kind, got.text, got.about, got.files, got.missing, got.broken], [m.kind, m.text ?? '', m.about, m.kind === 'file' ? [V.file.entry] : null, 0, false]);
     assert.equal(hireFrameHash(m.frame), sha(m.frame));
     // The signature and the key of the message, calculated without this package.
     const o = JSON.parse(m.frame);

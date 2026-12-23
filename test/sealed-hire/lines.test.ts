@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
-  buildAccept, buildDeliver, buildDispute, buildHireLine, HIRE_LINE_MAX, jobRef, parseAccept, parseDeliver, parseDispute, parseHireLine,
+  hireAmount, buildAccept, buildDeliver, buildDispute, buildHireLine, HIRE_LINE_MAX, jobRef, parseAccept, parseDeliver, parseDispute, parseHireLine,
 } from '../../src/sealed-hire/format/index';
 import { buildJobRequestMessage } from '../../src/signing/job-request';
 import { BUYER, SELLER, h64, refused } from './helper';
@@ -156,4 +156,11 @@ test('a reason in words, one line for another, and any other form are refused', 
 test('a text that is longer than any line is put away before it is looked at', () => {
   // The value of the third field wouldn't be taken either: that the kind is named shows that it wasn't read.
   assert.throws(() => parseHireLine(LINE.replace('Svc:', `Svc:${'x'.repeat(HIRE_LINE_MAX)}`)), refused('HIRE_LINE', 'kind of text'));
+});
+
+test('an amount is written as it was given, or refused: never rounded', () => {
+  for (const [given, written] of [[12.5, '12.5'], ['0.62500', '0.625'], [0, '0'], [1e-8, '0.00000001'], [0.1, '0.1'], [1234567.12345678, '1234567.12345678'], ['0009.10', '9.1'], [100, '100']] as const) assert.equal(hireAmount(given), written);
+  for (const given of [0.000000001, 1.123456789, 0.1 + 0.2, '0.123456789', '1e3', -1, NaN, Infinity, 1e10, '', ' 1', undefined]) assert.throws(() => hireAmount(given as any), refused('HIRE_VALUE', 'amount'), String(given));
+  assert.throws(() => buildHireLine({ ...FACTS, fee: 0.000000001 }), refused('HIRE_VALUE', 'Fee'));
+  assert.throws(() => buildHireLine({ ...FACTS, amount: 1.123456789 }), refused('HIRE_VALUE', 'Amt'));
 });

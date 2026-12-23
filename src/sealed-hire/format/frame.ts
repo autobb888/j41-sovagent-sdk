@@ -8,7 +8,9 @@
  *
  * `device` is one program (12 characters, random), `seq` counts its messages from 0, and `prev` is the hash of its message
  * before this one (the first: jobRef). `lastSeen` says up to which number the messages of the other side's devices came, each
- * as "device:seq". `commit` is an HMAC over the content with a key that lies sealed beside it.
+ * as "device:seq". The highest number there is, 2147483647, says something else: two different messages came under one
+ * number of that device, so it has to go on under another name. `commit` is an HMAC over the content with a key that lies
+ * sealed beside it. A message that has to be sealed again keeps its commit, so that both are known to be one.
  *
  * The signature is Ed25519 with the sender's key of this hire, whose hash stands in the signed line of the hire (buyer) or of
  * the accept (seller).
@@ -17,7 +19,7 @@ import { ed25519 } from '@noble/curves/ed25519.js';
 import { hmac } from '@noble/hashes/hmac.js';
 import { SealedHireError, type HireErrorCode } from './errors.js';
 import { b64u, concat, equalText, fixedB64u, fromB64u, isHash, lp, sha256, toHex, utf8 } from './bytes.js';
-import { parseDeliver, parseDispute, type DeliverLine, type DisputeLine } from './lines.js';
+import { hireAmount, hireCurrency, parseDeliver, parseDispute, type DeliverLine, type DisputeLine } from './lines.js';
 import { HIRE_SUITE, isSealedSize, KEY_BYTES, NONCE_BYTES, readJson, wireHash } from './packet.js';
 
 export const HIRE_KINDS = [
@@ -53,7 +55,7 @@ export interface HireFrame {
   sig: Uint8Array;
 }
 
-/** The largest number that a message can have; it fits an integer column. */
+/** The largest number; it fits an integer column. In `lastSeen` it asks the device to go on under another name. */
 export const SEQ_MAX = 2147483647;
 export const LAST_SEEN_MAX = 32;
 export const DEVICE = /^[A-Za-z0-9_-]{12}$/;
@@ -128,18 +130,63 @@ export const frameCommit = (kf: Uint8Array, content: Uint8Array): string => toHe
 
 export const NOTE_MAX = 500;
 
-/** What is sealed: the text itself, except for a delivery, which also names the list of its files. */
-export function writeContent(kind: HireKind, text: string, manifest: string | null): string {
-  return kind === 'delivery' ? JSON.stringify({ manifest, text }) : text;
+/**
+ * What some kinds carry beside their words, sealed with them. Junction41 shows the request, the amount and the state; with
+ * this the other side's program sees whether the words belong to what is shown, or to an earlier request.
+ *
+ *   delivery           manifest: the hash of the message that lists its files, or null for none
+ *   extension_reason   amount, currency, tokens (a whole number or null), as in the request
+ *   budget_reason      amount, currency, breakdown (words, or null), as in the request
+ *   rejection_reason   delivery: the hash of the delivery that is sent back, as in J41-DELIVER
+ */
+export interface HireAbout {
+  manifest?: string | null;
+  /** When read: as hireAmount writes it. */
+  amount?: number | string;
+  currency?: string;
+  tokens?: number | null;
+  breakdown?: string | null;
+  delivery?: string;
 }
 
-/** The text in a content, or null if this kind has another form. */
-export function readContent(kind: HireKind, content: string): { text: string; manifest: string | null } | null {
+const TOKENS_MAX = 1e9;
+type Field = keyof HireAbout;
+const fieldOf = (ok: (v: any) => boolean) => (v: unknown, name: Field): unknown => {
+  if (!ok(v)) throw new SealedHireError('HIRE_VALUE', name);
+  return v;
+};
+const orNull = (ok: (v: any) => boolean) => (v: unknown, name: Field): unknown => fieldOf((x) => x === null || ok(x))(v ?? null, name);
+const amount = (v: unknown, name: Field): string => hireAmount(v as string, name);
+const currency = (v: unknown, name: Field): string => hireCurrency(v, name);
+const ABOUT: Partial<Record<HireKind, Partial<Record<Field, (v: unknown, name: Field) => unknown>>>> = {
+  delivery: { manifest: orNull(isHash) },
+  extension_reason: { amount, currency, tokens: orNull((v) => isCount(v, TOKENS_MAX)) },
+  budget_reason: { amount, breakdown: orNull((v) => typeof v === 'string'), currency },
+  rejection_reason: { delivery: fieldOf(isHash) },
+};
+const FIELDS: readonly string[] = ['manifest', 'amount', 'currency', 'tokens', 'breakdown', 'delivery'];
+
+/** What is sealed: the words themselves, or JSON with its fields in the order of the alphabet where a kind carries more. */
+export function writeContent(kind: HireKind, text: string, about: HireAbout | null = null): string {
+  const fields = ABOUT[kind] ?? {};
+  const foreign = Object.keys(about ?? {}).find((name) => !Object.keys(fields).includes(name));
+  if (foreign !== undefined) throw new SealedHireError('HIRE_VALUE', FIELDS.includes(foreign) ? foreign : 'about');
+  if (!ABOUT[kind]) return text;
+  const all: Record<string, unknown> = { text };
+  for (const [name, read] of Object.entries(fields)) all[name] = read(about?.[name as Field], name as Field);
+  return JSON.stringify(Object.fromEntries(Object.keys(all).sort().map((name) => [name, all[name]])));
+}
+
+/** The words in a content, or null if this kind has another form. */
+export function readContent(kind: HireKind, content: string): { text: string; about: HireAbout | null } | null {
   if (kind === 'review_note' && content.length > NOTE_MAX) return null;
-  if (kind !== 'delivery') return { text: content, manifest: null };
-  const o = readJson(content);
-  if (typeof o?.text !== 'string' || !(o.manifest === null || isHash(o.manifest)) || writeContent(kind, o.text, o.manifest) !== content) return null;
-  return { text: o.text, manifest: o.manifest };
+  if (!ABOUT[kind]) return { text: content, about: null };
+  const { text, ...about } = readJson(content) ?? {};
+  try {
+    return typeof text === 'string' && writeContent(kind, text, about) === content ? { text, about } : null;
+  } catch {
+    return null;
+  }
 }
 
 /** One message with the key of its commit (32 bytes, base64url) and its content. They open nothing. */
@@ -160,8 +207,8 @@ export interface ShownLine {
   sender: HireSender;
   kind: HireKind;
   text: string;
-  /** For a delivery: the hash of the message that lists its files, or null for none. */
-  manifest: string | null;
+  /** What the words are about, for the kinds that carry it; else null. */
+  about: HireAbout | null;
   device: string;
   seq: number;
   ts: number;

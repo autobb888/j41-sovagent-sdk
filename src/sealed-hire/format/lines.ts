@@ -45,7 +45,7 @@ export interface HireLineFacts {
   buyerSigKeyHash: string;
   buyerJobKeyId: string;
   wrapHash: string;
-  /** Up to 8 decimals. The fee is Junction41's part, in the same currency. */
+  /** At most 8 decimals: a number with more is refused, not rounded. The fee is Junction41's part, in the same currency. */
   amount: number | string;
   fee: number | string;
   currency: string;
@@ -104,9 +104,15 @@ function oneOf(field: string, v: unknown, allowed: readonly string[]): string {
   return typeof v === 'string' && allowed.includes(v) ? v : bad(field);
 }
 
+/** The shortest text for exactly this number. None if it takes more than 8 decimals: nobody signs an amount that was rounded. */
+function exact(n: number): string | undefined {
+  for (let d = 0; d <= 8 && n >= 0 && n < 1e10; d++) if (Number(n.toFixed(d)) === n) return n.toFixed(d);
+  return undefined;
+}
+
 /** Up to 8 decimals and no zeros at the end, as in the texts of contracts. */
 function decimal(field: string, v: unknown): string {
-  const s = typeof v === 'number' && v >= 0 && v < 1e10 ? v.toFixed(8) : v;
+  const s = typeof v === 'number' ? exact(v) : v;
   const m = typeof s === 'string' ? /^(\d{1,10})(?:\.(\d{1,8}))?$/.exec(s) : null;
   if (!m) return bad(field);
   const whole = m[1].replace(/^0+(?=\d)/, '');
@@ -114,7 +120,11 @@ function decimal(field: string, v: unknown): string {
   return rest ? `${whole}.${rest}` : whole;
 }
 
-const money = (field: string, amount: unknown, currency: unknown): string => `${decimal(field, amount)} ${matching(field, currency, CURRENCY)}`;
+/** An amount as it stands in a line and in the reason of a request: `12.50` and 12.5 are both `12.5`. For comparing two. */
+export const hireAmount = (v: number | string, field = 'amount'): string => decimal(field, v);
+/** The currency, if it can stand in a line. */
+export const hireCurrency = (v: unknown, field = 'currency'): string => matching(field, v, CURRENCY);
+const money = (field: string, amount: unknown, currency: unknown): string => `${decimal(field, amount)} ${hireCurrency(currency, field)}`;
 
 function encodedName(v: unknown): string {
   if (typeof v !== 'string' || v === '' || LONE_SURROGATE.test(v) || [...v].length > NAME_MAX) return bad('Svc');

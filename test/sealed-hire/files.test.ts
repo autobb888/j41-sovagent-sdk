@@ -168,7 +168,7 @@ test('a delivery with files, from the seller\'s disk to the buyer\'s', async () 
   const message = await seller.seal('delivery', 'Two files', { manifest: list.hash });
   const got = await buyer.open(list.frame);
   assert.deepEqual([got.kind, got.text, got.files], ['file', '', [a.file, b.file]]);
-  assert.equal((await buyer.open(message.frame)).manifest, got.hash);
+  assert.equal((await buyer.open(message.frame)).about?.manifest, got.hash);
   assert.ok((await collect(openFile([b.data], got.files![1]))).equals(bytes(70000)));
   // Its key would open all the files, so it isn't given away, nor is the list shown.
   assert.throws(() => buyer.frameKey(list.frame), refused('HIRE_FRAME_KIND'));

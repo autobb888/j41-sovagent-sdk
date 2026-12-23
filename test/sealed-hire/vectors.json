@@ -41,11 +41,11 @@
    "packetHash": "992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70",
    "buyerSigKeyHash": "1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94",
    "buyerJobKeyId": "769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b",
-   "wrapHash": "739ec00fa5ec59d2b63109a2a0eadc5448bf43e3296b811dfe2d94403503a6d2"
+   "wrapHash": "5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a"
   },
   "send": {
    "packet": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"hireNonce\":\"9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260\",\"intakeKey\":\"b573036d31fabdb847af643ad79b112577b25e5bfb37ae987f451bddcdb6407c\"},\"n\":\"F01P9ey63ssVoUAPq-RqLCdMB56ul-GJ\",\"c\":\"nZSNmD3oOlFAXk-Ooec0KlIGczWr2GLDPzuviO9xF8bEuljaGOStTvoxb3bCeSkiOAB6U2xCoOnpGGN6MrxgSdiwLSINkmsBOPI3zvLWE5eUb61r-siLYoZZSPw6WfcqCKCzZCmd7C7JLMMsN3Zc19EGqv7m7buDJ2BE-B56UH6gB5uEdppgqq6zl6kMMliw-7qYffpcReKeMZ9VlOyQChuMyRMeufBqH2ozsS0seIvjRIdnU3iwOIWWdGtNOpDxTVH5YMHVoD02YwAfjDLK59AV5jntdk-TtbrzScjocMJO3afHfrXdER-9xTwCbysuvKnPH8MP1-tTD8L7HZ3aiDRUtlipOX5O-V07a89i2ZI\"}",
-   "wrap": "OYv73ocEhCEeRGaD0DOeqYyxaOMqxstuaJAjorPq3R7y9NeCxT_RyR_1JQJtE25dnEdHpeabKNFrvuXl3xx59DQjNkz7E423_WKk-0-nt7T4_JvrMN44L5j2qCWtXZE6hDWw0nvXDrKVIDpqTymtMTO3MVQN-YCqDIplDMEMvVraq9BRtgjlMyKe-mEQ6FfTaz1PZyPSTs28eQo5mf5b8sD_OQ1wfofPVlFUpBXeRLSQAoDzpRj2vLuDOKRPcrBPUPuYtIjOjRlQ1rb4ufwJMytjrjs2yaGArH4Xo0fjEAw1U-dkxo_a2YyoiMZRcCCbxcII_T18fGeii16-_Pym1iLebj7qIT41prLKncvQDTZc_hyvt4Z6SARD33iyq4ZMg7cSsEMi3dkM_VBAg09YUcCJGli7omgH4kD-7ThVYkHyhWHKa7am4gF1fN7LGwylSc0ugwhDPy2EuRPvoCpztO_4zDbZowi_WsSeR0TOopPT7CKheOjAK7ctrOXGwY45VLca12BXV88sK_iAYzCcLS7m3MDxQUuCQQPv20FujR-BWc1PFvYgZJbyKYlhjzrlghiWw4HBpOcaKYeSEhC7tRXxNQ1h6RHnXhu_56PLKK_tp3eWz0O_jaFESb6aiZ3G6Lblf_tJaMPuDYYE5aUZdIww1_PZBdKD7QrwWbvYlS-DYsJdLT5YtgJbrfpgcoPK47w79kEOdXDfxMctM7BRMVZOuQNqN2Vs1RMbdf2-Rc_3Lvs40sRTzbQsFZUB6_th8i3P72IGsSiEanXi0shN5r5JSdV1m-jIRAKxrFnYJbrkx-5bugWToVJnDrZsQ0hWUj46sc7MxCWEqKcJsk17VmMqF9Gt7K21y0jEFdo5a4s1_s2qWharZugK4iDcai62WztfbeyJmj3n2wCj4Y3eZotUblVCiTbKYoWkeTv-awv_Aqe4caGZoLzfBz9Iy2OUhfMs0ythZ3uj-s6DS0Z8x35sj1bHyW9raCCGTYCU0uFnyweyhbd3SqTbukbstckiRpqLbkzZr0Arcc3WWD1UIWVWqVvGG1bOUm1LSvPIHkg8jkMVs5xb4l3wE_YkNQr0IPdTunrClIAkNFG4YiOH6GwXzJdY37t3lPvuWzMsTX8CEpiiwzIIa7uKPt5q3ADMxgqrlMy1Enl1GtvKbwbRuz6SUdBbiWWlG-yYu3t5RvAu_9hb6FLntL2Lcr36QH6BP6C4mEQzRiVL88Ithxu1k1toUTHe07cLEs5zq25weMQomI4LyIC-gMsAmUNlEOyOI9fG2MSqdSMjRS_fVKX9iANGdesUGyaWXo8KP229u4nzej2WIVMrhtHkwuGJ4tsN8BtWqZYaPWHZgvjmR4DnYj-rq2qkm48RmUlupYdoFnqZi8F8UtgVUTbhdr1bjMcF3meXT6m6t4bqH-4OfwbEcNSKWwfjXvyb2IGAq8yd4Lgp-3qKJnRqdP9OlFUF13JUZSfAbYLyuwIucHllX-xHDnHWFPn960DWXVoSjgan4d5AX6iP8WiPwscTUGnpanVfPZCOv8RJFrs4Skj6Gt7T1i9DxKFt9Sjk-jICJu40vHNAe1EkG2ebgp9fiHPWxoHg2kNLQ2A4qZ8oN5l93RtHPOhhi3wTA7EYXpkNC_mZtl1XKGCK6R8Sug",
+   "wrap": "IPdDKV_iQKPJmhm2vp3lKmFkMmGsLFhQ7aPs_WtgwAwugVDRJZAK6NYs9vr25u4qO7BhjPQ8qmGT0S-Es7keDtZo3NHrPPEcfPlSPJRfSawRqCA30sEMvBXfNerW4dFE4ngN9GzxcY2pXl2tZ32EpI-XyGKKcoQv4L1ZIzks8VZ_AN1_2vTTafPHT2GZaE_bKfhq_L_hFApemhI_198neoHiRuMzIFuwclVKIubuC6jTDAnYStvkfWk_suCYmV37zzL6KSckCmXsU7roDGtDtkzEwsAH2xgjl4tjWEj4dxfI3UpZIJwFcD4cSyEtnREO4BtVtqcvrdgTIPhIHJs6GT_MnMUt6zg_EuCJ_1lvqKwGFBK-_OHhIWO8gtdYhYAtUzHej2l0vsxnSkP3H62Z063IfOv3ythQHeSS2vPvu4zS9S-Fxq8oHQsRAXswe2A8NmGuHRCZ3thHawSpa-Q9SIrE3G_8ETGlrZ5dAaDbMgQWtar0KkzDAlGtl4ghPb2dVi7GGWF-BlP5co6mPzWy5yGB4zCxdCSf5rIrz_i6BJMkfMZqBVXq9WLoIg26vbLwMreQOGWDJtIH-nQvhyguNGInYMuFnvY3R8enm9DI3XbL_4dg0BEwiG_Mk_5Tq88cuvOjO47dR01RJdrRZ6N0NYgfVDPVxIPDGOo3Ehi9s6onsF7l3nSNmyIMT6sOR7cDOhUgEP2DTTJP28_BBZp1cFuyVs-g-asfvLeWlcJ1kIUlgLgOivfPD-ERVsiFSkku7Me_Z69RyJA198KbDoln1Ej9r1_njDMhK2U326SLxhzgAzsbH6ApPhf0va6QEsh3dC54kJ3kqCRFYJ_rcWT2aUabq64YB2JJRhByhPlKSMUtPBdLR7qfA0BniGfPh6ETuutTl1tIDBmnChfz0oAJgDxX-0xJMEGNRd77W07ZNA3E10DQeDXL2MlbPBmZcm0jaTSwSRHG2WbvTZRfjsj9WFqvPliPpoIzZy7PaEDbSeapJlrGF0swdHhY_DYnBL3yIvPzH3bpSytS5DIKgThJOSZvPlWIB-kU-4EX5eKk_YO5ekRuMxvUBi0qNvxg2jORXLHFkzMp87Iz9zv8wkLLwezJTwNVzoUEMkvfv2IXAxfXKENKFzwfXXWsGr9Y5UOW7HTxUprxT0phFxqry_YqR1VE0lCY4ItKDO6w0KC-fUO3wsvjnzqNRdnC5IHa4ZK3gqImVEwJcUg69dDoBdlF9Rk3hy6Pxwyfa5HG3JE9a91947jGcD3NJhRdIIoqF1jB56lky44sNt1ntA08fUhH2frJNpQJI98K-VUsvrUT6dURpXs3v9AucKhw0ekE_N4VXEglS86SmHMS-Zp0xlzqO_OcDyyk4XuC6XZYnO3UDjjospQurFqDP_RilRDUXiWYGYLsFFRlABZIYqbBVaNmRx898kvTFhqsUrOm5TUUi3U5PVs5_jfqRs11J3G4kwHGLzH667sp8kBv0u0k3hUku7TqDJ9etgGyyJfEIK22s96npxI0Ej6h5ACey2x2diCm-AeImOsx4P3L386AMN-5yIeac5WPOe3pTS_cXghjIRRQ7OQ-PNgxaSq38iHh_slqG_tpaUZR1M5u0rYYNUnRk6jhg4kNwuc7qZ5pPnlNPfyBOghM128PpQ",
    "buyerJobKey": "98IuOXrFuLfYaCj9tSbeaJ69WDXC7Ul7-sMFiMui3mn74b6M32jq-zXM1mP1BEMWfHC7HswInmTDt-sQgEL3aS25Nhd7B1vHLkx6mkFmTRTWA1dKzremlKXJrUK6lkAoPua2pa7VSXG2LD8iqYIohlEzXgv0tZSVUZYHliu0V68Ta5pGnDF0v2rZtzqSfCdyVF1iB3nHEcJ3WQR7ZgPrGKVEqQklR7ZxyffiSUFrO02yJDRMMbPYXErUI0WrGCobHPCKuUOGJJrjxMWLh62Xho5meu68U8yocXR7eaYIt-eUTMg4XSwzA7oaHzcKJjjraknEkCOxSkRpWJhKVSe0Qe65Nv4MEHSamaSGVdHQs5TSTbEMHYNZQxo6r6vAZwxKbRk4wOX6BSbSYyXjpt2RZGW1naa0myUmoJxLwZdjPoz4iG-sA20qJRkMI7aRvUH5sGfyr9N5QoRBVpWTvPYrrgoHJ-qkCmn2Z2t7dMU8a8cDq1maDYMBMjqwGaNLbZVobqwnQxDoMR68UB5qTVaYY2xrOIDLKmHVBUsENwBUE9Xlt8KUN9MUuB5bBkiwRh8yqMJCsmZVS0rBz2nKnMTZCMg1aeOiDCjlxdllct9LMaqZIb4KRKrXpfjCf-lFDV9iYgb7jBmzPR8KaVGjpJ_6xqPbWK-hWzTEY6zlhodDCr-cYdxWVbiBdF62lf3aqL0MB4YiVQs5asCWULBZDqCxsC_LPu5kfVk3i7qLrRoWc_Bze2NRv7i1MLIiwYOCAaunHtHVk7nqteRBb017xHjwIbuKikuUcBXLpplSCrpWz2rHsStRdRI4pvg6QJtBio6inLbKmGrjQRWbA7ahH1m5UH0LNGT3UkHjOuSLG_NhnVqZst5cTfryFifRwBdmulgDawTHdwM0R5NSYDYjTuuTSRAkA5GVl9ugNSN8pxdSa2a2QEVhZ358VzsMKZO7GV05DIonORQQjlIhKc6UzeZcKBxBA5tXkLxazv2nL00agoGxiUzhnaXFvbDDDjFxwGZMo-o7fqSnwKladfrGRa0QoMG2UaLVGCNQlhDnDkNpPLdIyVAUht3bJ3lBkePZa9hUGTPgU2ULR4bHgdMykLocLKsban64EiN2fAakwA5EP--yABRWQ8HzPMXAQ_HbVS5FS5fgKgShla03I6vyLt36oUbsnZWQN4aMCOumTdRAXObTbPb6U4x5RxKiK3ZMzgRHSvAsev9xj00AaHRZPQTBJlkoBHm2tAqysrNrX_TRxoR3yztAFhbaYF2Evd5KHG-yGnfMeA_DVlzSdZsxBNeKcELkkpLrui2bkNuTbVYEqaNmwmerKaZgFoAcZsyKzLZxJ0BVhuLprhDokJLMnMRSY8Z4YNcKLc9kDnB1SDFrkIqjickqL3_6k3V7Va4mKfkCOxYCzCnYZS1TwTwRu9JyFkcEJIdQnkScd5tSagMoXjGBKfQ6aCYFABYAbEV2s8_DLV7MgQEzfwurrxQqnq2IFLpqWHyRTBnEPpEAaCWKko7jzS3mbF8lVkuUfkHgONtFh6qFDLBiapBCOaaLMC1Mpf0AZtDUBd4sy5SWMW84UUgpMBYqJa-rQdh8h5Ko03dCKTBxggjUoxwb4J1cWjZccJXyrZPDL_lb5hZO",
    "buyerSigKey": "cqEdCZym2PyAPaOb0yg-o5TifLciZdB7xCKS9iMnulg"
   },
@@ -66,7 +66,7 @@
    "packetHash": "992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70",
    "buyerSigKeyHash": "1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94",
    "buyerJobKeyId": "769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b",
-   "wrapHash": "739ec00fa5ec59d2b63109a2a0eadc5448bf43e3296b811dfe2d94403503a6d2",
+   "wrapHash": "5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a",
    "amount": "12.5",
    "fee": "0.625",
    "currency": "VRSCTEST",
@@ -83,8 +83,8 @@
    "deadline": 1766556000,
    "ts": 1766469600
   },
-  "text": "J41-JOB|v:2|From:i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:Caf%C3%A9 %7C %C3%9Cbersetzung|Terms:0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993|HireNonce:9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260|DescCommit:a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e|Packet:992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70|Amt:12.5 VRSCTEST|Fee:0.625 VRSCTEST|Pay:prepay|PayTo:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|SG-ToBuyer:j41|SG-ToSeller:-|JobSig:1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94|BuyerJobKey:769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b|Wrap:739ec00fa5ec59d2b63109a2a0eadc5448bf43e3296b811dfe2d94403503a6d2|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:1766556000|Ts:1766469600|I request this job and agree to pay upfront before work begins.",
-  "ref": "59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633"
+  "text": "J41-JOB|v:2|From:i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:Caf%C3%A9 %7C %C3%9Cbersetzung|Terms:0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993|HireNonce:9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260|DescCommit:a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e|Packet:992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70|Amt:12.5 VRSCTEST|Fee:0.625 VRSCTEST|Pay:prepay|PayTo:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|SG-ToBuyer:j41|SG-ToSeller:-|JobSig:1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94|BuyerJobKey:769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b|Wrap:5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:1766556000|Ts:1766469600|I request this job and agree to pay upfront before work begins.",
+  "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81"
  },
  "accept": {
   "random": [
@@ -97,19 +97,19 @@
    "signSecret": "2db9e8730016ec263a365016b0f3316b2d46f1ec6ed289f6026eea126d8365f4"
   },
   "send": {
-   "text": "J41-ACCEPT|v:2|59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633|SellerJobSig:9cecaf64f4ddd5ec46e7c0867cd7172d181c59cb8cccf972b629195870fe2e22|SWrap:fb55c1500530da7d771bbf4934d72f8f2d7ced4cb9dbcbce08fd894af004b8d7|Ts:1766469700",
-   "swrap": "tK_OqxcFrzkSgFlbjfjqI3mELDFUSyb6lInBhLp1RU3nuZ1-KGs3vswWPYRxiM8eUZ4FmHg59Jx5NmYRjRan4lHUNbKkgvPUtFQBjCboo6H0XgbgoljYWpCR6vv2jh1VJ_uL0QZTE1Y7bpGaYgJRpag3TXMwdRUFZnxilT2LHtBOJN1Efi-icYBHA5Fe6F2QEwr99g2a2sk-EbVTgRIZw_nyB65i5L46uV7ykVQxYW8v7NbBKlMXvQ9_sTjqNd3XqQ5c29yM3w8WRiLWbLAowQmkKOoTR6z-3fb_EbR4U-MYUe2zwzj3gBvlaIWj4e_ES3p5gDCZyHtd4Zkoj3PFSAda6YWlfd3TH4C6CgVa8RrEI_1rXCDwNCTO-5b5NX38eD0ALiesTcztNMcwbz-xsjtCUtDuaA8PTOM3th83qhz0z8PCvuQfvVulI99yH_qoATyV61XJRpYQgRCUWvGnadTekAqujaOLb9BDRnelftgHNorWohOgbFobTRbd3N5ELkjmwBJiqI3l-NLOtTIXSw4Mg5mBAB1eJa_KRp7LNz6JaG98zyL-NVfTsEzaai1U4XG2ybUuAB3H3LvKppss3TluKUdxtI5yVAb0CMNd6j6j879e0BllUcV-ztni6MoehteeSKNhq8pvEVtvR6PxKMD3IdwmHwB2COVoQqr1NEaxAJ_5DAQFdtcWDihzgPF6vBVjIIxfSpqxJZyDjuR-1PHn6-oHqJ8AVKY41KmxPLbUww9IKdnkpDgj3ahYXFmtknSs-txewYd3rsnLfaoaTrfW6pBKcIkSFUkficjSJ8uAO43ciYBmRvTi0eEicIq1G1mHbfeWiw8u2MxBqXAxmyYPk_u9cPmU9g_lKi7h9-_Idt1SBYqwaFewxkT0pa48LAex2_17c6rY-TwahWz_UUGMc73VM11ZSpNOHX2xN2kV8u9hie_aZ6T0pCgGSlC7YcVGyKHcqNGw1FWWr8aFibSH0RHslGJaIBNnRiWslj4jYnk49XgwnbZwuLutQhvMXg105VRkTqGMqrzRho6ehhs_06gaVyRSoGxGn8M9hhHLPoku_POWbNEtm2MBw6-LWbIx4vRSF1bEHn_M08pyZdrSsFnv6N_Le7jmReys9wBld5FrR6WazSujARhWjvenxZZz3wcwoOMXlr2xWKvNGMOXCh7Xp1WY5j27LFL-yJQAz5kJvL5xKXOIKaWy6iVxc63DDHuyX23SvHabEZX7l8HktYBBeV0aefkaKmjMekWMxnFM_UVMY51x0-l8OBMLNGzexfgycPF5nDq_WcBkD8M74j-o66cqWgmPc6Hqe4WUztHgAdefdS5d5aqk6fB1XW8tH4qx5u9ixOxjBIKHHlOW4S2Qnak7qPr1d83PR0ZRyikstrxEdhmL_ch7-vC-1nDBLd_DERPlrG6gWza4LiTpjrQ4cwtEE5j8F0x5z5J1XeZkO9DfXx9wNTjKnr3P75ZS9JaEfMeEQPh0jAnM0qNZEjbW5SnHyF_IwyJdU6iYvUPy56nQVP9tVhgNOhcZWJCGGR73Az5HSJmb6nL5NmpbL76O_wTfww5CF1f4-ET_Irn7ZbEz3G9KJDvnonzjHIfi-_BG-4pYHkmBiLNzPqM-kDsOf7ibvMo4_lafFZFuBc5w3s8nuQ",
+   "text": "J41-ACCEPT|v:2|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|SellerJobSig:9cecaf64f4ddd5ec46e7c0867cd7172d181c59cb8cccf972b629195870fe2e22|SWrap:94f9e3f40d0b6f5c9d74d38a93061cc40b891259ef71b1a21f9ad3975668b703|Ts:1766469700",
+   "swrap": "_Y7yZ_aBd-IyMUttFB-ezFk8r3n2FxM4KDO994ex4CTyOp_H1kOwBSDQtvdXUR25in-TMT86EjjZ-hXHpiv4Sumc4kAvmpT_1UKwzXvhfkHl923Z6eW6n8kKJG4zKD7pl49v5RY1XFe7VUM_NGZssufJ_P9R_dlmquhzb43ZKJS_Dmicm5TzVwjeFK829PMUu5PwFwlXBVOW2Qx4qu-W8XNwhXesy0WSMIkqzpbKBIgFSB-jx3ZVOhtdBKbbA4h7UKlkb4KsmGqBVe5V86LW29nsVCGjIymZuJ8mpK4DBIickL7LMYtbxBN2B1yrgptH-4D2KeCjx-xSPHaNfrFxpTBnGxyR8C6e94DsYV68H60zs_VnOZlDwqEvVuLN_zgyB7uzOn1_Tv-3V6z0_hPXwDDX6G5RNiagqfvy-LGXPC2xWOrCyRnndSNk65WyQTxrVCyYTL9uY834e302DHPG4O-L7AAHVIG-oQfE813d2a18X1aJotjQsf2axbJQVK8K7sK0woMsshFkz_AcRn4h5Idbty0sI0BstF1MFcYNcllK4StC3dz8vqEQpmZVS7rWdwb94Fz5YcQmOCKhtqfhJwaRIe0U0E0uZPQEEIVR6tp-2EvpDK51lemmY2_rMHFDT2w92Nh_HCbbfoxsrYEM02rmwL7bfTm5KZA7NiaqaLf7S-wZnPof1GuTr5QOZKgn1lu_cANV00-3A1YMePfCX7X7srK1uTCZehcid5KTpUbfSJYVLQ3zXiPnBnOgRLUM3b1k-IDEeDVFY2EnemtXvxkUiokcM-oHso-hFYb7Ls4Bp5u62f03ia8adG7S9kuwxwMeUVVkvPiiaW-9JHRxcnIozgSvZ4MsNEWLQWgaTWXwsY_VgNpP2GuXb9I2Om9YTRz0bJsrlnTOehFPcriyIyOg76ll_NCFNlZGoWHg9frtFi9yKNULYo0gCg4GX3QGbsTlKmL3KGe02VUIc0eeTvUWSWsBcPRIlXYNhOTxI70P1O0pymVpTl5tJkpLQHoQSs-Lggu3WhtHoDPXuIPHStEE9WrETmPQUJgEfJadl0jCshnXtSQBY5bED0er7Ngv5Zjmv0WvfpElBc0giDZSQPFMafKJgjLA0rvY7lCr_aGuQt3h7n00gcj9E4i8Q0LnNlhZUDCVl5nXRwdB8qhp7H_SblKL3IOIZD0ujkEU3illnVdjBxen5TRJeU5UseemvCzhNnOcIambPBfp54JdrIeEwOlDgJjN90KcoUWexlkkmbpAwvClwnCw8mc1BzQnplGrgvsbM6gOq8bDDA1LxV1EjQBRKrt7WOK7OqUnUBhC4yu3N2BahFCJStq-IgSvgeERXguVhreyZgceg8Tvw26bmI-S4y021ebIjCTo0ESsFzZSigAV2NNMsJirJZ-1tSSjh4S0U3S3OX2xCqJU5kkknggaLRxCA_6P3AZH3hsFnvCwJMSPuE20CiS_L-zGdOMgJD88Z_WWXOPeQcw9_-iXEQxJRqnpkrLXqL0mm8cmKkO895nHtOMadLt3w2AUYJgg9PJB2kQacr5i_U__somB_-wXMjUE15xug-NRl2uDJVIWLNviy6CvzoZxbBmKv6lNulHds6APAR79ceP8Lnyb2Hu4bc3Ncc6Wr0Uri6vF6dLSm6edJA",
    "sellerSigKey": "lojmjAAuLpnH9ck6Qbp5f04gYyAwH8RLVz1d4qHX5lM",
-   "confirm": "1ddf194577542f6eb6ea4a5e728781428128a9ebe030c91b5e0e268da6ce314c"
+   "confirm": "b821a0a37fe0e05855181261fce7ebfc610bfd4e0cb77ece2486af4ea722f890"
   }
  },
  "keys": {
-  "job": "f6bf33ea94f1c0ce3ccc6497687613882bd6d99b6176137db8c64d535df369a9",
-  "b2s": "5ab22cc102f09dc017cd69b6c3bddef182e8421b8f5c9ba1de09494d7da97651",
-  "s2b": "42b55731b80fdd9a9b3d15e8ef0365aff63765e893bc9613274ac318408af234",
+  "job": "92197e4eb24964aa1cd64c9c57518eb430f3bbd622af950e8bc1a7633621a245",
+  "b2s": "cc319a9bbd61dc4e3403d2f5d01d2e43291c55def06f422c2622a89bac0ed52f",
+  "s2b": "4aab6d61699f21700c2e0c9cb3f8fe79b6fc450ce9898b6795ffab491625441a",
   "confirm": {
-   "buyer": "748d3d57864a35c6ebb54f389765ee8c540a99b1e3308fe1256d2cff59970a75",
-   "seller": "1ddf194577542f6eb6ea4a5e728781428128a9ebe030c91b5e0e268da6ce314c"
+   "buyer": "afe5e419eaf41d48ebc4c5d8b6dad9c2aa61eea37d7f2bb9f8bd69d8b327d080",
+   "seller": "b821a0a37fe0e05855181261fce7ebfc610bfd4e0cb77ece2486af4ea722f890"
   }
  },
  "file": {
@@ -141,14 +141,20 @@
     "a2d06ecbd2d9a6378c4a77b5f88668e96729921585b6d82eee221ea061282693",
     "13dd034c995d9655f9c6c538b57c16190b994d6b43b1adaf",
     "9d3aabc5491d58b393402e563d30dd4cb2cf417fb76076c60fd938ac9de6c3fd",
-    "cd838afc6a9c88d998dffd6a914d9b3afc080e5cca8f14c2"
+    "cd838afc6a9c88d998dffd6a914d9b3afc080e5cca8f14c2",
+    "82b997fe384169224a5aa8b052fdf582d8f133a2012ae4a4843475064b2c1d57",
+    "d97a9f074717a473a9daeef9d05c83ebdeae823bfdb2b49b"
    ],
    "seller": [
     "5f935aa1f793d76187",
     "7b1d00146df0f28902cdd27282697fc47644c7df8f8ab7717a5d38ca052d7482",
     "38e5edd0499ee9bdc3e320f2eb03cabf967b14c15de18ebf",
     "defbe6f43be715f434e80e529d1a8ac4bffaff09b73ad77163c41bb44527f61c",
-    "0b55a357e9ec5ab296096bd95cd7f2baf1bdec541b481f7f"
+    "0b55a357e9ec5ab296096bd95cd7f2baf1bdec541b481f7f",
+    "0bdb24ef91b234d526f22b13bf310e6c38bb7c03de0b8ee77fabc9f7aa054a58",
+    "a8fc7f73f73ec43b5e939f8638271f64d6265ef1ef394ad3",
+    "ae5ffbb28f1e730f7002b96c2057aaab56d43a7755e36fbb587d424f62060a97",
+    "50c634271a6f4ef7c7e007325bf89832bb398eccb537a3b6"
    ]
   },
   "list": [
@@ -156,29 +162,29 @@
     "by": "buyer",
     "kind": "chat",
     "text": "Bitte bis morgen.",
-    "manifest": null,
-    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469800},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"zptz1edTau368COeyYv0n-o9FukX541uZ1HyMof0zokPnDB7Vm8wftsVLa4tVdwgHpZK9AKkfSzLm-mE62kBttA9Cee-zGydWNVm_0QvzgBm7GFKYIN1WHjAcdHCuNakJc04FLfYNPc4v04ncH-uOG2OCepCJ0NDhSoExaGyoI3L48lB3vlxFz5uL0BwAar8PjzEIbLe7cJvWj-U2UKTnalN3E8htu-Qyzf6IzEToefScXQc7kotvu7h7D02a965r0RdvBIRliGi2TdeylxktEOf7cdmInQgyrcCSeFqnv7WkdhbBn04_ROi1JxPcKq68UWldzwuJLRuhK01DQPJ4kd4lmbkIU0d-GanrprAdfw\",\"s\":\"ZsIxMii04qrsDk2PR6Hgt2eQuzqIWg4-E-093tOJ1VD0H3hicyTD77wu09_wDUKeCzv5rRF70HNKF8PutbDDAw\"}",
-    "hash": "cd96f375fc86762f8ae9d191c6b45ec777ac964bdc2edd08f83937b284d20488",
+    "about": null,
+    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469800},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"StdB49OQysYRdSRRT4ELdVMrUWBwNX1JvyWe2w4yFunZfv4OBpuMUVzRKT7vaDu4VL8_oE9UrsP3uRWYOlZ6fjfRKzYoSY7k2EoNq5_a5RiyXZhYXMISgtvkbE16HFjKfvDW6StOZH8nNRn9wtzLdFvzPCzj0QwRlHCiU5FPKy1DTqKqXoCLMFMi6K5neB_o5Q8LiV7i-h77ULaD9W8ql8YONDRdeR3HgrY95nhafA7TGCG_B-QWmcYQm43RcTGFe5_E10ppHYYjLuqiOhflV-bSLOoLfkJlUBkDgtZImIX-7KgXih-p7ajS0jMtuFLfiXS8KYS3GoDrQtIeugxOIgDiwKbHv8-a3eShJPd201E\",\"s\":\"p4AekiSL2SVDf6O0fcSy6WJMei_jfibDJ5r3keh7kN8CjVZYpVIVVHU4PVQUkXXnMzPYZWSUa5iwb-dFTAF2BQ\"}",
+    "hash": "23b47c0900be94df252f658e00c1c4918c830fd56adbf9721de6cf0b68473aa5",
     "commit": "274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3",
-    "key": "057a1e864f6369d82f8c696e2dbf8899b6b0af01dd675cbaae57413f30b30218"
+    "key": "a362e807358ec0e62395d72adcc760142496be72261d5eb3c4c8529777f7972a"
    },
    {
     "by": "buyer",
     "kind": "chat",
     "text": "",
-    "manifest": null,
-    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":1,\"lastSeen\":[],\"prev\":\"cd96f375fc86762f8ae9d191c6b45ec777ac964bdc2edd08f83937b284d20488\",\"commit\":\"1b5e2a401eb63c7938d6c524edd7c19891d3fee8c95b19814f8bb64c598fa2ad\",\"kind\":\"chat\",\"ts\":1766469801},\"n\":\"fqTvvEi5f3ZuEdkgKj1FIuTgIWLE5GsR\",\"c\":\"6p114IoCxltOENWBz9Mv8ob82aQUTX09z36XMpkQ5PZ4iXwbk2It3jgTvEfalNJcC8J2lEKAlL2WaNjW8eT3tBDAw2e16hAJ-K33k00qyfXPE8a2m2eiXJh6P2KVc2jp9eio9GpDKgRiP4vunkTnimnY_YSuqSHXsN0tT62p1frIffH1J_ySuhcUFsFLaZ1S-dYCnRaYIaKtozTWZxZpaLVP3ngXbtyMP9JExkAMhbXAKAJvuYqOoJMHgzKYdSi2JHkuXAN-_Nvuw4z4K6MW3noGMuJnVWfIKx37rjwOefrkszdNrM5ic3LsieL9I_KGRbQYIyOZeOOt0qsN3iGy1yGnG0xXqiwoNOCsdosbaRo\",\"s\":\"eHQdcGmLVxT8Aoxbjlg6ruI7iowE8OfT8L5PJJaW-NdQQauTnXPQQMvtCkbwAfICq5UOl1Dw-DqGCahoA3gkDQ\"}",
-    "hash": "3b39b7ad354d997ffffd2b3b115ef08ea06668fad80b4a1770ce115a4c038f87",
+    "about": null,
+    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":1,\"lastSeen\":[],\"prev\":\"23b47c0900be94df252f658e00c1c4918c830fd56adbf9721de6cf0b68473aa5\",\"commit\":\"1b5e2a401eb63c7938d6c524edd7c19891d3fee8c95b19814f8bb64c598fa2ad\",\"kind\":\"chat\",\"ts\":1766469801},\"n\":\"fqTvvEi5f3ZuEdkgKj1FIuTgIWLE5GsR\",\"c\":\"XdoRA1Q-dJ4FxN4q9UE32a-7jxQ9OFXf-JjT1xi6wQGc3G42jcMUvotFzDxr2dpJH_d5W-ZZQDSHzL926Cjz7nrtgALo5RtzINBF379yHNAkJFAQRDpJOu8wkwGAQiudZJYbWUwtkc-kBWiJ4_n1TxultNYtlxMiz2tZ19aYVTt94qH3vIWyIkRATSti98JOXmesR-39OKuoNlTUBBB0HFsn5KZP-Lvtz7vq2H_Oidufi_rund4FKWqX8YK7vKltTQMNOxc7Q8GKfJcuevBh4dcx3bZoZBlAZkOf2nYkHFw2Vmqtbkg_FlV0J-D55NW5JvcxEQ_QV0MA0eA5s3UCi25nYRTgZhyL9En_8gOA0Vo\",\"s\":\"tWsrLJLc6QJMQaDGcP382VQTsPGFfB4Wiz4hcOaZKMGEyMIOCzhJLS9M9xx8BaDbJ_akiZi6jTf9SE4MusBnBg\"}",
+    "hash": "bc91f25dc23f946ee54cfba81ece3d604dfb605b3c01fa22d9567422836bbb1d",
     "commit": "1b5e2a401eb63c7938d6c524edd7c19891d3fee8c95b19814f8bb64c598fa2ad",
-    "key": "ac49fa120e456aeb4767d26d3bcce96893b8965e6a3d9509347f4a7c6f725e2c"
+    "key": "0f63bc6a000d1f97bdf1f5cf76c257d7031b2d69d907e25db77d89227e1e0707"
    },
    {
     "by": "seller",
     "kind": "file",
     "text": null,
-    "manifest": null,
-    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633\",\"sender\":\"seller\",\"device\":\"X5NaofeT12GH\",\"seq\":0,\"lastSeen\":[\"6H5LhDb7f4N0:1\"],\"prev\":\"59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633\",\"commit\":\"d7ad6d3b9f1ef2b58f4dcb2eb644f405981d054a53a4fa0d1b5aaefbfe0e2c06\",\"kind\":\"file\",\"ts\":1766469802},\"n\":\"OOXt0Eme6b3D4yDy6wPKv5Z7FMFd4Y6_\",\"c\":\"oiLB1fia9uWkAmskGkOnG8CwlKTsEXaOppLccZNEAYUWZfJrsqWzTUoMMFX5OLGDmsg02T1R9o6Yu3xxPv6MchW5oLbC2k7AVde4RLxZrZEdx_PV5C9xcL7YrNtfZllTDVT7wcK07rOahCpfrVxUTS1DxmNMleDKUf_0OwMmQRmX8AMSUkWJqNEF9dylt95ZYv74fTD4U00R7dLFOQDtSSR4_xMBk3YvrJiJ7vzfhUhJ53tLzWXlA3yTQwC1US5YftAFVxHEoZtrXPxMY0JFlL2tE85LXb-QtPCwanYIVGDht7ffY0CgEobFYGUzgTDAShm8dailnhx0gXkkgkaPsYr-ee8IllovTEt_QvxWVNu3dJ7tXA5Qr56u2FXE3q3vxk3Kg0SImEKpSXS-9sE1Hkhve1T-HQNQfGPlOBFQiiD5gMQzhLabVNCAn3c_zemwEVQrRMHjNHZoKDCu0GZJwYoUSUindTKBISQuKdvJShch_ecyr9CkjNMANw-J963XjMBe_JRKLC2i-DhRLhfz68jJh8dVfs68Q7U7iEgDhH0PTqPTOuH7cm5VnQdNpJf765rNqkqHSp03fDeXN0K3FBQlGBZ1h7UlwGitZOSpSHsG4HVs8gPZT5vsEq9Pa4fFwtxYlxA0XHWFfYkEmG1edGoxUIeuiQ3eVtaNIAU50PTD6XhOr-Teh09VeNWsfv-xVCJ1MXqEjbI48Hot5mIiCZFWady9GkCIBMu3BsRWtsUwKYa1xgS71jgfFteejREnnqX8DYJb479wjop5cvBsEoIfpBmrt9RdLstQ_nkETTHO3q9zmoohJcNrJiPL8rlI_pvsJd5ei7UHi7FLqw9pgav8QCMKY4zYymdHapDfULeSlhsV-4Sq8flg9cCqGgk0buzZFp55-8hWcMFhFQP-z6oPt1R8_pcEOIUJRipgzSc-eTtpZCB30wTXorOnknpWqvxsAIKeBkJIKutjLLfzSQr5QIzImlIinMZ4CmO-JrjItYs9qN38-pOLpBMVeMgJ0zBA6JgSx99bJtoKLbdIz806IUjmrN4-OHm01J8m3UlycPZv8QGF0hO0NEXbekR44scn_TuUBz1BQuEpcP0U1a3brGapGeErn7vPkiVjZIdG6UYOCXU71CZwYbjuEDQVFGW39Aq3rD429TXTn6ip_R5vdwlDEu4Hlbxa0EFYHPz9yTVrH28pUnQ95ZLQhGpGOiDrCjA-W5BfDQB4-nb3v2wDTp0TmcZ1M56SOxvgoUW9Vw3_xKiI-vpQunEIGa7qrV_53ny9e00Sa2XyELMeUryjC2XFctkoHD_19iOsStLof7zNl_HZbPtXDqvrTWDBCpEuk1wquWuOCw3zsM4MLyrc7n34jN2S-TVSaNoXvSQ\",\"s\":\"89GrZmKpy-Xc_0egGDPReLPR2KRXBVRA5TnCsWSL9i8FXGMa8m5G4-jxRA119Qjwgktk5zjt6SHBxgWFOlv3Cw\"}",
-    "hash": "2171fcc3622ddd3c542241e68a5d156e7cb177add86915beca8902a058481c64",
+    "about": null,
+    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"seller\",\"device\":\"X5NaofeT12GH\",\"seq\":0,\"lastSeen\":[\"6H5LhDb7f4N0:1\"],\"prev\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"commit\":\"d7ad6d3b9f1ef2b58f4dcb2eb644f405981d054a53a4fa0d1b5aaefbfe0e2c06\",\"kind\":\"file\",\"ts\":1766469802},\"n\":\"OOXt0Eme6b3D4yDy6wPKv5Z7FMFd4Y6_\",\"c\":\"aQ_vP7MiMaUqeIwc_EZx-GS37wyZoG6hBCdozrCxwLgf9d4ZgVJJ_S4EDJE1OpthrF7pJejKcwWgZr6DtDFRDFaqv_R8T7jzwFTXomRGRgCO59B5B7q1qswL8V6gJBJxgenWAZHYxlyVR4XfvHzlX5CDNk5zbRN6b8BEli5Anu6ad4kPhFRbfh30PoA71odSS7_Z-29PP_jhzYjKxLyWJKmHFLcOBlvu7XAp21BMgKFlaMujJTy-wnxOGFVK8GRUp0GTKGsFXl_ObWbV8_Rh5Ol2PPs0ZWaH7McpOqe-A8jn78nBZPvihQIRLndJdV65Kr2NHcYRxlGXRjonB2ktOHoMPXjAdhNYMdixS5ECPkUfsMdRHSPDenHY5DFJH7rihuU6ezjlXYiFtnOR5oHHZT7UFMvcVi2weTMiD5DmKqBU-4DAl6FUW5FULtWv8GfOVUg9GT9TCDcMh0tMMJ0p8vDfuIu9iXkcf-8owj0EUDBHfK7ZzHv7YF4R3SsQhChHhNIZOYUGxTvIyN-cVIs0ILlqdAHpkkVMZoY8tTmWgFl3rwnHgS4PjclWPYrz6F-rK8tcjFnuk1dReQpWPSK1AbgHqrQTcxss1n8gD5ajcBEt1jEoDYmAXCQCKiK_rgBu40UuO6lDIQUnobkxopot8IwZpIb8Ik7sWRikYSGjlL88NRGwrNBdEvUgLnV9a9KD-qRthFmnwxlw8VgLFt76lBpObRxg46eW-oNoZCjhVsA-udQofNqxJkQBzDXv9OrIFt5fPOS0t2FfKwvtRjr5rotPWIzSiIiVlxVe5nubxj_kfX59szWEMGspJljKGKgfCFVpK1Nb5yeo9De2NWcAp0fGgQJHp2l7PvRIDrQnpz_yDb1p2ozmA7iq40JMZ9am8dQ_60G_G1dBmCAgw8R96Dbs7ErEMLEl6vIiYyZJgDKYskkLrxU6Fh5Vut3oJsM-hWw9vf9F6FXOH6rforQe_5tEIR16wCEGXy7Hv2zQ-TaiWeVqSvq8VwQ0Ajy_KrBCtCxrogsYVfVrNIpuWkCzu6MawcIuJjTdD5cry5li4Qjf-v5mHNwoaygslHPLBNklCMhz__IraEUwkuminteO2ETLpbrEOQmvqwADXXfgSrv6omLiBRFaUhPIxFiAyPIPFkhe9RCc8_kNRa4YqAMJMqnC71X3ITcfKMF0eEIIaSMwWhK0FONrLCVdHDplrwbtLibBcrK4Nq4YvhdOJ5N2Bc8_3jsipzkNjHhTggReNBOWL2Q8axdb-NdnzTNpjpNcUqJEv0n2p2kBndZla_L9o4ydrwi9WNAJkzUSbcuoaLgWHzfvVxs4COQVDb-rf6Rw_X0K-TRE7ODk_EAVdlPLYVIWsCPXKTtdF6mzl2CnZgI\",\"s\":\"j9lngn03V6UfB-u4yOZDaC29tMVAy3RlPHrJ4gVEhaJTC_nhw8KPAVzAdCyWT9aGTvyjUFrLcOyw5HkZBShJDA\"}",
+    "hash": "ac43abff21cbeaed6169d56ac7b99578d660a5e43b094d51afb9c28fdca75b37",
     "commit": "d7ad6d3b9f1ef2b58f4dcb2eb644f405981d054a53a4fa0d1b5aaefbfe0e2c06",
     "key": null
    },
@@ -186,39 +192,81 @@
     "by": "seller",
     "kind": "delivery",
     "text": "Fertig.",
-    "manifest": "2171fcc3622ddd3c542241e68a5d156e7cb177add86915beca8902a058481c64",
-    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633\",\"sender\":\"seller\",\"device\":\"X5NaofeT12GH\",\"seq\":1,\"lastSeen\":[\"6H5LhDb7f4N0:1\"],\"prev\":\"2171fcc3622ddd3c542241e68a5d156e7cb177add86915beca8902a058481c64\",\"commit\":\"5b0fc507f755640ad7e080ef05d01ba18fd7c663d992fc5f817e89ace504ec38\",\"kind\":\"delivery\",\"ts\":1766469803},\"n\":\"C1WjV-nsWrKWCWvZXNfyuvG97FQbSB9_\",\"c\":\"IAVPi5u1ALwa8GqhhxvctbobJ3Ho-uJ6ftMRPtPqw1sH_3opvXTffOZmrfq8YEI9fTgmPiKnzd5WPisHb_j_HG2fVUn-wkmiyLESk5KWp6e2zdMLTZ3gk90we9dUbGQPS5WqmOfNEk_kPjFQdMhTLezFU1OmJaeAppPsDy_JPB0BD8kxLJpAunx2PiIIoDsdVVfnisfShVsEQ58T7tEw9kDmpZv17fhtULeevZhcUTtTD_0hk4IUG4yhZC8ABpDhXzzDRGKTN98y6lJTceCHmSeYMwNDTEPiIQRnh1xjAHvumUtEWQftQdtd77CqOQJjzviWrnjble37talZkMWvC2ntgeu7NWdT00y3Mo-D-Y8\",\"s\":\"oGheNDLKV4jdV4mYrKnmpgS5pUV0F1TAdcSL8qoyua7V9jUFif2Se2PcQPHhd69k58AJon1257v5L0XzKsQXDA\"}",
-    "hash": "d6af80fe4d90eb76a46066ca26cbcba2760f29c5777eec7e39ed3c9daa1feef3",
-    "commit": "5b0fc507f755640ad7e080ef05d01ba18fd7c663d992fc5f817e89ace504ec38",
-    "key": "347c81f5478c489def82244de0a1752c6bceaddc48ceec8f31c069ba6e2f0c95"
+    "about": {
+     "manifest": "ac43abff21cbeaed6169d56ac7b99578d660a5e43b094d51afb9c28fdca75b37"
+    },
+    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"seller\",\"device\":\"X5NaofeT12GH\",\"seq\":1,\"lastSeen\":[\"6H5LhDb7f4N0:1\"],\"prev\":\"ac43abff21cbeaed6169d56ac7b99578d660a5e43b094d51afb9c28fdca75b37\",\"commit\":\"120f7a4acbc1b0fd4fceb5a176326a54290b0bbff6d4d958dd7294cb88c88186\",\"kind\":\"delivery\",\"ts\":1766469803},\"n\":\"C1WjV-nsWrKWCWvZXNfyuvG97FQbSB9_\",\"c\":\"SCLPa9t7QRB7OQAO8SqjvGrs3egaCRZI2VicRSXNMIdP2X09YBCTYufs59ts0iAuJroAd7tPTPIMQig9A_2NJaw0NGou9djJQv6XDxJZbITYPbZeXlMGM5gLCA4Cgupd2yF07fET5VQJA5Tvl8_2OCL4nR3TrWCuGmT5VdGVLn8rd4qCpVU9aieibAyj7NoT3hPZx0xb1e9abncxerI9jkv6GpFX6UT0muRWrwXmOOdesMU-tSAXiM0RZBkqXWIZqkoBPZilPfBDrbRIi_KaRULRmQ0VLcHPLAtYhqIAnyt-vzxEqNm-hIaEpPLae7b0yQoQy4HGa3qvZZnAprpS_4PPjXGOu4ZcgvTsSz88L8E\",\"s\":\"fuwU-xSd3bHcizt0rfTVdZBYhnQAQD1SjPTLDPgCyv0CYDpc0evcKlo1oR3TT61pcTk6SO-Is30PaVs50cIfCw\"}",
+    "hash": "4011c6ae4f234c1fa32f3c7101bb59d089f34d32b3bd4d4aad6e5410ee45c4df",
+    "commit": "120f7a4acbc1b0fd4fceb5a176326a54290b0bbff6d4d958dd7294cb88c88186",
+    "key": "b484012faa914db510343b627ac14cc65ba1b39ff5ad1031492662b4fd3aa82a"
+   },
+   {
+    "by": "buyer",
+    "kind": "rejection_reason",
+    "text": "Seite 3 fehlt.",
+    "about": {
+     "delivery": "4011c6ae4f234c1fa32f3c7101bb59d089f34d32b3bd4d4aad6e5410ee45c4df"
+    },
+    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":2,\"lastSeen\":[\"X5NaofeT12GH:1\"],\"prev\":\"bc91f25dc23f946ee54cfba81ece3d604dfb605b3c01fa22d9567422836bbb1d\",\"commit\":\"4691695368703098f25c80327e7fdc2123f026ccf0bf54b30c45993b190df082\",\"kind\":\"rejection_reason\",\"ts\":1766469804},\"n\":\"E90DTJldllX5xsU4tXwWGQuZTWtDsa2v\",\"c\":\"cu9Rw0kvulBJGDVLwlof9Nu60PZPuGMCc73K-j4VuxBaX8-eaYtv5r-mhklRl-5eQsCj_EpBSczWwBhEGI36DRsualadREjyw-zrG56hOE6Y73rgWgo-aNkGzT-26Hp-aG6AugK4BdayQ78IrVzyEGRzqrV29lt7hmM7wzgQUdfH2zS8_I2ANRoeQ4ii27sd0ToAJWvETvzmJRwPGe1OgkODtzO3MkUx_39H_zMVmSvcS95y2VaqYWl0dDdI1Oy8k54MUCbhuq6pM2Lye1cKKAvSbpAUj4SBgLVuEH_iqfALEFAn83THt5rT9UXxYVqrG37iYhaM_dA2mHXRbktn4tG76-7PB1IoCR4otolacII\",\"s\":\"M3dS6HTfWS3mdVMi_q5eb0Ao-fWzpjKq2CR3_ymMFjgGSCIVz58eC1U8arl5nJ6Zj3_Rcu5zXCr9IZw3FBheAw\"}",
+    "hash": "e06b20ad4865487619a5fa215ea1b766edc12d5bcc6b631d03655640ca7640b3",
+    "commit": "4691695368703098f25c80327e7fdc2123f026ccf0bf54b30c45993b190df082",
+    "key": "2ee4d4b8440c71757ff18d2a03cf4d6f7a2fba86f7f2748b8604b079e6a7a1b3"
+   },
+   {
+    "by": "seller",
+    "kind": "extension_reason",
+    "text": "Noch eine Seite.",
+    "about": {
+     "amount": "1.5",
+     "currency": "VRSCTEST",
+     "tokens": 20000
+    },
+    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"seller\",\"device\":\"X5NaofeT12GH\",\"seq\":2,\"lastSeen\":[\"6H5LhDb7f4N0:2\"],\"prev\":\"4011c6ae4f234c1fa32f3c7101bb59d089f34d32b3bd4d4aad6e5410ee45c4df\",\"commit\":\"02507fb26e99552e56e2a2785c2d51ea76643bd38513d695a2440e3efcd38ad8\",\"kind\":\"extension_reason\",\"ts\":1766469805},\"n\":\"qPx_c_c-xDtek5-GOCcfZNYmXvHvOUrT\",\"c\":\"dE5_AQ3wnEnzKGxgDPcWpVIK0mLsFliSfvY-6IlXoZNfxgXWqoiYM0UsSz8W2dl2dVxMKReiIPAIPf04pue2jfNfDZzjmP5ckFum5k0LCpHmkJ5fO2WhS1LP-Lnsz8im7-mnNrwKCfrAE_8at2sz7frDsTluXarOJ4uNt42CLPNJIyr7JDpdrs1AOo9GiX4cZIUL7_53mMmtltLHneRvwBYLNQCLU8fTDFLOTt0YAH6FCTffOiJesQIR5qTC1k0sE-T7WfS6No9W33iSvQxYvJw1Bm2ulTjMsriOR2Q7DWDMlFeIzI5q3vBepe2OyNSItjhxIbLV2OEtPeDa9NnvyXc6l7aSmUYBhRGHFhdJgw4\",\"s\":\"yvVnQDq9gXY_sq5r1jzPfRkd_Pf2gml_SkHhhhQtdOh-0S2vh-Zt-CvZUprKxKs-9ZtGnUvzPjoYWoNUU3WjCw\"}",
+    "hash": "888c58f2e929930f850fc338ec807087a40a0f7f28c60bc48d53815253e1a170",
+    "commit": "02507fb26e99552e56e2a2785c2d51ea76643bd38513d695a2440e3efcd38ad8",
+    "key": "246c32cf39a080af153a43b830c90e99cf90f5ca8204b5d452bc0761c5f99ad2"
+   },
+   {
+    "by": "seller",
+    "kind": "budget_reason",
+    "text": "Und Bilder.",
+    "about": {
+     "amount": "2",
+     "breakdown": "4 × 0.5",
+     "currency": "VRSCTEST"
+    },
+    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"seller\",\"device\":\"X5NaofeT12GH\",\"seq\":3,\"lastSeen\":[\"6H5LhDb7f4N0:2\"],\"prev\":\"888c58f2e929930f850fc338ec807087a40a0f7f28c60bc48d53815253e1a170\",\"commit\":\"3b63a69285d9e3886cead3d2b55e41bf5074a51b483bec95ba86d9b887a87ba0\",\"kind\":\"budget_reason\",\"ts\":1766469806},\"n\":\"UMY0JxpvTvfH4AcyW_iYMrs5jsy1N6O2\",\"c\":\"7H9ARd_MKzFMrW6wl4SaL64GNCvdoFatZRO9loH2HyyrcUS-OmTITYzxnjvFWuf7mUjrMypPSca-k4XcrAHlmb3A1py9P0ddiW-oV8Z2vgFitX_O-td5AljJRgC6qiDGWp169wIpm3mUSHE084Eki9KadHhWfrOUHSOd2gAN9SQGka3F98KRu9L7MjZ85VlqWh1rISTkixvSuPYbnUsOXx-om6bRObr4uSKg76l3kHMzYXsYyQrKXFEIDs8sWxQUG7O8_B1snhqAUDBN1VM-IUEWhheWEoWJ-ZDPgbW-bTWlnjumLxezqy6h-dq-qgpSjTv4sw3RpGgV-ozjWaEBEUSzwuPeXtxEnKSZ_ukvyQU\",\"s\":\"SvuzRaF1GrdLK3F7_Exx97d-J-DrvFUftkFfRZmDIg3pgqIq8bzFo6XoawnjRGsn3aDWCaF5gXr4jq1YBCGACA\"}",
+    "hash": "ae95209ec9817cb7db84c21bcb48e7ea8054fd60ba2af4ce4c0be409cb1ffc73",
+    "commit": "3b63a69285d9e3886cead3d2b55e41bf5074a51b483bec95ba86d9b887a87ba0",
+    "key": "7f43d638295713334ea33f9f74e2236e17cd13d36b364c05e02867eaea37a75e"
    },
    {
     "by": "buyer",
     "kind": "dispute_reason",
     "text": "Eine Seite fehlt.",
-    "manifest": null,
-    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":2,\"lastSeen\":[\"X5NaofeT12GH:1\"],\"prev\":\"3b39b7ad354d997ffffd2b3b115ef08ea06668fad80b4a1770ce115a4c038f87\",\"commit\":\"0cb092bf179ba52604c5870512b45c468abaf231b334ae2473790a9083091dd7\",\"kind\":\"dispute_reason\",\"ts\":1766469804},\"n\":\"E90DTJldllX5xsU4tXwWGQuZTWtDsa2v\",\"c\":\"zpyKl_U-1Wd_Rz2WieZxaifTVI7mTs1_8WuO88lAxCk9mYc6bKqF-mFKiAPDYK1DYlOG9BYyi6Dga8gE84Lg6r1mxPTQjChHalU7FtsdchaUo3MGy3hSowPUuliiuu_lcVUanlbUq2KAs726f--G-T6Ss9G8M-3poEdroepBMLn0AUDdJOEGSEfADa-5iq7BqAvIkGq2TQ1aLOVH_UBrPd5a7JYepTWYXVXxNUqC1MpT9aFufFRSgZY6DHhF2I--D_InXR973PP9NnNRHNS3UZopb2-lAjdH1A3Sjf9HCfI-nZOH8OpfgWC-pkClXa2SJkX-hZ038FCJnmsiKb31ZOVVvJRjaZai0HDxE4risDM\",\"s\":\"vkATVoxJhKKyFweX95fGdQQQN_iFWEFA1AeoICNc-JG1_oL9pfUhwEuY7TUnRO0idQfiysuXUvKjS_tVoxoiAA\"}",
-    "hash": "0b6950cc87f59e73e28275edf8f1fc76361c45a64cb91d9e4218061e1093c988",
-    "commit": "0cb092bf179ba52604c5870512b45c468abaf231b334ae2473790a9083091dd7",
-    "key": "2bf9f71904b4cd103e5a1f95df6334c1381f98e265f1f233c41470fbe904e4ae"
+    "about": null,
+    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":3,\"lastSeen\":[\"X5NaofeT12GH:3\"],\"prev\":\"e06b20ad4865487619a5fa215ea1b766edc12d5bcc6b631d03655640ca7640b3\",\"commit\":\"dad34ab0a000493ea5ea6173ed600244f858c07c40d3f628d0a9e6517e187f97\",\"kind\":\"dispute_reason\",\"ts\":1766469807},\"n\":\"zYOK_GqciNmY3_1qkU2bOvwIDlzKjxTC\",\"c\":\"WlbjKEhmxwEE5PRbQK5ODgUG8TEfx9v4KKy9l3CTYfRriT3JCbU_1sTwpw86rvGL2iIaAb6DNREGZQ1BheWDbe9toIfzNCDr0gpKVQqAwm2ACnJiw8alzGkivzvVLX9C6XWq_PQN2KAs-R6STkSHQmpUNIKlW4FiiTD9NMvUlfs3dDBJl_V4pXBmI97upi-OKK4z657ZcFSA3MFX1rdZ2OBGHizpqQTIYwi8y-wB6p66wzERHCtA6wtLwheKc27ccwktp42hpaFjHZQ_wjWbdvLbjcwuMBF3Df6k9icUWfexMNUbzYfvS70o25lKiyqkeJTC4pwBaTx-QRvzlNJ0hBtlPQp7vM1_voVdYn5G1ZE\",\"s\":\"4MpjK9EOb6Wjf7OB5epWuSZpNw6lZmpvLc1RZfI3Tbz1YiQ6tgCO81rqpYDJkOTgwJUyPuLT8YMUJfvmCsdnCg\"}",
+    "hash": "165b292d9fad9e05aa8253dfa4951dbb37101472ab5f82b87c86588763d83642",
+    "commit": "dad34ab0a000493ea5ea6173ed600244f858c07c40d3f628d0a9e6517e187f97",
+    "key": "5dc261e39978d17d50a536c25a5d49e8a29987735089d282dbde01a03d786761"
    },
    {
     "by": "buyer",
     "kind": "review_note",
     "text": "Nur für dich.",
-    "manifest": null,
-    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":3,\"lastSeen\":[\"X5NaofeT12GH:1\"],\"prev\":\"0b6950cc87f59e73e28275edf8f1fc76361c45a64cb91d9e4218061e1093c988\",\"commit\":\"6543d18f3b9b1e5014f820463c7fe886c7f5f4f13499cfd9201f5d8c26b94cba\",\"kind\":\"review_note\",\"ts\":1766469805},\"n\":\"zYOK_GqciNmY3_1qkU2bOvwIDlzKjxTC\",\"c\":\"rT6Kc1BoPmtG_6jDUGQvI0d3kwX56FGqP0K1WPKLWaKW4Of80MLK50pqrpQUVYYw1JDWAHC0SrrszNmY7ILrCYENMzy8Ypfu34Qk-jT7xDfO846hWS2ZBb-J9SYzNUh07o2AP-Lup7eyPTBMYh_X9Eu9CxpOAW-wLYTwFyGoxpJRTOcVzcCJ_aFUHjto_h1J_efIDWu3HLf8sCGYR3-69zOWWKc4uIx_dlVX_IrIyDXa5n1eJbBHDb_RccwDJlx3ZKDJ7hcwWwdXVdwjV4-9c6JlJnL8ZebToRT07CZYBP9pZygGh29OYfLVqdyBUYN_inVhP7wUUwgfSjZKEc0m1EHvyCFxxgD_irdV30EXg1Q\",\"s\":\"tFsm_eHcd4_Uk_UiXNYkaTvF1US77XBvbHuqSqqNBwNcp31mp1Yk5RQDg7WYBQkx-4e9DzEKK8k5fRRWEP2eDQ\"}",
-    "hash": "1b96063845c2152da7e8d51ebcf25c524122dabda9bd3414cd9b4c10c325597a",
-    "commit": "6543d18f3b9b1e5014f820463c7fe886c7f5f4f13499cfd9201f5d8c26b94cba",
-    "key": "20f08218a95f579ce9dab124ad8fbd7086f3817b12fcc6348a211e36a2c1fb22"
+    "about": null,
+    "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":4,\"lastSeen\":[\"X5NaofeT12GH:3\"],\"prev\":\"165b292d9fad9e05aa8253dfa4951dbb37101472ab5f82b87c86588763d83642\",\"commit\":\"b11ad9651c9883412ba987f75a536c3d93e7953fcf5fb08906d75896d8c9e22f\",\"kind\":\"review_note\",\"ts\":1766469808},\"n\":\"2XqfB0cXpHOp2u750FyD696ugjv9srSb\",\"c\":\"-3k_xVTsbX06iL2RXvC5fQYpHA6dtrGXlFr8QDy0e-p_gPAiTUBhJJ_VA-6NsMpe1JX7d2tc5lx-xcgsRwyV0BpKnxstKoFAXD-rnBz3-e0Ygnqv9wE-WPoPpetD5jyRkDPEEVBXqMk6htzqfSIctOKb0RrMfDYDLEI9bfkpAO7FJjm7CXOX9axwwCeEpcEVXuqIHxUmzLCSxqFl-5IkpUbJgjZCPZvJwWMmyhyhq3vdAZDBpiUMx3F2GfOCYb3kqVgsx74Idqo_0oSJp9IJbLPOKfKM6BD1Nd5v5Z32T1BW_cGMOYuRLcqbEgM1vgkNUC2cGR2XNV5S7jIgji6qqDAmLLJ8VIGJxzFFbeyff4A\",\"s\":\"8hUNFVNkReOWStNGyyb9xjP8jzIMgpKfxrZt7Q9urehEXzyykzqX5te6BwVvyz41iO11bOSkJLHg7vbV6pA4BA\"}",
+    "hash": "2944687367464363881f7eb5e988cda20eefde437af5a774459c04193f444588",
+    "commit": "b11ad9651c9883412ba987f75a536c3d93e7953fcf5fb08906d75896d8c9e22f",
+    "key": "80a655f45755f39a080e61a6fbb6215855cc8512fb2f771f727ba1695c16e735"
    }
   ]
  },
  "shown": {
-  "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469800},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"zptz1edTau368COeyYv0n-o9FukX541uZ1HyMof0zokPnDB7Vm8wftsVLa4tVdwgHpZK9AKkfSzLm-mE62kBttA9Cee-zGydWNVm_0QvzgBm7GFKYIN1WHjAcdHCuNakJc04FLfYNPc4v04ncH-uOG2OCepCJ0NDhSoExaGyoI3L48lB3vlxFz5uL0BwAar8PjzEIbLe7cJvWj-U2UKTnalN3E8htu-Qyzf6IzEToefScXQc7kotvu7h7D02a965r0RdvBIRliGi2TdeylxktEOf7cdmInQgyrcCSeFqnv7WkdhbBn04_ROi1JxPcKq68UWldzwuJLRuhK01DQPJ4kd4lmbkIU0d-GanrprAdfw\",\"s\":\"ZsIxMii04qrsDk2PR6Hgt2eQuzqIWg4-E-093tOJ1VD0H3hicyTD77wu09_wDUKeCzv5rRF70HNKF8PutbDDAw\"}",
+  "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469800},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"StdB49OQysYRdSRRT4ELdVMrUWBwNX1JvyWe2w4yFunZfv4OBpuMUVzRKT7vaDu4VL8_oE9UrsP3uRWYOlZ6fjfRKzYoSY7k2EoNq5_a5RiyXZhYXMISgtvkbE16HFjKfvDW6StOZH8nNRn9wtzLdFvzPCzj0QwRlHCiU5FPKy1DTqKqXoCLMFMi6K5neB_o5Q8LiV7i-h77ULaD9W8ql8YONDRdeR3HgrY95nhafA7TGCG_B-QWmcYQm43RcTGFe5_E10ppHYYjLuqiOhflV-bSLOoLfkJlUBkDgtZImIX-7KgXih-p7ajS0jMtuFLfiXS8KYS3GoDrQtIeugxOIgDiwKbHv8-a3eShJPd201E\",\"s\":\"p4AekiSL2SVDf6O0fcSy6WJMei_jfibDJ5r3keh7kN8CjVZYpVIVVHU4PVQUkXXnMzPYZWSUa5iwb-dFTAF2BQ\"}",
   "kf": "hXGtj0EQRsfZxXVB-9K1E6uo5GYGPe5wI8lDn420WHk",
   "content": "Bitte bis morgen."
  },
- "deliver": "J41-DELIVER|v:2|59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633|Delivery:d6af80fe4d90eb76a46066ca26cbcba2760f29c5777eec7e39ed3c9daa1feef3|Ts:1766469900",
- "dispute": "J41-DISPUTE|v:2|59b3cf1bf5ff7033a7d60cd857997a76d562803c227560674997fb45ed55d633|Reason:0cb092bf179ba52604c5870512b45c468abaf231b334ae2473790a9083091dd7|Ts:1766470000"
+ "deliver": "J41-DELIVER|v:2|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Delivery:4011c6ae4f234c1fa32f3c7101bb59d089f34d32b3bd4d4aad6e5410ee45c4df|Ts:1766469900",
+ "dispute": "J41-DISPUTE|v:2|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Reason:dad34ab0a000493ea5ea6173ed600244f858c07c40d3f628d0a9e6517e187f97|Ts:1766470000"
 }

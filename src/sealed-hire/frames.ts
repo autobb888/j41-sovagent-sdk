@@ -20,7 +20,7 @@ import { b64u, equalText, fromUtf8, isHash, lp, utf8 } from './format/bytes.js';
 import { SealedHireError } from './format/errors.js';
 import {
   canSend, canShow, checkFrameSignature, DEVICE, encodeHireFrame, frameCommit, frameDigest, frameHeaderBytes, HIRE_KINDS, hireFrameHash, LAST_SEEN_MAX, NOTE_MAX, parseHireFrame, readContent, readSeen,
-  SEQ_MAX, writeContent, type HireFrame, type HireFrameHeader, type HireKind, type HireSender, type ShownFrame, type ShownLine,
+  SEQ_MAX, writeContent, type HireAbout, type HireFrame, type HireFrameHeader, type HireKind, type HireSender, type ShownFrame, type ShownLine,
 } from './format/frame.js';
 import { NONCE_BYTES } from './format/packet.js';
 import { fresh, isSigKey, key32, type HireKeys, type HireRole, type RandomBytes } from './keys';
@@ -75,7 +75,7 @@ export interface HireFramesOptions {
 export interface SealedFrame {
   /** What is sent. It stands among the unsent ones until `sent`. */
   frame: string;
-  /** For `Delivery:` in J41-DELIVER, and `manifest` of a delivery. */
+  /** For `Delivery:` in J41-DELIVER, and what a delivery or a rejection is about. */
   hash: string;
   /** For `Reason:` in J41-DISPUTE. */
   commit: string;
@@ -136,13 +136,12 @@ export class HireFrames {
     this.#o = o;
   }
 
-  /** Seals a text for the other side. For a delivery, `manifest` is the hash of the sealed list of its files. */
-  async seal(kind: HireKind, text: string, { manifest = null }: { manifest?: string | null } = {}): Promise<SealedFrame> {
+  /** Seals a text for the other side. Some kinds carry what it is about: see HireAbout. */
+  async seal(kind: HireKind, text: string, about?: HireAbout): Promise<SealedFrame> {
     if (!HIRE_KINDS.includes(kind) || kind === 'file' || !canSend(this.#o.role, kind)) throw new SealedHireError('HIRE_FRAME_KIND');
     if (typeof text !== 'string') throw new SealedHireError('HIRE_VALUE', 'text');
-    if (manifest !== null && !(kind === 'delivery' && isHash(manifest))) throw new SealedHireError('HIRE_VALUE', 'manifest');
     if (kind === 'review_note' && text.length > NOTE_MAX) throw new SealedHireError('HIRE_MESSAGE_TOO_LONG');
-    return this.write(kind, utf8(writeContent(kind, text, manifest)));
+    return this.write(kind, utf8(writeContent(kind, text, about)));
   }
 
   /** Seals the list of files that sealFile made. Send it before the delivery that names it. */

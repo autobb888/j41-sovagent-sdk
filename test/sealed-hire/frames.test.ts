@@ -43,6 +43,10 @@ function side(role: HireRole, store: FrameStore = new Folder(), more: object = {
   return new HireFrames({ keys: KEYS, role, signSecret: SIGN[role], otherSigKey: pub(role === 'buyer' ? 'seller' : 'buyer'), store, now: () => t++, ...more });
 }
 const pair = () => ({ buyer: side('buyer'), seller: side('seller') });
+/** What has to go with the words of some kinds. */
+const ABOUT: Partial<Record<HireKind, object>> = {
+  extension_reason: { amount: 1.5, currency: 'VRSCTEST' }, budget_reason: { amount: '0', currency: 'VRSCTEST' }, rejection_reason: { delivery: h64('78') },
+};
 const header = (frame: string) => parseHireFrame(frame).header;
 
 /** A frame made by hand, for what a program with the right keys but bad intentions could send. */
@@ -64,7 +68,7 @@ test('each kind of message arrives as it was written, and nothing of it is seen 
   for (const kind of HIRE_KINDS.filter((k) => k !== 'file')) {
     const [from, to] = kind === 'delivery' ? [seller, buyer] : [buyer, seller];
     const text = `\ufeffGeheim: ${kind} \u{1F600}\r\n`;
-    const { frame, hash, commit } = await from.seal(kind, text);
+    const { frame, hash, commit } = await from.seal(kind, text, ABOUT[kind]);
     assert.ok(!frame.includes('Geheim') && !frame.includes(Buffer.from('Geheim').toString('base64url')) && !frame.includes(createHash('sha256').update(text).digest('hex')));
     assert.equal(hash, createHash('sha256').update(frame).digest('hex'));
     assert.equal(hash, hireFrameHash(frame));
@@ -246,7 +250,7 @@ test('back from an old copy without a sign of it: the number is taken, and the s
   assert.ok((await seller.unsent()).includes(again.frame));
   // Two that were refused end up on one new device, one after the other.
   const { seller: s2, buyer: b2 } = await restored();
-  const [x, y] = [await s2.seal('chat', 'x'), await s2.seal('rejection_reason' as HireKind, 'y').catch(() => s2.seal('chat', 'y'))];
+  const [x, y] = [await s2.seal('chat', 'x'), await s2.seal('chat', 'y')];
   const [x2, y2] = [await s2.sealAgain(x.frame), await s2.sealAgain(y.frame)];
   assert.deepEqual([header(x2.frame).seq, header(y2.frame).seq, header(x2.frame).device === header(y2.frame).device], [0, 1, true]);
   assert.deepEqual([(await b2.open(x2.frame)).text, (await b2.open(y2.frame)).text], ['x', 'y']);
@@ -368,8 +372,8 @@ test('a delivery names the list of its files', async () => {
   const { buyer, seller } = pair();
   const { frame } = await seller.seal('delivery', 'Here you are', { manifest: h64('77') });
   const got = await buyer.open(frame);
-  assert.deepEqual([got.text, got.manifest], ['Here you are', h64('77')]);
-  assert.equal((await buyer.open((await seller.seal('delivery', 'No files')).frame)).manifest, null);
+  assert.deepEqual([got.text, got.about], ['Here you are', { manifest: h64('77') }]);
+  assert.equal((await buyer.open((await seller.seal('delivery', 'No files')).frame)).about?.manifest, null);
   await assert.rejects(seller.seal('delivery', 'x', { manifest: 'x' }), refused('HIRE_VALUE', 'manifest'));
   await assert.rejects(seller.seal('chat', 'x', { manifest: h64('77') }), refused('HIRE_VALUE', 'manifest'));
 });
@@ -409,7 +413,7 @@ test('either side can show single lines, and anybody can check who wrote them an
   const { buyer, seller } = pair();
   for (const kind of HIRE_KINDS.filter((k) => k !== 'file' && k !== 'review_note')) {
     const [from, to, sender] = kind === 'delivery' ? [seller, buyer, 'seller'] : [buyer, seller, 'buyer'];
-    const { frame, hash } = await from.seal(kind, `about ${kind}`);
+    const { frame, hash } = await from.seal(kind, `about ${kind}`, ABOUT[kind]);
     for (const who of [from, to]) {
       const shown = who.show(frame);
       const got = verifyShown(shown, HIRE);
@@ -527,4 +531,44 @@ test('the line of a dispute: that very reason, from whoever signed it, or none',
     const changedFrame = encodeHireFrame({ ...f, sig: Uint8Array.from(f.sig, (x, i) => (i === 5 ? x ^ 1 : x)) });
     assert.throws(() => checkDisputeParts({ text, frame: changedFrame, by }, HIRE), refused('HIRE_FRAME_SIGNATURE'));
   }
+});
+
+test('the reason of a request carries what was asked for, so that it can\'t be shown beside another request', async () => {
+  const { buyer, seller } = pair();
+  const cases: Array<[HireKind, object, object, string]> = [
+    ['extension_reason', { amount: 1.5, currency: 'VRSCTEST', tokens: 20000 }, { amount: '1.5', currency: 'VRSCTEST', tokens: 20000 }, '{"amount":"1.5","currency":"VRSCTEST","text":"More","tokens":20000}'],
+    ['extension_reason', { currency: 'VRSCTEST', amount: '0.10' }, { amount: '0.1', currency: 'VRSCTEST', tokens: null }, '{"amount":"0.1","currency":"VRSCTEST","text":"More","tokens":null}'],
+    ['budget_reason', { amount: 2, currency: 'VRSCTEST', breakdown: '2 x "1"' }, { amount: '2', breakdown: '2 x "1"', currency: 'VRSCTEST' }, '{"amount":"2","breakdown":"2 x \\"1\\"","currency":"VRSCTEST","text":"More"}'],
+    ['budget_reason', { amount: 0, currency: 'VRSCTEST' }, { amount: '0', breakdown: null, currency: 'VRSCTEST' }, '{"amount":"0","breakdown":null,"currency":"VRSCTEST","text":"More"}'],
+    ['rejection_reason', { delivery: h64('78') }, { delivery: h64('78') }, `{"delivery":"${h64('78')}","text":"More"}`],
+  ];
+  for (const [kind, given, about, content] of cases) {
+    const { frame } = await seller.seal(kind, 'More', given);
+    const got = await buyer.open(frame);
+    assert.deepEqual([got.kind, got.text, got.about], [kind, 'More', about]);
+    assert.equal(buyer.show(frame).content, content);
+    assert.deepEqual(verifyShown(buyer.show(frame), HIRE).about, about);
+  }
+  const chat = await buyer.open((await seller.seal('end_reason', 'More')).frame);
+  assert.equal(chat.about, null);
+});
+
+test('a reason without what it is about, or with something else, isn\'t sealed', async () => {
+  const { seller } = pair();
+  const wrong: Array<[HireKind, object | undefined, string]> = [
+    ['extension_reason', undefined, 'amount'], ['extension_reason', { amount: 1 }, 'currency'], ['extension_reason', { amount: 1.123456789, currency: 'VRSCTEST' }, 'amount'], ['extension_reason', { amount: 1, currency: 'A B' }, 'currency'],
+    ['extension_reason', { amount: 1, currency: 'VRSCTEST', tokens: 1.5 }, 'tokens'], ['extension_reason', { amount: 1, currency: 'VRSCTEST', tokens: -1 }, 'tokens'], ['extension_reason', { amount: 1, currency: 'VRSCTEST', breakdown: 'x' }, 'breakdown'],
+    ['budget_reason', { amount: 1, currency: 'VRSCTEST', breakdown: 7 }, 'breakdown'], ['rejection_reason', {}, 'delivery'], ['rejection_reason', { delivery: 'the first' }, 'delivery'], ['chat', { amount: 1 }, 'amount'], ['chat', { note: 1 }, 'about'], ['chat', { toString: 1 }, 'about'],
+  ];
+  for (const [kind, about, field] of wrong) await assert.rejects(seller.seal(kind, 'x', about), refused('HIRE_VALUE', field), `${kind} ${JSON.stringify(about)}`);
+  assert.deepEqual(await seller.unsent(), []);
+});
+
+test('a reason that the other side made in another way is refused', async () => {
+  const { buyer } = pair();
+  for (const wrong of ['More', '{"text":"x"}', '{"amount":"1.50","currency":"VRSCTEST","text":"x","tokens":null}', '{"amount":1.5,"currency":"VRSCTEST","text":"x","tokens":null}', '{"amount":"1.5","currency":"VRSCTEST","text":"x"}',
+    '{"amount":"1.5","amount":"9","currency":"VRSCTEST","text":"x","tokens":null}', '{"text":"x","amount":"1.5","currency":"VRSCTEST","tokens":null}', '[]', 'null']) {
+    await assert.rejects(buyer.open(byHand('seller', { kind: 'extension_reason' }, wrong).frame), refused('HIRE_FRAME_FORM'), wrong);
+  }
+  assert.equal((await buyer.open(byHand('seller', { kind: 'extension_reason' }, '{"amount":"1.5","currency":"VRSCTEST","text":"x","tokens":null}').frame)).about?.amount, '1.5');
 });

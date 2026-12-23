@@ -5,9 +5,9 @@
  * There is no network, disk or clock in this folder. Whoever calls gives the time and a place for the notes.
  */
 export {
-  buildAccept, buildDeliver, buildDispute, buildHireLine, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireFrameHash,
+  buildAccept, buildDeliver, buildDispute, buildHireLine, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
   jobRef, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, SealedHireError, verifyShown, verifyShownOrder,
-  type AcceptLine, type DeliverLine, type DisputeLine, type HireAnswer, type HireDataUse, type HireErrorCode, type HireFrame, type HireFrameHeader, type HireKind, type HireLine,
+  type AcceptLine, type DeliverLine, type DisputeLine, type HireAbout, type HireAnswer, type HireDataUse, type HireErrorCode, type HireFrame, type HireFrameHeader, type HireKind, type HireLine,
   type HireLineFacts, type HireParts, type HirePayment, type HireSigKeys, type HireSovguard, type ShownFrame, type ShownLine, type ShownOrder,
 } from './format/index.js';
 export { confirmTag, jobKeys, packetKey, type HireKeys, type HireRole, type RandomBytes } from './keys.js';

@@ -12,7 +12,7 @@ import { writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { generateSealKeys } from '../src/crypto/seal-v2/index';
 import {
-  buildDeliver, buildDispute, buildHireLine, confirmTag, HireFrames, jobRef, listingTermsHash, packetKey, sealAccept, sealFile, sealHirePacket, showOrder, type FrameStore, type HireRole,
+  buildDeliver, buildDispute, buildHireLine, confirmTag, HireFrames, jobRef, listingTermsHash, packetKey, sealAccept, sealFile, sealHirePacket, showOrder, type FrameStore, type HireAbout, type HireRole,
 } from '../src/sealed-hire/index';
 
 const hex = (b: Uint8Array) => Buffer.from(b).toString('hex');
@@ -69,16 +69,19 @@ async function main() {
   const sides = { buyer: side('buyer'), seller: side('seller') };
   const messages: unknown[] = [];
   /** The one who writes has read everything before it. */
-  const say = async (by: HireRole, kind: any, words: string | null, manifest: string | null = null) => {
-    const sealed = words === null ? await sides[by].sealManifest([f.file()]) : await sides[by].seal(kind, words, { manifest });
-    await sides[by === 'buyer' ? 'seller' : 'buyer'].open(sealed.frame);
-    messages.push({ by, kind, text: words, manifest, ...sealed, key: kind === 'file' ? null : hex(sides[by].frameKey(sealed.frame)) });
+  const say = async (by: HireRole, kind: any, words: string | null, about: HireAbout | null = null) => {
+    const sealed = words === null ? await sides[by].sealManifest([f.file()]) : await sides[by].seal(kind, words, about ?? undefined);
+    const read = await sides[by === 'buyer' ? 'seller' : 'buyer'].open(sealed.frame);
+    messages.push({ by, kind, text: words, about: read.about, ...sealed, key: kind === 'file' ? null : hex(sides[by].frameKey(sealed.frame)) });
     return sealed;
   };
   const chat = await say('buyer', 'chat', 'Bitte bis morgen.');
   await say('buyer', 'chat', '');
   const list = await say('seller', 'file', null);
-  const delivery = await say('seller', 'delivery', 'Fertig.', list.hash);
+  const delivery = await say('seller', 'delivery', 'Fertig.', { manifest: list.hash });
+  await say('buyer', 'rejection_reason', 'Seite 3 fehlt.', { delivery: delivery.hash });
+  await say('seller', 'extension_reason', 'Noch eine Seite.', { amount: '1.5', currency: 'VRSCTEST', tokens: 20000 });
+  await say('seller', 'budget_reason', 'Und Bilder.', { amount: '2', currency: 'VRSCTEST', breakdown: '4 × 0.5' });
   const reason = await say('buyer', 'dispute_reason', 'Eine Seite fehlt.');
   await say('buyer', 'review_note', 'Nur für dich.');
 
