@@ -43,7 +43,7 @@ test('one name, one listing: a retired one doesn\'t count beside an active one, 
   const active = { name: 'A', status: 'active', price: 2 };
   assert.deepEqual(listingOnChain(chain([active, old, { name: 'B' }]), 'verustest', 'A'), active);
   assert.deepEqual(listingOnChain(chain([old]), 'verustest', 'A'), old, 'whether it can be hired is for others to say');
-  for (const cmm of [chain([active, active]), chain([old, old]), chain([{ name: 'B' }]), chain([{ name: 'a' }]), chain([]), chain(['A', null, 7]), chain('7b'), chain('zz'), chain('ff'), chain(null), {}, { [NEW]: [] }, { [NEW]: [{}] }, { [NEW]: [null] }, null, undefined]) {
+  for (const cmm of [chain([active, active]), chain([old, old]), chain([{ name: 'B' }]), chain([{ name: 'a' }]), chain([]), chain(['A', null, 7]), chain('7b'), chain('zz'), chain(''), chain(chain([active])[NEW][0] + '7'), chain('ff'), chain(null), {}, { [NEW]: [] }, { [NEW]: [{}] }, { [NEW]: [null] }, null, undefined]) {
     assert.throws(() => listingOnChain(cmm as any, 'verustest', 'A'), refused('HIRE_LISTING'), JSON.stringify(cmm));
   }
 });

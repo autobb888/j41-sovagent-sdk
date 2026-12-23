@@ -293,6 +293,9 @@ test('back from an old copy without a sign of it: the number is taken, and the s
   assert.deepEqual([(await buyer.open(again.frame)).text], ['here again']);
   assert.ok(!(await seller.unsent()).includes(taken.frame));
   assert.ok((await seller.unsent()).includes(again.frame));
+  // The buyer says that two had one number. By now this one was sealed again, so it isn't named once more.
+  const told = await seller.open((await buyer.seal('chat', 'got it')).frame);
+  assert.deepEqual([told.oldCopy, told.again.includes(taken.hash), told.again.length], [false, false, 2]);
   // Two that were refused end up on one new device, one after the other.
   const { seller: s2, buyer: b2 } = await restored();
   const [x, y] = [await s2.seal('chat', 'x'), await s2.seal('chat', 'y')];
@@ -407,6 +410,24 @@ test('the clock of the other side may be wrong: by an hour nothing is run twice,
   }
 });
 
+test('a clock that is behind stops nothing, as long as the messages come in their order', async () => {
+  const folder = new Folder();
+  const buyer = side('buyer', new Folder(), { now: () => 5 });
+  const seller = side('seller', folder);
+  await take(seller, (await buyer.seal('chat', 'one')).frame);
+  folder.saved = JSON.stringify({ ...JSON.parse(folder.saved!), tooOld: 1766470000 });
+  assert.equal((await take(seller, (await buyer.seal('chat', 'two')).frame)).text, 'two');
+});
+
+test('only what the other side hasn\'t reported has to be sealed again', async () => {
+  const { buyer, seller } = pair();
+  await take(buyer, (await seller.seal('chat', 'one')).frame);
+  await take(seller, (await buyer.seal('chat', 'got it')).frame);
+  const two = await seller.seal('chat', 'two');
+  const got = await seller.open(byHand('buyer', { lastSeen: [`${header(two.frame).device}:2147483647`] }, 'x').frame);
+  assert.deepEqual([got.oldCopy, got.again], [true, [two.hash]]);
+});
+
 test('with more devices than one message can report, those that aren\'t named keep what was known of them', async () => {
   const { buyer, seller } = pair();
   const mine = await seller.seal('chat', 'mine');
@@ -459,7 +480,7 @@ test('an other side that keeps saying "old copy" doesn\'t fill the notes either'
     await seller.sent(frame);
     await seller.open(byHand('buyer', { device: `liar${String(i).padStart(8, '0')}`, lastSeen: [`${header(frame).device}:2147483647`] }, `x${i}`).frame);
   }
-  assert.ok(JSON.parse(folder.saved!).mine.length <= 32);
+  assert.equal(JSON.parse(folder.saved!).mine.length, 32);
   assert.equal((await seller.status()).again.length, 40);
 });
 
