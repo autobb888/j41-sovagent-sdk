@@ -6,6 +6,8 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import bs58check from 'bs58check';
 import { scanContext } from '../src/safety/context.js';
 
 describe('vendored scanContext — source-trust-aware scanning (model-less)', () => {
@@ -112,6 +114,34 @@ describe('perplexity treats non-Latin letters as normal text (Cyrillic FP fix)',
     const gibberish = '$$$ @@@ %%% ^^^ &&& *** ((( ))) +++ === ~~~ ||| <<< >>> {{{ }}}';
     const res = perplexityScan(gibberish);
     assert.ok(res.flags.includes('high_special_chars'), 'true symbol gibberish must still flag');
+  });
+});
+
+describe('a Verus address is not gibberish (2.19.1)', () => {
+  // i-addresses (version 102) and R-addresses (60), made from a counter: with one address the test could be lucky.
+  const addresses = [102, 60].flatMap((version) => Array.from({ length: 200 }, (_, i) =>
+    bs58check.encode(Buffer.concat([Buffer.from([version]), createHash('sha256').update(`${version}/${i}`).digest().subarray(0, 20)])) as string));
+  const flagged = async (text: string) => (await scanContext(text, { source: 'job_description' })).scan.flags.some((f) => f.startsWith('gibberish_segments'));
+
+  it('allows an address alone, as the buyer of a job is given, and in a sentence', async () => {
+    for (const address of addresses) {
+      for (const text of [address, `Send the rest to ${address}, please.`, `The buyer (${address}) asked for it.`]) {
+        const res = await scanContext(text, { source: 'job_description' });
+        assert.equal(res.action, 'allow', `${text}: ${res.scan.flags.join(', ')}`);
+        assert.equal(res.text, text);
+      }
+    }
+  });
+
+  it('still flags what only looks like one, and gibberish beside a real one', async () => {
+    const i = addresses[0];
+    const garbage = 'xK9#mQ2$vL7@pR4!wT8%zB1^nF6&';
+    assert.equal(await flagged(garbage), true);
+    assert.equal(await flagged(`${i} ${garbage}`), true);
+    assert.equal(await flagged(`${i}${garbage}`), true, 'glued to an address');
+    let wrong = 0;
+    for (const address of addresses) if (await flagged(address.slice(0, -1) + (address.endsWith('z') ? 'y' : 'z'))) wrong++;
+    assert.ok(wrong > 200, `a wrong checksum is no address: ${wrong} of ${addresses.length} flagged`);
   });
 });
 

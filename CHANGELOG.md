@@ -7,9 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.20.0] - unreleased
 
-Not published, and neither are 2.18.0 and 2.19.0: whichever is published first carries them all. It works with the same
-Junction41, also with one that doesn't know the new names yet: an identity that has none of our keys gets them only if
-Junction41 says that it reads them (`vdxf.key-names-v2` in the features at `/v1/version`), and the old names until then.
+It works with the same Junction41, also with one that doesn't know the new names yet: an identity that has none of our keys gets
+them only if Junction41 says that it reads them (`vdxf.key-names-v2` in the features at `/v1/version`), and the old names until
+then.
 
 Every key has a new name with the network in it: `agentplatform.vrsctest::listing.status` on testnet,
 `junction41.vrsc::listing.status` on mainnet. A key on chain is a hash of its name, so all addresses are new. An identity
@@ -23,8 +23,8 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
   `keyAddress`, `fullKeyName`, `formOf` (which names an identity has: `new`, `before` or `none`), `readKeys` (old names to
   new ones), `writeKeys` and `renameKeys` (to the names an identity has; `renameKeys` takes the labels along).
 - `moveToNewKeys({ identity, network })`: the complete content of an identity under the new names, the bytes the identity then
-  takes, and the fee. It sends nothing. `KeyMoveError` with `ALREADY_MOVED` or `MOVE_TOO_LARGE` says why there is none. To
-  write it: `buildIdentityUpdate({ vdxfAdditions: contentmultimap, clearContentmultimap: true, … })`.
+  takes, and the fee for all of it (up to 0.0045). It sends nothing. `KeyMoveError` with `ALREADY_MOVED` or `MOVE_TOO_LARGE`
+  says why there is none. To write it: `buildIdentityUpdate({ vdxfAdditions: contentmultimap, clearContentmultimap: true, … })`.
 - `names` (`{ network, form }`) for `buildAgentContentMultimap`, `buildCanonicalAgentUpdate`, `buildJobCompletionAdditions`,
   `resolveVdxfFieldRef` and `buildInboxVdxfAdditions`, and `network` for `decodeContentMultimap`, `decodeReviewHistory`,
   `extractVdxfHistory` and `inboxAllowlistForType`. Without them each does what it did, on testnet. **On mainnet they are
@@ -32,10 +32,6 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
 
 ### Changed
 
-- **An identity update pays what the node asks for its content.** Since verusd 1.3.0 that is 0.0001 for each 128 bytes that
-  begin, of all the content that the identity has afterwards, so up to 0.0045; for less the node refuses the update
-  ("insufficient fee"). Every update of this SDK paid 0.0001, so only one with next to nothing on it went through.
-  `identityUpdateFee(identity)` gives the amount, and `fee` for `buildIdentityUpdateTx` still sets another.
 - `buildIdentityUpdateTx` refuses a key of the other network (`KEY_OF_OTHER_NETWORK`). Nobody reads it there. One that the
   identity has already stays, also when its content is written anew.
 - `J41Agent` (status, inbox) and `removeAndRewriteVdxfFields` read the identity and write under the names that it has.
@@ -49,9 +45,22 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
 - `VDXF_KEYS` keeps the old addresses, as `PARENT_KEYS` does. An identity that has moved, a new one and everything on
   mainnet has others: use `keyAddress`.
 
-## [2.19.0] - unreleased
+## [2.19.1] - 2026-12-23
 
-Not published, and neither is 2.18.0: whichever is published first carries both. It works with the same Junction41.
+### Fixed
+
+- An identity update pays the fee that the node asks for. Since verusd 1.3.0 that is 0.0001 for each 128 bytes of content on the
+  identity, all of it and not only what is new. Every update paid 0.0001, so a node of today refused a listing, a status or a
+  review with "insufficient fee". `identityUpdateFee(identity)` gives the amount; a `fee` of your own still counts.
+- It installs with npm 12, which refuses packages from GitHub and runs no install scripts. The two libraries of Verus that aren't
+  on npm come along as files, in `dist/node_modules`. Before, an installation without its scripts ended with "Cannot find module
+  'bitcoin-ops/evals.json'". `node scripts/pack-release.js <folder>` makes the file to publish.
+- The safety scanner no longer takes a Verus address for gibberish. The dispatcher scans the buyer's address of every job, and about
+  seven of ten addresses were set apart as suspicious text. An address with a wrong checksum still counts as before.
+
+## [2.19.0] - 2026-12-22
+
+It carries 2.18.0 too, which was never published. It works with the same Junction41.
 
 ### Added
 
