@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createServer, type RequestListener } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { askSovguard, junction41Sovguard, ownSovguard, sealFile } from '../../src/sealed-hire/index';
 import { Sovguard } from '../../src/sealed-hire/sovguard/ask';
@@ -393,4 +395,50 @@ test('after a change of the key in the middle of the day a file starts anew by i
   await f.reload();
   const { bytes, entry } = await sealed(1_200_000);
   assert.equal((await ask(g, { what: 'file', source: inBits(bytes), file: entry, mode: 'user_chat' })).result, 'passed');
+});
+
+test('over a real connection: a message, a file, busy, sent elsewhere, hung up, no end, nobody there', async (t) => {
+  const f = await fakeSovguard({ own: true });
+  let instead: RequestListener | null = null;
+  const server = createServer(async (req, res) => {
+    const parts: Buffer[] = [];
+    for await (const p of req) parts.push(p);
+    if (instead && req.url === '/sealed/check') return instead(req, res);
+    const r = await f.fetch(`http://x${req.url}`, { method: req.method, ...(parts.length ? { body: Buffer.concat(parts).toString() } : {}) });
+    res.writeHead(r.status, Object.fromEntries(r.headers)).end(await r.text());
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const { port } = server.address() as AddressInfo;
+  const g = ownSovguard({ address: `http://127.0.0.1:${port}`, key: f.signing.key }, { now: () => NOW });
+  const { bytes, entry } = await sealed(1_200_000);
+  assert.equal((await ask(g)).result, 'passed');
+  assert.equal((await ask(g, { what: 'file', source: inBits(bytes), file: entry, mode: 'user_chat' })).result, 'passed');
+
+  instead = (_, res) => { res.writeHead(503, { 'Retry-After': '10', 'Content-Type': 'application/json' }).end('{"error":"Scanner busy","retryAfterSeconds":10}'); };
+  assert.equal((await ask(g)).retryAfter, 10);
+  let elsewhere = 0;
+  const other = createServer((_, res) => { elsewhere++; res.end('{}'); });
+  await new Promise<void>((done) => other.listen(0, '127.0.0.1', done));
+  t.after(() => { other.closeAllConnections(); other.close(); });
+  instead = (_, res) => { res.writeHead(307, { Location: `http://127.0.0.1:${(other.address() as AddressInfo).port}/sealed/check` }).end(); };
+  assert.equal(await why(ask(g)), 'no_answer');
+  assert.equal(elsewhere, 0, 'the question doesn\'t follow');
+  instead = (req) => { req.socket.destroy(); };
+  assert.equal(await why(ask(g)), 'no_answer');
+  // It never stops talking: cut off at the size of an answer, and the connection is closed.
+  let closed: () => void;
+  const isClosed = new Promise<void>((done) => { closed = done; });
+  instead = (_, res) => {
+    const more = setInterval(() => res.write('x'.repeat(8192)), 1);
+    res.on('close', () => { clearInterval(more); closed(); });
+  };
+  assert.equal(await why(ask(g)), 'answer_form');
+  await isClosed;
+  const hung = new Promise<void>((done) => { instead = (_, res) => { res.on('close', () => done()); }; });
+  assert.equal(await why(ask(g, message, { timeoutMs: 150 })), 'too_late');
+  await hung;
+  server.closeAllConnections();
+  await new Promise((done) => server.close(done));
+  assert.equal(await why(ask(g)), 'no_answer');
 });
