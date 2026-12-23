@@ -101,6 +101,27 @@ describe('acceptInboxBatch — batching (the core fix)', () => {
     assert.deepEqual(res.acked, ['r1']);
   });
 
+  it('what else is due on the identity goes along in the same transaction, and never keeps the items back', async () => {
+    const due = Buffer.from('it goes along').toString('hex');
+    const sent: string[] = [];
+    const run = async (along: any) => {
+      const { agent, calls } = makeAgent({ r1: pendingReview('r1') });
+      const { broadcast } = agent.client;
+      agent.client.broadcast = (hex: string) => { sent.push(hex); return broadcast(hex); };
+      const { acked } = await agent.acceptInboxBatch([{ id: 'r1', type: 'review' }], { along });
+      assert.deepEqual([calls.broadcast, acked], [1, ['r1']]);
+      return sent.at(-1)!.includes(due);
+    };
+    assert.equal(await run((data: any) => (data.identity.identityaddress ? { [PAYADDR]: [due] } : null)), true);
+    assert.equal(await run(() => null), false);
+    assert.equal(await run(() => ({ [PAYADDR]: [due], [REVIEW]: ['aa'] })), false, 'the item has that key');
+    assert.equal(await run(() => ({ [PAYADDR]: [due, BUILD_POISON] })), false, 'what can\'t be built stays away');
+
+    const { agent, calls } = makeAgent({});
+    assert.equal((await agent.acceptInboxBatch([], { along: () => assert.fail('nothing is written') })).txid, null);
+    assert.equal(calls.broadcast, 0);
+  });
+
   it('two items sharing a VDXF key: one writes, the other defers (no silent clobber)', async () => {
     const { agent, calls } = makeAgent({ r1: pendingReview('r1'), r2: pendingReview('r2', 'feedface') });
     const res = await agent.acceptInboxBatch([

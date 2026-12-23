@@ -1651,7 +1651,11 @@ export class J41Agent extends EventEmitter {
    */
   async acceptInboxBatch(
     items: InboxBatchItemRef[],
-    opts: { maxAdditionBytes?: number } = {},
+    opts: {
+      maxAdditionBytes?: number;
+      /** What else is due on this identity. It goes with the items in the same transaction, and never keeps them back. */
+      along?: (identityData: any) => Record<string, unknown[]> | null;
+    } = {},
   ): Promise<InboxBatchResult> {
     const maxBytes = opts.maxAdditionBytes ?? MAX_BATCH_ADDITION_BYTES;
     const result: InboxBatchResult = {
@@ -1765,8 +1769,10 @@ export class J41Agent extends EventEmitter {
       const key = this.keyHolder;
       const build = (vdxfAdditions: Record<string, unknown[]>) => key.buildIdentityUpdate({ identityData, utxos: utxoData.utxos, expiryHeight, vdxfAdditions });
 
-      let signedTxHex: string | null = null;
-      try {
+      const along = opts.along?.(identityData) ?? null;
+      const isAlong = along !== null && !Object.keys(along).some(k => k in merged) && runningBytes + additionsByteSize(along) <= maxBytes;
+      let signedTxHex: string | null = isAlong ? await build({ ...merged, ...along }).catch(() => null) : null;
+      if (signedTxHex === null) try {
         signedTxHex = await build(merged);
       } catch (buildErr) {
         // A value can pass the allowlist AND the size check and still be
