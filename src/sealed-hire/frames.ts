@@ -8,16 +8,25 @@
  * by the caller, in a place where one change runs at a time (FrameStore). With them it is noticed when a message is missing,
  * comes twice, or was never seen by the other side.
  *
+ * `open` gives a message again until the caller says `done`: a program that stops in between handles it after its restart.
+ * Say `done` for every message, also for one that is only shown. The message is known by its commit, which stays the same when
+ * it has to be sealed again, so it is handled once, whichever of the two comes first.
+ *
+ * The notes don't grow without end. 1,000 opened messages can wait for `done` and 1,000 sealed ones for `sent`; then the next
+ * is refused. Of the handled ones the last 1,000 are remembered, and the time of the newest one that was forgotten: what is
+ * older than that and comes out of its order is refused, because nobody can tell whether it was handled.
+ *
  * A folder that comes back from an old copy doesn't know which numbers it has used. The other side has opened messages with
- * those numbers and refuses new ones. So a device that finds out goes on under a new name. It finds out in three ways: the
- * other side names a number that isn't in the notes (`open`), Junction41 still has a message of its own that isn't in them
- * (`noteOwn`), or Junction41 says that the number is taken (`sealAgain`). Notes that are gone altogether are a new device.
+ * those numbers and refuses new ones. So a device that finds out goes on under a new name, and says which of its messages have
+ * to be sealed again. It finds out in three ways: the other side names a number that isn't in the notes, or says that it got
+ * two messages with one number (`open`); Junction41 has another message with that number, or one that isn't in the notes
+ * (`noteOwn`); or Junction41 says that the number is taken (`sealAgain`). Notes that are gone altogether are a new device.
  */
 import { ed25519 } from '@noble/curves/ed25519';
 import { hkdf32 } from '../crypto/seal-v2/primitives';
 import { MAX_FRAME_PLAINTEXT } from '../crypto/seal-v2/frame';
 import { b64u, equalText, fromUtf8, isHash, lp, utf8 } from './format/bytes.js';
-import { SealedHireError } from './format/errors.js';
+import { SealedHireError, type HireErrorCode } from './format/errors.js';
 import {
   canSend, canShow, checkFrameSignature, DEVICE, encodeHireFrame, frameCommit, frameDigest, frameHeaderBytes, HIRE_KINDS, hireFrameHash, LAST_SEEN_MAX, NOTE_MAX, parseHireFrame, readContent, readSeen,
   SEQ_MAX, writeContent, type HireAbout, type HireFrame, type HireFrameHeader, type HireKind, type HireSender, type ShownFrame, type ShownLine,
@@ -30,10 +39,19 @@ import { sealText } from './packet';
 
 /** Messages `from` to `to` haven't come. `before` is the hash of the one before them, `after` that of the last of them. */
 interface Gap { from: number; to: number; before: string; after: string }
-/** One of this side's devices: its last number and message, and up to where the other side has them. */
-interface Mine { device: string; last: number; hash: string; seen: number }
-/** One of the other side's devices: its highest number, that message's hash, and what is missing below. */
-interface Other { device: string; last: number; hash: string; gaps: Gap[] }
+/**
+ * One of this side's devices: its last number and message, and up to where the other side has them. `waiting` are the ones
+ * after that, and `settled` the numbers of those that were sealed again.
+ */
+interface Mine { device: string; last: number; hash: string; seen: number; waiting: Array<{ seq: number; hash: string }>; settled: number[] }
+/** One of the other side's devices: its highest number, that message's hash, what is missing below, and whether two messages had one number. */
+interface Other { device: string; last: number; hash: string; gaps: Gap[]; clash: boolean }
+/** A message that was opened and isn't done, with what `open` said about it. */
+interface Opened { hash: string; commit: string; ts: number; missing: number; broken: boolean; unseen: number }
+
+/** So many messages wait or are remembered, and so many gaps and devices of the other side. */
+const KEPT = 1000;
+const DAY = 86_400;
 
 /** What a program has to remember. Plain JSON, and no secret in it; the messages that wait to be sent are sealed. */
 export interface FrameNotes {
@@ -44,6 +62,13 @@ export interface FrameNotes {
   mine: Mine[];
   /** The one that was heard last is the last one. */
   others: Other[];
+  opened: Opened[];
+  /** Handled, oldest first: 32 characters of the commit, 32 of the hash, and the time. */
+  done: string[];
+  /** The time of the newest message that is no longer in `done`; -1 for none. */
+  tooOld: number;
+  /** The hashes of this side's messages that have to be sealed again. */
+  again: string[];
   unsent: string[];
 }
 
@@ -86,13 +111,24 @@ export interface ReadFrame extends ShownLine {
   files: HireFile[] | null;
 }
 
-export interface OpenedFrame extends ReadFrame {
+export interface OldCopy {
+  /** This folder is an old copy, as was just found out. From now on this is a new device. */
+  oldCopy: boolean;
+  /** The hashes of all messages of this side that may not have come: give each of them to `sealAgain`. One that did come is known by its commit. */
+  again: string[];
+}
+
+export interface OpenedFrame extends ReadFrame, OldCopy {
+  /** For `Reason:` in J41-DISPUTE. It is the same when a message had to be sealed again; the hash isn't. */
+  commit: string;
+  /** It was opened before, and nobody said `done`: look whether it was handled. */
+  repeated: boolean;
   /** So many messages of the same device, right before this one, haven't come. */
   missing: number;
   /** What came before isn't what this message was written after: the other side goes on from an old copy of its folder. */
   broken: boolean;
-  /** The other side has messages from here that aren't in these notes: this folder is an old copy. From now on: a new device. */
-  oldCopy: boolean;
+  /** So many of this side's messages the other side hadn't seen when it wrote this. An answer may be to an earlier question. */
+  unseen: number;
 }
 
 /** The content of one message with frameKey(frame) and the sender's signing key. This is all that SovGuard needs, and has. */
@@ -115,11 +151,17 @@ function openedWith(wire: string, f: HireFrame, key: Uint8Array, senderSigKey: s
 
 const isNumber = (v: unknown, from: number): boolean => typeof v === 'number' && Number.isInteger(v) && v >= from && v <= SEQ_MAX;
 const isDevice = (d: any): boolean => typeof d?.device === 'string' && DEVICE.test(d.device) && isNumber(d.last, -1) && isHash(d.hash);
+const isTime = (v: unknown): boolean => Number.isSafeInteger(v) && (v as number) >= 0;
+const isMine = (m: any): boolean => isDevice(m) && isNumber(m.seen, -1) && all(m.waiting, (w) => isNumber(w?.seq, 0) && isHash(w.hash)) && all(m.settled, (n) => isNumber(n, 0));
+const isOpened = (o: any): boolean => isHash(o?.hash) && isHash(o.commit) && isTime(o.ts) && isTime(o.missing) && typeof o.broken === 'boolean' && isTime(o.unseen);
+const isDone = (d: unknown): boolean => typeof d === 'string' && /^[0-9a-f]{64}\d{1,16}$/.test(d);
 const isGap = (g: any): boolean => isNumber(g?.from, 0) && isNumber(g.to, g.from) && isHash(g.before) && isHash(g.after);
 const all = (list: unknown, is: (x: any) => boolean): boolean => Array.isArray(list) && list.every(is);
 
-/** The highest number of a device up to which nothing is missing. */
-const withoutHole = (o: Other): number => (o.gaps.length ? o.gaps[0].from - 1 : o.last);
+/** What `lastSeen` says of a device: the highest number up to which nothing is missing, or SEQ_MAX for "go on under another name". */
+const reported = (o: Other): number => (o.clash ? SEQ_MAX : o.gaps.length ? o.gaps[0].from - 1 : o.last);
+/** This side's messages after that number, without those that were sealed again. */
+const after = (m: Mine, seq: number): number => Math.max(0, m.last - seq - m.settled.filter((n) => n > seq).length);
 
 export class HireFrames {
   /** Really private, so that a log of this object shows no key. */
@@ -149,15 +191,55 @@ export class HireFrames {
     return this.write('file', utf8(writeManifest(files)));
   }
 
-  /** Opens a message of the other side, once. The same one again, or another with its number, is refused. */
+  /**
+   * Opens a message of the other side. Until `done` the same one is given again, with `repeated`; after that it is refused, and
+   * so is another one with its number.
+   */
   async open(frame: string): Promise<OpenedFrame> {
     const f = this.ofThisHire(frame);
     if (f.header.sender === this.#o.role) throw new SealedHireError('HIRE_FRAME_OWN');
     const { said } = openedWith(frame, f, this.keyOf(f.header), this.#o.otherSigKey);
+    const { hash, ts } = said;
+    const { commit } = f.header;
+    // A refusal that has to be noted comes back as a code, because nothing is saved when `change` throws.
+    const result = await this.#o.store.update<HireErrorCode | OpenedFrame>((saved) => {
+      const state = this.notes(saved);
+      const before = state.opened.find((o) => o.hash === hash);
+      if (before) {
+        const { missing, broken, unseen } = before;
+        return { state: saved as FrameNotes, result: { ...said, commit, repeated: true, missing, broken, unseen, oldCopy: false, again: state.again } };
+      }
+      const handled = state.opened.some((o) => o.commit === commit) || state.done.some((d) => d.startsWith(short(commit)) || d.startsWith(short(hash), 32));
+      const old = ts <= state.tooOld;
+      const inOrder = f.header.device === state.others.at(-1)?.device && f.header.seq > state.others.at(-1)!.last;
+      const came = arrived(state, f.header, hash);
+      if (handled) return { state, result: 'HIRE_FRAME_DONE' };
+      if (!came) {
+        if (old) return { state: saved as FrameNotes, result: 'HIRE_FRAME_DONE' };
+        state.others.at(-1)!.clash = true;
+        return { state, result: 'HIRE_FRAME_AGAIN' };
+      }
+      if (old && !inOrder) throw new SealedHireError('HIRE_FRAME_TOO_LATE');
+      if (state.opened.length >= KEPT) throw new SealedHireError('HIRE_FRAMES_WAITING');
+      const { oldCopy, unseen } = this.isSeen(state, f.header.lastSeen);
+      state.opened.push({ hash, commit, ts, ...came, unseen });
+      return { state, result: { ...said, commit, repeated: false, ...came, unseen, oldCopy, again: state.again } };
+    });
+    if (typeof result === 'string') throw new SealedHireError(result);
+    return result;
+  }
+
+  /** What this message says is done, or it was shown: `open` doesn't give it again. False when it isn't one that waits for this. */
+  async done(hash: string): Promise<boolean> {
     return this.#o.store.update((saved) => {
       const state = this.notes(saved);
-      const came = arrived(state, f.header, said.hash);
-      return { state, result: { ...said, ...came, oldCopy: this.isSeen(state, f.header.lastSeen) } };
+      const i = state.opened.findIndex((o) => o.hash === hash);
+      if (i < 0) return { state: (saved ?? state) as FrameNotes, result: false };
+      const [{ commit, ts }] = state.opened.splice(i, 1);
+      // The writer's clock may be ahead. By more than a day it's wrong, and would make all that comes until then too old.
+      state.done.push(`${short(commit)}${short(hash)}${Math.min(ts, this.time() + DAY)}`);
+      for (const d of state.done.splice(0, Math.max(0, state.done.length - KEPT))) state.tooOld = Math.max(state.tooOld, Number(d.slice(64)));
+      return { state, result: true };
     });
   }
 
@@ -189,13 +271,18 @@ export class HireFrames {
     return { frame, kf: b64u(kf), content };
   }
 
-  /** How many messages of the other side are missing here, and how many of this side's the other side hasn't reported yet. */
-  async status(): Promise<{ missing: number; notSeen: number }> {
+  /**
+   * How many messages of the other side are missing here, and how many of this side's the other side hasn't reported yet; the
+   * hashes of the messages that were opened and aren't done, and of those that have to be sealed again.
+   */
+  async status(): Promise<{ missing: number; notSeen: number; opened: string[]; again: string[] }> {
     return this.#o.store.update((saved) => {
       const state = this.notes(saved);
       const result = {
         missing: state.others.reduce((n, o) => o.gaps.reduce((m, g) => m + g.to - g.from + 1, n), 0),
-        notSeen: state.mine.reduce((n, m) => n + m.last - m.seen, 0),
+        notSeen: state.mine.reduce((n, m) => n + after(m, m.seen), 0),
+        opened: state.opened.map((o) => o.hash),
+        again: state.again,
       };
       return { state: (saved ?? state) as FrameNotes, result };
     });
@@ -219,32 +306,40 @@ export class HireFrames {
   }
 
   /**
-   * One of this side's own messages, as Junction41 has it. True when it isn't in these notes, though this device wrote it:
-   * then the folder is an old copy, and from now on this is a new device. Good to do with all of them at a start.
+   * One of this side's own messages, as Junction41 has it. When it isn't in these notes, or there is another one with its
+   * number, though this device wrote it, then the folder is an old copy. Good to do with all of them at a start.
    */
-  async noteOwn(frame: string): Promise<boolean> {
-    const { header, hash } = this.own(frame);
+  async noteOwn(frame: string): Promise<OldCopy> {
+    const { header: { device, seq }, hash } = this.own(frame);
     return this.#o.store.update((saved) => {
       const state = this.notes(saved);
-      const me = state.mine.find((m) => m.device === header.device);
-      if (!me || header.seq < me.last || (header.seq === me.last && hash === me.hash)) return { state: (saved ?? state) as FrameNotes, result: false };
-      const current = me === state.mine.at(-1);
-      Object.assign(me, { last: header.seq, hash });
-      if (current) this.newDevice(state);
-      return { state, result: current };
+      const me = state.mine.find((m) => m.device === device);
+      const mine = me?.waiting.find((w) => w.seq === seq)?.hash ?? (me?.last === seq && !me.settled.includes(seq) ? me.hash : hash);
+      if (!me || (seq <= me.last && mine === hash)) return { state: (saved ?? state) as FrameNotes, result: { oldCopy: false, again: state.again } };
+      const oldCopy = me === state.mine.at(-1);
+      if (seq > me.last) Object.assign(me, { last: seq, hash });
+      else this.toSealAgain(state, me, [mine]);
+      if (oldCopy) this.newDevice(state);
+      return { state, result: { oldCopy, again: state.again } };
     });
   }
 
   /**
-   * Junction41 refused this message because there is another one with its number. The same content is sealed again, under a
-   * new device, and takes the place of the refused one. It has another hash and another commit, so whatever names them is made
-   * anew: J41-DELIVER, J41-DISPUTE, and a delivery that names this list of files.
+   * Junction41 refused this message because there is another one with its number, or it is named in `again`. The same content is
+   * sealed again, under a new device, and takes its place. It keeps its commit, so the other side handles it once even if both
+   * come, and a J41-DISPUTE that names it still holds. It has another hash, so what names that is made anew: J41-DELIVER, a
+   * delivery that names this list of files, and a rejection of this delivery.
    */
   async sealAgain(frame: string): Promise<SealedFrame> {
-    const { header, content } = this.own(frame);
-    return this.write(header.kind, utf8(content), (state) => {
+    const { header, content, hash, kf } = this.own(frame);
+    return this.write(header.kind, utf8(content), { kf, ts: header.ts }, (state) => {
+      const me = state.mine.find((m) => m.device === header.device);
+      const known = state.again.includes(hash) || !!me?.waiting.some((w) => w.hash === hash);
+      if (me && known) me.settled = [...me.settled, header.seq].slice(-KEPT);
+      if (me) me.waiting = me.waiting.filter((w) => w.hash !== hash);
+      state.again = state.again.filter((h) => h !== hash);
       state.unsent = state.unsent.filter((f) => f !== frame);
-      if (state.mine.at(-1)?.device === header.device) this.newDevice(state);
+      if (me && me === state.mine.at(-1)) this.newDevice(state);
     });
   }
 
@@ -269,59 +364,80 @@ export class HireFrames {
 
   private own(frame: string) {
     const f = this.ofThisHire(frame);
-    const { said, content } = openedWith(frame, f, this.keyOf(f.header), this.#ownSigKey);
-    return { header: f.header, hash: said.hash, content };
+    const { said, content, kf } = openedWith(frame, f, this.keyOf(f.header), this.#ownSigKey);
+    return { header: f.header, hash: said.hash, content, kf };
   }
 
   /** A copy of the saved notes, or new ones. Notes that can't be read are never replaced: they say what was opened before. */
   private notes(saved: unknown): FrameNotes {
     const { keys: { ref }, role } = this.#o;
-    if (saved === null || saved === undefined) return { v: 1, ref, role, mine: [], others: [], unsent: [] };
-    const s = saved as any;
-    const fine = s.v === 1 && s.ref === ref && s.role === role && all(s.mine, (m) => isDevice(m) && isNumber(m.seen, -1))
-      && all(s.others, (o) => isDevice(o) && all(o.gaps, isGap)) && all(s.unsent, (f) => typeof f === 'string');
+    if (saved === null || saved === undefined) return { v: 1, ref, role, mine: [], others: [], opened: [], done: [], tooOld: -1, again: [], unsent: [] };
+    const { v, mine, others, opened, done, tooOld, again, unsent, ...s } = saved as any;
+    const fine = v === 1 && s.ref === ref && s.role === role && all(mine, isMine) && all(others, (o) => isDevice(o) && all(o.gaps, isGap) && typeof o.clash === 'boolean')
+      && all(opened, isOpened) && all(done, isDone) && (tooOld === -1 || isTime(tooOld)) && all(again, isHash) && all(unsent, (f) => typeof f === 'string');
     if (!fine) throw new SealedHireError('HIRE_FRAME_NOTES');
-    return JSON.parse(JSON.stringify({ v: 1, ref, role, mine: s.mine, others: s.others, unsent: s.unsent }));
+    return JSON.parse(JSON.stringify({ v, ref, role, mine, others, opened, done, tooOld, again, unsent }));
   }
 
+  private time(): number {
+    const now = this.#o.now();
+    if (!isTime(now)) throw new SealedHireError('HIRE_VALUE', 'now');
+    return now;
+  }
+
+  /** The other side reports its last LAST_SEEN_MAX devices, so no more are kept here. */
   private newDevice(state: FrameNotes): Mine {
-    const me: Mine = { device: b64u(fresh(this.#o.random, 9)), last: -1, hash: this.#o.keys.ref, seen: -1 };
-    state.mine.push(me);
+    const me: Mine = { device: b64u(fresh(this.#o.random, 9)), last: -1, hash: this.#o.keys.ref, seen: -1, waiting: [], settled: [] };
+    state.mine = [...state.mine, me].slice(-LAST_SEEN_MAX);
     return me;
   }
 
-  /** Notes what the other side has seen. True when that is more than the device that writes now has noted: an old copy. */
-  private isSeen(state: FrameNotes, lastSeen: string[]): boolean {
+  private toSealAgain(state: FrameNotes, me: Mine, hashes: string[]): void {
+    me.waiting = me.waiting.filter((w) => !hashes.includes(w.hash));
+    state.again = [...state.again.filter((h) => !hashes.includes(h)), ...hashes].slice(-KEPT);
+  }
+
+  /**
+   * Notes what the other side has seen, and counts what it hadn't. A number that is higher than the last one here says that
+   * this folder is an old copy (SEQ_MAX is one too). Then nothing of that device is known to have come.
+   */
+  private isSeen(state: FrameNotes, lastSeen: string[]): { oldCopy: boolean; unseen: number } {
+    const said = new Map(lastSeen.map((x) => readSeen(x)!).map(({ device, seq }) => [device, seq]));
     const now = state.mine.at(-1);
     let oldCopy = false;
-    for (const { device, seq } of lastSeen.map((x) => readSeen(x)!)) {
-      const me = state.mine.find((m) => m.device === device);
-      if (!me) continue;
+    let unseen = 0;
+    for (const me of state.mine) {
+      // A device that isn't named was never heard, except if there was no more room.
+      const seq = said.get(me.device) ?? (said.size < LAST_SEEN_MAX ? -1 : me.seen);
       if (seq > me.last) {
-        me.last = seq;
         oldCopy ||= me === now;
+        this.toSealAgain(state, me, me.waiting.map((w) => w.hash));
+        unseen += after(me, -1);
+      } else {
+        me.seen = Math.max(me.seen, seq);
+        me.waiting = me.waiting.filter((w) => w.seq > me.seen);
+        unseen += after(me, seq);
       }
-      me.seen = Math.max(me.seen, seq);
     }
     if (oldCopy) this.newDevice(state);
-    return oldCopy;
+    return { oldCopy, unseen };
   }
 
   /** The number, the message before it and the sealing are one change: two programs never get the same number. */
-  private write(kind: HireKind, content: Uint8Array, first: (state: FrameNotes) => void = () => {}): Promise<SealedFrame> {
+  private write(kind: HireKind, content: Uint8Array, was?: { kf: Uint8Array; ts: number }, first: (state: FrameNotes) => void = () => {}): Promise<SealedFrame> {
     if (content.length > MAX_FRAME_PLAINTEXT) throw new SealedHireError('HIRE_MESSAGE_TOO_LONG');
-    const { role, keys, signSecret, random, now } = this.#o;
+    const { role, keys, signSecret, random } = this.#o;
     return this.#o.store.update((saved) => {
       const state = this.notes(saved);
       first(state);
+      if (state.unsent.length >= KEPT) throw new SealedHireError('HIRE_FRAMES_WAITING');
       const me = state.mine.at(-1) ?? this.newDevice(state);
-      const kf = fresh(random, 32);
+      const kf = was?.kf ?? fresh(random, 32);
       const nonce = fresh(random, NONCE_BYTES);
-      const ts = now();
-      if (!Number.isSafeInteger(ts) || ts < 0) throw new SealedHireError('HIRE_VALUE', 'now');
+      const ts = Math.max(this.time(), was?.ts ?? 0);
       const header: HireFrameHeader = {
         jobRef: keys.ref, sender: role, device: me.device, seq: me.last + 1,
-        lastSeen: state.others.filter((o) => withoutHole(o) >= 0).slice(-LAST_SEEN_MAX).map((o) => `${o.device}:${withoutHole(o)}`),
+        lastSeen: state.others.filter((o) => reported(o) >= 0).slice(-LAST_SEEN_MAX).map((o) => `${o.device}:${reported(o)}`),
         prev: me.hash, commit: frameCommit(kf, content), kind, ts,
       };
       const key = this.keyOf(header);
@@ -329,17 +445,27 @@ export class HireFrames {
       key.fill(0);
       const frame = encodeHireFrame({ header, nonce, ct, sig: ed25519.sign(frameDigest(header, nonce, ct), signSecret) });
       const hash = hireFrameHash(frame);
-      Object.assign(me, { last: header.seq, hash });
+      Object.assign(me, { last: header.seq, hash, waiting: [...me.waiting, { seq: header.seq, hash }].slice(-KEPT) });
       state.unsent.push(frame);
       return { state, result: { frame, hash, commit: header.commit } };
     });
   }
 }
 
-/** Notes a message that came, or refuses it because its number was used. */
-function arrived(state: FrameNotes, h: HireFrameHeader, hash: string): { missing: number; broken: boolean } {
+const short = (hash: string): string => hash.slice(0, 32);
+
+/** Notes a message that came. Null when its number was used. */
+function arrived(state: FrameNotes, h: HireFrameHeader, hash: string): { missing: number; broken: boolean } | null {
+  const size = (): number => state.others.reduce((n, o) => n + 1 + o.gaps.length, 0);
+  const before = size();
+  const came = arrive(state, h, hash);
+  if (size() > Math.max(before, KEPT)) throw new SealedHireError('HIRE_FRAME_GAPS');
+  return came;
+}
+
+function arrive(state: FrameNotes, h: HireFrameHeader, hash: string): { missing: number; broken: boolean } | null {
   const at = state.others.findIndex((o) => o.device === h.device);
-  const [o] = at < 0 ? [{ device: h.device, last: -1, hash: h.jobRef, gaps: [] } as Other] : state.others.splice(at, 1);
+  const [o] = at < 0 ? [{ device: h.device, last: -1, hash: h.jobRef, gaps: [], clash: false } as Other] : state.others.splice(at, 1);
   state.others.push(o);
   if (h.seq > o.last) {
     const missing = h.seq - o.last - 1;
@@ -349,7 +475,7 @@ function arrived(state: FrameNotes, h: HireFrameHeader, hash: string): { missing
     return { missing, broken };
   }
   const i = o.gaps.findIndex((g) => g.from <= h.seq && h.seq <= g.to);
-  if (i < 0) throw new SealedHireError('HIRE_FRAME_AGAIN');
+  if (i < 0) return null;
   const g = o.gaps[i];
   const broken = (h.seq === g.from && h.prev !== g.before) || (h.seq === g.to && hash !== g.after);
   o.gaps.splice(i, 1, ...[{ ...g, to: h.seq - 1, after: h.prev }, { ...g, from: h.seq + 1, before: hash }].filter((x) => x.from <= x.to));

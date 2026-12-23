@@ -42,6 +42,13 @@ function side(role: HireRole, store: FrameStore = new Folder(), more: object = {
   let t = 1766470000;
   return new HireFrames({ keys: KEYS, role, signSecret: SIGN[role], otherSigKey: pub(role === 'buyer' ? 'seller' : 'buyer'), store, now: () => t++, ...more });
 }
+/** Opens a message and does what it says. */
+async function take(who: HireFrames, frame: string) {
+  const got = await who.open(frame);
+  assert.equal(await who.done(got.hash), true);
+  return got;
+}
+const counts = async (who: HireFrames) => { const { missing, notSeen } = await who.status(); return { missing, notSeen }; };
 const pair = () => ({ buyer: side('buyer'), seller: side('seller') });
 /** What has to go with the words of some kinds. */
 const ABOUT: Partial<Record<HireKind, object>> = {
@@ -101,35 +108,54 @@ test('the length of a short text isn\'t seen, and the same text twice gives two 
   assert.notEqual(b.commit, c.commit);
 });
 
-test('a message is opened once', async () => {
-  const { buyer, seller } = pair();
-  const frames = [await buyer.seal('chat', 'Kirschbaum'), await buyer.seal('chat', 'two')];
-  await seller.open(frames[0].frame);
-  await assert.rejects(seller.open(frames[0].frame), refused('HIRE_FRAME_AGAIN', undefined, ['Kirschbaum']));
-  assert.equal((await seller.open(frames[1].frame)).missing, 0);
-  await assert.rejects(seller.open(frames[0].frame), refused('HIRE_FRAME_AGAIN'));
-  await assert.rejects(seller.open(frames[1].frame), refused('HIRE_FRAME_AGAIN'));
+test('a message is given again until it is marked done, and never after that', async () => {
+  const folder = new Folder();
+  const buyer = side('buyer');
+  const seller = side('seller', folder);
+  const [one, two] = [await buyer.seal('chat', 'Kirschbaum'), await buyer.seal('chat', 'two')];
+  const first = await seller.open(one.frame);
+  assert.deepEqual([first.repeated, first.commit, (await seller.status()).opened], [false, one.commit, [one.hash]]);
+  // The program stopped before it did what the message says, and loads the history again.
+  const again = await side('seller', folder).open(one.frame);
+  assert.deepEqual(again, { ...first, repeated: true });
+  assert.equal(await seller.done(one.hash), true);
+  assert.equal(await seller.done(one.hash), false);
+  for (const who of [seller, side('seller', folder)]) await assert.rejects(who.open(one.frame), refused('HIRE_FRAME_DONE', undefined, ['Kirschbaum']));
+  assert.deepEqual((await seller.status()).opened, []);
+  assert.equal((await take(seller, two.frame)).missing, 0);
+  for (const f of [one, two]) await assert.rejects(seller.open(f.frame), refused('HIRE_FRAME_DONE'));
+  assert.equal(await seller.done(h64('99')), false);
   // The history can be read again as often as somebody wants, from both sides.
-  for (const who of [seller, buyer]) assert.deepEqual(frames.map((f) => who.read(f.frame).text), ['Kirschbaum', 'two']);
+  for (const who of [seller, buyer]) assert.deepEqual([one, two].map((f) => who.read(f.frame).text), ['Kirschbaum', 'two']);
+});
+
+test('what was missing before a message is still said when it is given again', async () => {
+  const { buyer, seller } = pair();
+  const f = [await buyer.seal('chat', '0'), await buyer.seal('chat', '1'), await buyer.seal('chat', '2')];
+  await seller.seal('chat', 'not seen');
+  const got = await seller.open(f[2].frame);
+  assert.deepEqual([got.missing, got.unseen], [2, 1]);
+  await take(seller, f[0].frame);
+  assert.deepEqual(await seller.open(f[2].frame), { ...got, repeated: true });
 });
 
 test('messages that don\'t come are counted, and one that comes late is still opened, once', async () => {
   const { buyer, seller } = pair();
   const f = [];
   for (let i = 0; i < 7; i++) f.push((await buyer.seal('chat', `no ${i}`)).frame);
-  assert.equal((await seller.open(f[0])).missing, 0);
-  const four = await seller.open(f[4]);
+  assert.equal((await take(seller, f[0])).missing, 0);
+  const four = await take(seller, f[4]);
   assert.deepEqual([four.text, four.missing, four.broken], ['no 4', 3, false]);
-  assert.deepEqual(await seller.status(), { missing: 3, notSeen: 0 });
-  assert.equal((await seller.open(f[5])).missing, 0);
-  const two = await seller.open(f[2]);
+  assert.deepEqual(await counts(seller), { missing: 3, notSeen: 0 });
+  assert.equal((await take(seller, f[5])).missing, 0);
+  const two = await take(seller, f[2]);
   assert.deepEqual([two.text, two.missing, two.broken], ['no 2', 0, false]);
   assert.equal((await seller.status()).missing, 2);
-  await assert.rejects(seller.open(f[2]), refused('HIRE_FRAME_AGAIN'));
-  assert.equal((await seller.open(f[1])).broken, false);
-  assert.equal((await seller.open(f[3])).broken, false);
-  assert.deepEqual(await seller.status(), { missing: 0, notSeen: 0 });
-  for (const again of f.slice(0, 6)) await assert.rejects(seller.open(again), refused('HIRE_FRAME_AGAIN'));
+  await assert.rejects(seller.open(f[2]), refused('HIRE_FRAME_DONE'));
+  assert.equal((await take(seller, f[1])).broken, false);
+  assert.equal((await take(seller, f[3])).broken, false);
+  assert.deepEqual(await counts(seller), { missing: 0, notSeen: 0 });
+  for (const again of f.slice(0, 6)) await assert.rejects(seller.open(again), refused('HIRE_FRAME_DONE'));
   // The first ones of a device that nobody has heard of.
   assert.equal((await side('seller').open(f[6])).missing, 6);
 });
@@ -140,7 +166,7 @@ test('a last message that is held back shows as not yet seen by the other side',
   assert.equal((await buyer.status()).notSeen, 3);
   await seller.open(one.frame);
   await buyer.open((await seller.seal('chat', 'got it')).frame);
-  assert.deepEqual(await buyer.status(), { missing: 0, notSeen: 2 });
+  assert.deepEqual(await counts(buyer), { missing: 0, notSeen: 2 });
   // With a hole before it, a message isn't reported: what is reported came without a hole.
   await seller.open(three.frame);
   await buyer.open((await seller.seal('chat', 'and?')).frame);
@@ -208,7 +234,7 @@ async function restored() {
   for (let i = 0; i < 5; i++) {
     const f = await seller.seal('chat', `s${i}`);
     frames.push(f.frame);
-    await buyer.open(f.frame);
+    await take(buyer, f.frame);
     if (i === 1) copy = folder.saved!;
   }
   folder.saved = copy;
@@ -216,26 +242,43 @@ async function restored() {
 }
 
 test('back from an old copy: the other side\'s next message shows it, and a new device writes on', async () => {
-  const { buyer, seller, device } = await restored();
+  const { buyer, seller, frames, device } = await restored();
+  const mine = await seller.seal('chat', 'written since then');
+  assert.deepEqual([header(mine.frame).seq, header(mine.frame).device], [2, device]);
   const got = await seller.open((await buyer.seal('chat', 'hello?')).frame);
-  assert.deepEqual([got.text, got.oldCopy], ['hello?', true]);
-  assert.deepEqual(await seller.status(), { missing: 0, notSeen: 0 });
-  const f = await seller.seal('chat', 'here again');
-  assert.deepEqual([header(f.frame).seq, header(f.frame).device === device], [0, false]);
-  assert.equal((await buyer.open(f.frame)).text, 'here again');
-  // Said once.
-  assert.equal((await seller.open((await buyer.seal('chat', 'fine')).frame)).oldCopy, false);
+  assert.deepEqual([got.text, got.oldCopy, got.again], ['hello?', true, [hireFrameHash(frames[0]), hireFrameHash(frames[1]), mine.hash]]);
+  // All that isn't known to have come has to go out once more. What did come after all is known by its commit.
+  const again = await seller.sealAgain(mine.frame);
+  assert.deepEqual([header(again.frame).seq, header(again.frame).device === device], [0, false]);
+  assert.equal((await take(buyer, again.frame)).text, 'written since then');
+  const twice = await seller.sealAgain(frames[1]);
+  assert.deepEqual((await seller.status()).again, [hireFrameHash(frames[0])]);
+  await assert.rejects(buyer.open(twice.frame), refused('HIRE_FRAME_DONE', undefined, ['s1']));
+  // Said once, but what is left to do stays.
+  const next = await seller.open((await buyer.seal('chat', 'fine')).frame);
+  assert.deepEqual([next.oldCopy, next.again, next.missing], [false, [hireFrameHash(frames[0])], 0]);
 });
 
 test('back from an old copy: its own messages, as Junction41 has them, show it too', async () => {
   const { buyer, seller, frames, device } = await restored();
-  assert.equal(await seller.noteOwn(frames[1]), false);
-  assert.equal(await seller.noteOwn(frames[4]), true);
-  assert.equal(await seller.noteOwn(frames[4]), false);
+  assert.deepEqual(await seller.noteOwn(frames[1]), { oldCopy: false, again: [] });
+  assert.deepEqual(await seller.noteOwn(frames[4]), { oldCopy: true, again: [] });
+  assert.deepEqual(await seller.noteOwn(frames[4]), { oldCopy: false, again: [] });
   const f = await seller.seal('chat', 'here again');
   assert.notEqual(header(f.frame).device, device);
   assert.equal((await buyer.open(f.frame)).text, 'here again');
   await assert.rejects(seller.noteOwn((await buyer.seal('chat', 'x')).frame), refused('HIRE_FRAME_SIGNATURE'));
+});
+
+test('back from an old copy: one that Junction41 has another message for is named, wherever it stands', async () => {
+  const { seller, frames } = await restored();
+  const [two, three] = [await seller.seal('chat', 'new 2'), await seller.seal('chat', 'new 3')];
+  assert.deepEqual(await seller.noteOwn(frames[2]), { oldCopy: true, again: [two.hash] });
+  assert.deepEqual(await seller.noteOwn(frames[3]), { oldCopy: false, again: [two.hash, three.hash] });
+  await seller.sealAgain(two.frame);
+  await seller.sealAgain(three.frame);
+  assert.deepEqual(await seller.noteOwn(frames[3]), { oldCopy: false, again: [] }, 'and not once more');
+  assert.equal((await seller.status()).notSeen, 4, 'the first two and the two that were sealed again');
 });
 
 test('back from an old copy without a sign of it: the number is taken, and the same text goes out under a new device', async () => {
@@ -245,6 +288,8 @@ test('back from an old copy without a sign of it: the number is taken, and the s
   await assert.rejects(buyer.open(taken.frame), refused('HIRE_FRAME_AGAIN', undefined, ['here again']));
   const again = await seller.sealAgain(taken.frame);
   assert.notEqual(header(again.frame).device, device);
+  assert.equal(again.commit, taken.commit, 'a dispute that names it needn\'t be signed anew');
+  assert.notEqual(again.hash, taken.hash);
   assert.deepEqual([(await buyer.open(again.frame)).text], ['here again']);
   assert.ok(!(await seller.unsent()).includes(taken.frame));
   assert.ok((await seller.unsent()).includes(again.frame));
@@ -255,6 +300,167 @@ test('back from an old copy without a sign of it: the number is taken, and the s
   assert.deepEqual([header(x2.frame).seq, header(y2.frame).seq, header(x2.frame).device === header(y2.frame).device], [0, 1, true]);
   assert.deepEqual([(await b2.open(x2.frame)).text, (await b2.open(y2.frame)).text], ['x', 'y']);
   await assert.rejects(s2.sealAgain((await b2.seal('chat', 'not mine')).frame), refused('HIRE_FRAME_SIGNATURE'));
+});
+
+test('back from an old copy, and nobody refuses the number: the other side says so with its next message', async () => {
+  const { buyer, seller, frames } = await restored();
+  // As many as the other side has already, so that no number is higher than the ones known here.
+  const sent = [await seller.seal('chat', 'new 2'), await seller.seal('chat', 'new 3'), await seller.seal('chat', 'new 4')];
+  for (const f of [...sent, sent[0]]) await assert.rejects(buyer.open(f.frame), refused('HIRE_FRAME_AGAIN'));
+  const reply = await buyer.seal('chat', 'still there?');
+  assert.deepEqual(header(reply.frame).lastSeen, [`${header(frames[0]).device}:2147483647`]);
+  const got = await seller.open(reply.frame);
+  assert.deepEqual([got.oldCopy, got.unseen], [true, 5]);
+  assert.deepEqual(got.again.slice(-3), sent.map((f) => f.hash));
+  for (const f of sent) await take(buyer, (await seller.sealAgain(f.frame)).frame);
+  for (const f of frames.slice(0, 2)) await assert.rejects(buyer.open((await seller.sealAgain(f)).frame), refused('HIRE_FRAME_DONE'));
+  const next = await seller.open((await buyer.seal('chat', 'now I have them')).frame);
+  assert.deepEqual([next.oldCopy, next.again, next.unseen], [false, [], 0]);
+  assert.deepEqual(await counts(seller), { missing: 0, notSeen: 0 });
+});
+
+test('one message can\'t arrive twice, although it was sealed twice: whichever comes first, done or not', async () => {
+  for (const firstIsNew of [false, true]) for (const isDone of [false, true]) {
+    const { buyer, seller } = pair();
+    await take(seller, (await buyer.seal('chat', 'hello')).frame);
+    const x = await buyer.seal('chat', 'run it once');
+    // Junction41 says that the number is taken, and passes on both.
+    const y = await buyer.sealAgain(x.frame);
+    const [first, second] = firstIsNew ? [y, x] : [x, y];
+    const got = await seller.open(first.frame);
+    if (isDone) await seller.done(got.hash);
+    await assert.rejects(seller.open(second.frame), refused('HIRE_FRAME_DONE', undefined, ['run it once']));
+    await assert.rejects(seller.open(second.frame), refused('HIRE_FRAME_DONE'));
+    // It counts as come, so nothing seems to be missing, and the same words in a message of their own are another message.
+    const next = await seller.open((await buyer.seal('chat', 'run it once')).frame);
+    assert.deepEqual([next.missing, next.broken, (await seller.status()).missing], [0, false, 0]);
+    // On the other side too: one that was sealed again isn't waited for under its old number.
+    await buyer.open((await seller.seal('chat', 'ran it')).frame);
+    assert.equal((await buyer.status()).notSeen, 0);
+  }
+});
+
+test('a message sealed again has a time that isn\'t before the first one\'s', async () => {
+  let t = 1766470000;
+  const buyer = side('buyer', new Folder(), { now: () => t });
+  const x = await buyer.seal('chat', 'x');
+  t -= 5000;
+  assert.equal(header((await buyer.sealAgain(x.frame)).frame).ts, 1766470000);
+});
+
+test('an answer that was held back says how much its writer hadn\'t seen', async () => {
+  const { buyer, seller } = pair();
+  await take(seller, (await buyer.seal('chat', 'Shall I translate it?')).frame);
+  const yes = await seller.seal('chat', 'Yes, go ahead');
+  // It is held back until the buyer has asked something else.
+  await buyer.seal('chat', 'And delete the original?');
+  assert.equal((await take(buyer, yes.frame)).unseen, 1);
+  const { frame } = await buyer.seal('chat', 'Third');
+  const late = await take(seller, frame);
+  assert.deepEqual([late.missing, late.unseen], [1, 0]);
+  assert.equal((await take(buyer, (await seller.seal('chat', 'I have the third')).frame)).unseen, 2, 'the second is missing, so all from there on count');
+});
+
+test('the notes don\'t grow without end: 1,000 handled messages are kept, and older ones are refused by their time', async () => {
+  const folder = new Folder();
+  const buyer = side('buyer');
+  const seller = side('seller', folder);
+  // One that is held back, and its second sealing, which is handled.
+  await take(seller, (await buyer.seal('chat', 'first')).frame);
+  const x = await buyer.seal('chat', 'run it once');
+  const y = await buyer.sealAgain(x.frame);
+  await take(seller, y.frame);
+  // Then 1,000 others. The notes are written by hand here, as `done` writes them.
+  const notes = JSON.parse(folder.saved!);
+  assert.equal(notes.done.length, 2);
+  const others = Array.from({ length: 998 }, (_, i) => createHash('sha256').update(String(i)).digest('hex') + String(header(y.frame).ts + 1 + i));
+  notes.done = [...notes.done, ...others];
+  folder.saved = JSON.stringify(notes);
+  const z = await buyer.seal('chat', 'z');
+  await take(seller, z.frame);
+  assert.equal(JSON.parse(folder.saved!).done.length, 1000);
+  await assert.rejects(seller.open(y.frame), refused('HIRE_FRAME_DONE'), 'still known');
+  await take(seller, (await buyer.seal('chat', 'the last one that fits')).frame);
+  // Now nothing is known of either sealing any more.
+  await assert.rejects(seller.open(y.frame), refused('HIRE_FRAME_DONE'), 'its number was used, so it was handled long ago');
+  await assert.rejects(seller.open(x.frame), refused('HIRE_FRAME_TOO_LATE', undefined, ['run it once']));
+  assert.equal((await take(seller, (await buyer.seal('chat', 'goes on')).frame)).missing, 0);
+  // A clock that is behind isn't taken for a late message, as long as they come in their order.
+  const slow = side('buyer', new Folder(), { now: () => 5 });
+  await assert.rejects(seller.open((await slow.seal('chat', 'a')).frame), refused('HIRE_FRAME_TOO_LATE'));
+});
+
+test('the clock of the other side may be wrong: by an hour nothing is run twice, by a year nothing is stopped', async () => {
+  for (const [ahead, code] of [[3600, 'HIRE_FRAME_TOO_LATE'], [365 * 86400, null]] as const) {
+    const folder = new Folder();
+    let t = 1766470000 + ahead;
+    const buyer = side('buyer', new Folder(), { now: () => t++ });
+    const seller = side('seller', folder);
+    const x = await buyer.seal('chat', 'run it once');
+    await take(seller, (await buyer.sealAgain(x.frame)).frame);
+    const notes = JSON.parse(folder.saved!);
+    // As it is once 1,000 others were handled.
+    Object.assign(notes, { tooOld: Number(notes.done[0].slice(64)), done: [] });
+    folder.saved = JSON.stringify(notes);
+    if (code) await assert.rejects(seller.open(x.frame), refused(code));
+    else assert.ok(notes.tooOld < 1766470000 + 2 * 86400);
+  }
+});
+
+test('with more devices than one message can report, those that aren\'t named keep what was known of them', async () => {
+  const { buyer, seller } = pair();
+  const mine = await seller.seal('chat', 'mine');
+  await take(buyer, mine.frame);
+  await take(seller, (await buyer.seal('chat', 'seen')).frame);
+  assert.equal((await seller.status()).notSeen, 0);
+  const others = Array.from({ length: 32 }, (_, i) => `other${String(i).padStart(7, '0')}:0`);
+  assert.equal((await seller.open(byHand('buyer', { lastSeen: others }, 'full').frame)).unseen, 0);
+  assert.equal((await seller.open(byHand('buyer', { device: 'handmade0001', lastSeen: others.slice(1) }, 'not full').frame)).unseen, 1);
+});
+
+test('no more than 1,000 messages wait, on either side, and none of them is lost', async () => {
+  const folder = new Folder();
+  const buyer = side('buyer');
+  const seller = side('seller', folder);
+  const one = await seller.open((await buyer.seal('chat', 'one')).frame);
+  const notes = JSON.parse(folder.saved!);
+  notes.opened = Array.from({ length: 1000 }, (_, i) => ({ ...notes.opened[0], ...(i ? { hash: createHash('sha256').update(String(i)).digest('hex') } : {}) }));
+  notes.unsent = Array.from({ length: 1000 }, () => 'x');
+  folder.saved = JSON.stringify(notes);
+  const two = await buyer.seal('chat', 'two');
+  await assert.rejects(seller.open(two.frame), refused('HIRE_FRAMES_WAITING', undefined, ['two']));
+  await assert.rejects(seller.seal('chat', 'three'), refused('HIRE_FRAMES_WAITING', undefined, ['three']));
+  assert.equal(folder.saved, JSON.stringify(notes));
+  await seller.done(one.hash);
+  assert.equal((await seller.open(two.frame)).text, 'two');
+  await seller.sent('x');
+  await seller.seal('chat', 'three');
+});
+
+test('a side that leaves gaps or takes a new device without end is refused at some point', async () => {
+  const folder = new Folder();
+  const seller = side('seller', folder);
+  const known = side('buyer');
+  await take(seller, (await known.seal('chat', 'one')).frame);
+  const notes = JSON.parse(folder.saved!);
+  notes.others = [...Array.from({ length: 999 }, (_, i) => ({ ...notes.others[0], device: `old${String(i).padStart(9, '0')}` })), notes.others[0]];
+  folder.saved = JSON.stringify(notes);
+  await assert.rejects(seller.open((await side('buyer').seal('chat', 'x')).frame), refused('HIRE_FRAME_GAPS'));
+  await take(seller, (await known.seal('chat', 'two')).frame);
+  await known.seal('chat', 'held back');
+  await assert.rejects(seller.open((await known.seal('chat', 'four')).frame), refused('HIRE_FRAME_GAPS'));
+});
+
+test('an other side that keeps saying "old copy" doesn\'t fill the notes either', async () => {
+  const folder = new Folder();
+  const seller = side('seller', folder);
+  for (let i = 0; i < 40; i++) {
+    const { frame } = await seller.seal('chat', 'x');
+    await seller.sent(frame);
+    await seller.open(byHand('buyer', { device: `liar${String(i).padStart(8, '0')}`, lastSeen: [`${header(frame).device}:2147483647`] }, `x${i}`).frame);
+  }
+  assert.ok(JSON.parse(folder.saved!).mine.length <= 32);
+  assert.equal((await seller.status()).again.length, 40);
 });
 
 test('a history that was written twice is said, and what comes after it still opens', async () => {
@@ -309,7 +515,7 @@ for (const [name, part] of OTHERS) {
     const code = { jobRef: 'HIRE_FRAME_OTHER_HIRE', sender: 'HIRE_FRAME_OWN', prev: 'HIRE_FRAME_FORM' }[name] ?? 'HIRE_FRAME_SIGNATURE';
     const header = { ...f.header, ...part, ...(name === 'jobRef' ? { prev: h64('cd') } : {}) };
     await assert.rejects(seller.open(encodeHireFrame({ ...f, header })), refused(code, undefined, ['secret']));
-    assert.deepEqual(await seller.status(), { missing: 0, notSeen: 0 });
+    assert.deepEqual(await counts(seller), { missing: 0, notSeen: 0 });
     assert.equal((await seller.open(encodeHireFrame(f))).text, 'secret', 'the real one still opens');
   });
 }
@@ -466,7 +672,8 @@ test('notes that can\'t be read are said, never begun anew', async () => {
   const good = JSON.parse(folder.saved!);
   const wrong = [
     {}, [], 7, { ...good, v: 2 }, { ...good, ref: h64('cd') }, { ...good, role: 'seller' }, { ...good, mine: null }, { ...good, mine: [{ ...good.mine[0], last: 'x' }] }, { ...good, mine: [{ ...good.mine[0], device: '' }] },
-    { ...good, others: [{ ...good.others[0], gaps: [{}] }] }, { ...good, others: [{ ...good.others[0], hash: 'x' }] }, { ...good, unsent: [7] },
+    { ...good, others: [{ ...good.others[0], gaps: [{}] }] }, { ...good, opened: [{ ...good.opened[0], commit: 'x' }] }, { ...good, opened: undefined }, { ...good, done: ['x'] }, { ...good, again: ['x'] }, { ...good, tooOld: 'x' },
+    { ...good, mine: [{ ...good.mine[0], waiting: [{ seq: 0 }] }] }, { ...good, mine: [{ ...good.mine[0], settled: ['x'] }] }, { ...good, others: [{ ...good.others[0], clash: 1 }] }, { ...good, others: [{ ...good.others[0], hash: 'x' }] }, { ...good, unsent: [7] },
   ];
   for (const w of wrong) {
     folder.saved = JSON.stringify(w);

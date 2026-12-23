@@ -34,7 +34,11 @@ const SENTENCES = {
   HIRE_FRAME_SIGNATURE: 'A sealed message isn\'t signed by the other side of this hire, so it wasn\'t opened. Load it again; if it stays so, ask the other side whether they sent it',
   HIRE_FRAME_NOT_OPENED: 'A sealed message can\'t be opened with this hire\'s key. Ask the other side to send it once more',
   HIRE_FRAME_COMMIT: 'A sealed message says something else than what its sender put their name to, so it isn\'t shown. Ask the other side to send it once more',
-  HIRE_FRAME_AGAIN: 'A message with this number was opened before, so this one wasn\'t. If the other side wrote something new, their program works from an old copy of the hire\'s folder: ask them to send it once more',
+  HIRE_FRAME_DONE: 'This message came before, so there is nothing more to do for it',
+  HIRE_FRAME_AGAIN: 'Another message with this number was opened before, so this one wasn\'t. The other side\'s program works from an old copy of the hire\'s folder. It learns so from the next message that it gets from here; ask them to send this one once more',
+  HIRE_FRAME_TOO_LATE: 'This message comes so late that nobody can tell any more whether it was handled before, so it wasn\'t opened. If it is still needed, ask the other side to send it once more',
+  HIRE_FRAME_GAPS: 'Too many messages of the other side are missing, or their program was set up anew too often, so this message wasn\'t opened. Load the missing ones first, then this one again',
+  HIRE_FRAMES_WAITING: 'This hire has 1,000 messages that wait to be sent or handled, and no more fit. Send or handle those first',
   HIRE_FRAME_KIND: 'This kind of message can\'t be sent, read or shown this way',
   HIRE_FRAME_NOTES: 'The note of which messages were sent and opened can\'t be read. Take the folder of this hire back from a copy',
   // Files
