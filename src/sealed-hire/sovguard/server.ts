@@ -19,7 +19,7 @@ import { ed25519 } from '@noble/curves/ed25519';
 import { b64u, hashOf, sha256, toHex, utf8 } from '../format/bytes.js';
 import { SealedHireError } from '../format/errors.js';
 import type { RandomBytes } from '../given';
-import { answerText, isAnswer, sealAnswer, type AnswerWire, type SovguardAnswer } from './answer';
+import { answerText, isAnswer, letsThrough, sealAnswer, type AnswerWire, type SovguardAnswer } from './answer';
 import { checkSealer, checkSigner, readSealingBinding, readSigningBinding, type KeyList, type KeyTrust, type Signer } from './bindings';
 import { filledContent, openPiece, PIECE_TAG_BYTES, readWords, SOVGUARD_PIECE } from './content';
 import { coversIdentity, type IdentitySigned } from './identity-signature';
@@ -197,10 +197,11 @@ export class Asked {
 
   /**
    * The signed answer: the body of the response. `rules`: 64 hex digits, a hash over SovGuard's own patterns, models and
-   * limits. `passed` goes only with the code `checked`, and only for what was opened to its end. Afterwards all is forgotten.
+   * limits. `passed` goes only with the code `checked`, `flagged` only with `suspicious`, and both only for what was opened
+   * to its end. Afterwards all is forgotten.
    */
   answer({ result, code, rules, now, random }: Omit<SovguardAnswer, 'ts'> & { now: number; random?: RandomBytes }): AnswerWire {
-    if (!this.#keys || (result === 'passed' && !this.#whole)) throw new SealedHireError('HIRE_VALUE', 'result');
+    if (!this.#keys || (letsThrough(result) && !this.#whole)) throw new SealedHireError('HIRE_VALUE', 'result');
     if (!isAnswer({ result, code, rules, ts: now })) throw new SealedHireError('HIRE_VALUE', 'answer');
     const wire = sealAnswer(answerText({ question: this.hash, result, code, rules, ts: now }), this.#signSecret, this.#keys, random);
     this.forget();

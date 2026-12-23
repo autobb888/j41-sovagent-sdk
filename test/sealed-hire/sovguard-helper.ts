@@ -46,7 +46,7 @@ export function chain(over: Partial<FakeState> = {}, { height = 5000, answer }: 
   };
 }
 
-type Verdict = { result: 'passed' | 'stopped' | 'not_checked'; code: string };
+type Verdict = { result: 'passed' | 'flagged' | 'stopped' | 'not_checked'; code: string };
 
 /**
  * SovGuard's server in memory, made of its own half. `answers` says what comes of a question; `between` stands where somebody

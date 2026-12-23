@@ -91,6 +91,26 @@ test('"stopped" and "not checked" of SovGuard\'s own come through, also with a c
   }
 });
 
+test('"flagged" is a result of its own, no yes: who doesn\'t know it holds back, who does shows it with a warning', async () => {
+  const f = await fakeSovguard();
+  f.answers = () => ({ result: 'flagged', code: 'suspicious' });
+  const r = await ask(guardOf(f));
+  assert.deepEqual([r.result, r.code, r.by, r.hash], ['flagged', 'suspicious', 'sovguard', null]);
+  assert.match(r.why, /read all of it/);
+  // It lets something through, so it has to be as fresh as a yes.
+  f.clock.now = NOW - 3600;
+  const g = guardOf(f, { now: () => NOW });
+  assert.equal((await ask(g)).code, 'clock');
+});
+
+test('what a sovagent wrote can be asked about as such', async () => {
+  const f = await fakeSovguard();
+  let mode;
+  f.answers = (a) => { mode = a.mode; return { result: 'passed', code: 'checked' }; };
+  assert.equal((await ask(guardOf(f), { what: 'message', words: ['x'], mode: 'agent_output' })).result, 'passed');
+  assert.equal(mode, 'agent_output');
+});
+
 test('a swapped sealing key, a foreign signing key, a binding that is over: nothing is sent', async () => {
   const f = await fakeSovguard();
   const l = f.keys.list;
@@ -382,8 +402,17 @@ test('a file is handed over only if it is still the one that passed', async () =
   // No other result is a yes, whatever it says beside it.
   const [words, none] = [await ask(guardOf(f)), sha(Buffer.alloc(0))];
   assert.equal(words.result, 'passed');
-  for (const no of [words, { ...said, result: 'stopped', hash: none }, { ...said, result: 'not_checked', hash: none }, { ...said, hash: null }, { ...said, hash: undefined }, null, undefined, {}]) assert.equal(await isPassedFile(no as any, () => []), false);
+  for (const no of [words, { ...said, result: 'stopped', hash: none }, { ...said, result: 'flagged', hash: none }, { ...said, result: 'not_checked', hash: none }, { ...said, hash: null }, { ...said, hash: undefined }, null, undefined, {}]) assert.equal(await isPassedFile(no as any, () => []), false);
   await assert.rejects(isPassedFile(said, async function* () { throw new Error('disk'); }), /disk/);
+});
+
+test('a file that was flagged has no hash, so nothing can take it for one that passed', async () => {
+  const f = await fakeSovguard();
+  f.answers = () => ({ result: 'flagged', code: 'suspicious' });
+  const disk = onDisk(fileOf(300_000));
+  const said = await ask(guardOf(f), { ...FILE, read: disk.read });
+  assert.deepEqual([said.result, said.hash], ['flagged', null]);
+  assert.equal(await isPassedFile(said, disk.read), false);
 });
 
 test('a file: an early no is taken, an early yes isn\'t, and the source is closed each time', async () => {
@@ -409,6 +438,12 @@ test('a file: an early no is taken, an early yes isn\'t, and the source is close
     if (path !== '/sealed/check') return pass(body);
     const { keys } = (await openQuestion(body.question, me))!;
     return Response.json(sealAnswer(answerText({ question: keys.hash, result: 'passed', code: 'checked', rules: h64('0'), ts: NOW }), f.signing.secret, keys));
+  };
+  assert.equal((await go()).code, 'answer_early');
+  f.between = async ({ path, body, pass }) => {
+    if (path !== '/sealed/check') return pass(body);
+    const { keys } = (await openQuestion(body.question, me))!;
+    return Response.json(sealAnswer(answerText({ question: keys.hash, result: 'flagged', code: 'suspicious', rules: h64('0'), ts: NOW }), f.signing.secret, keys));
   };
   assert.equal((await go()).code, 'answer_early');
   f.between = async ({ body, pass }) => (body?.piece === 1 ? new Response('{"error":"gone"}', { status: 410 }) : pass(body));

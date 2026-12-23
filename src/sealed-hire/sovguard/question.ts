@@ -26,8 +26,11 @@ import { SOVGUARD_PIECE } from './content';
 
 export const SOVGUARD_THINGS = ['order', 'message', 'delivery', 'file'] as const;
 export type SovguardThing = (typeof SOVGUARD_THINGS)[number];
-/** As SovGuard's scanner has them: words from a person, content from anywhere, and research into attacks (lets more through). */
-export const SOVGUARD_MODES = ['user_chat', 'untrusted_content', 'security_research'] as const;
+/**
+ * Words from a person, content from anywhere, research into attacks (lets more through), and what a sovagent wrote to its buyer:
+ * there SovGuard also looks for what does harm to a person, such as a false address to pay to.
+ */
+export const SOVGUARD_MODES = ['user_chat', 'untrusted_content', 'security_research', 'agent_output'] as const;
 export type SovguardMode = (typeof SOVGUARD_MODES)[number];
 
 /** Files up to 25 MB are looked into. */

@@ -54,7 +54,8 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
 - `askSovguard(guard, { what, words, mode, … }, { timeoutMs })`: has SovGuard look at the words of an order, a message or a delivery, or
   at a file (up to 25 MB), after your program has opened it. It is sealed for SovGuard, so nobody in between can read what is asked or
   answered, and it says neither who asks nor of which hire it is. It never throws. `passed` comes only from an answer that SovGuard
-  signed for exactly this question; everything else is `stopped`, or `not_checked` with a `code` and a sentence that says why, and for
+  signed for exactly this question; `flagged` means that it read all of it and isn't sure: show it with a warning. Everything else is
+  `stopped`, or `not_checked` with a `code` and a sentence that says why, and for
   `busy` with `retryAfter`. `isPassedFile(said, read)` says whether a file is still the one that passed. `ownSovguard({ address, key })`
   is a SovGuard of your own.
   `junction41Sovguard(network, { sources, notes })` is Junction41's: its keys are held against the ones in this package and against its

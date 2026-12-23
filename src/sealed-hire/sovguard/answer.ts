@@ -6,7 +6,9 @@
  *
  * Question: SHA-256 of the whole question. In it are the hash of the content, the rules of who asked and a random number. So an
  *           answer fits one question and one content only, and one from earlier fits none.
- * Result:   passed, stopped or not_checked. `passed` has one code, `checked`: all of it was read, by the model too.
+ * Result:   passed, flagged, stopped or not_checked. `passed` has one code, `checked`: all of it was read, by the model too.
+ *           `flagged` has one too, `suspicious`: all of it was read, and it may be shown, but only with a warning. It is a
+ *           result of its own, so a program that doesn't know it holds back.
  *           Whatever was looked at only in part is not_checked, with a code that says why.
  * Rules:    a hash that SovGuard makes over its own patterns, models and limits, so that two answers can be compared.
  *
@@ -20,7 +22,7 @@ import { fresh, type RandomBytes } from '../given';
 import { NONCE_BYTES, type QuestionKeys } from './question';
 import { NotChecked } from './reasons';
 
-export type SovguardVerdict = 'passed' | 'stopped' | 'not_checked';
+export type SovguardVerdict = 'passed' | 'flagged' | 'stopped' | 'not_checked';
 
 export interface SovguardAnswer {
   result: SovguardVerdict;
@@ -31,13 +33,16 @@ export interface SovguardAnswer {
 }
 export interface AnswerWire { v: 1; n: string; c: string }
 
-const TEXT = /^J41-SG-ANSWER\|v:1\|Question:([0-9a-f]{64})\|Result:(passed|stopped|not_checked)\|Code:([a-z0-9_]{1,40})\|Rules:([0-9a-f]{64})\|Ts:(0|[1-9][0-9]{0,9})$/;
+const TEXT = /^J41-SG-ANSWER\|v:1\|Question:([0-9a-f]{64})\|Result:(passed|flagged|stopped|not_checked)\|Code:([a-z0-9_]{1,40})\|Rules:([0-9a-f]{64})\|Ts:(0|[1-9][0-9]{0,9})$/;
 
 export const answerText = (a: SovguardAnswer & { question: string }): string =>
   `J41-SG-ANSWER|v:1|Question:${a.question}|Result:${a.result}|Code:${a.code}|Rules:${a.rules}|Ts:${a.ts}`;
 
-/** `passed` and `checked` only come together, so nothing that wasn't read whole can look like it was. */
-const fits = (result: string, code: string): boolean => (result === 'passed') === (code === 'checked');
+/** The results that let something through. SovGuard has to have read all of it for them. */
+const ONLY_CODE: Readonly<Record<string, string>> = Object.freeze({ passed: 'checked', flagged: 'suspicious' });
+export const letsThrough = (result: string): boolean => Object.prototype.hasOwnProperty.call(ONLY_CODE, result);
+/** Each of them comes only together with its one code, so nothing that wasn't read whole can look like it was. */
+const fits = (result: string, code: string): boolean => (letsThrough(result) ? code === ONLY_CODE[result] : !Object.values(ONLY_CODE).includes(code));
 
 function readText(text: unknown): (SovguardAnswer & { question: string }) | null {
   const m = typeof text === 'string' ? TEXT.exec(text) : null;

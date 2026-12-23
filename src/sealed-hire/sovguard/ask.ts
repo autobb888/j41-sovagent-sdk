@@ -17,17 +17,17 @@
  */
 import { createHash } from 'node:crypto';
 import type { SealPublicKey } from '../../crypto/seal-v2/keys';
-import { verifySigndataOffline } from '../../identity/witness-verify';
 import type { KeyNetwork } from '../../keys/table.js';
 import { hashOf, isHash, utf8 } from '../format/bytes.js';
 import { SealedHireError } from '../format/errors.js';
 import type { ByteSource } from '../files';
 import { isSigKey } from '../given';
-import { openAnswer, type SovguardAnswer, type SovguardVerdict } from './answer';
+import { letsThrough, openAnswer, type SovguardAnswer, type SovguardVerdict } from './answer';
 import { pickKeys, SKEW, type SeenEpochs } from './bindings';
 import { agreedState, type ChainSource } from './chain';
 import { filledContent, isWords, sealPiece, SOVGUARD_PIECE, wordsBytes } from './content';
 import { isNetwork, SOVGUARD } from './identity';
+import { coversIdentity } from './identity-signature';
 import { sealQuestion, SOVGUARD_FILE_MAX, wrongValue, type SovguardMode, type SovguardQuestion } from './question';
 import { answerSentence, NotChecked } from './reasons';
 
@@ -53,7 +53,10 @@ export type SovguardAsk = Rules & (
 );
 
 export interface SovguardResult {
-  /** Only `passed` is a yes: SovGuard read all of it and found nothing. */
+  /**
+   * Only `passed` is a yes: SovGuard read all of it and found nothing. `flagged`: it read all of it and isn't sure; show it with
+   * a warning, or hold it back. A file is never handed over after `flagged`.
+   */
   result: SovguardVerdict;
   /** One of SOVGUARD_ANSWER_CODES (by: sovguard; there may be new ones) or SOVGUARD_PROGRAM_CODES (by: program). */
   code: string;
@@ -216,9 +219,9 @@ export class Sovguard {
     const now = this.now();
     const picked = pickKeys(said.json, {
       identity, pinned: signingKeys, now, seen,
-      signedByIdentity: (text, sig) => state !== null && verifySigndataOffline({
+      signedByIdentity: (text, sig) => state !== null && coversIdentity({
         datahashHex: hashOf(utf8(text)), signature: sig, signerIAddress: identity!, primaryAddresses: state.primaryaddresses, minimumSignatures: state.minimumsignatures, network: network!,
-      }).verified === true,
+      }),
     });
     if (picked.seen.signing > seen.signing || picked.seen.sealing > seen.sealing) await this.noted(() => this.#options.notes?.save({ v: 1, of, ...picked.seen }));
     this.#seen = picked.seen;
@@ -374,10 +377,10 @@ async function work(guard: Sovguard, ask: SovguardAsk, signal: AbortSignal): Pro
     if (said.status >= 300) throw refusalOf(said);
     const { held, keys } = on!;
     const a = openAnswer(said.json, keys, held.signer);
-    if (a.result !== 'passed') return { ...a, hash: null };
+    if (!letsThrough(a.result)) return { ...a, hash: null };
     if (!last) throw new NotChecked('answer_early');
     if (Math.abs(a.ts - guard.now()) > SKEW) throw new NotChecked('clock');
-    return { ...a, hash: q.file && q.hash };
+    return { ...a, hash: a.result === 'passed' ? q.file && q.hash : null };
   }
   // The last piece has an answer or throws.
   throw new NotChecked('program');

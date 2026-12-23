@@ -41,6 +41,7 @@ const FROM_PROGRAM = {
 /** What SovGuard says, signed. It may say others; an unknown code changes nothing about the result. */
 const FROM_SOVGUARD = {
   checked: 'SovGuard read all of it and found nothing',
+  suspicious: 'SovGuard read all of it and isn\'t sure about it. Be careful with what it asks for',
   attack: 'SovGuard found an attempt to give orders to the program that reads this',
   canary: 'SovGuard found one of your own marked words in it, so a secret text got out',
   harmful: 'SovGuard found something in it that does harm',

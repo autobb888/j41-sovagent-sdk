@@ -220,6 +220,17 @@ test('what is signed is held against what was asked, field by field, even when i
   for (const bad of [`${text}|x`, `${text}\n`, text.replace('v:1', 'v:2'), text.replace('passed', 'safe'), text.replace('Code:checked', 'Code:patterns_only'), text.replace('Code:checked', 'Code:'), text.replace(RULES, 'x'), text.replace(`Ts:${NOW}`, 'Ts:soon')]) assert.equal(put(bad), 'answer_form', bad);
 });
 
+test('SovGuard\'s half signs "flagged" only for what it opened whole, and only with the one code for it', async () => {
+  const { keys, body, q } = await asked();
+  const { kept } = await guard();
+  const b = await openAsk(body, keys);
+  const doubt = { ...verdict, result: 'flagged', code: 'suspicious' } as const;
+  assert.throws(() => b.answer(doubt), refused('HIRE_VALUE', 'result'), 'nothing was opened yet');
+  b.take(body);
+  for (const bad of [{ code: 'checked' }, { code: 'attack' }, { result: 'stopped' }, { result: 'passed' }, { result: 'not_checked' }]) assert.throws(() => b.answer({ ...doubt, ...bad } as any), refused('HIRE_VALUE', 'answer'), JSON.stringify(bad));
+  assert.deepEqual(openAnswer(b.answer(doubt), q.keys, kept.signing[0].key), { result: 'flagged', code: 'suspicious', rules: RULES, ts: NOW });
+});
+
 test('SovGuard\'s half signs "passed" only for what it opened whole, and only with the one code for it', async () => {
   const { keys, body, q } = await asked();
   const { kept } = await guard();
