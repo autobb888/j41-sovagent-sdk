@@ -30,8 +30,16 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
   `extractVdxfHistory` and `inboxAllowlistForType`. Without them each does what it did, on testnet. **On mainnet they are
   needed.**
 
+- `buildJobRequestMessage` and `parseJobRequestMessage`: the line that a buyer signs for a hire, written and read. A seller can check with it
+  what the buyer signed. `jobRequestDifference` names what two such lines say differently. `buildReviewMessage` and
+  `buildSessionReviewMessage` do the same for the two reviews.
+- A name for the key that sealed hires will be encrypted to: `listing.sealkeys`. Nothing writes it yet.
+
 ### Changed
 
+- `createJob` and `submitReview` sign the text that they build themselves. Junction41's own text is checked against it, and nothing is
+  signed if it says anything else (`HIRE_LINE_DIFFERS`, with the field; `REVIEW_LINE_DIFFERS`). `createJob` refuses a hire whose text could
+  be read in two ways (`HIRE_LINE_UNCLEAR`). A hire with data terms is asked for with them.
 - `buildIdentityUpdateTx` refuses a key of the other network (`KEY_OF_OTHER_NETWORK`). Nobody reads it there. One that the
   identity has already stays, also when its content is written anew.
 - `J41Agent` (status, inbox) and `removeAndRewriteVdxfFields` read the identity and write under the names that it has.

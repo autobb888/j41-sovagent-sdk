@@ -228,12 +228,21 @@ export {
   buildSelectClaimantsMessage,
   buildBountyAwardMessage,
   buildDepositReportMessage,
+  buildJobRequestMessage,
+  parseJobRequestMessage,
+  jobRequestDifference,
+  buildReviewMessage,
+  buildSessionReviewMessage,
   assertNotProtocolMessage,
   type AcceptMessageParams,
   type DeliverMessageParams,
   type DisputeRespondMessageParams,
   type ReworkAcceptMessageParams,
   type DepositReportParams,
+  type HireDataTerms,
+  type JobRequest,
+  type JobRequestParams,
+  type PaymentTerms,
 } from './signing/messages.js';
 
 export {

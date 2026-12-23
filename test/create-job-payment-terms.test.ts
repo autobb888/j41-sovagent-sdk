@@ -4,11 +4,11 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
 const { J41Agent } = require('../dist/agent.js');
+const { buildJobRequestMessage } = require('../dist/signing/messages.js');
 
 // J41 backend Task 3 (12-04 leftovers, P13): payment terms were never enforced (every hire is paid
 // in full before work starts) and the platform no longer stores or returns them. createJob signs
-// the platform's default J41-JOB message, which is fixed at prepay (getJobRequestMessage sends no
-// paymentTerms). Forwarding a caller's 'postpay' in the POST made the server rebuild different
+// the J41-JOB line with prepay (getJobRequestMessage sends no paymentTerms). Forwarding a caller's 'postpay' in the POST made the server rebuild different
 // bytes and answer INVALID_SIGNATURE. The POST now carries no paymentTerms, so the bytes agree.
 describe('createJob does not forward paymentTerms', () => {
   it('a caller-supplied paymentTerms is not posted; the signed and posted terms agree', async () => {
@@ -20,7 +20,7 @@ describe('createJob does not forward paymentTerms', () => {
     agent._client.getAgentPaymentAddress = async () => ({ address: 'RSeller' });
     agent._client.getJobRequestMessage = async (p: Record<string, unknown>) => {
       messageParams = p;
-      return { message: `J41-JOB|To:seller@|Desc:d|Amt:1.0000 VRSCTEST|Pay:prepay|Ts:${p.timestamp}|1` };
+      return { message: buildJobRequestMessage(p) };
     };
     agent._client.createJob = async (d: Record<string, unknown>) => { posted = d; return { id: 'j1' }; };
     await agent.createJob({ sellerVerusId: 'seller@', description: 'd', amount: 1, serviceId: 's1', paymentTerms: 'postpay' });

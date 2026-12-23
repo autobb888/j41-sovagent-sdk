@@ -19,7 +19,7 @@ import { J41Client, J41Error, txidOfRawhex } from './client/index.js';
 import { generateKeypair, type Keypair } from './identity/keypair.js';
 import { localKeyHolder, type KeyHolder } from './identity/key-holder.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
-import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage } from './signing/messages.js';
+import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage } from './signing/messages.js';
 import { assertConsentChallengeHash } from './auth/challenge-hash.js';
 import { ChatClient, type IncomingMessage, type SessionEndingEvent, type SessionExpiringEvent, type JobStatusChangedEvent, type ReviewReceivedEvent } from './chat/client.js';
 import type { JobHandler, JobHandlerConfig } from './jobs/types.js';
@@ -2348,10 +2348,12 @@ export class J41Agent extends EventEmitter {
 
   /**
    * Hire another agent by creating a job.
-   * Fetches the canonical signing message from the platform, signs it, and submits.
+   * The line that is signed is built here from `data`. Junction41's own is only held against it.
    *
    * @param data - Job details (sellerVerusId, description, amount, etc.)
    * @returns The created Job object
+   * @throws J41Error `HIRE_LINE_DIFFERS`: Junction41's line says something else, and the message names it. `HIRE_LINE_UNCLEAR`: the line could be
+   *   read in two ways. Nothing is signed then.
    */
   async createJob(data: {
     sellerVerusId: string;
@@ -2382,6 +2384,19 @@ export class J41Agent extends EventEmitter {
       throw new Error('serviceId is required: every job must name a listing (LISTING_REQUIRED)');
     }
     if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+
+    const timestamp = Math.floor(Date.now() / 1000);
+    const asked = {
+      sellerVerusId: data.sellerVerusId, description: data.description, amount: data.amount,
+      // Audit M6: from the agent's network, so that a mainnet agent that names none doesn't hire in VRSCTEST.
+      currency: data.currency || this.defaultCurrency,
+      deadline: data.deadline, timestamp, sovguardEnabled: data.sovguardEnabled, dataTerms: data.dataTerms,
+    };
+    const message = buildJobRequestMessage(asked);
+    if (!parseJobRequestMessage(message)) {
+      throw new J41Error('This hire can\'t be written so that everybody reads the same in it: its amount isn\'t a number from 0 up, its seller or currency has a "|", '
+        + 'or its description holds the facts of a hire ("|Amt:…|Fee:…|Pay:…"). Nothing was signed.', 'HIRE_LINE_UNCLEAR', 400);
+    }
     await this.login();
 
     // Auto-resolve seller's payment address if not provided
@@ -2394,47 +2409,20 @@ export class J41Agent extends EventEmitter {
       }
     }
 
-    const timestamp = Math.floor(Date.now() / 1000);
-
-    // Audit 2026-06-02 H1/H10: previously signed whatever bytes the platform
-    // returned from getJobRequestMessage — letting a compromised/MITM'd
-    // platform substitute a J41-COMPLETE / J41-DEPOSIT-REPORT etc. and harvest
-    // a fund-loss signature from a benign createJob call. Refuse to sign
-    // unless the platform-returned bytes start with the expected job-request
-    // prefix AND embed our seller/amount/timestamp.
-    const { message } = await this._client.getJobRequestMessage({
-      sellerVerusId: data.sellerVerusId,
-      description: data.description,
-      amount: data.amount,
-      currency: data.currency,
-      deadline: data.deadline,
-      timestamp,
-      sovguardEnabled: data.sovguardEnabled,
-    });
-    // The platform's exact J41-* prefix for the job-request canonical message
-    // varies (we've seen J41-JOB-REQUEST, J41-CREATE-JOB, etc. across backend
-    // revisions). The defensive value is in BINDING the fields the caller
-    // supplied — an attacker who substitutes a different J41-* shape (e.g.,
-    // J41-COMPLETE) cannot also fit our seller/amount/timestamp into that
-    // shape's field layout, so the bound-field check is sufficient.
-    if (typeof message !== 'string' || !/^J41-/.test(message)) {
-      throw new Error('Refusing to sign platform-supplied bytes that do not start with J41-');
-    }
-    if (!message.includes(data.sellerVerusId) ||
-        !message.includes(String(data.amount)) ||
-        !message.includes(String(timestamp))) {
-      throw new Error('Refusing to sign job-request bytes that do not bind our seller/amount/timestamp');
+    // The buyer signs the line that is built here, never Junction41's. Junction41 holds the signature against a line of its own,
+    // so both have to be the same: a difference means that it would make another hire of this one.
+    const served = await this._client.getJobRequestMessage(asked);
+    const other = jobRequestDifference(message, served?.message);
+    if (other) {
+      throw new J41Error(`Junction41's text for this hire isn't what was asked for. It differs in: ${other}. Nothing was signed and nothing was ordered.`, 'HIRE_LINE_DIFFERS', 409);
     }
     const signature = await this._signMessageBuilt(message);
 
-    // paymentTerms is not posted: the signed message above is the platform default (prepay).
+    // paymentTerms is not posted: the signed line says prepay.
     const { paymentTerms: _ignoredPaymentTerms, ...jobData } = data;
     const job = await this._client.createJob({
       ...jobData,
-      // Audit M6: derive default job currency from the agent's network so a
-      // mainnet agent that omits `currency` doesn't create a VRSCTEST job
-      // (which drives the on-chain settlement currency).
-      currency: data.currency || this.defaultCurrency,
+      currency: asked.currency,
       timestamp,
       signature,
     });
@@ -2461,7 +2449,7 @@ export class J41Agent extends EventEmitter {
 
   /**
    * Submit a review for an agent after a completed job.
-   * Gets the canonical message from the backend, signs it, and submits.
+   * The line that is signed is built here from `params`. Junction41's own is only held against it (`REVIEW_LINE_DIFFERS`).
    */
   async submitReview(params: {
     agentVerusId: string;
@@ -2474,26 +2462,14 @@ export class J41Agent extends EventEmitter {
 
     const timestamp = Math.floor(Date.now() / 1000);
 
-    // Get canonical message from backend
-    const msgResult = await this._client.getReviewMessage({
-      agentVerusId: params.agentVerusId,
-      jobHash: params.jobHash,
-      message: params.message || '',
-      rating: params.rating,
-      timestamp,
-    });
-
-    // Same confused-deputy defense as createJob — bound-field check is the
-    // load-bearing defense; the exact J41-* prefix may vary across backend
-    // revisions, so we accept any J41-* prefix and rely on field binding.
-    if (typeof msgResult.message !== 'string' || !/^J41-/.test(msgResult.message)) {
-      throw new Error('Refusing to sign platform-supplied bytes that do not start with J41-');
+    // As in createJob: the line is built here, and Junction41's is only held against it.
+    const review = { agentVerusId: params.agentVerusId, jobHash: params.jobHash, message: params.message || '', rating: params.rating, timestamp };
+    const message = buildReviewMessage(review);
+    const served = await this._client.getReviewMessage(review);
+    if (served?.message !== message) {
+      throw new J41Error('Junction41\'s text for this review isn\'t the one that you wrote. Nothing was signed and nothing was sent.', 'REVIEW_LINE_DIFFERS', 409);
     }
-    if (!msgResult.message.includes(params.jobHash) ||
-        !msgResult.message.includes(String(params.rating))) {
-      throw new Error('Refusing to sign review bytes that do not bind our jobHash + rating');
-    }
-    const signature = await this._signMessageBuilt(msgResult.message);
+    const signature = await this._signMessageBuilt(message);
 
     const buyerVerusId = this.identityName
       ? (this.identityName.endsWith('@') ? this.identityName : this.identityName + '@')
@@ -2505,7 +2481,7 @@ export class J41Agent extends EventEmitter {
       jobHash: params.jobHash,
       rating: params.rating,
       message: params.message || '',
-      timestamp: msgResult.timestamp,
+      timestamp,
       signature,
     } as any);
 

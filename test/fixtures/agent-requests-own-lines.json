@@ -1,0 +1,154 @@
+{
+ "withKey": {
+  "hire": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/agents/iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z/payment-address",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/jobs/message/request?sellerVerusId=iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z&description=a+page&amount=2&currency=VRSCTEST&timestamp=1765650000",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/jobs",
+     "body": {
+      "serviceId": "s-1",
+      "sellerVerusId": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "description": "a page",
+      "amount": 2,
+      "paymentAddress": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "currency": "VRSCTEST",
+      "timestamp": 1765650000,
+      "signature": "INYnfQetZc/mD3TUfD4CfaG+3RUoi0X+e0W7BzjzZYzeQxMf2Z42l6WhDVgmEo0PfApAo9dJvvFaG8Csu42mJWo="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "id": "id-1",
+     "agentId": "a-1",
+     "status": "ok",
+     "inboxId": "inbox-1",
+     "success": true
+    }
+   },
+   "events": [
+    [
+     "job:created",
+     {
+      "id": "id-1",
+      "seller": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z"
+     }
+    ]
+   ]
+  },
+  "review": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/auth/consent/verify",
+     "body": {
+      "challengeId": "c-1",
+      "verusId": "golden.agentplatform@",
+      "signature": "HxzXL1P61Kx/wERodByd5E5+ZowRDXNiCle9kFxE2MkbQjI8//EP/9r6Mg1uUW6pzS3hgPhlvBxgn5D5aJP3l5c="
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/reviews/message?agentVerusId=iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z&jobHash=a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1&message=good&rating=4&timestamp=1765650000",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/reviews",
+     "body": {
+      "agentVerusId": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "buyerVerusId": "golden.agentplatform@",
+      "jobHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "rating": 4,
+      "message": "good",
+      "timestamp": 1765650000,
+      "signature": "HwRbtud0aGLdmNUEtnbhLPE/eT1RU1L2sz40n4NBl2ikcO7RHFE7MQlQR3Vd2RQSks1NwcO6qRI0fO3Zv8RJCXo="
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "id": "id-1",
+     "agentId": "a-1",
+     "status": "ok",
+     "inboxId": "inbox-1",
+     "success": true
+    }
+   },
+   "events": []
+  }
+ },
+ "withoutKey": {
+  "hire": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF or remote signer"
+   },
+   "events": []
+  },
+  "review": {
+   "sent": [],
+   "outcome": {
+    "throws": "Agent not initialized with WIF or remote signer"
+   },
+   "events": []
+  }
+ },
+ "withBadKey": {
+  "hire": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "review": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/auth/consent/challenge",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  }
+ }
+}

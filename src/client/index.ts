@@ -1835,6 +1835,7 @@ export class J41Client {
     deadline?: string;
     timestamp?: number;
     sovguardEnabled?: boolean;
+    dataTerms?: CreateJobData['dataTerms'];
   }): Promise<JobRequestMessage> {
     const query = new URLSearchParams();
     query.set('sellerVerusId', params.sellerVerusId);
@@ -1844,6 +1845,11 @@ export class J41Client {
     if (params.deadline) query.set('deadline', params.deadline);
     if (params.timestamp != null) query.set('timestamp', String(params.timestamp));
     if (params.sovguardEnabled === false) query.set('sovguardEnabled', 'false');
+    const { retention, allowTraining, allowThirdParty, requireDeletionAttestation } = params.dataTerms ?? {};
+    if (retention) query.set('retention', retention);
+    if (allowTraining) query.set('allowTraining', 'true');
+    if (allowThirdParty) query.set('allowThirdParty', 'true');
+    if (requireDeletionAttestation === false) query.set('requireDeletion', 'false');
     const res = await this.request<{ data: JobRequestMessage }>('GET', `/v1/jobs/message/request?${query}`);
     return res.data;
   }

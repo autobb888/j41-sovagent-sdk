@@ -199,5 +199,8 @@ export function buildDepositReportMessage(params: DepositReportParams): string {
   return `J41-DEPOSIT-REPORT|Buyer:${params.buyerVerusId}|Seller:${params.sellerVerusId}|Txid:${params.txid}|Amt:${params.amount}|Nonce:${params.nonce}|Ts:${params.timestamp}|I attest I sent this deposit and claim its credit.`;
 }
 
+// The line of a hire, and those of the reviews.
+export * from './job-request';
+
 // Standing-access contract texts (harness gateway, map §3.2).
 export * from './contract-messages';

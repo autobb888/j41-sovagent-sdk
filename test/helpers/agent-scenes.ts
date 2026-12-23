@@ -4,6 +4,8 @@
  * (`npx tsx scripts/make-agent-requests.ts`), and is never made again: whatever holds the key, these requests stay.
  * agent-requests-9ae9314.json has the one scene that changed on purpose before the key holder came in: a registration sends only
  * what Junction41 keeps. It was made with this from the agent of 9ae9314, which held its key itself, and is never made again either.
+ * agent-requests-own-lines.json has the two that changed when the agent began to build the line of a hire and of a review itself
+ * (2.20.0): the currency goes along in the question, and the signed text is the whole line.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,6 +13,7 @@ import { J41Agent, type J41AgentConfig } from '../../src/agent';
 import { txidOfRawhex } from '../../src/client/index';
 import { keypairFromWIF } from '../../src/identity/keypair';
 import { buildP2IDScript } from '../../src/tx/payment';
+import { buildJobRequestMessage, buildReviewMessage } from '../../src/signing/messages';
 import { VDXF_KEYS, makeSubDD, removeAndRewriteVdxfFields } from '../../src/onboarding/vdxf';
 import { goldenWif } from './signing-goldens';
 
@@ -51,8 +54,13 @@ function answer(method: string, path: string, body: any): unknown {
   if (at === '/v1/onboard/status/o-1') return { status: 'registered', identity: 'golden.agentplatform@', iAddress: ID };
   if (at === '/v1/me/jobs') return { data: [{ ...JOB, status: 'requested' }] };
   if (method === 'GET' && at === '/v1/jobs/job-1') return { data: JOB };
-  if (at === '/v1/jobs/message/request') return { data: { message: `J41-JOB-REQUEST|To:${query.get('sellerVerusId')}|Amt:${query.get('amount')}|Ts:${query.get('timestamp')}` } };
-  if (at === '/v1/reviews/message') return { data: { message: `J41-REVIEW|Job:${query.get('jobHash')}|Rating:${query.get('rating')}|Ts:${query.get('timestamp')}`, timestamp: Number(query.get('timestamp')) } };
+  const [timestamp, asked] = [Number(query.get('timestamp')), (name: string) => query.get(name) as string];
+  if (at === '/v1/jobs/message/request') {
+    return { data: { message: buildJobRequestMessage({ sellerVerusId: asked('sellerVerusId'), description: asked('description'), amount: asked('amount'), currency: asked('currency'), timestamp }) } };
+  }
+  if (at === '/v1/reviews/message') {
+    return { data: { message: buildReviewMessage({ agentVerusId: asked('agentVerusId'), jobHash: asked('jobHash'), rating: Number(asked('rating')), message: asked('message'), timestamp }), timestamp } };
+  }
   if (at.endsWith('/statements/message')) {
     return { data: { message: statement.message, text: statement.text, timestamp: statement.timestamp, target: { kind: statement.targetKind, id: statement.targetId, ruleId: statement.ruleId }, evidenceDigest: statement.evidenceDigest, textSha256: statement.textSha256 } };
   }
@@ -180,6 +188,7 @@ export const BAD_KEY = 'not-a-key';
 
 export type AgentRequests = Record<'withKey' | 'withoutKey' | 'withBadKey', Record<string, Played>>;
 export const readAgentRequests = (): AgentRequests => {
-  const [stored, later] = [JSON.parse(readFileSync(AGENT_REQUESTS_FILE, 'utf8')), fixture('agent-requests-9ae9314.json')] as AgentRequests[];
-  return { withKey: { ...stored.withKey, ...later.withKey }, withoutKey: { ...stored.withoutKey, ...later.withoutKey }, withBadKey: { ...stored.withBadKey, ...later.withBadKey } };
+  const made: AgentRequests[] = ['agent-requests.json', 'agent-requests-9ae9314.json', 'agent-requests-own-lines.json'].map(fixture);
+  const latest = (part: keyof AgentRequests) => Object.assign({}, ...made.map((of) => of[part]));
+  return { withKey: latest('withKey'), withoutKey: latest('withoutKey'), withBadKey: latest('withBadKey') };
 };
