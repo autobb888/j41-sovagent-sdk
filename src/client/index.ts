@@ -2099,6 +2099,8 @@ export class J41Client {
   // sealed; HireFrames, sealFile and openFileInto open it. The hire, its accept, its delivery and its dispute are the
   // same steps as those of other hires, with signed lines in the place of words.
 
+  // `deadlineMs`: the longest that a call may take with all its repeats.
+
   /** Places the order of a sealed hire (`line` from buildHireLine, the rest from sealHirePacket). The same line again gives the same job. */
   async createSealedHire(order: SealedHireOrder): Promise<Job> {
     const { line, signature, packet, wrap, buyerJobKey, buyerSigKey } = order;
@@ -2122,8 +2124,8 @@ export class J41Client {
   }
 
   /** Tells the other side that this side can't read the hire any more (buildKeysLost). It can't be taken back; the first one counts. */
-  async reportKeysLost(jobId: string, { text, signature }: SignedHireLine): Promise<{ no: number }> {
-    const res = await this.request<{ data: { no: number } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/keys-lost`, { v: 2, text, signature }, { idempotent: true, check: hasPlace });
+  async reportKeysLost(jobId: string, { text, signature }: SignedHireLine, opts: { deadlineMs?: number } = {}): Promise<{ no: number }> {
+    const res = await this.request<{ data: { no: number } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/keys-lost`, { v: 2, text, signature }, { idempotent: true, ...opts, check: hasPlace });
     return res.data;
   }
 
@@ -2179,14 +2181,14 @@ export class J41Client {
   }
 
   /** The files of a sealed hire, from both sides. */
-  async listHireFiles(jobId: string): Promise<HireFileState[]> {
-    const res = await this.request<{ data: HireFileState[] }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/sealed-files`, undefined, { check: (d) => Array.isArray(d) && d.every((f) => isRecord(f) && isFileState(f.stored)(f)) });
+  async listHireFiles(jobId: string, opts: { deadlineMs?: number } = {}): Promise<HireFileState[]> {
+    const res = await this.request<{ data: HireFileState[] }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/sealed-files`, undefined, { ...opts, check: (d) => Array.isArray(d) && d.every((f) => isRecord(f) && isFileState(f.stored)(f)) });
     return res.data;
   }
 
   /** Takes back a file of one's own that isn't complete. */
-  async deleteHireFile(jobId: string, stored: string): Promise<{ deleted: boolean }> {
-    const res = await this.request<{ data: { deleted: boolean } }>('DELETE', `/v1/jobs/${encodeURIComponent(jobId)}/sealed-files/${encodeURIComponent(stored)}`, undefined, { check: (d) => isRecord(d) && typeof d.deleted === 'boolean' });
+  async deleteHireFile(jobId: string, stored: string, opts: { deadlineMs?: number } = {}): Promise<{ deleted: boolean }> {
+    const res = await this.request<{ data: { deleted: boolean } }>('DELETE', `/v1/jobs/${encodeURIComponent(jobId)}/sealed-files/${encodeURIComponent(stored)}`, undefined, { ...opts, check: (d) => isRecord(d) && typeof d.deleted === 'boolean' });
     return res.data;
   }
 
