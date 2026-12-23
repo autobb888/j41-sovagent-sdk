@@ -3657,6 +3657,10 @@ export interface SealedHireView {
   sovguard: { toBuyer: 'j41' | null; toSeller: 'j41' | null };
   /** The place of the newest message or event: ask for more only when it is past what you have. */
   last: number;
+  /** What was sealed for the seller, the seller's answer, and the line that names the delivery: each null while there is none, or once it is removed. Only where one job is asked for. */
+  order?: Omit<SealedHireOrder, 'line' | 'signature'> | null;
+  accept?: SealedHireAccept | null;
+  delivery?: SignedHireLine | null;
 }
 
 /** A message or an event of a sealed hire: `frame` is there for a message, `event` for an event. */
@@ -3702,9 +3706,6 @@ export interface Job {
   sealed?: SealedHireView;
   /** The line that the buyer signed for this hire, for its two parties. */
   hire?: SignedHireLine & { form?: string };
-  /** What was sealed for the seller; null once it is removed. Only where one job is asked for, as are the next two. */
-  order?: Omit<SealedHireOrder, 'line' | 'signature'> | null;
-  accept?: SealedHireAccept | null;
   status: 'requested' | 'accepted' | 'in_progress' | 'paused' | 'delivered' | 'completed' | 'disputed' | 'rework' | 'resolved' | 'resolved_rejected' | 'cancelled' | 'defaulted' | 'attach_failed' | 'failed';
   buyerVerusId: string;
   sellerVerusId: string;
