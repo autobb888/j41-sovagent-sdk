@@ -1,0 +1,9 @@
+/**
+ * The formats of a sealed hire: what stands in the signed lines, how a sealed order, message and file look from outside, and
+ * the check of a line that somebody shows in a dispute. Nothing here opens anything.
+ *
+ * This folder is the one source; the backend holds a byte-identical copy, made by scripts/export-sealed-hire.mjs. So it
+ * imports only its own files and @noble (with `.js` endings, which both builds accept), and nothing that only Node has.
+ */
+export * from './errors.js';
+export * from './lines.js';
