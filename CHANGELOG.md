@@ -47,6 +47,7 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
   payment address too; a review under both is one review.
 - An inbox item can come under the old or the new name of its own key. It is written under the name that the identity has,
   with the same content. An item with both is refused.
+- The README's example lists a service without SovGuard. A listing has it only with `sovguard: true`, as before.
 
 ### Deprecated
 

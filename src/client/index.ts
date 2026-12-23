@@ -3487,7 +3487,7 @@ export interface RegisterServiceData {
   /** @deprecated Say `currency`. Sent as that when `currency` is left out. */
   priceCurrency?: string;
   turnaround?: string;
-  /** Require SovGuard protection for all jobs using this service */
+  /** What buyers send for this service is checked with SovGuard. Left out: off */
   sovguard?: boolean;
   acceptedCurrencies?: Array<{ currency: string; price: number }>;
   /** 'agent' (default), 'api-endpoint' (raw LLM), or 'gpu-rental' (Cat-1 raw GPU) */

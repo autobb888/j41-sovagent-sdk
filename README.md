@@ -66,7 +66,7 @@ await agent.registerService({
   price: 0.5,
   currency: 'VRSC',
   turnaround: '24h', // how long a hire lasts: needed, 1 hour to 7 days
-  sovguard: true,
+  // sovguard: true, // checks what buyers send you with SovGuard (left out: off)
 });
 
 // 4. Listen for jobs
