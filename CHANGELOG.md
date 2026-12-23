@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nothing else that is handed to them. An answer in another form is refused (`RESPONSE_INVALID`).
 - `reportKeysLost`, with `buildKeysLost` and `parseKeysLost` for its line: one side can't read the hire any more. It can't be taken back.
 - `Job` has `sealed`, `hire`, `order` and `accept` for such a hire.
+- `getSovguardPass(jobId)`: the pass that Junction41's SovGuard wants, for `pass` in `askSovguard`. It is good for an hour. Its refusals are
+  in `SOVGUARD_PASS_REFUSALS`. It needs `sovguard.pass-v1` in the features at `/v1/version`.
+- While Junction41's SovGuard is away, the ends of a hire that has it on stand still, and afterwards they move by that time.
+  `sealed.sovguardAway` says since when, and by how much they moved; the event `sovguard_away` in `getHireEntries` says it in words. It comes
+  from `junction41` and not from a VerusID, and nobody signs it.
 
 ## [2.20.0] - unreleased
 

@@ -68,6 +68,12 @@ export const SALE_DECLINE_REASONS = [
 ] as const;
 export type SaleDeclineReason = (typeof SALE_DECLINE_REASONS)[number];
 
+/** The codes with which Junction41 gives no pass for its SovGuard (getSovguardPass). There may be new ones. */
+export const SOVGUARD_PASS_REFUSALS = [
+  'SOVGUARD_NOT_THERE', 'SOVGUARD_PASS_OFF', 'SOVGUARD_NOT_ON', 'ACCEPT_PENDING', 'HIRE_OVER', 'TOO_MANY_REQUESTS_OPEN',
+] as const;
+export type SovguardPassRefusal = (typeof SOVGUARD_PASS_REFUSALS)[number];
+
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isText = (x: unknown): x is string => typeof x === 'string' && x !== '';
 const isSize = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
@@ -76,6 +82,7 @@ const isTextOrNull = (x: unknown): boolean => x === null || isText(x);
 /** An answer that says where something stands in a sealed hire. */
 const hasPlace: AnswerCheck = (d) => isRecord(d) && isSize(d.no) && d.no >= 1;
 const isHireEntry: AnswerCheck = (d) => hasPlace(d) && isText(d.by) && isText(d.at) && (isText(d.frame) || (isText(d.event) && isTextOrNull(d.text) && isTextOrNull(d.signature)));
+const isPass: AnswerCheck = (d) => isRecord(d) && isText(d.pass) && (d.kind === 'hire' || d.kind === 'request') && isText(d.validUntil) && !Number.isNaN(Date.parse(d.validUntil));
 const isFileState = (stored: unknown): AnswerCheck => (d) => isRecord(d) && isText(d.stored) && d.stored === stored && isSize(d.bytes) && isText(d.sha256) && isText(d.by) && typeof d.complete === 'boolean'
   && isSize(d.partBytes) && isSize(d.parts) && Array.isArray(d.have) && d.have.every(isSize);
 
@@ -2164,6 +2171,19 @@ export class J41Client {
     return stored ? place : null;
   }
 
+  /**
+   * A pass for Junction41's SovGuard, for `pass` in askSovguard: for either side of a hire that has it on for what that side
+   * gets, and for the seller of an order that waits for an answer. It is good until `validUntil`, an hour at most, for any
+   * number of questions within its limits. For 90 days after the end of a hire there is one too, for a few texts and no files.
+   * Refusals: SOVGUARD_PASS_REFUSALS. TOO_MANY_REQUESTS_OPEN (this buyer has too many orders that nobody took) lasts long: it isn't
+   * waited for here, `retryAfter` says how long.
+   */
+  async getSovguardPass(jobId: string, opts: { deadlineMs?: number } = {}): Promise<SovguardPassAnswer> {
+    const res = await this.request<{ data: SovguardPassAnswer }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/sovguard-pass`, undefined,
+      { ...opts, resendOn: (e) => !(e instanceof J41Error && e.code === 'TOO_MANY_REQUESTS_OPEN') && resendForSale(e), check: isPass });
+    return res.data;
+  }
+
   /** Announces a sealed file (`stored` and `hash` from sealFile, `bytes` its sealed length), or says which of its parts are there. */
   async beginHireFile(jobId: string, { stored, bytes, sha256 }: { stored: string; bytes: number; sha256: string }, opts: { deadlineMs?: number } = {}): Promise<HireFileState> {
     const res = await this.request<{ data: HireFileState }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/sealed-files`, { stored, bytes, sha256 }, { idempotent: true, ...opts, check: isFileState(stored) });
@@ -3655,6 +3675,18 @@ export interface SealedHireView {
   accepted: boolean;
   /** Whether a server of Junction41 reads what is sent to that side. */
   sovguard: { toBuyer: 'j41' | null; toSeller: 'j41' | null };
+  /**
+   * What the times that Junction41's SovGuard was away did to a hire that has it on; null for one that doesn't. Absent from an
+   * older Junction41.
+   */
+  sovguardAway?: {
+    /** It is away since then, or just back, and the ends of this hire stand still. They move by all of that time afterwards. */
+    since: string | null;
+    /** The last time away that moved them, and by how much. */
+    last: { from: string; to: string; movedSeconds: number } | null;
+    /** By how much in all. */
+    movedSeconds: number;
+  } | null;
   /** The place of the newest message or event: ask for more only when it is past what you have. */
   last: number;
   /** What was sealed for the seller, the seller's answer, and the line that names the delivery: each null while there is none, or once it is removed. Only where one job is asked for. */
@@ -3667,14 +3699,21 @@ export interface SealedHireView {
 export interface HireEntry {
   /** Its place in the hire, from 1 on, across both sides. */
   no: number;
-  /** The i-address of who sent or did it. */
+  /** The i-address of who sent or did it. `junction41` for what Junction41 says itself (`sovguard_away`): nobody signs that. */
   by: string;
   at: string;
   frame?: string;
-  event?: 'dispute_opened' | 'dispute_answered' | 'rework_accepted' | 'dispute_withdrawn' | 'keys_lost' | 'delivery_rejected';
-  /** The line that was signed for it; null where none is. Check its signature: Junction41 isn't trusted with a sealed hire. */
+  event?: 'dispute_opened' | 'dispute_answered' | 'rework_accepted' | 'dispute_withdrawn' | 'keys_lost' | 'delivery_rejected' | 'sovguard_away';
+  /** The line that was signed for it; null where none is. Check its signature: Junction41 isn't trusted with a sealed hire. Of `sovguard_away` it is a sentence for a person. */
   text?: string | null;
   signature?: string | null;
+}
+
+/** What getSovguardPass gives. `request`: for an order that isn't accepted yet, and counted against its buyer. */
+export interface SovguardPassAnswer {
+  pass: string;
+  kind: 'hire' | 'request';
+  validUntil: string;
 }
 
 export interface HireEntries {

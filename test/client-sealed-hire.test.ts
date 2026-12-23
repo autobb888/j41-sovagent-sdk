@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { J41Client, J41Error, buildKeysLost, type HireEntry, type HireFileState } from '../src/index.js';
+import { J41Client, J41Error, SOVGUARD_PASS_REFUSALS, buildKeysLost, type HireEntry, type HireFileState, type SealedHireView } from '../src/index.js';
 import { JOB } from './fixtures/sale-answers.js';
 import { aSignature } from './helpers/a-signature';
 
@@ -50,6 +50,9 @@ const LINE = { text: buildKeysLost({ ref: h64('ab'), ts: 1_766_470_000 }), signa
 const FRAME: HireEntry = { no: 1, by: 'i1', at: '2026-12-23T00:00:00.000Z', frame: '{"v":2}' };
 const EVENT: HireEntry = { no: 3, by: 'i2', at: '2026-12-23T00:00:01.000Z', event: 'keys_lost', text: LINE.text, signature: SIG };
 const REJECTED: HireEntry = { no: 4, by: 'i1', at: '2026-12-23T00:00:02.000Z', event: 'delivery_rejected', text: null, signature: null };
+/** Junction41's own line in a hire: from no VerusID, and signed by nobody. */
+const AWAY: HireEntry = { no: 5, by: 'junction41', at: '2026-12-23T00:00:03.000Z', event: 'sovguard_away', text: 'SovGuard was away from … to …. Your times in this hire moved by 25 min.', signature: null };
+const PASS = { pass: 'j41p1.eyJ2IjoxfQ.c2ln', kind: 'hire', validUntil: '2026-12-23T01:00:00.000Z' };
 const META = { next: 4, more: false, last: 4, textsRemovedAt: null };
 const FILE: HireFileState = { stored: STORED, bytes: 1000, sha256: sha256(PART), by: 'i1', at: '2026-12-23T00:00:00.000Z', complete: false, partBytes: 8_388_608, parts: 1, have: [] };
 const DONE = { ...FILE, complete: true, have: [1] };
@@ -64,9 +67,11 @@ const CASES: Case[] = [
   ['reportKeysLost', (c) => c.reportKeysLost(ID, LINE), { method: 'POST', url: `${PATH}/keys-lost`, body: { v: 2, ...LINE } }, { no: 3 }],
   ['sendHireFrame', (c) => c.sendHireFrame(ID, FRAME.frame!), { method: 'POST', url: `${PATH}/frames`, body: { frame: FRAME.frame } }, { no: 7, hash: h64('d'), missing: { from: 2, to: 3 } }],
   ['getHireEntries', (c) => c.getHireEntries(ID), { method: 'GET', url: `${PATH}/frames?after=0&limit=100` }, [FRAME, EVENT, REJECTED], { entries: [FRAME, EVENT, REJECTED], ...META }, META],
+  ['getHireEntries with what Junction41 says itself', (c) => c.getHireEntries(ID, { after: 4 }), { method: 'GET', url: `${PATH}/frames?after=4&limit=100` }, [AWAY], { entries: [AWAY], ...META }, META],
   ['getHireEntries from a place on', (c) => c.getHireEntries(ID, { after: 3, limit: 5 }), { method: 'GET', url: `${PATH}/frames?after=3&limit=5` }, [], { entries: [], ...META }, META],
   ['findHireFrame', (c) => c.findHireFrame(ID, h64('d')), { method: 'GET', url: `${PATH}/frames/by-hash/${h64('d')}` }, { stored: true, no: 2, kind: 'chat', by: 'i1', at: 'x' }, { no: 2, kind: 'chat', by: 'i1', at: 'x' }],
   ['findHireFrame, never seen', (c) => c.findHireFrame(ID, h64('d')), { method: 'GET', url: `${PATH}/frames/by-hash/${h64('d')}` }, { stored: false }, null],
+  ['getSovguardPass', (c) => c.getSovguardPass(ID), { method: 'POST', url: `${PATH}/sovguard-pass` }, PASS],
   ['beginHireFile', (c) => c.beginHireFile(ID, { ...FILE, name: 'secret.txt' } as any), { method: 'POST', url: `${PATH}/sealed-files`, body: { stored: STORED, bytes: 1000, sha256: sha256(PART) } }, FILE],
   ['listHireFiles', (c) => c.listHireFiles(ID), { method: 'GET', url: `${PATH}/sealed-files` }, [DONE, FILE]],
   ['deleteHireFile', (c) => c.deleteHireFile(ID, STORED), { method: 'DELETE', url: `${PATH}/sealed-files/${STORED}` }, { deleted: true }],
@@ -112,7 +117,7 @@ describe('an answer that isn\'t one', () => {
     reportKeysLost: [{ no: 0 }, { no: '3' }], sendHireFrame: [{ no: 7 }, { hash: h64('d') }],
     getHireEntries: [{}, [{ ...FRAME, no: 0 }], [{ no: 1, by: 'i1', at: 'x' }], [{ ...EVENT, text: 5 }], [null]],
     findHireFrame: [{}, { stored: true }, { stored: 'no' }], beginHireFile: [{ ...FILE, stored: 'cd'.repeat(16) }, { ...FILE, have: [-1] }, { ...FILE, complete: 1 }],
-    listHireFiles: [{}, [{ ...FILE, sha256: null }]], deleteHireFile: [{}],
+    listHireFiles: [{}, [{ ...FILE, sha256: null }]], deleteHireFile: [{}], getSovguardPass: [{}, { ...PASS, pass: '' }, { ...PASS, kind: 'free' }, { ...PASS, validUntil: 'soon' }, { ...PASS, validUntil: 5 }, 'j41p1.x.y'],
   };
   for (const [name, call, , , , meta] of CASES) {
     for (const data of wrong[name] ?? []) {
@@ -153,4 +158,27 @@ describe('sent again', () => {
       assert.equal(seen.length, 1);
     }
   });
+  it('getSovguardPass: each refusal goes to the caller at once, with its code and when to ask again', async () => {
+    const status: Record<(typeof SOVGUARD_PASS_REFUSALS)[number], number> = {
+      SOVGUARD_NOT_THERE: 503, SOVGUARD_PASS_OFF: 503, SOVGUARD_NOT_ON: 409, ACCEPT_PENDING: 409, HIRE_OVER: 409, TOO_MANY_REQUESTS_OPEN: 429,
+    };
+    assert.deepEqual([...SOVGUARD_PASS_REFUSALS].sort(), Object.keys(status).sort());
+    for (const code of SOVGUARD_PASS_REFUSALS) {
+      const { c, seen } = await answering(refusal(status[code], code, code === 'TOO_MANY_REQUESTS_OPEN' ? { 'retry-after': '3600' } : {}));
+      await assert.rejects(c.getSovguardPass(ID), (e: any) => e instanceof J41Error && e.code === code && e.statusCode === status[code] && e.retryAfter === (code === 'TOO_MANY_REQUESTS_OPEN' ? 3600 : undefined));
+      assert.equal(seen.length, 1, code);
+    }
+    // The limit for all calls passes in a minute, so that one is waited for.
+    const { c, seen } = await answering(refusal(429, 'RATE_LIMITED', { 'retry-after': '20' }), { body: { data: PASS } });
+    assert.deepEqual(await c.getSovguardPass(ID), PASS);
+    assert.equal(seen.length, 2);
+  });
+});
+
+it('a job says since when its times stand still because SovGuard is away, and by how much they moved', async () => {
+  const sovguardAway: SealedHireView['sovguardAway'] = { since: null, last: { from: '2026-12-23T10:00:00.000Z', to: '2026-12-23T10:25:07.000Z', movedSeconds: 1507 }, movedSeconds: 1507 };
+  for (const away of [sovguardAway, null, undefined]) {
+    const { c } = await answering({ body: { data: { ...VIEW, sealed: { ...VIEW.sealed, sovguardAway: away } } } });
+    assert.deepEqual((await c.getJob(ID)).sealed?.sovguardAway, away);
+  }
 });
