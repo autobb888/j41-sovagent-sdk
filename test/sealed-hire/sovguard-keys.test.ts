@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ed25519 } from '@noble/curves/ed25519';
 import bs58check from 'bs58check';
 import { buildKeyBindingText } from '../../src/signing/contract-messages';
 import { jcsDatahash, verifySigndataOffline } from '../../src/identity/witness-verify';
 import { decodeSealPublicKey } from '../../src/contracts/wire';
-import { ANY_SOVGUARD, pickKeys, readSealingBinding, readSigningBinding, type KeyList } from '../../src/sealed-hire/sovguard/bindings';
+import { ANY_SOVGUARD, pickKeys, readSealingBinding, readSigningBinding, sealingText, type KeyList } from '../../src/sealed-hire/sovguard/bindings';
 import { coversIdentity } from '../../src/sealed-hire/sovguard/identity-signature';
 import { makeSealingKey, makeSigningKey } from '../../src/sealed-hire/sovguard/make-keys';
 import { changed, fixedRandom, hex, refused } from './helper';
@@ -74,6 +75,7 @@ async function scene() {
   const fresh = await sealingKey('fresh', now, NOW - 3600);
   return { now, next, old, fresh, trust: { identity: GUARD_ID, pinned: [now.key, next.key], signedByIdentity: signedBy(), now: NOW, seen: { signing: 0, sealing: 0 } } };
 }
+const byHand = (binding: string, secret: Uint8Array) => ({ binding, sig: Buffer.from(ed25519.sign(Buffer.from(binding), secret)).toString('base64url') });
 const code = (fn: () => unknown): string => {
   try {
     fn();
@@ -99,6 +101,23 @@ test('the newest sealing key that is in force is taken, with the key that vouche
   assert.equal(pickKeys(list([s.now, s.next], [s.fresh]), later).signer, s.now.key);
   // Entries that this program doesn't know don't stand in the way of one that is right.
   assert.equal(pickKeys(list([signingKey('a third one', NOW), s.now], [s.fresh]), s.trust).signer, s.now.key);
+});
+
+test('a sealing key that is said to last longer than the key that vouches for it ends with that one', async () => {
+  const s = await scene();
+  const { trust } = s;
+  const b = { ...readSealingBinding(s.fresh.binding!)!, epoch: NOW + 6 * DAY, from: NOW + 6 * DAY, exp: NOW + 14 * DAY };
+  const long = { key: s.fresh.key, ...byHand(sealingText(b), s.now.secret) };
+  assert.equal(pickKeys(list([s.now], [long]), { ...trust, now: NOW + 7 * DAY }).until, NOW + 10 * DAY);
+});
+
+test('half of a sealing key swapped is a swapped key', async () => {
+  const s = await scene();
+  const other = await sealingKey('other', s.now, NOW - 3600);
+  const [mine, theirs] = [s.fresh, other].map((k) => Buffer.from(k.key, 'base64url'));
+  for (const key of [Buffer.concat([theirs.subarray(0, 43), mine.subarray(43)]), Buffer.concat([mine.subarray(0, 43), theirs.subarray(43)])]) {
+    assert.equal(code(() => pickKeys(list([s.now], [{ ...s.fresh, key: key.toString('base64url') }]), s.trust)), 'keys_signature');
+  }
 });
 
 test('a swapped, foreign or unsigned key is refused, each with its reason', async () => {

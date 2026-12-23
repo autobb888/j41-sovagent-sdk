@@ -86,17 +86,20 @@ test('old keys served again: refused, also after a restart when the program keep
   const kept: any = { saved: null };
   const notes = { load: () => kept.saved, save: (n: any) => { kept.saved = JSON.parse(JSON.stringify(n)); } };
   const g = guardOf(f, { notes });
+  const forgetful = guardOf(f);
   assert.equal((await ask(g)).result, 'passed');
   f.clock.now = NOW + 6 * DAY;
   f.kept.sealing.push(await sealingKey('next week', f.signing, f.clock.now));
   await f.reload();
   assert.equal((await ask(g)).result, 'passed');
+  assert.equal((await ask(forgetful)).result, 'passed');
   assert.deepEqual(kept.saved, { v: 1, of: GUARD_ID, signing: NOW - DAY, sealing: NOW + 6 * DAY });
   // The first one still counts by its dates. Somebody who has its secret half would like it back.
   f.list = before;
   f.clock.now += 700;
   assert.equal(await why(ask(g)), 'keys_old');
   assert.equal(await why(ask(guardOf(f, { notes }))), 'keys_old');
+  assert.equal(await why(ask(forgetful)), 'keys_old', 'as long as it runs');
   assert.equal((await ask(guardOf(f))).result, 'passed', 'without a note nobody can know');
   // The note is another SovGuard's, or can't be read.
   kept.saved = { ...kept.saved, of: OTHER_ID };
@@ -176,7 +179,7 @@ test('busy, no answer, too late and a wrong version are told apart', async () =>
   assert.deepEqual([busy.result, busy.code, busy.by, busy.retryAfter], ['not_checked', 'busy', 'program', 7]);
   assert.match(busy.why, /7 seconds/);
   assert.equal(await why(says(new Response('', { status: 429, headers: { 'retry-after': '1' } }))), 'busy');
-  for (const wait of ['0', '-1', 'soon', '99999', '1.5']) assert.equal(await why(says(new Response('', { status: 503, headers: { 'retry-after': wait } }))), 'no_answer', wait);
+  for (const wait of ['0', '-1', 'soon', '3601', '99999', '1.5']) assert.equal(await why(says(new Response('', { status: 503, headers: { 'retry-after': wait } }))), 'no_answer', wait);
   assert.equal(await why(says(new Response('bad gateway', { status: 502 }))), 'no_answer');
   assert.equal(await why(says(new Response('{"error":"Not found"}', { status: 404 }))), 'no_answer');
   assert.equal(await why(says(async () => { throw new TypeError('fetch failed'); })), 'no_answer');
@@ -205,8 +208,10 @@ test('the caller\'s time limit counts for all of it, wherever it hangs, and leav
   assert.equal(await why(ask(warm, message, short)), 'too_late');
   assert.ok(Date.now() - started < 5000);
   f.between = null;
+  const timers = () => process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length;
+  const before = timers();
   assert.equal((await ask(warm, message, { timeoutMs: 600_000 })).result, 'passed');
-  // One loading of the keys that hangs doesn't hold up the next question for ever.
+  assert.equal(timers(), before);
   for (const timeoutMs of [0, -1, 1.5, NaN, '5', undefined, 4_000_000]) assert.equal(await why(ask(warm, message, { timeoutMs })), 'value', String(timeoutMs));
 });
 
@@ -397,7 +402,7 @@ test('after a change of the key in the middle of the day a file starts anew by i
   assert.equal((await ask(g, { what: 'file', source: inBits(bytes), file: entry, mode: 'user_chat' })).result, 'passed');
 });
 
-test('over a real connection: a message, a file, busy, sent elsewhere, hung up, no end, nobody there', async (t) => {
+test('over a real connection: a message, a file, busy, sent elsewhere, hung up, no end, nobody there', { timeout: 60_000 }, async (t) => {
   const f = await fakeSovguard({ own: true });
   let instead: RequestListener | null = null;
   const server = createServer(async (req, res) => {

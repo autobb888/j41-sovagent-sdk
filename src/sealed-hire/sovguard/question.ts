@@ -92,9 +92,10 @@ const contentText = (q: SovguardQuestion, nonce: string): string =>
 
 function readContent(text: string | null): SovguardQuestion | null {
   try {
-    const { v, nonce, key, ...rest } = JSON.parse(text!);
+    const { v: _v, nonce, key, ...rest } = JSON.parse(text!);
     const q: SovguardQuestion = { ...rest, key: fixedB64u(key, 32) };
-    return v === 1 && isHash(nonce) && wrongValue(q) === null && contentText(q, nonce) === text ? q : null;
+    // contentText writes version 1, so another one isn't the same text.
+    return isHash(nonce) && wrongValue(q) === null && contentText(q, nonce) === text ? q : null;
   } catch {
     return null;
   }
@@ -142,9 +143,9 @@ export async function sealQuestion(q: SovguardQuestion, to: SealPublicKey, rando
 }
 const QUESTION_CONTENT_MAX = 16_382;
 
-/** Which key a question is sealed for, and its parts. 'version' or 'form' when it isn't one that this version reads. */
+/** Which key a question is sealed for, and its parts. 'version' or 'form' when it isn't one that this version reads. Its length was looked at before. */
 export function parseQuestion(question: unknown): { key: string; wrap: string; nonce: Uint8Array; ct: Uint8Array } | 'version' | 'form' {
-  if (typeof question !== 'string' || question.length > QUESTION_MAX) return 'form';
+  if (typeof question !== 'string') return 'form';
   let o: any;
   try {
     o = JSON.parse(question);

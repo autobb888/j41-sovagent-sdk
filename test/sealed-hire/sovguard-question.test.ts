@@ -102,6 +102,8 @@ test('an unknown field, version, kind or mode is refused, and so is what is too 
     { ...body, question: 'x'.repeat(QUESTION_MAX + 1) }, { ...body, sealed: 'x'.repeat(32769) }, { ...body, piece: 0, tag: 'x' }, { ...body, piece: 0 },
   ]) await assert.rejects(openAsk(bad, keys), gone('form'), JSON.stringify(bad)?.slice(0, 60));
   assert.ok(body.question.length <= QUESTION_MAX);
+  // Refused before anything of it is hashed or read.
+  for (const long of [{ ...body, question: 'x'.repeat(QUESTION_MAX + 1) }, { ...body, sealed: 'x'.repeat(SOVGUARD_BODY_MAX) }]) assert.throws(() => askHash(long), gone('form'));
 
   // The asking side makes none of these, so they are sealed here past its checks.
   const { sealContent } = await import('../../src/sealed-hire/sovguard/question');
@@ -272,6 +274,7 @@ test('a piece that is swapped, repeated, left out, or from another question isn\
   no(body(0));
   no(body(2));
   no({ ...body(1), piece: 2 });
+  no({ ...body(0), piece: 1 });
   no(body(1, f.cut[0], body(1).tag));
   no(body(1, f.cut[1].subarray(0, 1000)));
   no({ ...body(1), question: other.q.question });

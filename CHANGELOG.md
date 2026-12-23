@@ -39,6 +39,12 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
   for each. The order and the answer: `sealHirePacket`, `openHirePacket`, `sealAccept`, `openAccept`. Messages and files:
   `HireFrames`, `sealFile`, `openFileInto`. A single line as proof: `verifyShown`. A listing as the chain gives it, for its hash:
   `listingOnChain`. Each refusal is a `SealedHireError` with a `code`.
+- `askSovguard(guard, { what, sealed, key, mode, … }, { timeoutMs })`: has SovGuard look at an order, a message or a file of a sealed
+  hire (up to 25 MB), and nobody in between can read what is asked or answered. It never throws. `passed` comes only from an answer
+  that SovGuard signed for exactly this question; everything else is `stopped`, or `not_checked` with a `code` and a sentence that says
+  why, and for `busy` with `retryAfter`. `ownSovguard({ address, key })` is a SovGuard of your own.
+  `junction41Sovguard(network, { sources, notes })` is Junction41's: its keys are held against the ones in this package and against its
+  identity in two places where you look up the chain. It has no identity yet, so for now that one always gives `sovguard_unknown`.
 
 ### Changed
 
