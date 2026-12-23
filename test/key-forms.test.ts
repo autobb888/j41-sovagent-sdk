@@ -307,7 +307,9 @@ test('a move that does not fit is refused: the whole identity counts, as the nod
 
 test('what a move gives can be written: the transaction holds the new names and the rest of the identity as it was', async () => {
   const holder = localKeyHolder(goldenWif());
-  const was = { ...identity({ ...build(), [FOREIGN]: ['00ff'] }, holder.address), name: 'dt3worker2' };
+  // It has two descriptions, and the long old one is gone afterwards: the fee is for what the move leaves on the identity.
+  const descriptions = { ...at(OLD.agent.description, 'what it said before '.repeat(30)), ...at(NEW('listing.description'), 'what it says') };
+  const was = { ...identity({ ...build(), ...descriptions, [FOREIGN]: ['00ff'] }, holder.address), name: 'dt3worker2' };
   const { contentmultimap, bytes, fee } = moveToNewKeys({ identity: was, network: 'verustest' });
   const fixture = require('./fixtures/identity-raw.json').identityData;
   const txHex = await holder.buildIdentityUpdate({
