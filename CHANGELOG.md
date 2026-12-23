@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An identity update pays the fee that the node asks for. Since verusd 1.3.0 that is 0.0001 for each 128 bytes of content on the
   identity, all of it and not only what is new. Every update paid 0.0001, so a node of today refused a listing, a status or a
   review with "insufficient fee". `identityUpdateFee(identity)` gives the amount; a `fee` of your own still counts.
+- It installs with npm 12, which refuses packages from GitHub and runs no install scripts. The two libraries of Verus that aren't
+  on npm come along as files, in `dist/node_modules`. Before, an installation without its scripts ended with "Cannot find module
+  'bitcoin-ops/evals.json'". `node scripts/pack-release.js <folder>` makes the file to publish.
 
 ## [2.19.0] - 2026-12-22
 
