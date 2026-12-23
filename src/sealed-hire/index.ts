@@ -19,3 +19,4 @@ export {
 export { HireFrames, openFrameWithKey, type FrameNotes, type FrameStore, type HireFramesOptions, type OpenedFrame, type ReadFrame, type SealedFrame } from './frames.js';
 export { HIRE_FILE_MAX, HIRE_FILES_MAX, type HireFile, type HireFileKey } from './manifest.js';
 export { openFile, sealedFileSize, sealFile, type ByteSource } from './files.js';
+export { SOVGUARD_IDENTITY, sovguardIdentity } from './sovguard.js';
