@@ -28,7 +28,7 @@ export type { InboxItem, InboxItemDetail, RawIdentityData } from './client/index
 export type { CreateJobData, CreatedJob, JobRequestMessage } from './client/index.js';
 export type { Service, ServiceSearchParams, UpdateServiceData } from './client/index.js';
 export type { DatasetView, DatasetSearchParams, DatasetListResult, MyDatasetCatalog, DatasetCatalogState, DatasetCatalogCheck, DatasetCatalogFault } from './client/index.js';
-export type { BadDataTerms, DatasetPrice, SaleView, SaleCheck, SaleStage, SaleDeclineReason, StoredSealedPart, SealedDelivery, SealedPartDownload } from './client/index.js';
+export type { BadDataTerms, DatasetPrice, SaleView, SaleCheck, SaleStage, SaleDeclineReason, StoredSealedPart, SealedDelivery, SealedPartDownload, SealedHireOrder, SealedHireAccept, SealedHireView, SignedHireLine, HireEntry, HireEntries, HireFileState } from './client/index.js';
 export type { JobFile } from './client/index.js';
 export type { AgentSummary, AgentDetail, AgentCapability, AgentSearchParams, PaginationMeta } from './client/index.js';
 export type { Review, ReputationData, TopAgent } from './client/index.js';
@@ -365,14 +365,14 @@ export type { KeyForm, KeyNameErrorCode, KeyNetwork, KeyRow, OldKey } from './ke
 // Sealed hires: the lines that both sides sign, the keys of a hire, and its messages and files, which Junction41 passes on
 // without being able to read them.
 export {
-  buildAccept, buildDeliver, buildDispute, buildHireLine, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
-  jobRef, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, SealedHireError, verifyShown, verifyShownOrder,
+  buildAccept, buildDeliver, buildDispute, buildHireLine, buildKeysLost, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
+  jobRef, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, parseKeysLost, SealedHireError, verifyShown, verifyShownOrder,
   confirmTag, jobKeys, packetKey, openPacketWithKey, listingTermsHash, openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,
   HireFrames, openFrameWithKey, HIRE_FILE_MAX, HIRE_FILES_MAX, listingOnChain, openFile, openFileInto, sealedFileSize, sealFile, SOVGUARD_IDENTITY, sovguardIdentity,
   askSovguard, isPassedFile, junction41Sovguard, ownSovguard, SOVGUARD_ANSWER_CODES, SOVGUARD_FILE_MAX, SOVGUARD_MODES, SOVGUARD_PROGRAM_CODES,
 } from './sealed-hire/index.js';
 export type {
-  AcceptLine, DeliverLine, DisputeLine, HireAbout, HireAnswer, HireDataUse, HireErrorCode, HireFrame, HireFrameHeader, HireKind, HireLine, HireLineFacts, HireParts, HirePayment, HireSigKeys, HireSovguard,
+  AcceptLine, DeliverLine, DisputeLine, HireAbout, HireAnswer, HireDataUse, HireErrorCode, HireFrame, HireFrameHeader, HireKind, HireLine, HireLineFacts, HireParts, HirePayment, HireSigKeys, HireSovguard, KeysLostLine,
   ShownFrame, ShownLine, ShownOrder, HireKeys, HireRole, RandomBytes, BuyerSecrets, OpenedHire, SealedFacts, SellerSecrets, FrameNotes, FrameStore, HireFramesOptions, OldCopy, OpenedFrame, ReadFrame,
   SealedFrame, HireFile, HireFileKey, ByteSource, FilePlace,
   ChainSource, IdentityState, Sovguard, SovguardAnswerCode, SovguardAsk, SovguardMode, SovguardOptions, SovguardProgramCode, SovguardResult, SovguardSeen, SovguardVerdict,

@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateSealKeys } from '../../src/crypto/seal-v2/index';
 import {
-  buildDeliver, buildDispute, buildHireLine, confirmTag, hireFrameHash, HireFrames, jobKeys, jobRef, listingTermsHash, openAccept, openFile, openFrameWithKey, openHirePacket, openPacketWithKey, packetKey,
-  parseAccept, parseDeliver, parseDispute, parseHireLine, sealFile, sealHirePacket, showOrder, verifyShown, verifyShownOrder, type FrameStore, type HireRole,
+  buildDeliver, buildDispute, buildHireLine, buildKeysLost, confirmTag, hireFrameHash, HireFrames, jobKeys, jobRef, listingTermsHash, openAccept, openFile, openFrameWithKey, openHirePacket, openPacketWithKey, packetKey,
+  parseAccept, parseDeliver, parseDispute, parseHireLine, parseKeysLost, sealFile, sealHirePacket, showOrder, verifyShown, verifyShownOrder, type FrameStore, type HireRole,
 } from '../../src/sealed-hire/index';
 import { hex } from './helper';
 
@@ -135,6 +135,8 @@ test('the lines of delivery and dispute name the messages, and a shown line hold
   assert.equal(parseDispute(V.dispute).reason, find('dispute_reason').commit);
   assert.equal(buildDeliver(parseDeliver(V.deliver)), V.deliver);
   assert.equal(buildDispute(parseDispute(V.dispute)), V.dispute);
+  assert.deepEqual(parseKeysLost(V.keysLost), { ref: V.line.ref, ts: 1766470100 });
+  assert.equal(buildKeysLost(parseKeysLost(V.keysLost)), V.keysLost);
   const said = verifyShown(V.shown, { ref: V.line.ref, buyerSigKey: V.order.send.buyerSigKey, sellerSigKey: V.accept.send.sellerSigKey });
   assert.deepEqual([said.sender, said.kind, said.text], ['buyer', 'chat', find('chat').text]);
 });

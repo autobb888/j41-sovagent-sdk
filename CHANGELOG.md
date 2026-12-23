@@ -5,6 +5,18 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.0] - unreleased
+
+### Added
+
+- The client's methods for sealed hires, whose texts, messages and files Junction41 passes on without reading them. They need a Junction41
+  with `jobs.sealed-v2` in the features at `/v1/version`. The steps: `createSealedHire`, `acceptSealedHire`, `deliverSealedHire`,
+  `disputeSealedHire`. Messages: `sendHireFrame`, `getHireEntries`, `findHireFrame`. Files: `beginHireFile`, `putHireFilePart`,
+  `getHireFile`, `listHireFiles`, `deleteHireFile`. They send what `sealHirePacket`, `sealAccept`, `HireFrames` and `sealFile` give, and
+  nothing else that is handed to them. An answer in another form is refused (`RESPONSE_INVALID`).
+- `reportKeysLost`, with `buildKeysLost` and `parseKeysLost` for its line: one side can't read the hire any more. It can't be taken back.
+- `Job` has `sealed`, `hire`, `order` and `accept` for such a hire.
+
 ## [2.20.0] - unreleased
 
 It works with the same Junction41, also with one that doesn't know the new names yet: an identity that has none of our keys gets

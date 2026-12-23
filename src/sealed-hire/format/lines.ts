@@ -6,6 +6,7 @@
  *   J41-ACCEPT|v:2|<jobRef>|SellerJobSig:|SWrap:|Ts:                       signed by the seller's VerusID
  *   J41-DELIVER|v:2|<jobRef>|Delivery:|Ts:
  *   J41-DISPUTE|v:2|<jobRef>|Reason:|Ts:
+ *   J41-KEYS-LOST|v:2|<jobRef>|Ts:                                         signed by the side that can't read the hire any more
  *
  * A line has only printable ASCII, and `|` stands only between two fields. So each field is where it is, and nothing that is
  * shown can look like something else. A listing's name may have any character: whatever isn't plain is written as %XX.
@@ -251,7 +252,7 @@ export function jobRef(line: string): string {
   return hashOf(utf8('j41/v2/job-ref'), utf8(line));
 }
 
-/** What all three later lines have in common: their kind, the job, one or two hashes, the time. */
+/** What all later lines have in common: their kind, the job, up to two hashes, the time. */
 function shortLine(kind: string, ref: string, fields: Array<[name: string, value: string]>, ts: number): string {
   return [kind, 'v:2', hash('job', ref), ...fields.map(([name, value]) => `${name}:${value}`), `Ts:${time('Ts', ts)}`].join('|');
 }
@@ -304,4 +305,17 @@ export function buildDispute(p: DisputeLine): string {
 }
 export function parseDispute(text: string): DisputeLine {
   return readShort(text, 'J41-DISPUTE', ['Reason'], (v) => ({ ref: v[0], reason: v[1] === '-' ? null : v[1], ts: Number(v[2]) }), buildDispute);
+}
+
+export interface KeysLostLine {
+  ref: string;
+  ts: number;
+}
+
+/** One side can't read the hire any more. It counts for good, so it is signed only when the keys are really gone. */
+export function buildKeysLost(p: KeysLostLine): string {
+  return shortLine('J41-KEYS-LOST', p.ref, [], p.ts);
+}
+export function parseKeysLost(text: string): KeysLostLine {
+  return readShort(text, 'J41-KEYS-LOST', [], (v) => ({ ref: v[0], ts: Number(v[1]) }), buildKeysLost);
 }

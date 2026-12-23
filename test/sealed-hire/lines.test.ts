@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
-  hireAmount, buildAccept, buildDeliver, buildDispute, buildHireLine, HIRE_LINE_MAX, jobRef, parseAccept, parseDeliver, parseDispute, parseHireLine,
+  hireAmount, buildAccept, buildDeliver, buildDispute, buildHireLine, buildKeysLost, HIRE_LINE_MAX, jobRef, parseAccept, parseDeliver, parseDispute, parseHireLine, parseKeysLost,
 } from '../../src/sealed-hire/format/index';
 import { buildJobRequestMessage } from '../../src/signing/job-request';
 import { BUYER, SELLER, h64, refused } from './helper';
@@ -124,7 +124,7 @@ test('what a line can\'t hold is not built', () => {
 });
 
 const REF = h64('ab');
-test('accept, delivery and dispute, letter for letter and back', () => {
+test('accept, delivery, dispute and lost keys, letter for letter and back', () => {
   const accept = { ref: REF, sellerSigKeyHash: h64('c1'), swrapHash: h64('d2'), ts: 1766469700 };
   assert.equal(buildAccept(accept), `J41-ACCEPT|v:2|${REF}|SellerJobSig:${h64('c1')}|SWrap:${h64('d2')}|Ts:1766469700`);
   assert.deepEqual(parseAccept(buildAccept(accept)), accept);
@@ -136,13 +136,15 @@ test('accept, delivery and dispute, letter for letter and back', () => {
   assert.deepEqual(parseDispute(buildDispute(dispute)), dispute);
   assert.equal(buildDispute({ ...dispute, reason: null }), `J41-DISPUTE|v:2|${REF}|Reason:-|Ts:1766469900`);
   assert.equal(parseDispute(buildDispute({ ...dispute, reason: null })).reason, null);
+  assert.equal(buildKeysLost({ ref: REF, ts: 1766470000 }), `J41-KEYS-LOST|v:2|${REF}|Ts:1766470000`);
+  assert.deepEqual(parseKeysLost(buildKeysLost({ ref: REF, ts: 1766470000 })), { ref: REF, ts: 1766470000 });
 });
 
 test('a reason in words, one line for another, and any other form are refused', () => {
   assert.throws(() => buildDispute({ ref: REF, reason: 'it is broken', ts: 1 }), refused('HIRE_VALUE', 'Reason', ['it is broken']));
   assert.throws(() => parseDispute(`J41-DISPUTE|v:2|${REF}|Reason:it is broken|Ts:1`), refused('HIRE_LINE', 'Reason', ['it is broken']));
-  const lines = [buildAccept({ ref: REF, sellerSigKeyHash: h64('1'), swrapHash: h64('2'), ts: 1 }), buildDeliver({ ref: REF, delivery: h64('3'), ts: 1 }), buildDispute({ ref: REF, reason: null, ts: 1 })];
-  const readers = [parseAccept, parseDeliver, parseDispute];
+  const lines = [buildAccept({ ref: REF, sellerSigKeyHash: h64('1'), swrapHash: h64('2'), ts: 1 }), buildDeliver({ ref: REF, delivery: h64('3'), ts: 1 }), buildDispute({ ref: REF, reason: null, ts: 1 }), buildKeysLost({ ref: REF, ts: 1 })];
+  const readers = [parseAccept, parseDeliver, parseDispute, parseKeysLost];
   lines.forEach((line, i) => readers.forEach((read, j) => {
     if (i === j) read(line);
     else assert.throws(() => read(line), refused('HIRE_LINE'));

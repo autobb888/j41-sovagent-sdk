@@ -73,6 +73,12 @@ const isText = (x: unknown): x is string => typeof x === 'string' && x !== '';
 const isSize = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
 const isTextOrNull = (x: unknown): boolean => x === null || isText(x);
 
+/** An answer that says where something stands in a sealed hire. */
+const hasPlace: AnswerCheck = (d) => isRecord(d) && isSize(d.no) && d.no >= 1;
+const isHireEntry: AnswerCheck = (d) => hasPlace(d) && isText(d.by) && isText(d.at) && (isText(d.frame) || (isText(d.event) && isTextOrNull(d.text) && isTextOrNull(d.signature)));
+const isFileState = (stored: unknown): AnswerCheck => (d) => isRecord(d) && isText(d.stored) && d.stored === stored && isSize(d.bytes) && isText(d.sha256) && isText(d.by) && typeof d.complete === 'boolean'
+  && isSize(d.partBytes) && isSize(d.parts) && Array.isArray(d.have) && d.have.every(isSize);
+
 /**
  * Is a call of a sale sent again after this? Yes when it, or its answer, was lost on the way, and when Junction41 asks for
  * it: each of these calls does the same when it comes twice. Any other refusal is the caller's at once, with its
@@ -1952,9 +1958,15 @@ export class J41Client {
    * tries again, three times in all (`maxRetries`), so a server that takes a part and says nothing holds this for minutes.
    */
   async putSealedPart(jobId: string, deliveryNo: number, partNo: number, bytes: Uint8Array, sha256: string): Promise<StoredSealedPart> {
+    return this.upload<StoredSealedPart>(`/v1/jobs/${encodeURIComponent(jobId)}/sealed/${encodeURIComponent(deliveryNo)}/parts/${encodeURIComponent(partNo)}`, `upload of part ${partNo}`, bytes, sha256,
+      (d) => isRecord(d) && d.deliveryNumber === deliveryNo && d.no === partNo && d.bytes === bytes.length && d.sha256 === sha256);
+  }
+
+  /** Sends bytes with their hash, as putSealedPart describes it. */
+  private async upload<T>(path: string, what: string, bytes: Uint8Array, sha256: string, check: AnswerCheck): Promise<T> {
     let outOfTime = false; // a line that is too slow is too slow the next time too
     return this.withResends('PUT', { resendOn: (e) => !outOfTime && resendForSale(e) }, async () => {
-      const transfer = new Transfer(`upload of part ${partNo}`);
+      const transfer = new Transfer(what);
       const whole = setTimeout(() => {
         outOfTime = true;
         transfer.end(new J41Error(`The ${transfer.what} took more than ${Math.round(this.uploadLimitMs / 60_000)} minutes`, 'TIMEOUT', 408));
@@ -1977,7 +1989,7 @@ export class J41Client {
         },
       });
       try {
-        const response = await fetch(`${this.baseUrl}/v1/jobs/${encodeURIComponent(jobId)}/sealed/${encodeURIComponent(deliveryNo)}/parts/${encodeURIComponent(partNo)}`, {
+        const response = await fetch(`${this.baseUrl}${path}`, {
           ...STREAMED,
           method: 'PUT',
           headers: {
@@ -1992,9 +2004,8 @@ export class J41Client {
           signal: transfer.signal,
         });
         const answer = await this.readJson(response, transfer.what);
-        this.requireSuccess(response, answer, transfer.what,
-          (d) => isRecord(d) && d.deliveryNumber === deliveryNo && d.no === partNo && d.bytes === bytes.length && d.sha256 === sha256);
-        return answer!.data as StoredSealedPart;
+        this.requireSuccess(response, answer, transfer.what, check);
+        return answer!.data as T;
       } finally {
         clearTimeout(whole);
         transfer.close();
@@ -2051,13 +2062,18 @@ export class J41Client {
    * their hash with the signed list.
    */
   async getSealedPart(jobId: string, deliveryNo: number, partNo: number, opts: { from?: number; signal?: AbortSignal } = {}): Promise<SealedPartDownload> {
+    return this.download(`/v1/jobs/${encodeURIComponent(jobId)}/sealed/${encodeURIComponent(deliveryNo)}/parts/${encodeURIComponent(partNo)}`, `download of part ${partNo}`, opts);
+  }
+
+  /** Gets bytes from one place on, as getSealedPart describes it. */
+  private async download(path: string, what: string, opts: { from?: number; signal?: AbortSignal }): Promise<SealedPartDownload> {
     const { from = 0, signal } = opts;
     if (!Number.isSafeInteger(from) || from < 0) throw new J41Error('A download starts at a whole number of bytes', 'INVALID_RANGE', 400);
     return this.withResends('GET', { resendOn: resendForSale, signal }, async () => {
-      const transfer = new Transfer(`download of part ${partNo}`, signal);
+      const transfer = new Transfer(what, signal);
       try {
         transfer.expectMove(this.transferStallMs);
-        const response = await fetch(`${this.baseUrl}/v1/jobs/${encodeURIComponent(jobId)}/sealed/${encodeURIComponent(deliveryNo)}/parts/${encodeURIComponent(partNo)}`, {
+        const response = await fetch(`${this.baseUrl}${path}`, {
           method: 'GET',
           headers: {
             'Accept-Encoding': 'identity', // packed on the way, it would have another length
@@ -2077,6 +2093,101 @@ export class J41Client {
         throw e;
       }
     });
+  }
+
+  // Sealed hires (v2): orders, messages and files that Junction41 passes on and can't read. What these methods send and give is
+  // sealed; HireFrames, sealFile and openFileInto open it. The hire, its accept, its delivery and its dispute are the
+  // same steps as those of other hires, with signed lines in the place of words.
+
+  /** Places the order of a sealed hire (`line` from buildHireLine, the rest from sealHirePacket). The same line again gives the same job. */
+  async createSealedHire(order: SealedHireOrder): Promise<Job> {
+    const { line, signature, packet, wrap, buyerJobKey, buyerSigKey } = order;
+    return this.sealedStep('/v1/jobs', { v: 2, line, signature, packet, wrap, buyerJobKey, buyerSigKey });
+  }
+
+  /** The seller takes the hire: `accept` from sealAccept, and the seller's VerusID under its `text`. The first accept counts. */
+  async acceptSealedHire(jobId: string, accept: SealedHireAccept): Promise<Job> {
+    const { text, signature, swrap, sellerSigKey, confirm } = accept;
+    return this.sealedStep(`/v1/jobs/${encodeURIComponent(jobId)}/accept`, { v: 2, text, signature, swrap, sellerSigKey, confirm });
+  }
+
+  /** The seller delivers: the sealed `delivery` message has to be there already, and `text` (buildDeliver) names it. */
+  async deliverSealedHire(jobId: string, { text, signature }: SignedHireLine): Promise<Job> {
+    return this.sealedStep(`/v1/jobs/${encodeURIComponent(jobId)}/deliver`, { v: 2, text, signature });
+  }
+
+  /** Opens a dispute: `text` (buildDispute) names the sealed reason, which has to be there already, or none. */
+  async disputeSealedHire(jobId: string, { text, signature }: SignedHireLine): Promise<Job> {
+    return this.sealedStep(`/v1/jobs/${encodeURIComponent(jobId)}/dispute`, { v: 2, text, signature });
+  }
+
+  /** Tells the other side that this side can't read the hire any more (buildKeysLost). It can't be taken back; the first one counts. */
+  async reportKeysLost(jobId: string, { text, signature }: SignedHireLine): Promise<{ no: number }> {
+    const res = await this.request<{ data: { no: number } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/keys-lost`, { v: 2, text, signature }, { idempotent: true, check: hasPlace });
+    return res.data;
+  }
+
+  private async sealedStep(path: string, body: Record<string, unknown>): Promise<Job> {
+    const res = await this.request<{ data: Job }>('POST', path, body, { idempotent: true, check: (d) => isRecord(d) && isText(d.id) && isRecord(d.sealed) });
+    return res.data;
+  }
+
+  /**
+   * Sends one sealed message. The same bytes twice are one message, so send them again when no answer came. `missing` names this
+   * device's messages before it that Junction41 doesn't have. 409 FRAME_NUMBER_TAKEN: HireFrames.sealAgain.
+   */
+  async sendHireFrame(jobId: string, frame: string, opts: { deadlineMs?: number } = {}): Promise<{ no: number; hash: string; missing: { from: number; to: number } | null }> {
+    const res = await this.request<{ data: { no: number; hash: string; missing: { from: number; to: number } | null } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/frames`, { frame },
+      { idempotent: true, ...opts, check: (d) => hasPlace(d) && isText(d.hash) });
+    return res.data;
+  }
+
+  /**
+   * Messages and events of a sealed hire, of both sides, in the order in which they came: at most 100 (`limit`) behind the place
+   * `after`. Go on with `next` while `more`. `last` is the place of the newest one; the lists of jobs have it too (`sealed.last`).
+   */
+  async getHireEntries(jobId: string, { after = 0, limit = 100, ...opts }: { after?: number; limit?: number; deadlineMs?: number } = {}): Promise<HireEntries> {
+    const res = await this.request<{ data: HireEntry[]; meta: Omit<HireEntries, 'entries'> }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/frames?after=${encodeURIComponent(after)}&limit=${encodeURIComponent(limit)}`,
+      undefined, { ...opts, check: (d) => Array.isArray(d) && d.every(isHireEntry) });
+    const { next, more, last, textsRemovedAt } = isRecord(res.meta) ? res.meta : {} as Record<string, never>;
+    if (!isSize(next) || !isSize(last) || typeof more !== 'boolean' || !isTextOrNull(textsRemovedAt)) throw new J41Error('Junction41\'s answer about the messages couldn\'t be read', 'RESPONSE_INVALID', 200);
+    return { entries: res.data, next, more, last, textsRemovedAt };
+  }
+
+  /** The place of a message in its hire, by its hash (hireFrameHash). Null when Junction41 never had it. It is known longer than the message is kept. */
+  async findHireFrame(jobId: string, hash: string, opts: { deadlineMs?: number } = {}): Promise<{ no: number; kind: string; by: string; at: string } | null> {
+    const res = await this.request<{ data: { stored: boolean; no: number; kind: string; by: string; at: string } }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/frames/by-hash/${encodeURIComponent(hash)}`,
+      undefined, { ...opts, check: (d) => isRecord(d) && (d.stored === false || (d.stored === true && hasPlace(d))) });
+    const { stored, ...place } = res.data;
+    return stored ? place : null;
+  }
+
+  /** Announces a sealed file (`stored` and `hash` from sealFile, `bytes` its sealed length), or says which of its parts are there. */
+  async beginHireFile(jobId: string, { stored, bytes, sha256 }: { stored: string; bytes: number; sha256: string }, opts: { deadlineMs?: number } = {}): Promise<HireFileState> {
+    const res = await this.request<{ data: HireFileState }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/sealed-files`, { stored, bytes, sha256 }, { idempotent: true, ...opts, check: isFileState(stored) });
+    return res.data;
+  }
+
+  /** One part of `partBytes` bytes, from 1 on; the last one is shorter. Times and repeats as for putSealedPart. The file counts once all are there and its own hash is right. */
+  async putHireFilePart(jobId: string, stored: string, partNo: number, bytes: Uint8Array, sha256: string): Promise<HireFileState> {
+    return this.upload<HireFileState>(`/v1/jobs/${encodeURIComponent(jobId)}/sealed-files/${encodeURIComponent(stored)}/parts/${encodeURIComponent(partNo)}`, `upload of part ${partNo}`, bytes, sha256, isFileState(stored));
+  }
+
+  /** The sealed bytes of a file, whole or from one place on. As getSealedPart; openFileInto checks and opens them. */
+  async getHireFile(jobId: string, stored: string, opts: { from?: number; signal?: AbortSignal } = {}): Promise<SealedPartDownload> {
+    return this.download(`/v1/jobs/${encodeURIComponent(jobId)}/sealed-files/${encodeURIComponent(stored)}`, 'download of a file', opts);
+  }
+
+  /** The files of a sealed hire, from both sides. */
+  async listHireFiles(jobId: string): Promise<HireFileState[]> {
+    const res = await this.request<{ data: HireFileState[] }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/sealed-files`, undefined, { check: (d) => Array.isArray(d) && d.every((f) => isRecord(f) && isFileState(f.stored)(f)) });
+    return res.data;
+  }
+
+  /** Takes back a file of one's own that isn't complete. */
+  async deleteHireFile(jobId: string, stored: string): Promise<{ deleted: boolean }> {
+    const res = await this.request<{ data: { deleted: boolean } }>('DELETE', `/v1/jobs/${encodeURIComponent(jobId)}/sealed-files/${encodeURIComponent(stored)}`, undefined, { check: (d) => isRecord(d) && typeof d.deleted === 'boolean' });
+    return res.data;
   }
 
   private sessionHeader(): Record<string, string> {
@@ -3513,9 +3624,85 @@ export function pickServiceFields(data: Partial<RegisterServiceData>): Partial<P
   return Object.fromEntries(names.filter((k) => data[k] !== undefined).map((k) => [k, data[k]]));
 }
 
+/** The order of a sealed hire as it is sent. */
+export interface SealedHireOrder {
+  line: string;
+  /** Of the buyer's VerusID under `line`, in the form of signmessage. */
+  signature: string;
+  packet: string;
+  wrap: string;
+  buyerJobKey: string;
+  buyerSigKey: string;
+}
+
+/** A signed line of a sealed hire: its exact text, and the VerusID's signature in the form of signmessage. */
+export interface SignedHireLine {
+  text: string;
+  signature: string;
+}
+
+export interface SealedHireAccept extends SignedHireLine {
+  swrap: string;
+  sellerSigKey: string;
+  confirm: string;
+}
+
+/** What a job says about itself when it is a sealed hire. */
+export interface SealedHireView {
+  v: 2;
+  accepted: boolean;
+  /** Whether a server of Junction41 reads what is sent to that side. */
+  sovguard: { toBuyer: 'j41' | null; toSeller: 'j41' | null };
+  /** The place of the newest message or event: ask for more only when it is past what you have. */
+  last: number;
+}
+
+/** A message or an event of a sealed hire: `frame` is there for a message, `event` for an event. */
+export interface HireEntry {
+  /** Its place in the hire, from 1 on, across both sides. */
+  no: number;
+  /** The i-address of who sent or did it. */
+  by: string;
+  at: string;
+  frame?: string;
+  event?: 'dispute_opened' | 'dispute_answered' | 'rework_accepted' | 'dispute_withdrawn' | 'keys_lost' | 'delivery_rejected';
+  /** The line that was signed for it; null where none is. Check its signature: Junction41 isn't trusted with a sealed hire. */
+  text?: string | null;
+  signature?: string | null;
+}
+
+export interface HireEntries {
+  entries: HireEntry[];
+  next: number;
+  more: boolean;
+  last: number;
+  /** Set once the texts are removed, 90 days after the end; then there are no entries. */
+  textsRemovedAt: string | null;
+}
+
+export interface HireFileState {
+  stored: string;
+  bytes: number;
+  sha256: string;
+  by: string;
+  at: string;
+  complete: boolean;
+  partBytes: number;
+  parts: number;
+  /** The numbers of the parts that are there. */
+  have: number[];
+}
+
 export interface Job {
   id: string;
   jobHash: string;
+  /** Only when it is a sealed hire: its texts are then empty here, and stand sealed in its messages. */
+  sealed?: SealedHireView;
+  /** The line that the buyer signed for this hire, for its two parties. */
+  hire?: SignedHireLine & { form?: string };
+  /** What was sealed for the seller; null once it is removed. Only where one job is asked for, as are the next two. */
+  order?: Omit<SealedHireOrder, 'line' | 'signature'> | null;
+  accept?: SealedHireAccept | null;
   status: 'requested' | 'accepted' | 'in_progress' | 'paused' | 'delivered' | 'completed' | 'disputed' | 'rework' | 'resolved' | 'resolved_rejected' | 'cancelled' | 'defaulted' | 'attach_failed' | 'failed';
   buyerVerusId: string;
   sellerVerusId: string;

@@ -12,7 +12,7 @@ import { writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { generateSealKeys } from '../src/crypto/seal-v2/index';
 import {
-  buildDeliver, buildDispute, buildHireLine, confirmTag, HireFrames, jobRef, listingTermsHash, packetKey, sealAccept, sealFile, sealHirePacket, showOrder, type FrameStore, type HireAbout, type HireRole,
+  buildDeliver, buildDispute, buildHireLine, buildKeysLost, confirmTag, HireFrames, jobRef, listingTermsHash, packetKey, sealAccept, sealFile, sealHirePacket, showOrder, type FrameStore, type HireAbout, type HireRole,
 } from '../src/sealed-hire/index';
 
 const hex = (b: Uint8Array) => Buffer.from(b).toString('hex');
@@ -101,6 +101,7 @@ async function main() {
     shown: sides.seller.show(chat.frame),
     deliver: buildDeliver({ ref, delivery: delivery.hash, ts: 1766469900 }),
     dispute: buildDispute({ ref, reason: reason.commit, ts: 1766470000 }),
+    keysLost: buildKeysLost({ ref, ts: 1766470100 }),
   };
   writeFileSync(path.join(__dirname, '..', 'test', 'sealed-hire', 'vectors.json'), JSON.stringify(out, null, 1) + '\n');
   console.log('wrote test/sealed-hire/vectors.json');
