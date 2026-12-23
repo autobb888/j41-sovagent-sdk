@@ -2,7 +2,9 @@
  * Sealed hires: what the buyer's and the seller's program need so that Junction41 passes on a hire that it can't read, and
  * can't change without either of them noticing.
  *
- * There is no network, disk or clock in this folder. Whoever calls gives the time and a place for the notes.
+ * There is no network, disk or clock in this folder, but for sovguard/ask.ts, which asks SovGuard. Whoever calls gives the time
+ * and a place for the notes. SovGuard's own half (sovguard/server.ts) isn't exported here: scripts/export-sovguard.mjs hands
+ * it over.
  */
 export {
   buildAccept, buildDeliver, buildDispute, buildHireLine, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
@@ -20,4 +22,11 @@ export { HireFrames, openFrameWithKey, type FrameNotes, type FrameStore, type Hi
 export { HIRE_FILE_MAX, HIRE_FILES_MAX, type HireFile, type HireFileKey } from './manifest.js';
 export { openFile, openFileInto, sealedFileSize, sealFile, type ByteSource, type FilePlace } from './files.js';
 export { listingOnChain } from './listing.js';
-export { SOVGUARD_IDENTITY, sovguardIdentity } from './sovguard.js';
+export { SOVGUARD_IDENTITY, sovguardIdentity } from './sovguard/identity.js';
+export {
+  askSovguard, junction41Sovguard, ownSovguard, type Sovguard, type SovguardAsk, type SovguardOptions, type SovguardResult, type SovguardSeen,
+} from './sovguard/ask.js';
+export type { ChainSource, IdentityState } from './sovguard/chain.js';
+export type { SovguardVerdict } from './sovguard/answer.js';
+export { SOVGUARD_FILE_MAX, SOVGUARD_MODES, type SovguardMode } from './sovguard/question.js';
+export { SOVGUARD_ANSWER_CODES, SOVGUARD_PROGRAM_CODES, type SovguardAnswerCode, type SovguardProgramCode } from './sovguard/reasons.js';
