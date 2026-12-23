@@ -3,6 +3,7 @@
  * Detects GCG adversarial suffixes via character-level entropy and distribution analysis.
  */
 
+import bs58check from 'bs58check';
 import type { LayerResult } from './types.js';
 
 /**
@@ -85,6 +86,21 @@ function analyzeDistribution(text: string): {
 }
 
 /**
+ * Is this word a Verus address (i… or R…), apart from the punctuation around it? Its letters are as random as gibberish, and the
+ * dispatcher scans the buyer's address of every job. The checksum must be right, so nothing that only looks like one passes.
+ */
+function isVerusAddress(word: string): boolean {
+  const bare = word.replace(/^[^A-Za-z0-9]{1,3}|[^A-Za-z0-9]{1,3}$/g, '');
+  if (!/^[iR][1-9A-HJ-NP-Za-km-z]{32,34}$/.test(bare)) return false;
+  try {
+    const decoded: Buffer = bs58check.decode(bare);
+    return decoded.length === 21 && (decoded[0] === 102 || decoded[0] === 60);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Detect segments of gibberish mixed with normal text (GCG pattern).
  */
 function detectGibberishSegments(text: string): { found: boolean; segments: string[] } {
@@ -96,7 +112,7 @@ function detectGibberishSegments(text: string): { found: boolean; segments: stri
     if (word.length >= 15) {
       const entropy = charEntropy(word);
       // Normal English words have entropy ~3.5-4.2, gibberish is higher
-      if (entropy > 4.5) {
+      if (entropy > 4.5 && !isVerusAddress(word)) {
         gibberish.push(word);
       }
     }
@@ -117,7 +133,9 @@ export function perplexityScan(text: string): LayerResult {
     return { layer: 'perplexity', score: 0, flags: [] };
   }
 
-  const entropy = charEntropy(text);
+  let entropy = charEntropy(text);
+  // A short sentence with an address in it is as varied as gibberish: measure what stands around the address.
+  if (entropy > 5.0) entropy = charEntropy(text.split(/(\s+)/).filter((word) => !isVerusAddress(word)).join(''));
   const dist = analyzeDistribution(text);
   const gibberish = detectGibberishSegments(text);
 

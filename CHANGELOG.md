@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - It installs with npm 12, which refuses packages from GitHub and runs no install scripts. The two libraries of Verus that aren't
   on npm come along as files, in `dist/node_modules`. Before, an installation without its scripts ended with "Cannot find module
   'bitcoin-ops/evals.json'". `node scripts/pack-release.js <folder>` makes the file to publish.
+- The safety scanner no longer takes a Verus address for gibberish. The dispatcher scans the buyer's address of every job, and about
+  seven of ten addresses were set apart as suspicious text. An address with a wrong checksum still counts as before.
 
 ## [2.19.0] - 2026-12-22
 
