@@ -15,8 +15,9 @@
  */
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { hmac } from '@noble/hashes/hmac.js';
-import { SealedHireError } from './errors.js';
+import { SealedHireError, type HireErrorCode } from './errors.js';
 import { b64u, concat, equalText, fixedB64u, fromB64u, isHash, lp, sha256, toHex, utf8 } from './bytes.js';
+import { parseDeliver, parseDispute, type DeliverLine, type DisputeLine } from './lines.js';
 import { HIRE_SUITE, isSealedSize, KEY_BYTES, NONCE_BYTES, readJson, wireHash } from './packet.js';
 
 export const HIRE_KINDS = [
@@ -180,4 +181,36 @@ export function verifyShown(shown: ShownFrame, hire: HireSigKeys): ShownLine {
   const said = kf && typeof shown.content === 'string' && equalText(frameCommit(kf, utf8(shown.content)), commit) ? readContent(kind, shown.content) : null;
   if (!said) throw new SealedHireError('HIRE_SHOWN_WRONG');
   return { sender, kind, ...said, device, seq, ts, hash: hireFrameHash(shown.frame) };
+}
+
+/** The message of this hire that a signed line names, signed by the side it has to be from. `code` where it is another one. */
+function namedFrame(frame: string | null | undefined, by: HireSender, kind: HireKind, isNamed: (f: HireFrame, hash: string) => boolean, hire: HireSigKeys, code: HireErrorCode): void {
+  if (frame === null || frame === undefined) throw new SealedHireError(code);
+  const f = parseHireFrame(frame);
+  if (f.header.jobRef !== hire.ref) throw new SealedHireError('HIRE_FRAME_OTHER_HIRE');
+  if (f.header.kind !== kind || f.header.sender !== by || !isNamed(f, hireFrameHash(frame))) throw new SealedHireError(code);
+  checkFrameSignature(f, by === 'buyer' ? hire.buyerSigKey : hire.sellerSigKey);
+}
+
+/**
+ * Whether `frame` is the delivery that the seller's line names. It needs no key and opens nothing. The seller's signature
+ * over `text` is checked apart, against the chain.
+ */
+export function checkDeliverParts(p: { text: string; frame: string }, hire: HireSigKeys): DeliverLine {
+  const line = parseDeliver(p.text);
+  if (line.ref !== hire.ref) throw new SealedHireError('HIRE_LINE_OTHER_HIRE');
+  namedFrame(p.frame, 'seller', 'delivery', (_, hash) => hash === line.delivery, hire, 'HIRE_DELIVERY_CHANGED');
+  return line;
+}
+
+/**
+ * The same for a dispute. `by` is the side whose VerusID signed `text`. A dispute without a reason (`Reason:-`) has no
+ * `frame` (null).
+ */
+export function checkDisputeParts(p: { text: string; frame: string | null; by: HireSender }, hire: HireSigKeys): DisputeLine {
+  const line = parseDispute(p.text);
+  if (line.ref !== hire.ref) throw new SealedHireError('HIRE_LINE_OTHER_HIRE');
+  if (line.reason !== null) namedFrame(p.frame, p.by, 'dispute_reason', (f) => f.header.commit === line.reason, hire, 'HIRE_REASON_CHANGED');
+  else if (p.frame !== null) throw new SealedHireError('HIRE_REASON_CHANGED');
+  return line;
 }

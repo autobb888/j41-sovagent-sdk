@@ -11,11 +11,11 @@ import { BUYER, SELLER, h64, refused } from './helper';
 const FACTS = {
   from: BUYER, to: SELLER, service: 'Code review', termsHash: h64('1a'), hireNonce: h64('2b'), descCommit: h64('3c'), packetHash: h64('4d'),
   amount: 12.5, fee: '0.62500', currency: 'VRSCTEST', payment: 'prepay' as const, payTo: 'RPqgXqVnGnc2qHb5dV2FJv3nbvkvBtDN1g',
-  sovguardToBuyer: 'j41' as const, sovguardToSeller: 'off' as const, buyerSigKeyHash: h64('5e'), buyerJobKeyId: h64('6f'), wrapHash: h64('70'),
+  sovguardToBuyer: 'j41' as const, sovguardToSeller: null, buyerSigKeyHash: h64('5e'), buyerJobKeyId: h64('6f'), wrapHash: h64('70'),
   deadline: null, ts: 1766469600,
 };
 const LINE = `J41-JOB|v:2|From:${BUYER}|To:${SELLER}|Svc:Code review|Terms:${h64('1a')}|HireNonce:${h64('2b')}|DescCommit:${h64('3c')}`
-  + `|Packet:${h64('4d')}|Amt:12.5 VRSCTEST|Fee:0.625 VRSCTEST|Pay:prepay|PayTo:RPqgXqVnGnc2qHb5dV2FJv3nbvkvBtDN1g|SG-ToBuyer:j41|SG-ToSeller:off`
+  + `|Packet:${h64('4d')}|Amt:12.5 VRSCTEST|Fee:0.625 VRSCTEST|Pay:prepay|PayTo:RPqgXqVnGnc2qHb5dV2FJv3nbvkvBtDN1g|SG-ToBuyer:j41|SG-ToSeller:-`
   + `|JobSig:${h64('5e')}|BuyerJobKey:${h64('6f')}|Wrap:${h64('70')}|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1766469600`
   + '|I request this job and agree to pay upfront before work begins.';
 
@@ -29,7 +29,7 @@ test('a line that is read says what was put in, with amounts as text', () => {
     dataTerms: { retention: 'none', allowTraining: false, allowThirdParty: false, requireDeletionAttestation: true },
   });
   const other = {
-    ...FACTS, payment: 'split' as const, deadline: 1766556000, sovguardToBuyer: 'own' as const, sovguardToSeller: 'j41' as const,
+    ...FACTS, payment: 'split' as const, deadline: 1766556000, sovguardToBuyer: null, sovguardToSeller: 'j41' as const,
     dataTerms: { retention: '30-days' as const, allowTraining: true, allowThirdParty: true, requireDeletionAttestation: false }, amount: '0', fee: '0',
   };
   const text = buildHireLine(other);
@@ -57,7 +57,7 @@ test('a listing of any name can be hired, and the line stays plain letters', () 
 test('the longest line fits the limit, and one of usual length fits a QR code of the wallet', () => {
   const longest = buildHireLine({
     ...FACTS, service: '😀'.repeat(100), amount: '9999999999.12345678', fee: '9999999999.12345678', currency: 'X'.repeat(20), payment: 'split',
-    payTo: `zs1${'q'.repeat(75)}`, sovguardToSeller: 'own', deadline: 999999999999999, ts: 999999999999999, dataTerms: { retention: 'job-duration' },
+    payTo: `zs1${'q'.repeat(75)}`, sovguardToSeller: 'j41', deadline: 999999999999999, ts: 999999999999999, dataTerms: { retention: 'job-duration' },
   });
   assert.ok(longest.length <= HIRE_LINE_MAX, String(longest.length));
   assert.equal(parseHireLine(longest).amount, '9999999999.12345678');
@@ -101,7 +101,7 @@ const WRONG: Array<[string, string, string]> = [
   ['Amt', 'Amt:12.5 VRSCTEST', 'Amt:12.5'], ['Amt', 'Amt:12.5 VRSCTEST', 'Amt:12.5  VRSCTEST'], ['Amt', 'Amt:12.5 VRSCTEST', `Amt:12.5 ${'V'.repeat(21)}`],
   ['Fee', 'Fee:0.625 VRSCTEST', 'Fee:0.625 VRSC'], ['Fee', 'Fee:0.625', 'Fee:.625'], ['Pay', 'Pay:prepay', 'Pay:later'],
   ['PayTo', 'PayTo:RPqgX', 'PayTo:R PqgX'], ['PayTo', 'PayTo:RPqgXqVnGnc2qHb5dV2FJv3nbvkvBtDN1g', 'PayTo:shop@'],
-  ['SG-ToBuyer', 'SG-ToBuyer:j41', 'SG-ToBuyer:on'], ['SG-ToSeller', 'SG-ToSeller:off', 'SG-ToSeller:OFF'],
+  ['SG-ToBuyer', 'SG-ToBuyer:j41', 'SG-ToBuyer:own'], ['SG-ToBuyer', 'SG-ToBuyer:j41', 'SG-ToBuyer:J41'], ['SG-ToSeller', 'SG-ToSeller:-', 'SG-ToSeller:off'], ['SG-ToSeller', 'SG-ToSeller:-', 'SG-ToSeller:own'],
   ['JobSig', h64('5e'), '-'], ['BuyerJobKey', h64('6f'), '-'], ['Wrap', h64('70'), '-'],
   ['Data', 'Retain:none', 'Retain:ever'], ['Data', 'Train:no,3rdParty:no', '3rdParty:no,Train:no'], ['Data', ',DelAttest:yes', ''], ['Data', 'DelAttest:yes', 'DelAttest:yes,Sell:no'],
   ['Deadline', 'Deadline:-', 'Deadline:None'], ['Deadline', 'Deadline:-', 'Deadline:0'], ['Ts', 'Ts:1766469600', 'Ts:01766469600'], ['Ts', 'Ts:1766469600', 'Ts:1766469600.5'],
@@ -117,7 +117,7 @@ for (const [field, from, to] of WRONG) {
 test('what a line can\'t hold is not built', () => {
   const wrong: Array<[object, string]> = [
     [{ from: 'x' }, 'From'], [{ service: '' }, 'Svc'], [{ service: 'x'.repeat(101) }, 'Svc'], [{ service: '\ud800' }, 'Svc'], [{ amount: NaN }, 'Amt'], [{ amount: '1.' }, 'Amt'], [{ amount: 1e10 }, 'Amt'],
-    [{ fee: undefined }, 'Fee'], [{ currency: 'V|X' }, 'Amt'], [{ payment: 'toString' }, 'Pay'], [{ payTo: 'x|y' }, 'PayTo'], [{ sovguardToBuyer: true }, 'SG-ToBuyer'], [{ dataTerms: { retention: 'x' } }, 'Data'],
+    [{ fee: undefined }, 'Fee'], [{ currency: 'V|X' }, 'Amt'], [{ payment: 'toString' }, 'Pay'], [{ payTo: 'x|y' }, 'PayTo'], [{ sovguardToBuyer: true }, 'SG-ToBuyer'], [{ sovguardToBuyer: undefined }, 'SG-ToBuyer'], [{ sovguardToSeller: 'own' }, 'SG-ToSeller'], [{ sovguardToSeller: 'off' }, 'SG-ToSeller'], [{ dataTerms: { retention: 'x' } }, 'Data'],
     [{ dataTerms: { allowTraining: 'no' } }, 'Data'], [{ deadline: 'tomorrow' }, 'Deadline'], [{ ts: 1.5 }, 'Ts'], [{ wrapHash: undefined }, 'Wrap'],
   ];
   for (const [part, field] of wrong) assert.throws(() => buildHireLine({ ...FACTS, ...part } as any), refused('HIRE_VALUE', field), JSON.stringify(part));

@@ -365,7 +365,7 @@ export type { KeyForm, KeyNameErrorCode, KeyNetwork, KeyRow, OldKey } from './ke
 // Sealed hires: the lines that both sides sign, the keys of a hire, and its messages and files, which Junction41 passes on
 // without being able to read them.
 export {
-  buildAccept, buildDeliver, buildDispute, buildHireLine, checkAcceptParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireFrameHash,
+  buildAccept, buildDeliver, buildDispute, buildHireLine, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireFrameHash,
   jobRef, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, SealedHireError, verifyShown, verifyShownOrder,
   confirmTag, jobKeys, packetKey, openPacketWithKey, listingTermsHash, openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,
   HireFrames, openFrameWithKey, HIRE_FILE_MAX, HIRE_FILES_MAX, openFile, sealedFileSize, sealFile, SOVGUARD_IDENTITY, sovguardIdentity,

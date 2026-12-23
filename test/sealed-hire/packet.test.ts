@@ -26,7 +26,7 @@ let intake: SealKeyPair;
 let otherIntake: SealKeyPair;
 const facts = (part: Partial<HireLineFacts> = {}) => ({
   from: BUYER, to: SELLER, service: 'Translation', termsHash: h64('1a'), amount: 3, fee: 0.15, currency: 'VRSCTEST', payment: 'prepay' as const, payTo: SELLER,
-  sovguardToBuyer: 'j41' as const, sovguardToSeller: 'off' as const, deadline: null, ts: 1766469600, ...part,
+  sovguardToBuyer: 'j41' as const, sovguardToSeller: null, deadline: null, ts: 1766469600, ...part,
 });
 
 async function order(text = TEXT, name = 'order') {

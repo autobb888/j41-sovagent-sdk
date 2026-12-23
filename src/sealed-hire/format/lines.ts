@@ -16,8 +16,11 @@ import { SealedHireError } from './errors.js';
 import { concat, fromUtf8, hashOf, isHash, utf8 } from './bytes.js';
 
 export type HirePayment = 'prepay' | 'postpay' | 'split';
-/** Whose SovGuard reads what comes in to somebody: nobody's, the one that Junction41 runs, or one of their own. */
-export type HireSovguard = 'off' | 'j41' | 'own';
+/**
+ * Whether a server of Junction41 reads what is sent to that side: 'j41', or null for none (`-` in the line). Whether they
+ * have no SovGuard or one of their own isn't said to the other side.
+ */
+export type HireSovguard = 'j41' | null;
 
 /** What a program may do with the buyer's data. What isn't named is as strict as it can be, as in today's hires. */
 export interface HireDataUse {
@@ -133,7 +136,7 @@ function dataUse(use: HireDataUse = {}): string {
     + `,3rdParty:${yesNo(f, use.allowThirdParty, false)},DelAttest:${yesNo(f, use.requireDeletionAttestation, true)}`;
 }
 
-const SOVGUARD = ['off', 'j41', 'own'];
+const sovguard = (field: string, v: unknown): string => (v === null ? '-' : oneOf(field, v, ['j41']));
 
 /** The fields of the line, each with its name. The last one has none in the line. */
 function hireFields(p: HireLineFacts): Array<[name: string, value: string]> {
@@ -149,8 +152,8 @@ function hireFields(p: HireLineFacts): Array<[name: string, value: string]> {
     ['Fee', money('Fee', p.fee, p.currency)],
     ['Pay', oneOf('Pay', p.payment, [...PAYING.keys()])],
     ['PayTo', matching('PayTo', p.payTo, PAY_ADDRESS)],
-    ['SG-ToBuyer', oneOf('SG-ToBuyer', p.sovguardToBuyer, SOVGUARD)],
-    ['SG-ToSeller', oneOf('SG-ToSeller', p.sovguardToSeller, SOVGUARD)],
+    ['SG-ToBuyer', sovguard('SG-ToBuyer', p.sovguardToBuyer)],
+    ['SG-ToSeller', sovguard('SG-ToSeller', p.sovguardToSeller)],
     ['JobSig', hash('JobSig', p.buyerSigKeyHash)],
     ['BuyerJobKey', hash('BuyerJobKey', p.buyerJobKeyId)],
     ['Wrap', hash('Wrap', p.wrapHash)],
@@ -212,6 +215,8 @@ function halves(s: string): [string, string] {
   return at < 0 ? [s, ''] : [s.slice(0, at), s.slice(at + 1)];
 }
 
+const readSovguard = (s: string): HireSovguard => (s === '-' ? null : (s as HireSovguard));
+
 /** What the line of a sealed hire says. Throws HIRE_LINE (with the field), HIRE_LINE_VERSION or HIRE_LINE_READABLE. */
 export function parseHireLine(text: string): HireLine {
   if (typeof text === 'string' && text.startsWith('J41-JOB|To:')) throw new SealedHireError('HIRE_LINE_READABLE');
@@ -222,7 +227,7 @@ export function parseHireLine(text: string): HireLine {
   if (!use) throw new SealedHireError('HIRE_LINE', 'Data');
   const line: HireLine = {
     from: v[0], to: v[1], service: decodedName(v[2]), termsHash: v[3], hireNonce: v[4], descCommit: v[5], packetHash: v[6], amount, fee, currency,
-    payment: v[9] as HirePayment, payTo: v[10], sovguardToBuyer: v[11] as HireSovguard, sovguardToSeller: v[12] as HireSovguard,
+    payment: v[9] as HirePayment, payTo: v[10], sovguardToBuyer: readSovguard(v[11]), sovguardToSeller: readSovguard(v[12]),
     buyerSigKeyHash: v[13], buyerJobKeyId: v[14], wrapHash: v[15],
     dataTerms: { retention: use[1] as Required<HireDataUse>['retention'], allowTraining: use[2] === 'yes', allowThirdParty: use[3] === 'yes', requireDeletionAttestation: use[4] === 'yes' },
     deadline: v[17] === '-' ? null : Number(v[17]), ts: Number(v[18]),

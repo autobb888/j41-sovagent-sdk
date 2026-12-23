@@ -45,7 +45,7 @@ async function main() {
   const { facts, send, keep } = await sealHirePacket({ text, from: BUYER, to: SELLER, intakeKey: intake.pub, random: order.random });
   const lineFacts = {
     from: BUYER, to: SELLER, service: listing.name, termsHash: listingTermsHash(listing), ...facts, amount: '12.5', fee: '0.625', currency: 'VRSCTEST', payment: 'prepay' as const, payTo: SELLER,
-    sovguardToBuyer: 'j41' as const, sovguardToSeller: 'off' as const,
+    sovguardToBuyer: 'j41' as const, sovguardToSeller: null,
     dataTerms: { retention: 'none' as const, allowTraining: false, allowThirdParty: false, requireDeletionAttestation: true }, deadline: 1766556000, ts: 1766469600,
   };
   const line = buildHireLine(lineFacts);

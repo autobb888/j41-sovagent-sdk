@@ -44,7 +44,10 @@ const SENTENCES = {
   HIRE_FILE_NOT_DONE: 'The file isn\'t sealed to its end yet, so it can\'t be named to the other side. Seal it again',
   HIRE_FILES_FORM: 'The list of files isn\'t in the form that it has to be, so no file was opened. Ask the other side to send the files once more',
   HIRE_FILES_TOO_MANY: 'One list holds at most 50 files, and their names must fit into one message. Pack the files into one, or give them shorter names',
-  // Disputes
+  // Delivery and disputes
+  HIRE_LINE_OTHER_HIRE: 'This signed line is for another hire, so it doesn\'t count for this one',
+  HIRE_DELIVERY_CHANGED: 'The sealed delivery isn\'t the one that the seller signed, or it is missing. Don\'t accept the work; ask the seller to deliver again',
+  HIRE_REASON_CHANGED: 'The sealed reason isn\'t the one that the dispute was signed with, or it is missing. Don\'t count it; ask for the reason once more',
   HIRE_SHOWN_WRONG: 'This isn\'t what was sent: the text and its proof don\'t fit together. Don\'t count it',
   // SovGuard
   HIRE_SOVGUARD_UNKNOWN: 'This version doesn\'t know Junction41\'s SovGuard on this network, so nothing was checked. Update the program, or use a SovGuard of your own',

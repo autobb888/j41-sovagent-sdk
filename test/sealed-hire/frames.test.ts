@@ -6,7 +6,7 @@ import { inspect } from 'node:util';
 import { ed25519 } from '@noble/curves/ed25519';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha';
 import {
-  HIRE_KINDS, HireFrames, hireFrameHash, jobKeys, openFrameWithKey, parseHireFrame, verifyShown, type FrameStore, type HireKind, type HireRole,
+  buildDeliver, buildDispute, checkDeliverParts, checkDisputeParts, HIRE_KINDS, HireFrames, hireFrameHash, jobKeys, openFrameWithKey, parseHireFrame, verifyShown, type FrameStore, type HireKind, type HireRole,
 } from '../../src/sealed-hire/index';
 import { encodeHireFrame, frameDigest, frameHeaderBytes, type HireFrameHeader } from '../../src/sealed-hire/format/index';
 import { deriveDirectionKeys, encodeFrame, sealFrame } from '../../src/crypto/seal-v2/index';
@@ -484,4 +484,47 @@ test('a program that is written to a log shows no key', async () => {
   await buyer.seal('chat', 'x');
   const seen = inspect(buyer, { depth: 9, showHidden: true }) + JSON.stringify(buyer);
   assert.doesNotMatch(seen, /Uint8Array|b2s|signSecret/);
+});
+
+test('the line of a delivery: that very message, of this hire, from the seller', async () => {
+  const { buyer, seller } = pair();
+  const { frame, hash } = await seller.seal('delivery', 'Here you are');
+  const line = (part: object = {}) => buildDeliver({ ref: REF, delivery: hash, ts: 1766469900, ...part });
+  assert.deepEqual(checkDeliverParts({ text: line(), frame }, HIRE), { ref: REF, delivery: hash, ts: 1766469900 });
+
+  const other = (await seller.seal('delivery', 'Here you are')).frame;
+  assert.throws(() => checkDeliverParts({ text: line(), frame: other }, HIRE), refused('HIRE_DELIVERY_CHANGED'));
+  assert.throws(() => checkDeliverParts({ text: line(), frame: undefined as any }, HIRE), refused('HIRE_DELIVERY_CHANGED'));
+  assert.throws(() => checkDeliverParts({ text: line({ ref: h64('cd') }), frame }, HIRE), refused('HIRE_LINE_OTHER_HIRE'));
+  // The hash fits, but it is a chat message, one of the buyer, one of another hire, or signed by somebody else.
+  const chat = await seller.seal('chat', 'done');
+  assert.throws(() => checkDeliverParts({ text: line({ delivery: chat.hash }), frame: chat.frame }, HIRE), refused('HIRE_DELIVERY_CHANGED'));
+  const ofBuyer = byHand('buyer', { kind: 'delivery' }, '{"manifest":null,"text":"x"}').frame;
+  assert.throws(() => checkDeliverParts({ text: line({ delivery: hireFrameHash(ofBuyer) }), frame: ofBuyer }, HIRE), refused('HIRE_DELIVERY_CHANGED'));
+  const elsewhere = byHand('seller', { kind: 'delivery', jobRef: h64('cd'), prev: h64('cd') }, '{"manifest":null,"text":"x"}').frame;
+  assert.throws(() => checkDeliverParts({ text: line({ delivery: hireFrameHash(elsewhere) }), frame: elsewhere }, HIRE), refused('HIRE_FRAME_OTHER_HIRE'));
+  assert.throws(() => checkDeliverParts({ text: line(), frame }, { ...HIRE, sellerSigKey: HIRE.buyerSigKey }), refused('HIRE_FRAME_SIGNATURE'));
+  void buyer;
+});
+
+test('the line of a dispute: that very reason, from whoever signed it, or none', async () => {
+  const { buyer, seller } = pair();
+  for (const [by, from, not] of [['buyer', buyer, 'seller'], ['seller', seller, 'buyer']] as const) {
+    const { frame, commit } = await from.seal('dispute_reason', 'A page is missing');
+    const text = buildDispute({ ref: REF, reason: commit, ts: 1766470000 });
+    assert.deepEqual(checkDisputeParts({ text, frame, by }, HIRE), { ref: REF, reason: commit, ts: 1766470000 });
+    assert.throws(() => checkDisputeParts({ text, frame, by: not }, HIRE), refused('HIRE_REASON_CHANGED'));
+    assert.throws(() => checkDisputeParts({ text, frame: null, by }, HIRE), refused('HIRE_REASON_CHANGED'));
+    const none = buildDispute({ ref: REF, reason: null, ts: 1766470000 });
+    assert.equal(checkDisputeParts({ text: none, frame: null, by }, HIRE).reason, null);
+    assert.throws(() => checkDisputeParts({ text: none, frame, by }, HIRE), refused('HIRE_REASON_CHANGED'));
+    assert.throws(() => checkDisputeParts({ text: buildDispute({ ref: h64('cd'), reason: commit, ts: 1 }), frame, by }, HIRE), refused('HIRE_LINE_OTHER_HIRE'));
+    const again = (await from.seal('dispute_reason', 'A page is missing')).frame;
+    assert.throws(() => checkDisputeParts({ text, frame: again, by }, HIRE), refused('HIRE_REASON_CHANGED'));
+    const chat = await from.seal('chat', 'A page is missing');
+    assert.throws(() => checkDisputeParts({ text: buildDispute({ ref: REF, reason: chat.commit, ts: 1 }), frame: chat.frame, by }, HIRE), refused('HIRE_REASON_CHANGED'));
+    const f = parseHireFrame(frame);
+    const changedFrame = encodeHireFrame({ ...f, sig: Uint8Array.from(f.sig, (x, i) => (i === 5 ? x ^ 1 : x)) });
+    assert.throws(() => checkDisputeParts({ text, frame: changedFrame, by }, HIRE), refused('HIRE_FRAME_SIGNATURE'));
+  }
 });
