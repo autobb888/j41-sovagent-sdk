@@ -12,10 +12,11 @@ const tmpDir = (t: TestContext) => {
   t.after(() => fs.rmSync(tmp, { recursive: true }));
   return tmp;
 };
-const run = (cwd: string, ...args: string[]) => {
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'export-sovguard.mjs'), ...args], { encoding: 'utf8', cwd });
+const runScript = (script: string, cwd: string, ...args: string[]) => {
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', script), ...args], { encoding: 'utf8', cwd });
   return { status: r.status, text: r.stdout + r.stderr };
 };
+const run = (cwd: string, ...args: string[]) => runScript('export-sovguard.mjs', cwd, ...args);
 const files = (dir: string): string[] => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => !e.isDirectory()).map((e) => path.relative(dir, path.join(e.parentPath, e.name))).sort();
 
 test('it hands over SovGuard\'s half and what that needs, and nothing of a hire or of who asks', (t) => {
@@ -84,4 +85,37 @@ test('the copy compiles with SovGuard\'s settings and holds the vectors on its o
   `);
   const r = spawnSync(process.execPath, ['run.js'], { cwd: tmp, encoding: 'utf8' });
   assert.equal(r.stdout + r.stderr, 'holds\n');
+});
+
+test('Junction41 gets the half that asks, which compiles there as CommonJS with the packages that it names, and is no copy of the other half', { timeout: 300_000 }, (t) => {
+  const tmp = tmpDir(t);
+  assert.equal(runScript('export-sovguard-ask.mjs', tmp, 'src/asking').status, 0);
+  assert.deepEqual(runScript('export-sovguard-ask.mjs', tmp, '--check', 'src/asking'), { status: 0, text: 'src/asking matches\n' });
+  assert.equal(run(tmp, 'src/asking').status, 1);
+  const names = files(path.join(tmp, 'src', 'asking'));
+  assert.ok(names.includes('src/sealed-hire/sovguard/ask.ts'));
+  assert.ok(!names.some((n) => /(server|make-keys)\.ts$|^src\/(client|identity|signing|tx|agent)\//.test(n)), names.join());
+  const { packages } = JSON.parse(fs.readFileSync(path.join(tmp, 'src', 'asking', 'SOURCE.json'), 'utf8'));
+  assert.deepEqual(packages, { '@noble/ciphers': '1.3.0', '@noble/curves': '1.9.7', '@noble/hashes': '1.8.0', '@noble/post-quantum': '0.4.1', bs58check: '2.0.0' });
+  for (const name of [...Object.keys(packages), '@types/node', 'undici-types']) {
+    fs.mkdirSync(path.dirname(path.join(tmp, 'node_modules', name)), { recursive: true });
+    fs.symlinkSync(path.join(ROOT, 'node_modules', name), path.join(tmp, 'node_modules', name));
+  }
+  fs.writeFileSync(path.join(tmp, 'package.json'), '{"name":"x","version":"1.0.0","type":"module"}');
+  // As in Junction41's repo.
+  fs.writeFileSync(path.join(tmp, 'tsconfig.json'), JSON.stringify({
+    compilerOptions: { target: 'ES2022', module: 'NodeNext', moduleResolution: 'NodeNext', strict: true, esModuleInterop: true, skipLibCheck: true, forceConsistentCasingInFileNames: true, outDir: 'dist', rootDir: 'src', declaration: true, resolveJsonModule: true },
+    include: ['src/**/*'],
+  }));
+  const tsc = spawnSync(process.execPath, [path.join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc'), '-p', '.'], { cwd: tmp, encoding: 'utf8' });
+  assert.equal(tsc.stdout + tsc.stderr, '');
+  for (const name of ['vendor', 'package.json']) fs.cpSync(path.join(tmp, 'src', 'asking', name), path.join(tmp, 'dist', 'asking', name), { recursive: true });
+  const { key } = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'sealed-hire', 'sovguard-vectors.json'), 'utf8')).list.signing[0];
+  fs.writeFileSync(path.join(tmp, 'run.mjs'), `
+    import ask from './dist/asking/src/sealed-hire/sovguard/ask.js';
+    const guard = ask.ownSovguard({ address: 'https://sovguard.test', key: '${key}' }, { fetch: async () => { throw new Error(); } });
+    console.log((await ask.askSovguard(guard, { what: 'message', words: ['x'], mode: 'user_chat' }, { timeoutMs: 5000 })).code);
+  `);
+  const r = spawnSync(process.execPath, ['run.mjs'], { cwd: tmp, encoding: 'utf8' });
+  assert.equal(r.stdout + r.stderr, 'no_answer\n');
 });

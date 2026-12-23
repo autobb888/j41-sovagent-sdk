@@ -1,13 +1,14 @@
 /**
- * Whether a VerusID signed a hash (verusd's `signdata` with a datahash), for SovGuard's own start. SovGuard has no node, so its
- * settings name the identity's addresses. The programs that ask use verifySigndataOffline and the chain; both have to say the
- * same, and a test holds them to it. This one is here because the other takes a package that SovGuard shouldn't carry.
+ * Whether a VerusID signed a hash (verusd's `signdata` with a datahash): for SovGuard's own start, whose settings name the
+ * identity's addresses, and for the programs that ask, which take them from the chain. verifySigndataOffline has to say the
+ * same, and a test holds both to it. This one is here because the other takes a package that SovGuard and Junction41 shouldn't
+ * carry.
  *
  * The signature is: version 2, hash type 5 (SHA-256), height (4 bytes, little-endian), a count, and for each key a length and
  * 65 bytes. Signed is SHA-256 over chain, height, identity, "Verus signed data:\n" after its length, and the hash.
  */
 import { secp256k1 } from '@noble/curves/secp256k1';
-import { ripemd160 } from '@noble/hashes/ripemd160';
+import { ripemd160 } from '@noble/hashes/legacy.js';
 import bs58check from 'bs58check';
 import { concat, sha256, toHex, utf8 } from '../format/bytes.js';
 
