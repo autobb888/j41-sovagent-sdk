@@ -37,7 +37,8 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
 - The parts of a sealed hire, whose text, messages and files Junction41 passes on without reading them. Nothing in the SDK uses
   them yet, and hires go on as before. The lines: `buildHireLine`, `buildAccept`, `buildDeliver`, `buildDispute`, and a `parse…`
   for each. The order and the answer: `sealHirePacket`, `openHirePacket`, `sealAccept`, `openAccept`. Messages and files:
-  `HireFrames`, `sealFile`, `openFile`. A single line as proof: `verifyShown`. Each refusal is a `SealedHireError` with a `code`.
+  `HireFrames`, `sealFile`, `openFileInto`. A single line as proof: `verifyShown`. A listing as the chain gives it, for its hash:
+  `listingOnChain`. Each refusal is a `SealedHireError` with a `code`.
 
 ### Changed
 
