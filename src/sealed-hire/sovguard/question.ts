@@ -66,7 +66,7 @@ const FIELDS = ['what', 'hash', 'size', 'file', 'mode', 'canaries', 'exceptions'
 const isList = (v: unknown, { most, length }: { most: number; length: number }): boolean =>
   Array.isArray(v) && v.length <= most && v.every((s) => typeof s === 'string' && s !== '' && s.length <= length);
 const isFile = (f: any): f is SovguardFile =>
-  Boolean(f) && Object.keys(f).length === 2 && (['name', 'type'] as const).every((k) => typeof f[k] === 'string' && f[k] !== '' && f[k].length <= FILE_TEXT[k]);
+  Boolean(f) && (['name', 'type'] as const).every((k) => typeof f[k] === 'string' && f[k] !== '' && f[k].length <= FILE_TEXT[k]);
 
 /** The name of the first value that isn't as it has to be, or null. */
 export function wrongValue(q: SovguardQuestion): string | null {

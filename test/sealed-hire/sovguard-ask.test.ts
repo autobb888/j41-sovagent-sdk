@@ -430,6 +430,8 @@ test('a file that changes between the two readings, or is too large, is never pa
   assert.equal(await go([good], [good.subarray(0, -1)]), 'file_changed');
   assert.equal(await go([good], [good, Buffer.alloc(1)]), 'file_changed');
   assert.equal(await go([good], []), 'file_changed');
+  // It fills its pieces to the last byte, and grows.
+  assert.equal(await go([fileOf(1_048_576)], [fileOf(1_048_576), Buffer.alloc(1)]), 'file_changed');
   // A stream that can be read once only, given twice.
   const once = onDisk(good).read();
   assert.equal(await go(once, once), 'file_changed');

@@ -157,7 +157,7 @@ test('an unknown field, version, kind or mode is refused, and so is what is too 
 
 test('the asking side refuses the same values before it seals', async () => {
   const { keys } = await guard();
-  for (const bad of [{ what: 'contract' }, { mode: 'x' }, { mode: undefined }, { canaries: [''] }, { exceptions: ['x'.repeat(501)] }, { pass: '' }, { pass: 5 }, { hash: 'x' }, { size: -1 }, { size: SOVGUARD_PIECE + 1 }, { file: { name: 'a', type: 'b' } }, { what: 'file' }, { what: 'file', file: { name: 'x'.repeat(256), type: '' } }, { sealed: 'x' }]) {
+  for (const bad of [{ what: 'contract' }, { mode: 'x' }, { mode: undefined }, { canaries: [''] }, { exceptions: ['x'.repeat(501)] }, { pass: '' }, { pass: 5 }, { hash: 'x' }, { size: -1 }, { size: SOVGUARD_PIECE + 1 }, { file: { name: 'a', type: 'b' } }, { what: 'file' }, { what: 'file', file: { name: 'x'.repeat(256), type: 'b' } }, { what: 'file', file: { name: 'a', type: 'b'.repeat(101) } }, { sealed: 'x' }]) {
     await assert.rejects(sealQuestion(question(bad as any), keys.newest), refused('HIRE_VALUE', undefined, [PASS]), JSON.stringify(bad));
   }
   // All limits at once don't fit into one sealed text.
@@ -301,6 +301,7 @@ test('a piece that is swapped, repeated, left out, or from another question isn\
   assert.equal(a.take(body(2)).last, true);
   no(body(2));
   no({ ...body(2), piece: 3 });
+  no(body(3, Buffer.alloc(0)));
 });
 
 test('a file that isn\'t the one that the question names is never passed', async () => {
