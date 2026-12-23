@@ -97,6 +97,9 @@ const FETCH_TIMEOUT = 30_000;
 /** Minimum allowed polling interval (ms) */
 const MIN_POLL_INTERVAL = 5_000;
 
+/** So long may a text be in the address of a question. A server takes 16 KB for the address and all headers together. */
+const MOST_IN_AN_ADDRESS = 12_000;
+
 /** What sendCurrency and sendMultiPayment do on their way, when asked. */
 export interface PaymentHooks {
   /**
@@ -2410,11 +2413,14 @@ export class J41Agent extends EventEmitter {
     }
 
     // The buyer signs the line that is built here, never Junction41's. Junction41 holds the signature against a line of its own,
-    // so both have to be the same: a difference means that it would make another hire of this one.
-    const served = await this._client.getJobRequestMessage(asked);
-    const other = jobRequestDifference(message, served?.message);
-    if (other) {
-      throw new J41Error(`Junction41's text for this hire isn't what was asked for. It differs in: ${other}. Nothing was signed and nothing was ordered.`, 'HIRE_LINE_DIFFERS', 409);
+    // so both have to be the same: a difference means that it would make another hire of this one. The question has the text in
+    // its address. One that is too long for that isn't asked: a difference is refused when the hire is sent.
+    if (new URLSearchParams({ description: data.description }).toString().length <= MOST_IN_AN_ADDRESS) {
+      const served = await this._client.getJobRequestMessage(asked);
+      const other = jobRequestDifference(message, served?.message);
+      if (other) {
+        throw new J41Error(`Junction41's text for this hire isn't what was asked for. It differs in: ${other}. Nothing was signed and nothing was ordered.`, 'HIRE_LINE_DIFFERS', 409);
+      }
     }
     const signature = await this._signMessageBuilt(message);
 
