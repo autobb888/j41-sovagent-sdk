@@ -7,3 +7,4 @@
  */
 export * from './errors.js';
 export * from './lines.js';
+export * from './packet.js';
