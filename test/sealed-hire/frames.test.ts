@@ -419,13 +419,47 @@ test('a clock that is behind stops nothing, as long as the messages come in thei
   assert.equal((await take(seller, (await buyer.seal('chat', 'two')).frame)).text, 'two');
 });
 
-test('only what the other side hasn\'t reported has to be sealed again', async () => {
+test('a number that is higher than the last one: only what the other side hasn\'t reported has to be sealed again', async () => {
   const { buyer, seller } = pair();
   await take(buyer, (await seller.seal('chat', 'one')).frame);
   await take(seller, (await buyer.seal('chat', 'got it')).frame);
   const two = await seller.seal('chat', 'two');
-  const got = await seller.open(byHand('buyer', { lastSeen: [`${header(two.frame).device}:2147483647`] }, 'x').frame);
-  assert.deepEqual([got.oldCopy, got.again], [true, [two.hash]]);
+  const got = await seller.open(byHand('buyer', { lastSeen: [`${header(two.frame).device}:9`] }, 'x').frame);
+  assert.deepEqual([got.oldCopy, got.again, got.unseen, (await seller.status()).notSeen], [true, [two.hash], 1, 1]);
+});
+
+test('a number that two messages had, and that was reported before the second one came: that one is named too', async () => {
+  const { buyer, seller, frames } = await restored();
+  const sent = [await seller.seal('chat', 'new 2'), await seller.seal('chat', 'new 3'), await seller.seal('chat', 'new 4')];
+  // It says "I have up to number 4", and means the ones from before the copy.
+  const first = await seller.open((await buyer.seal('chat', 'hi')).frame);
+  assert.deepEqual([first.oldCopy, first.again], [false, []]);
+  await assert.rejects(buyer.open(sent[0].frame), refused('HIRE_FRAME_AGAIN'));
+  const then = await seller.open((await buyer.seal('chat', 'hi again')).frame);
+  assert.deepEqual([then.oldCopy, then.again, then.unseen], [true, [...frames.slice(0, 2).map(hireFrameHash), ...sent.map((f) => f.hash)], 5]);
+  for (const f of sent) assert.match((await take(buyer, (await seller.sealAgain(f.frame)).frame)).text, /^new/);
+  assert.equal((await seller.status()).notSeen, 5, 'two to seal again, and three that aren\'t reported yet');
+});
+
+test('after a long history a new device isn\'t held against the other side: 100 messages go again, and nothing is unseen for ever', async () => {
+  const folder = new Folder();
+  const buyer = side('buyer');
+  const seller = side('seller', folder);
+  let last = '';
+  for (let i = 0; i < 105; i++) {
+    last = (await seller.seal('chat', String(i))).frame;
+    await seller.sent(last);
+    await take(buyer, last);
+  }
+  await take(seller, (await buyer.seal('chat', 'all seen')).frame);
+  assert.equal(JSON.parse(folder.saved!).mine[0].waiting.length, 100);
+  const sign = { lastSeen: [`${header(last).device}:2147483647`] };
+  const got = await seller.open(byHand('buyer', sign, 'x').frame);
+  assert.deepEqual([got.oldCopy, got.again.length, got.unseen], [true, 100, 100]);
+  const notes = JSON.parse(folder.saved!);
+  folder.saved = JSON.stringify({ ...notes, again: [] });
+  assert.equal((await seller.open(byHand('buyer', { ...sign, seq: 1, prev: got.hash }, 'y').frame)).unseen, 0);
+  assert.equal((await seller.status()).notSeen, 0);
 });
 
 test('with more devices than one message can report, those that aren\'t named keep what was known of them', async () => {

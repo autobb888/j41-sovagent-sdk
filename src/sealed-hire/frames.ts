@@ -41,7 +41,8 @@ import { sealText } from './packet';
 interface Gap { from: number; to: number; before: string; after: string }
 /**
  * One of this side's devices: its last number and message, and up to where the other side has them. `waiting` are the ones
- * after that, and `settled` the numbers of those that were sealed again.
+ * after that, and the last RECENT in any case. `settled` are the numbers that don't count any more, because their messages
+ * were sealed again or are named in `again`.
  */
 interface Mine { device: string; last: number; hash: string; seen: number; waiting: Array<{ seq: number; hash: string }>; settled: number[] }
 /** One of the other side's devices: its highest number, that message's hash, what is missing below, and whether two messages had one number. */
@@ -51,6 +52,8 @@ interface Opened { hash: string; commit: string; ts: number; missing: number; br
 
 /** So many messages wait or are remembered, and so many gaps and devices of the other side. */
 const KEPT = 1000;
+/** So many go again when two messages had one number: a number that was reported before may have been the other one's. */
+const RECENT = 100;
 const DAY = 86_400;
 
 /** What a program has to remember. Plain JSON, and no secret in it; the messages that wait to be sent are sealed. */
@@ -280,7 +283,7 @@ export class HireFrames {
       const state = this.notes(saved);
       const result = {
         missing: state.others.reduce((n, o) => o.gaps.reduce((m, g) => m + g.to - g.from + 1, n), 0),
-        notSeen: state.mine.reduce((n, m) => n + after(m, m.seen), 0),
+        notSeen: state.mine.reduce((n, m) => n + after(m, m.seen), state.again.length),
         opened: state.opened.map((o) => o.hash),
         again: state.again,
       };
@@ -318,7 +321,7 @@ export class HireFrames {
       if (!me || (seq <= me.last && mine === hash)) return { state: (saved ?? state) as FrameNotes, result: { oldCopy: false, again: state.again } };
       const oldCopy = me === state.mine.at(-1);
       if (seq > me.last) Object.assign(me, { last: seq, hash });
-      else this.toSealAgain(state, me, [mine]);
+      else toSealAgain(state, me, [{ seq, hash: mine }]);
       if (oldCopy) this.newDevice(state);
       return { state, result: { oldCopy, again: state.again } };
     });
@@ -334,9 +337,7 @@ export class HireFrames {
     const { header, content, hash, kf } = this.own(frame);
     return this.write(header.kind, utf8(content), { kf, ts: header.ts }, (state) => {
       const me = state.mine.find((m) => m.device === header.device);
-      const known = state.again.includes(hash) || !!me?.waiting.some((w) => w.hash === hash);
-      if (me && known) me.settled = [...me.settled, header.seq].slice(-KEPT);
-      if (me) me.waiting = me.waiting.filter((w) => w.hash !== hash);
+      if (me) settle(me, me.waiting.filter((w) => w.hash === hash));
       state.again = state.again.filter((h) => h !== hash);
       state.unsent = state.unsent.filter((f) => f !== frame);
       if (me && me === state.mine.at(-1)) this.newDevice(state);
@@ -392,14 +393,9 @@ export class HireFrames {
     return me;
   }
 
-  private toSealAgain(state: FrameNotes, me: Mine, hashes: string[]): void {
-    me.waiting = me.waiting.filter((w) => !hashes.includes(w.hash));
-    state.again = [...state.again.filter((h) => !hashes.includes(h)), ...hashes].slice(-KEPT);
-  }
-
   /**
    * Notes what the other side has seen, and counts what it hadn't. A number that is higher than the last one here says that
-   * this folder is an old copy (SEQ_MAX is one too). Then nothing of that device is known to have come.
+   * this folder is an old copy. SEQ_MAX says so too, and then what was reported before isn't sure either.
    */
   private isSeen(state: FrameNotes, lastSeen: string[]): { oldCopy: boolean; unseen: number } {
     const said = new Map(lastSeen.map((x) => readSeen(x)!).map(({ device, seq }) => [device, seq]));
@@ -411,16 +407,15 @@ export class HireFrames {
       const seq = said.get(me.device) ?? (said.size < LAST_SEEN_MAX ? -1 : me.seen);
       if (seq > me.last) {
         oldCopy ||= me === now;
-        this.toSealAgain(state, me, me.waiting.map((w) => w.hash));
-        unseen += after(me, -1);
+        toSealAgain(state, me, me.waiting.filter((w) => seq === SEQ_MAX || w.seq > me.seen));
       } else {
         me.seen = Math.max(me.seen, seq);
-        me.waiting = me.waiting.filter((w) => w.seq > me.seen);
+        me.waiting = me.waiting.filter((w) => w.seq > Math.min(me.seen, me.last - RECENT));
         unseen += after(me, seq);
       }
     }
     if (oldCopy) this.newDevice(state);
-    return { oldCopy, unseen };
+    return { oldCopy, unseen: unseen + state.again.length };
   }
 
   /** The number, the message before it and the sealing are one change: two programs never get the same number. */
@@ -450,6 +445,17 @@ export class HireFrames {
       return { state, result: { frame, hash, commit: header.commit } };
     });
   }
+}
+
+/** These messages don't count any more under the number that they have. */
+function settle(me: Mine, list: Mine['waiting']): void {
+  me.settled = [...me.settled, ...list.map((w) => w.seq)].slice(-KEPT);
+  me.waiting = me.waiting.filter((w) => !list.some((x) => x.hash === w.hash));
+}
+
+function toSealAgain(state: FrameNotes, me: Mine, list: Mine['waiting']): void {
+  settle(me, list);
+  state.again = [...state.again, ...list.map((w) => w.hash)].slice(-KEPT);
 }
 
 const short = (hash: string): string => hash.slice(0, 32);
