@@ -21,6 +21,7 @@ async function sealed(content: Uint8Array, name = 'notes.txt') {
   const data = await collect(f.sealed);
   return { data, file: f.file() };
 }
+const hashOf = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 /** Bytes in pieces of a size that fits nothing. */
 function* pieces(b: Uint8Array, n = 10007) {
   for (let at = 0; at < b.length; at += n) yield b.subarray(at, at + n);
@@ -83,7 +84,11 @@ test('changed, swapped, repeated or added bytes are noticed', async () => {
   const flipped = (at: number) => { const d = Buffer.from(data); d[at] ^= 1; return d; };
   const wrong = [flipped(0), flipped(4), flipped(10), flipped(30), flipped(data.length - 1), Buffer.concat([data, Buffer.alloc(1)]),
     Buffer.concat([data.subarray(0, 24), part(1), part(0), part(2), part(3)]), Buffer.concat([data.subarray(0, 24), part(0), part(0), part(2), part(3)])];
-  for (const w of wrong) await until([w], file, 'HIRE_FILE_CHANGED');
+  for (const w of wrong) {
+    await until([w], file, 'HIRE_FILE_CHANGED');
+    // And not only because of the hash.
+    await until([w], { ...file, hash: hashOf(w) }, 'HIRE_FILE_CHANGED');
+  }
 });
 
 /** What somebody can make who has a file's key, as SovGuard does, but doesn't have the other side's signature. */
@@ -97,7 +102,6 @@ function sealAnew(data: Buffer, file: HireFile, content: Buffer, fill = 0): Buff
   }
   return Buffer.concat(out);
 }
-const hashOf = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 
 test('a file sealed again with the right key and other content is refused, and its end never comes out', async () => {
   for (const n of [100, CHUNK, 3 * CHUNK]) {

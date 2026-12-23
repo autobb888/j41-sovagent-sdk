@@ -3,11 +3,14 @@ import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createHmac, hkdfSync } from 'node:crypto';
 import { ed25519 } from '@noble/curves/ed25519';
+import { xchacha20poly1305 } from '@noble/ciphers/chacha';
 import {
   buildAccept, buildHireLine, checkAcceptParts, checkHireParts, confirmTag, jobKeys, jobRef, listingTermsHash, openAccept, openHirePacket, packetKey, parseAccept, sealAccept, sealHirePacket,
   showOrder, verifyShownOrder, type HireAnswer, type HireLineFacts, type HireParts,
 } from '../../src/sealed-hire/index';
 import { generateSealKeys, unwrapSecret, type SealKeyPair } from '../../src/crypto/seal-v2/index';
+import { pad } from '../../src/crypto/seal-v2/primitives';
+import { encodePacket, packetHeaderBytes, parsePacket, textCommit, wireHash } from '../../src/sealed-hire/format/index';
 import { decodeSealPublicKey, decodeWrap, encodeSealPublicKey, wrapHash } from '../../src/contracts/wire';
 import { BUYER, SELLER, changed, fixedRandom, h64, hex, refused } from './helper';
 
@@ -246,4 +249,19 @@ test('the terms of a listing have one hash, in whatever order its fields come', 
   assert.equal(listingTermsHash({ refund: { percent: 50 }, pricing: [{ currency: 'VRSCTEST', price: 3 }], name: 'Translation' }), listingTermsHash(entry));
   assert.notEqual(listingTermsHash({ ...entry, refund: { percent: 100 } }), listingTermsHash(entry));
   for (const wrong of [null, 'x', [entry], { a: undefined }, { a: NaN }]) assert.throws(() => listingTermsHash(wrong), refused('HIRE_VALUE', 'Terms'));
+});
+
+test('a buyer with a program of their own: a longer text, or bytes that aren\'t text, are refused when opened', async () => {
+  const o = await order();
+  const made = (content: Uint8Array) => {
+    const p = parsePacket(o.send.packet);
+    const kd = fixedRandom('kd')(32);
+    const ct = xchacha20poly1305(packetKey(o.keep.kHire, o.facts.hireNonce), p.nonce, packetHeaderBytes(p.header)).encrypt(pad(Buffer.concat([kd, content])));
+    const packet = encodePacket({ ...p, ct });
+    const line = buildHireLine({ ...facts(), ...o.facts, packetHash: wireHash(packet), descCommit: textCommit(kd, content) });
+    return openHirePacket({ line, ...o.send, packet }, [intake]);
+  };
+  assert.equal((await made(Buffer.from('x'.repeat(2000)))).text.length, 2000);
+  await assert.rejects(made(Buffer.from('x'.repeat(2001))), refused('HIRE_TEXT_TOO_LONG'));
+  await assert.rejects(made(Uint8Array.of(0xc3, 0x28)), refused('HIRE_PACKET_FORM'));
 });

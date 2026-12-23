@@ -206,7 +206,7 @@ function decodedName(s: string): string {
   return fromUtf8(concat(...bytes)) ?? '';
 }
 
-/** `1.5 VRSC` in its two halves; anything else comes out as it can't have been written. */
+/** `1.5 VRSC` in its two halves. Anything else, and a fee in another currency, is found when the line is built again. */
 function halves(s: string): [string, string] {
   const at = s.indexOf(' ');
   return at < 0 ? [s, ''] : [s.slice(0, at), s.slice(at + 1)];
@@ -217,8 +217,7 @@ export function parseHireLine(text: string): HireLine {
   if (typeof text === 'string' && text.startsWith('J41-JOB|To:')) throw new SealedHireError('HIRE_LINE_READABLE');
   const v = values(text, 'J41-JOB', [...HIRE_NAMES, '']);
   const [amount, currency] = halves(v[7]);
-  const [fee, feeCurrency] = halves(v[8]);
-  if (currency !== feeCurrency) throw new SealedHireError('HIRE_LINE', CURRENCY.test(currency) ? 'Fee' : 'Amt');
+  const [fee] = halves(v[8]);
   const use = DATA_USE.exec(v[16]);
   if (!use) throw new SealedHireError('HIRE_LINE', 'Data');
   const line: HireLine = {
@@ -266,7 +265,7 @@ export function parseAccept(text: string): AcceptLine {
 
 export interface DeliverLine {
   ref: string;
-  /** frameHash of the sealed `delivery` message. */
+  /** hireFrameHash of the sealed `delivery` message. */
   delivery: string;
   ts: number;
 }

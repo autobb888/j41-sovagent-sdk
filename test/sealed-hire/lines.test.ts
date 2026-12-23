@@ -152,3 +152,8 @@ test('a reason in words, one line for another, and any other form are refused', 
     assert.throws(() => read(lines[j].replace('Ts:1', 'Ts:x')), refused('HIRE_LINE', 'Ts'));
   }));
 });
+
+test('a text that is longer than any line is put away before it is looked at', () => {
+  // The value of the third field wouldn't be taken either: that the kind is named shows that it wasn't read.
+  assert.throws(() => parseHireLine(LINE.replace('Svc:', `Svc:${'x'.repeat(HIRE_LINE_MAX)}`)), refused('HIRE_LINE', 'kind of text'));
+});

@@ -30,7 +30,7 @@ test('100 MB are sealed and opened in less than 64 MB of memory', async () => {
 });
 
 test('one byte more isn\'t sealed', async () => {
-  const f = sealFile((function* () { for (;;) yield PIECE; })(), { name: 'endless' });
+  const f = sealFile((function* () { for (let i = 0; i < HIRE_FILE_MAX / PIECE.length; i++) yield PIECE; yield PIECE.subarray(0, 1); })(), { name: 'one more' });
   await assert.rejects((async () => { for await (const p of f.sealed) void p; })(), refused('HIRE_FILE_TOO_LARGE'));
   assert.throws(() => f.file(), refused('HIRE_FILE_NOT_DONE'));
 });
