@@ -361,3 +361,17 @@ export type { IdentityHistorySnapshot, VdxfHistoryEntry, HistoricalReview } from
 // Key names: every VDXF key with its address on each network, and the change between the old names and the new ones.
 export { KEY_OWNER, KEY_ROWS, KEYS_WITHOUT_NEW_NAME, KeyNameError, keyAddress, fullKeyName, formOf, readKeys, writeKeys } from './keys/index.js';
 export type { KeyForm, KeyNameErrorCode, KeyNetwork, KeyRow, OldKey } from './keys/index.js';
+
+// Sealed hires: the lines that both sides sign, the keys of a hire, and its messages and files, which Junction41 passes on
+// without being able to read them.
+export {
+  buildAccept, buildDeliver, buildDispute, buildHireLine, checkAcceptParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireFrameHash,
+  jobRef, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, SealedHireError, verifyShown, verifyShownOrder,
+  confirmTag, jobKeys, packetKey, openPacketWithKey, listingTermsHash, openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,
+  HireFrames, openFrameWithKey, HIRE_FILE_MAX, HIRE_FILES_MAX, openFile, sealedFileSize, sealFile, SOVGUARD_IDENTITY, sovguardIdentity,
+} from './sealed-hire/index.js';
+export type {
+  AcceptLine, DeliverLine, DisputeLine, HireAnswer, HireDataUse, HireErrorCode, HireFrame, HireFrameHeader, HireKind, HireLine, HireLineFacts, HireParts, HirePayment, HireSigKeys, HireSovguard,
+  ShownFrame, ShownLine, ShownOrder, HireKeys, HireRole, RandomBytes, BuyerSecrets, OpenedHire, SealedFacts, SellerSecrets, FrameNotes, FrameStore, HireFramesOptions, OpenedFrame, ReadFrame,
+  SealedFrame, HireFile, HireFileKey, ByteSource,
+} from './sealed-hire/index.js';

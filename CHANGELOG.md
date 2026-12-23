@@ -34,6 +34,10 @@ Junction41 gives an SDK before this one no data to write with (`getIdentityRaw`:
   what the buyer signed. `jobRequestDifference` names what two such lines say differently. `buildReviewMessage` and
   `buildSessionReviewMessage` do the same for the two reviews.
 - A name for the key that sealed hires will be encrypted to: `listing.sealkeys`. Nothing writes it yet.
+- The parts of a sealed hire, whose text, messages and files Junction41 passes on without reading them. Nothing in the SDK uses
+  them yet, and hires go on as before. The lines: `buildHireLine`, `buildAccept`, `buildDeliver`, `buildDispute`, and a `parse…`
+  for each. The order and the answer: `sealHirePacket`, `openHirePacket`, `sealAccept`, `openAccept`. Messages and files:
+  `HireFrames`, `sealFile`, `openFile`. A single line as proof: `verifyShown`. Each refusal is a `SealedHireError` with a `code`.
 
 ### Changed
 

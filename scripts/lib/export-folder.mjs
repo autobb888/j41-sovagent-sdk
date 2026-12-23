@@ -1,19 +1,20 @@
 /**
  * The code of the export-*.mjs scripts: hands one folder of src/ to another repo, or checks a copy of it.
  *
- * `from` is the mark in SOURCE.json by which a folder knows its own copies: one per folder.
+ * `from` is the mark in SOURCE.json by which a folder knows its own copies: one per folder. `script` is the part of the
+ * script's name after `export-`, where it isn't the folder's.
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export function exportFolder({ folder, from }) {
+export function exportFolder({ folder, from, script = folder }) {
   const SOURCE = path.join(import.meta.dirname, '..', '..', 'src', folder);
   const args = process.argv.slice(2);
   const check = args[0] === '--check';
   const [target] = check ? args.slice(1) : args;
   if (args.length !== (check ? 2 : 1) || target.startsWith('-')) {
-    console.error(`Usage: node scripts/export-${folder}.mjs [--check] <folder>`);
+    console.error(`Usage: node scripts/export-${script}.mjs [--check] <folder>`);
     process.exit(2);
   }
 

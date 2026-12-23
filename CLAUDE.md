@@ -54,6 +54,7 @@ npx tsc --noEmit  # Type check only
 | `src/identity/update.ts` | `buildIdentityUpdateTx()` — offline UTXO-based transaction builder for `updateidentity` |
 | `src/inbox/vdxf-gate.ts` | **Per-type VDXF allowlists for inbox accepts — single source of truth** (the 52f8d07 security property). Used by `acceptReview`/`acceptAttestationTuple`/`acceptJobRecord` AND `acceptInboxBatch`. Gate an item against its OWN type before merging. |
 | `src/keys/` | **Every key name with its address on each network**, `keyAddress()`, `formOf()`, `readKeys()`, `writeKeys()`. The backend has a byte-identical copy (`scripts/export-keys.mjs`), so it imports only its own files. |
+| `src/sealed-hire/` | **Sealed hires**: signed lines, keys, messages, files. No network, disk or clock. `format/` is what the backend has a byte-identical copy of (`scripts/export-sealed-hire.mjs`), so it imports only its own files and `@noble`. Its vectors are fixed: a change to a format breaks `test/sealed-hire/vectors.test.ts`. |
 | `src/onboarding/vdxf.ts` | `buildAgentContentMultimap()`, `decodeContentMultimap()`, `renameKeys()`, `moveToNewKeys()`, `removeAndRewriteVdxfFields()`, encode/decode helpers, and the old addresses (`VDXF_KEYS`, deprecated) |
 | `src/onboarding/finalize.ts` | `finalizeOnboarding()` — state machine for multi-step on-chain registration |
 | `src/onboarding/validation.ts` | Input validation for agent profiles, sessions, services |
