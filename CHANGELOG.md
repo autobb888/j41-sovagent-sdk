@@ -5,9 +5,17 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.19.0] - unreleased
+## [2.19.1] - 2026-12-23
 
-Not published, and neither is 2.18.0: whichever is published first carries both. It works with the same Junction41.
+### Fixed
+
+- An identity update pays the fee that the node asks for. Since verusd 1.3.0 that is 0.0001 for each 128 bytes of content on the
+  identity, all of it and not only what is new. Every update paid 0.0001, so a node of today refused a listing, a status or a
+  review with "insufficient fee". `identityUpdateFee(identity)` gives the amount; a `fee` of your own still counts.
+
+## [2.19.0] - 2026-12-22
+
+It carries 2.18.0 too, which was never published. It works with the same Junction41.
 
 ### Added
 

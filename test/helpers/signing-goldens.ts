@@ -35,7 +35,11 @@ export interface GoldenIdentity { kind: string; params: any; rawhex: string }
 export interface Goldens { texts: GoldenText[]; bound: GoldenBound[]; transactions: GoldenTransaction[]; identities: GoldenIdentity[] }
 
 export const GOLDENS_FILE = join(__dirname, '..', 'fixtures', 'signing-goldens.json');
-export const readGoldens = (): Goldens => JSON.parse(readFileSync(GOLDENS_FILE, 'utf8'));
+/** The stored identity updates are from before an update paid for its content (`identityUpdateFee`): they have the fee of then. */
+export function readGoldens(): Goldens {
+  const goldens: Goldens = JSON.parse(readFileSync(GOLDENS_FILE, 'utf8'));
+  return { ...goldens, identities: goldens.identities.map((i) => ({ ...i, params: { fee: 10_000, ...i.params } })) };
+}
 
 /** Runs `fn` with the clock and the random bytes standing still: the access texts hold both. */
 function atFixed<T>(fixed: { nowMs: number; randomHex: string }, fn: () => T): T {

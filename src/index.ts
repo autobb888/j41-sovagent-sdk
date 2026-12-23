@@ -94,7 +94,7 @@ export { assertSignature, assertSettled } from './identity/signature-form.js';
 export { loginWithConsent, type LoginConsentResult } from './auth/login-consent.js';
 
 // Identity update (offline tx building)
-export { buildIdentityUpdateTx, type IdentityUpdateParams } from './identity/update.js';
+export { buildIdentityUpdateTx, identityUpdateFee, type IdentityUpdateParams } from './identity/update.js';
 
 // Transaction builder
 export { buildPayment, buildMultiPayment, selectUtxos, wifToAddress, wifToPubkey, buildP2IDScript, isIAddress, type PaymentParams, type MultiPaymentParams, type MultiPaymentResult, type PaymentOutput, type Outpoint } from './tx/payment.js';

@@ -21,7 +21,7 @@ function hash160Hex(iAddr: string): string {
   return Buffer.from(bs58check.decode(iAddr).slice(1)).toString('hex');
 }
 
-const DEFAULT_FEE = 10000; // 0.0001 VRSC in satoshis
+const FEE_UNIT = 10000; // 0.0001 VRSC in satoshis
 const SATS_PER_COIN = 100000000;
 
 export const IDENTITY_EXPIRY_DELTA = 200;
@@ -37,7 +37,7 @@ export interface IdentityUpdateParams {
   vdxfAdditions: Record<string, unknown[]>;
   /** Network (default: verustest) */
   network?: 'verus' | 'verustest';
-  /** Fee in satoshis (default: 10000 = 0.0001 VRSC) */
+  /** Fee in satoshis. Left out, it is what the node asks at the least: `identityUpdateFee`. */
   fee?: number;
   /** New revocation authority i-address (if changing) */
   revocationauthority?: string;
@@ -73,6 +73,21 @@ function selectUtxos(utxos: Utxo[], targetSatoshis: number): { selected: Utxo[];
 }
 
 /**
+ * The least that a node takes for the update that writes this identity, in satoshis. Since verusd 1.3.0 that is 0.0001 for
+ * each 128 bytes of content that begins, all of it and not only what is new, and for each entry of the content map and each
+ * primary and private address after the first. For less it answers "insufficient fee".
+ */
+export function identityUpdateFee(identity: Identity): number {
+  const json = identity.toJson();
+  const without = Identity.fromJson({ ...json, contentmultimap: {} });
+  const content = identity.toBuffer().length - without.toBuffer().length;
+  const beyondOne = (n: number): number => Math.max(n - 1, 0);
+  const units = Math.ceil(content / 128) + Object.keys(json.contentmap ?? {}).length
+    + beyondOne(json.primaryaddresses?.length ?? 0) + beyondOne(identity.privateAddresses?.length ?? 0);
+  return Math.max(units, 1) * FEE_UNIT;
+}
+
+/**
  * Build a signed updateidentity transaction that adds VDXF data to contentmultimap.
  *
  * @returns Signed raw transaction hex ready for broadcast
@@ -84,7 +99,6 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
     utxos,
     vdxfAdditions,
     network = 'verustest',
-    fee = DEFAULT_FEE,
     revocationauthority,
     recoveryauthority,
     clearContentmultimap = false,
@@ -178,6 +192,7 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   // 3. Create Identity object and get output script
   const identity = Identity.fromJson(idJson);
   const idOutputScript = IdentityScript.fromIdentity(identity).toBuffer();
+  const fee = params.fee ?? identityUpdateFee(identity);
 
   // 4. Create key pair from WIF
   const keyPair = utxolib.ECPair.fromWIF(wif, networkObj);
@@ -204,7 +219,7 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   // signed with a simple P2PKH signature.
   const rAddressUtxos = utxos.filter(u => u.satoshis > 0 && (!u.address || u.address === agentAddress));
   if (rAddressUtxos.length === 0) {
-    throw new Error(`No spendable R-address UTXOs for fee. Fund ${agentAddress} with at least 0.0001 VRSC.`);
+    throw new Error(`No spendable R-address UTXOs for fee. Fund ${agentAddress} with at least ${fee / SATS_PER_COIN} VRSC.`);
   }
   const { selected: selectedUtxos, total: totalInput } = selectUtxos(rAddressUtxos, fee);
 
