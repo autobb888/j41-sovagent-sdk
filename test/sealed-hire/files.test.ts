@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { ed25519 } from '@noble/curves/ed25519';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha';
-import { HIRE_FILE_MAX, HireFrames, jobKeys, openFile, openFrameWithKey, sealedFileSize, sealFile, type FrameStore, type HireFile } from '../../src/sealed-hire/index';
+import { HIRE_FILE_MAX, HireFrames, jobKeys, openFile, openFileInto, openFrameWithKey, sealedFileSize, sealFile, type FrameStore, type HireFile } from '../../src/sealed-hire/index';
 import { readManifest, writeManifest } from '../../src/sealed-hire/manifest';
 import { changed, fixedRandom, h64, refused } from './helper';
 
@@ -145,6 +145,53 @@ test('one key is for one content: what was sealed can\'t be sealed again under i
   assert.equal((await collect(f.sealed)).length, 0);
   assert.equal(reads, 1);
   assert.equal(f.file().hash, hash);
+});
+
+/** A temporary place that writes down what is done with it. */
+function place(fails?: 'write' | 'finish' | 'discard') {
+  const did: string[] = [];
+  const parts: Buffer[] = [];
+  const step = async (name: string) => { await new Promise((r) => setImmediate(r)); did.push(name); if (name === fails) throw new Error(`${name} failed`); };
+  return {
+    did, content: () => Buffer.concat(parts),
+    write: async (piece: Uint8Array) => { parts.push(Buffer.from(piece)); await step('write'); },
+    finish: async () => { await step('finish'); return 'the file' as const; },
+    discard: () => step('discard'),
+  };
+}
+
+test('a file is handed over only once its end was checked, and else what was written is thrown away', async () => {
+  const content = bytes(3 * CHUNK);
+  const { data, file } = await sealed(content);
+  const good = place();
+  assert.equal(await openFileInto(pieces(data), file, good), 'the file');
+  assert.deepEqual(good.did, ['write', 'write', 'write', 'finish']);
+  assert.ok(good.content().equals(content));
+  // Everything can be opened, and only the hash at the end tells that it isn't what was sent.
+  const swapped = sealAnew(data, file, Buffer.alloc(3 * CHUNK, 'something else'));
+  for (const [source, code] of [[swapped, 'HIRE_FILE_CHANGED'], [data.subarray(0, data.length - 1), 'HIRE_FILE_INCOMPLETE']] as const) {
+    const bad = place();
+    await assert.rejects(openFileInto(pieces(source), file, bad), refused(code));
+    assert.deepEqual(bad.did, ['write', 'write', 'discard']);
+  }
+  const empty = await sealed(bytes(0));
+  const none = place();
+  await openFileInto([empty.data], empty.file, none);
+  assert.deepEqual(none.did, ['finish']);
+});
+
+test('a place that can\'t be written to is thrown away too, and the first error is the one that is said', async () => {
+  const { data, file } = await sealed(bytes(100));
+  for (const fails of ['write', 'finish'] as const) {
+    const bad = place(fails);
+    await assert.rejects(openFileInto([data], file, bad), new RegExp(`${fails} failed`));
+    assert.equal(bad.did.at(-1), 'discard');
+  }
+  const stuck = place('discard');
+  await assert.rejects(openFileInto([data.subarray(1)], file, stuck), refused('HIRE_FILE_CHANGED'));
+  const source = { read: false, *[Symbol.iterator]() { this.read = true; yield data; } };
+  for (const wrong of [undefined, {}, { ...place(), finish: undefined }, { ...place(), discard: undefined }]) await assert.rejects(openFileInto(source, file, wrong as any), refused('HIRE_VALUE', 'place'));
+  assert.equal(source.read, false);
 });
 
 const REF = h64('ab');

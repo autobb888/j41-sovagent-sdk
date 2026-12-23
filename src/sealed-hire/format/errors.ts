@@ -4,6 +4,7 @@
  */
 const SENTENCES = {
   HIRE_VALUE: 'Nothing was made or sent, because a value isn\'t as it has to be',
+  HIRE_LISTING: 'The sovagent has no listing with this name on the chain, or more than one. Look at its listings again before you order',
   // Signed lines
   HIRE_LINE: 'This isn\'t the signed line of a sealed hire as it has to be. Update both programs, then let the other side do this step again',
   HIRE_LINE_VERSION: 'This signed line is of a version that this program doesn\'t know. Update the program',

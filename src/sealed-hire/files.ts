@@ -122,9 +122,12 @@ export function sealFile(source: ByteSource, { name, type }: { name: string; typ
 }
 
 /**
- * Opens a sealed file with its entry in the list. What comes out may only be used once this has ended without an error: that
- * the file is whole and the one that was sent is known at its end. Until then the last piece is held back, so what somebody
- * else sealed with the right key never comes out complete.
+ * Opens a sealed file with its entry in the list.
+ *
+ * DON'T USE A PIECE BEFORE THIS HAS ENDED WITHOUT AN ERROR. Only at its end is it known that the file is whole and the one
+ * that was sent: somebody else who has its key (SovGuard, if it was asked) could seal other content with it, and all pieces
+ * but the last come out before that is seen. Write them to a temporary place, and throw it away on an error. openFileInto
+ * does just that.
  */
 export async function* openFile(source: ByteSource, file: HireFileKey): AsyncGenerator<Uint8Array> {
   if (!isFileKey(file)) throw new SealedHireError('HIRE_VALUE', 'file');
@@ -183,4 +186,27 @@ export async function* openFile(source: ByteSource, file: HireFileKey): AsyncGen
   if (read < total) throw new SealedHireError('HIRE_FILE_INCOMPLETE');
   if (toHex(hash.digest()) !== file.hash) throw new SealedHireError('HIRE_FILE_CHANGED');
   if (held) yield held;
+}
+
+/** Where openFileInto writes, for example a file under a temporary name beside the place where it belongs. */
+export interface FilePlace<T> {
+  /** Adds a piece. The next one comes once this is done. */
+  write(piece: Uint8Array): void | Promise<void>;
+  /** The file is whole and the one that was sent: hand it over, for example under its true name. */
+  finish(): T | Promise<T>;
+  /** It isn't, or it couldn't be written: throw away what was written. */
+  discard(): void | Promise<void>;
+}
+
+/** Opens a sealed file into a temporary place, and gives what `finish` gives. Nothing is handed over before its end was checked. */
+export async function openFileInto<T>(source: ByteSource, file: HireFileKey, place: FilePlace<T>): Promise<T> {
+  if ([place?.write, place?.finish, place?.discard].some((f) => typeof f !== 'function')) throw new SealedHireError('HIRE_VALUE', 'place');
+  try {
+    for await (const piece of openFile(source, file)) await place.write(piece);
+    return await place.finish();
+  } catch (error) {
+    // What went wrong first is what the caller has to know.
+    await Promise.resolve().then(() => place.discard()).catch(() => undefined);
+    throw error;
+  }
 }

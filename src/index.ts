@@ -368,10 +368,10 @@ export {
   buildAccept, buildDeliver, buildDispute, buildHireLine, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
   jobRef, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, SealedHireError, verifyShown, verifyShownOrder,
   confirmTag, jobKeys, packetKey, openPacketWithKey, listingTermsHash, openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,
-  HireFrames, openFrameWithKey, HIRE_FILE_MAX, HIRE_FILES_MAX, openFile, sealedFileSize, sealFile, SOVGUARD_IDENTITY, sovguardIdentity,
+  HireFrames, openFrameWithKey, HIRE_FILE_MAX, HIRE_FILES_MAX, listingOnChain, openFile, openFileInto, sealedFileSize, sealFile, SOVGUARD_IDENTITY, sovguardIdentity,
 } from './sealed-hire/index.js';
 export type {
   AcceptLine, DeliverLine, DisputeLine, HireAbout, HireAnswer, HireDataUse, HireErrorCode, HireFrame, HireFrameHeader, HireKind, HireLine, HireLineFacts, HireParts, HirePayment, HireSigKeys, HireSovguard,
   ShownFrame, ShownLine, ShownOrder, HireKeys, HireRole, RandomBytes, BuyerSecrets, OpenedHire, SealedFacts, SellerSecrets, FrameNotes, FrameStore, HireFramesOptions, OldCopy, OpenedFrame, ReadFrame,
-  SealedFrame, HireFile, HireFileKey, ByteSource,
+  SealedFrame, HireFile, HireFileKey, ByteSource, FilePlace,
 } from './sealed-hire/index.js';
