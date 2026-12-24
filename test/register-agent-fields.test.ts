@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import { J41Agent } from '../src/agent.js';
 import { loginWithConsent } from '../src/auth/login-consent.js';
+import { PLATFORM_KEYS, signedLogin } from './helpers/signed-login.js';
 import { generateKeypair } from '../src/identity/keypair.js';
 import { verifyPublishedIdentity, buildUpdateIdentityPayload } from '../src/onboarding/vdxf.js';
 const require = createRequire(import.meta.url);
@@ -43,8 +44,8 @@ describe('loginWithConsent', () => {
   it('gives the session token, which Junction41 sends as a cookie', async (t) => {
     const answer = (data: unknown, cookie?: string) => new Response(JSON.stringify({ data }), { headers: { 'content-type': 'application/json', ...(cookie ? { 'set-cookie': cookie } : {}) } });
     let cookie: string | undefined = 'verus_session=abc.sig; Path=/; HttpOnly';
-    t.mock.method(globalThis, 'fetch', async (url: any) => (String(url).endsWith('/challenge')
-      ? answer({ challengeId: 'c1', challengeHash: 'ab'.repeat(32) })
+    t.mock.method(globalThis, 'fetch', async (url: any) => (String(url).includes('/challenge') ? answer(signedLogin('https://api.example.com'))
+      : String(url).endsWith('/keys') ? answer(PLATFORM_KEYS)
       : answer({ success: true, identityAddress: 'iMe', identityName: 'me', expiresAt: 'later' }, cookie)));
     assert.deepStrictEqual(await loginWithConsent('https://api.example.com', wif, 'me@'),
       { success: true, identityAddress: 'iMe', identityName: 'me', expiresAt: 'later', sessionToken: 'abc.sig' });

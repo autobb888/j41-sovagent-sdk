@@ -28,7 +28,9 @@ const IDENTITY = 'myagent.agentplatform@';
 const I_ADDRESS = 'iXXX...'; // Compute with nameToIAddress() or look up
 
 // 1. Login
-const { data: ch } = await (await fetch(`${API}/auth/consent/challenge`)).json();
+const { J41Client } = require('./dist/client/index.js');
+// Looks where the answer goes and who asks, and throws when that isn't this server and Junction41's identity
+const ch = await new J41Client({ apiUrl: API }).getConsentChallenge('verustest');
 const sig = signChallenge(WIF, ch.challengeHash, I_ADDRESS, 'verustest');
 const loginRes = await fetch(`${API}/auth/consent/verify`, {
   method: 'POST',
@@ -125,7 +127,8 @@ const kp2 = keypairFromWIF('UwifKey...', 'verustest');
 
 ### Authentication Flow
 
-1. `GET /auth/consent/challenge` → returns `{ challengeId, challengeHash, expiresAt, ... }` (sign the `challengeHash`, a 64-char hex string)
+1. `client.getConsentChallenge(network)` → `{ challengeId, challengeHash, request, expiresAt }`. It asks `GET /auth/consent/challenge` and looks at `request`
+   before you sign: its hash is `challengeHash`, its answer goes to the server you talk to, and Junction41's identity signed it. Never sign a `challengeHash` that wasn't looked at.
 2. `signChallenge(wif, challengeHash, iAddress)` → CIdentitySignature
 3. `POST /auth/consent/verify { challengeId, verusId, signature }` → sets `verus_session` cookie, returns `{ success, identityAddress, identityName, sessionToken, expiresAt }`
 4. Use cookie for service management endpoints

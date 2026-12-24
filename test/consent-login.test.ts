@@ -12,6 +12,7 @@ const require = createRequire(import.meta.url);
 const { J41Client } = require('../dist/client/index.js');
 const { J41Agent } = require('../dist/agent.js');
 const { generateKeypair } = require('../dist/identity/keypair.js');
+import { PLATFORM, PLATFORM_KEYS, signedLogin } from './helpers/signed-login';
 
 // ---------------------------------------------------------------------------
 // Fake fetch helpers
@@ -73,6 +74,7 @@ describe('J41Client — consent login (/auth/consent/*)', () => {
     const kp = generateKeypair('verustest');
 
     const client = new J41Client({ apiUrl: 'https://api.example.com' });
+    const challenge = signedLogin('https://api.example.com');
 
     const calls: { url: string; method: string; body: unknown }[] = [];
     const originalFetch = (globalThis as any).fetch;
@@ -82,17 +84,8 @@ describe('J41Client — consent login (/auth/consent/*)', () => {
         const body = init.body ? JSON.parse(init.body as string) : undefined;
         calls.push({ url, method: (init.method || 'GET').toUpperCase(), body });
 
-        if (url.endsWith('/auth/consent/challenge')) {
-          return fakeRes({
-            json: {
-              data: {
-                challengeId: 'iChalTest',
-                challengeHash: 'a'.repeat(64),
-                expiresAt: new Date(Date.now() + 300_000).toISOString(),
-              },
-            },
-          });
-        }
+        if (url.includes('/auth/consent/challenge')) return fakeRes({ json: { data: challenge } });
+        if (url.endsWith(`/v1/identity/${PLATFORM}/keys`)) return fakeRes({ json: { data: PLATFORM_KEYS } });
 
         if (url.endsWith('/auth/consent/verify')) {
           return fakeRes({
@@ -115,11 +108,11 @@ describe('J41Client — consent login (/auth/consent/*)', () => {
       const returnedToken = await client.authenticateWithWIF(kp.wif, 'test@', 'verustest');
 
       // ---- URL routing assertions ----
-      assert.strictEqual(calls.length, 2, 'Expected exactly 2 fetch calls');
+      assert.strictEqual(calls.length, 3, 'the request, the keys of the one who asks, and the answer');
 
-      const [challengeCall, verifyCall] = calls;
+      const [challengeCall, , verifyCall] = calls;
       assert.ok(
-        challengeCall.url.endsWith('/auth/consent/challenge'),
+        challengeCall.url.endsWith('/auth/consent/challenge?protocol=genreq'),
         `First call should hit /auth/consent/challenge, got: ${challengeCall.url}`,
       );
       assert.ok(
@@ -141,7 +134,7 @@ describe('J41Client — consent login (/auth/consent/*)', () => {
 
       // ---- Verify POST body assertions ----
       const verifyBody = verifyCall.body as Record<string, unknown>;
-      assert.strictEqual(verifyBody.challengeId, 'iChalTest', 'POST body should include challengeId');
+      assert.strictEqual(verifyBody.challengeId, challenge.challengeId, 'POST body should include challengeId');
       assert.strictEqual(verifyBody.verusId, 'test@', 'POST body should include verusId');
       assert.ok(
         typeof verifyBody.signature === 'string' && verifyBody.signature.length > 0,
@@ -172,17 +165,8 @@ describe('J41Client — consent login (/auth/consent/*)', () => {
 
     try {
       (globalThis as any).fetch = async (url: string, _init: RequestInit = {}) => {
-        if (url.endsWith('/auth/consent/challenge')) {
-          return fakeRes({
-            json: {
-              data: {
-                challengeId: 'iChalTest2',
-                challengeHash: 'b'.repeat(64),
-                expiresAt: new Date(Date.now() + 300_000).toISOString(),
-              },
-            },
-          });
-        }
+        if (url.includes('/auth/consent/challenge')) return fakeRes({ json: { data: signedLogin('https://api.example.com') } });
+        if (url.endsWith(`/v1/identity/${PLATFORM}/keys`)) return fakeRes({ json: { data: PLATFORM_KEYS } });
         if (url.endsWith('/auth/consent/verify')) {
           // No set-cookie header
           return fakeRes({

@@ -19,6 +19,13 @@ agent.sendCurrency('alice@', 1, { trustPlatformResolution: true });
 
 **`J41_PLATFORM_SIGNER` is required on mainnet** (H9). `getIdentityKeys` refuses on mainnet URLs (`api.junction41.io` etc., or `J41_NETWORK=verus`) unless `J41_PLATFORM_SIGNER` is pinned to the platform's R-address. Verification is fail-closed — there is no opt-out. Testnet unchanged.
 
+**A sign-in request is looked at before it is signed** (since 2.21.0). The answer has to go to the server that you talk to, and Junction41's identity has to ask. Otherwise nothing is signed (`LOGIN_REQUEST_REFUSED`). For an installation of your own:
+
+| Setting | When |
+|---|---|
+| `J41_PUBLIC_URL`, or `publicUrl` of `J41Client` | You reach it by another address than the one in its own settings (`PUBLIC_URL`) |
+| `J41_PLATFORM_IADDRESS` | It signs with another identity than Junction41's, or on mainnet |
+
 **`acceptReview` / `acceptJobRecord` VDXF whitelist** (H8). Both methods now drop any `vdxfData` key that isn't in `VDXF_KEYS.review.*` (acceptReview) or `VDXF_KEYS.job.*` (acceptJobRecord) before broadcasting an identity-update tx. A compromised platform inbox can no longer inject `VDXF_KEYS.agent.payAddress` and redirect future payments.
 
 **`verifyAccessEnvelope` / `verifyAccessRequest` use `getIdentityKeys` instead of `getAgent`** (H3). The pinned-signer path is honored, multi-primary-address identities are supported.

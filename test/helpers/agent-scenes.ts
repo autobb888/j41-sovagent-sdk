@@ -53,7 +53,6 @@ export interface Played { sent: Sent[]; outcome: unknown; events: unknown[] }
 function answer(method: string, path: string, body: any): unknown {
   const query = new URL(`http://x${path}`).searchParams;
   const at = path.split('?')[0];
-  if (at === '/auth/consent/challenge') return { data: { challengeId: 'c-1', challengeHash: 'b3'.repeat(32) } };
   if (at === '/auth/session') return { data: { verusId: ID } };
   if (at === '/v1/onboard') return body.signature ? { status: 'pending', onboardId: 'o-1' } : { status: 'challenge', challenge: 'j41-onboard:4f3e2d', token: 't-1', identity: 'golden.agentplatform@' };
   if (at === '/v1/onboard/status/o-1') return { status: 'registered', identity: 'golden.agentplatform@', iAddress: ID };
@@ -172,6 +171,11 @@ export async function play(scene: string | Scene, config: Partial<J41AgentConfig
   try {
     const agent = new J41Agent({ apiUrl: 'https://api.example.test', network: 'verustest', identityName: 'golden.agentplatform@', iAddress: ID, ...config });
     (agent.client as any).sleep = async () => {};
+    // The stored requests are older than the look at the sign-in request (2.21.0), which test/login-request.test.ts has.
+    agent.client.getConsentChallenge = (async () => {
+      sent.push({ method: 'GET', path: '/auth/consent/challenge', body: null });
+      return { challengeId: 'c-1', challengeHash: 'b3'.repeat(32) };
+    }) as any;
     const emit = agent.emit.bind(agent);
     agent.emit = ((event: string, ...args: unknown[]) => { events.push([event, ...args.map((v) => (v instanceof Error ? v.message : v))]); return emit(event, ...args); }) as any;
     let outcome: unknown;

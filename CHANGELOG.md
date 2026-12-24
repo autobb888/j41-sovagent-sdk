@@ -55,6 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A sign-in request is looked at before it is signed.** `getConsentChallenge`, and with it `authenticateWithWIF`, `loginWithConsent` and
+  `J41Agent`, compares where the answer goes with the server that it talks to, and checks that Junction41's identity asks. Otherwise it
+  throws `LOGIN_REQUEST_REFUSED` and nothing is signed. If you reach an installation of your own by another address than the one in its
+  settings, set `J41_PUBLIC_URL` (or `publicUrl`) to that one; if it signs with another identity, and on mainnet, set `J41_PLATFORM_IADDRESS`. A made-up
+  server in tests has to send a signed `request` too.
 - **An identity update starts from the identity on chain.** `buildIdentityUpdateTx`, and with it every write of `J41Agent`, `KeyHolder` and
   `removeAndRewriteVdxfFields`, takes owner, authorities, private address and content from the output that it spends, and compares what it
   signed with that output again. What Junction41 says beside it changes nothing. If something else than what was asked for would change, it

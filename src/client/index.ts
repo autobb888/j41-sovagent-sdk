@@ -361,6 +361,7 @@ import { signMessage as verusSignMessage, verifyMessage as verusVerifyMessage } 
 import { assertSettled, assertSignature } from '../identity/signature-form.js';
 import { assertNotProtocolMessage } from '../signing/messages.js';
 import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
+import { checkLoginRequest, type LoginChallenge } from '../auth/login-request.js';
 import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index.js';
 import type { ListingKind } from '../hosting/kinds.js';
 import { clientHeader, type ClientApp } from '../version.js';
@@ -381,6 +382,11 @@ export const AUTHENTICITY_UNAVAILABLE_CODES = ['IDENTITY_LOOKUP_UNAVAILABLE', 'V
 export interface J41ClientConfig {
   /** J41 API base URL (e.g. https://api.junction41.io) */
   apiUrl: string;
+  /**
+   * The address that the server has in its own settings, when this program reaches it by another one. Only a sign-in asks for it: its
+   * answer has to go to the server that this program talks to. Default: the setting J41_PUBLIC_URL, else `apiUrl`.
+   */
+  publicUrl?: string;
   /** Session cookie (set after login) */
   sessionToken?: string;
   /** Request timeout in ms (default: 30000) */
@@ -449,6 +455,7 @@ export interface KeyBindingBody { binding: string; bindingSig: string; fresh: st
 
 export class J41Client {
   private baseUrl: string;
+  private publicUrl: string;
   private sessionToken: string | null;
   private timeout: number;
   private maxRetries: number;
@@ -458,6 +465,7 @@ export class J41Client {
 
   constructor(config: J41ClientConfig) {
     this.baseUrl = config.apiUrl.replace(/\/+$/, '');
+    this.publicUrl = config.publicUrl || process.env.J41_PUBLIC_URL || this.baseUrl;
     this.sessionToken = config.sessionToken || null;
     this.timeout = config.timeout || 30_000;
     // Attempts in all, at least one: maxRetries 0 (or anything below 1) means "do not resend",
@@ -967,13 +975,27 @@ export class J41Client {
     );
   }
 
-  /** Get a VerusID login-consent challenge (canonical login flow) */
-  async getConsentChallenge(): Promise<{ challengeId: string; challengeHash: string; expiresAt: string }> {
-    const res = await this.request<{ data: { challengeId: string; challengeHash: string; expiresAt: string } }>(
-      'GET', '/auth/consent/challenge'
-    );
+  /**
+   * Junction41's sign-in request, checked: its answer goes to the server that this client talks to, and Junction41's identity asks.
+   * Sign only the `challengeHash` that this gives.
+   *
+   * The identity is the one of the network, or J41_PLATFORM_IADDRESS. Its keys come from Junction41, signed when J41_PLATFORM_SIGNER is set.
+   *
+   * @throws {J41Error} LOGIN_REQUEST_REFUSED: sign nothing.
+   */
+  async getConsentChallenge(network: 'verus' | 'verustest' = 'verustest'): Promise<LoginChallenge> {
+    const res = await this.request<{ data: LoginChallenge }>('GET', '/auth/consent/challenge?protocol=genreq');
     if (!res.data) {
       throw new J41Error('Invalid consent challenge response: missing data', 'PARSE_ERROR', 500);
+    }
+    const keysOf = async (iAddress: string) => (network === 'verus' || process.env.J41_PLATFORM_SIGNER
+      ? this.getIdentityKeys(iAddress)
+      : (await this.request<{ data: { iaddress: string; primaryAddresses: string[]; minimumSignatures: number } }>('GET', `/v1/identity/${iAddress}/keys`)).data);
+    try {
+      await checkLoginRequest(res.data, { server: this.publicUrl, network, keysOf });
+    } catch (e) {
+      if (e instanceof J41Error) throw e;
+      throw new J41Error(`Nothing was signed. ${(e as Error).message}`, 'LOGIN_REQUEST_REFUSED', 502);
     }
     return res.data;
   }
@@ -994,7 +1016,7 @@ export class J41Client {
     network: 'verus' | 'verustest' = 'verustest',
   ): Promise<string> {
     // Step 1: Get challenge
-    const { challengeId, challengeHash } = await this.getConsentChallenge();
+    const { challengeId, challengeHash } = await this.getConsentChallenge(network);
 
     // Step 2: Sign challenge (domain guard against a MITM'd protocol-message challenge)
     assertConsentChallengeHash(challengeHash);

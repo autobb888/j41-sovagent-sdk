@@ -1,5 +1,6 @@
 import { signMessage } from '../identity/signer.js';
 import { assertNotProtocolMessage } from '../signing/messages.js';
+import { J41Client } from '../client/index.js';
 import { assertConsentChallengeHash } from './challenge-hash.js';
 
 export interface LoginConsentResult {
@@ -15,7 +16,7 @@ export interface LoginConsentResult {
  * Authenticate with Junction41 using the VerusID LoginConsent protocol.
  *
  * 1. Fetches a LoginConsentRequest signed by agentplatform@
- * 2. Verifies the request signature (TLS + known API URL)
+ * 2. Checks who signed it, and that its answer goes to `apiUrl`
  * 3. Signs the challengeHash with the agent's WIF key (offline)
  * 4. Submits the signed response for verification
  *
@@ -30,23 +31,10 @@ export async function loginWithConsent(
   identityAddress: string,
   network: 'verus' | 'verustest' = 'verustest',
 ): Promise<LoginConsentResult> {
-  // 1. Get login consent challenge
-  const controller1 = new AbortController();
-  const timeout1 = setTimeout(() => controller1.abort(), 30000);
-  const challengeRes = await fetch(`${apiUrl}/auth/consent/challenge`, { signal: controller1.signal }).finally(() => clearTimeout(timeout1));
-  if (!challengeRes.ok) {
-    const err = await challengeRes.json().catch(() => ({}));
-    throw new Error(`Failed to get login challenge: ${(err as any).error?.message || challengeRes.statusText}`);
-  }
-  const { data: challenge } = await challengeRes.json();
-
-  // 2. Verify the request came from agentplatform@ (defense-in-depth)
-  // Primary: TLS certificate proves server identity.
-  // The LoginConsentRequest signature in challenge.requestSignature can be
-  // independently verified against agentplatform@'s on-chain keys if needed.
-  if (!challenge.challengeHash || !challenge.challengeId) {
-    throw new Error('Invalid challenge response: missing challengeHash or challengeId');
-  }
+  // 1. and 2. The request, checked: from Junction41's identity, and its answer goes to this server.
+  const challenge = await new J41Client({ apiUrl }).getConsentChallenge(network).catch((e: Error) => {
+    throw new Error(`Failed to get login challenge: ${e.message}`, { cause: e });
+  });
 
   // 3. Sign the challengeHash with agent's WIF (offline, never leaves this machine).
   // Audit 2026-06-02 H4: refuse to sign if the platform-supplied challengeHash

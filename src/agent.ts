@@ -451,7 +451,7 @@ export class J41Agent extends EventEmitter {
     if (!this.keyHolder && !this.signer) throw new Error('WIF key or remote signer required');
     if (!this.identityName) throw new Error('Identity name required');
 
-    const challengeRes = await this._client.getConsentChallenge();
+    const challengeRes = await this._client.getConsentChallenge(this.networkType);
     if (challengeRes.expiresAt) {
       const expiryMs = new Date(challengeRes.expiresAt).getTime();
       if (Number.isNaN(expiryMs)) {
