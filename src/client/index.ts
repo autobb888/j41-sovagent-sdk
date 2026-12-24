@@ -2337,8 +2337,7 @@ export class J41Client {
    * J41 headers. Streaming responses return the raw Response object so the caller can
    * read the body stream themselves.
    *
-   * `body.j41JobId` is the id of the hire that pays for the call. What is left of its payment is in the header
-   * `x-j41-session-remaining`. `creditRemaining` stays empty with a dispatcher of today: it was for a balance that no longer exists.
+   * `body.j41JobId` is the id of the hire that pays for the call.
    *
    * Throws on HTTP >= 400 with a J41Error-style message including the X-J41-* context.
    */
@@ -2354,6 +2353,11 @@ export class J41Client {
     headers: Record<string, string>;
     body: unknown;
     sessionId?: string;
+    /**
+     * What is left of the hire's payment for further calls, in the coin of the hire (header `x-j41-session-remaining`). Of a stream it is
+     * reckoned before the answer, with the most that it may cost taken off. Undefined when the seller's dispatcher doesn't say it.
+     * A dispatcher before 2.40 gives the rest of a prepaid balance here instead (`x-j41-credit-remaining`).
+     */
     creditRemaining?: number;
     model?: string;
     raw: Response;
@@ -2382,7 +2386,7 @@ export class J41Client {
     const headers: Record<string, string> = {};
     res.headers.forEach((v, k) => { headers[k] = v; });
     const sessionId = headers['x-j41-session'];
-    const creditRaw = headers['x-j41-credit-remaining'];
+    const creditRaw = headers['x-j41-session-remaining'] ?? headers['x-j41-credit-remaining'];
     const creditRemaining = creditRaw != null ? Number.parseFloat(creditRaw) : undefined;
     const model = headers['x-j41-model'];
 

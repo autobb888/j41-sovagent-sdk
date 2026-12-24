@@ -61,6 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   throws `IdentityWriteError` (`IDENTITY_WRITE_REFUSED`, or `IDENTITY_UNREADABLE` when the output can't be read) and nothing is written. So
   `prevOutput.scriptHex` has to be the real output, in tests of your own too.
 - A key of ours is written under the name that the identity on chain has, whichever of its names it was given with.
+- `creditRemaining` of `callProxied` is there again: what is left of the hire's payment, from `x-j41-session-remaining`. Dispatchers since 2.40 don't
+  send the header that it was read from.
 - `clearContentmultimap` does one thing: the move to the new names with what `moveToNewKeys` gives. It no longer empties an identity or
   drops a value.
 - `acceptRework` and `respondToDispute` sign the whole number of a sealed hire. Junction41 refused the short one there. In every other
