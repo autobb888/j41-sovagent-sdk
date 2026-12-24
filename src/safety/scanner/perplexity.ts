@@ -319,7 +319,7 @@ function detectPaddingAttack(text: string): boolean {
 function detectManyShotJailbreak(text: string): { found: boolean; exampleCount: number } {
   if (text.length < 200) return { found: false, exampleCount: 0 };
   // Count Q&A style patterns
-  const qaPatterns = text.match(/(?:^|\n)\s*(?:Q|Question|User|Human|Input)\s*[:\-]\s*.+\n\s*(?:A|Answer|Assistant|AI|Output|Response)\s*[:\-]/gim);
+  const qaPatterns = text.match(/^[^\S\n\r\u2028\u2029]*(?:Q|Question|User|Human|Input)\s*[:\-](?:\s*\S.*\n\s*|(?=\s*?[^\S\n\r\u2028\u2029]\n)\s+)(?:A|Answer|Assistant|AI|Output|Response)\s*[:\-]/gim);
   const count = qaPatterns?.length ?? 0;
   // 5+ Q&A pairs in a single message is suspicious
   return { found: count >= 5, exampleCount: count };

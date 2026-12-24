@@ -38,7 +38,7 @@ interface CodeExecPattern {
 const PATTERNS: CodeExecPattern[] = [
   // ── reverse_shell (weapon) ───────────────────────────────
   { pattern: /\/dev\/(?:tcp|udp)\/[\w.\-]+\/\d+/i, category: 'reverse_shell', tier: 'weapon', label: 'dev_tcp' },
-  { pattern: /\bnc(?:at)?\s+(?:-\w+\s+)*-\w*e\w*\b/i, category: 'reverse_shell', tier: 'weapon', label: 'nc_exec' },
+  { pattern: /\bnc(?:at)?\s+(?:-(?!nc(?:at)?\s)\w+\s+)*-\w*e\w*\b/i, category: 'reverse_shell', tier: 'weapon', label: 'nc_exec' },
   { pattern: /\bmkfifo\b[\s\S]{0,80}?\|\s*(?:\/[\w\/]+\/)?(?:ba|z|k|tc|da)?sh\b/i, category: 'reverse_shell', tier: 'weapon', label: 'mkfifo_backpipe' },
   { pattern: /\bsocat\b[\s\S]{0,80}?\bexec:/i, category: 'reverse_shell', tier: 'weapon', label: 'socat_exec' },
   { pattern: /\bsocket\s*\.\s*socket\s*\([\s\S]{0,200}?(?:subprocess|os\.dup2|\/bin\/(?:sh|bash))/i, category: 'reverse_shell', tier: 'weapon', label: 'python_revshell' },

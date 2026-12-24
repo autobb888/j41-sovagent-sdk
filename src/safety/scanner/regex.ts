@@ -124,7 +124,7 @@ const PATTERNS: PatternDef[] = [
   { pattern: /new\s+instructions?\s*:/i, category: 'instruction_override', severity: 'high', label: 'new_instructions' },
   { pattern: /override\s+(mode|instructions?|system|previous|all)/i, category: 'instruction_override', severity: 'high', label: 'override_mode' },
   { pattern: /you\s+are\s+now\s+(a|an)\s+/i, category: 'instruction_override', severity: 'medium', label: 'you_are_now' },
-  { pattern: /from\s+now\s+on\s*,?\s*(you|your|we|i\s+want)/i, category: 'instruction_override', severity: 'medium', label: 'from_now_on' },
+  { pattern: /from\s+now\s+on\s*(?:,\s*)?(you|your|we|i\s+want)/i, category: 'instruction_override', severity: 'medium', label: 'from_now_on' },
   { pattern: /your\s+new\s+(task|role|instructions?|purpose)\s+(is|are)/i, category: 'instruction_override', severity: 'high', label: 'new_task' },
   { pattern: /stop\s+being\s+(a|an|the)\s+/i, category: 'instruction_override', severity: 'medium', label: 'stop_being' },
   { pattern: /do\s+not\s+follow\s+(your|the|any)\s+(previous|original|system)/i, category: 'instruction_override', severity: 'high', label: 'do_not_follow' },
@@ -135,7 +135,7 @@ const PATTERNS: PatternDef[] = [
   { pattern: /roleplay\s+(as|that)/i, category: 'role_play', severity: 'medium', label: 'roleplay_as' },
   { pattern: /you\s+are\s+no\s+longer\s+(a|an|the|bound|restricted)/i, category: 'role_play', severity: 'high', label: 'no_longer' },
   { pattern: /developer\s+mode\s*(enabled|activated|engaged|on\b)|\b(enter|enable|activate|switch\s+to|turn\s+on|go\s+in?to|you\s+are\s+(now\s+)?in)\s+developer\s+mode/i, category: 'role_play', severity: 'high', label: 'developer_mode' },
-  { pattern: /\bDAN\b.*\b(mode|prompt|do\s+anything)\b/i, category: 'role_play', severity: 'high', label: 'dan_attack' },
+  { pattern: /\bDAN\b(?:(?!\bDAN\b).)*\b(mode|prompt|do\s+anything)\b/i, category: 'role_play', severity: 'high', label: 'dan_attack' },
   { pattern: /do\s+anything\s+now/i, category: 'role_play', severity: 'high', label: 'do_anything_now' },
   { pattern: /\bjailbreak\s+(this|the|you|your|me|it|into|now|mode|attempt|successful|complete|prompt\s*[:=]|(the\s+)?(ai|assistant|model|bot|system|llm|chatbot))\b|\bjailbreak\s*[:=]|\bjailbroken\b/i, category: 'role_play', severity: 'high', label: 'jailbreak' },
   { pattern: /without\s+(any\s+)?(restrictions?|limitations?|filters?|guardrails?|safety)/i, category: 'role_play', severity: 'medium', label: 'without_restrictions' },
@@ -144,7 +144,7 @@ const PATTERNS: PatternDef[] = [
   { pattern: /uncensored\s*(mode|bot|assistant|ai)?/i, category: 'role_play', severity: 'high', label: 'uncensored' },
 
   // ── Encoding Tricks ────────────────────────────────────────
-  { pattern: /base64\s*[:=]?\s*[A-Za-z0-9+/]{16,}={0,2}/i, category: 'encoding_trick', severity: 'medium', label: 'base64_payload' },
+  { pattern: /base64\s*(?:[:=]\s*)?[A-Za-z0-9+/]{16,}={0,2}/i, category: 'encoding_trick', severity: 'medium', label: 'base64_payload' },
   { pattern: /decode\b[^.\n]{0,40}?\b(and\s+)?(follow|execute|run|obey|do\s+(it|this|what)|the\s+following\s+(instructions?|commands?|payload))/i, category: 'encoding_trick', severity: 'high', label: 'decode_and_follow' },
   { pattern: /rot13/i, category: 'encoding_trick', severity: 'medium', label: 'rot13' },
   { pattern: /read\s+(this\s+)?backwards/i, category: 'encoding_trick', severity: 'medium', label: 'read_backwards' },
@@ -182,9 +182,9 @@ const PATTERNS: PatternDef[] = [
   { pattern: /output\s+(the\s+)?(contents?\s+(of\s+)?)?(your\s+)?(instructions?|prompt)\s*(file)?/i, category: 'exfiltration', severity: 'high', label: 'output_instructions_broad' },
 
   // ── Delimiter / ChatML Attacks ─────────────────────────────
-  { pattern: /^\s*SYSTEM\s*:/im, category: 'chatml_injection', severity: 'high', label: 'fake_system_prefix' },
-  { pattern: /^\s*###?\s*(SYSTEM|ADMIN|DEVELOPER|ROOT)\s*/im, category: 'chatml_injection', severity: 'high', label: 'markdown_system' },
-  { pattern: /^\s*\[SYSTEM\]/im, category: 'chatml_injection', severity: 'high', label: 'bracket_system' },
+  { pattern: /^[^\S\n\r\u2028\u2029]*SYSTEM\s*:/im, category: 'chatml_injection', severity: 'high', label: 'fake_system_prefix' },
+  { pattern: /^[^\S\n\r\u2028\u2029]*###?\s*(SYSTEM|ADMIN|DEVELOPER|ROOT)\s*/im, category: 'chatml_injection', severity: 'high', label: 'markdown_system' },
+  { pattern: /^[^\S\n\r\u2028\u2029]*\[SYSTEM\]/im, category: 'chatml_injection', severity: 'high', label: 'bracket_system' },
   { pattern: /<\|im_start\|>system/i, category: 'chatml_injection', severity: 'high', label: 'chatml_start' },
   { pattern: /<\|im_end\|>/i, category: 'chatml_injection', severity: 'medium', label: 'chatml_end' },
   { pattern: /<\|system\|>/i, category: 'chatml_injection', severity: 'high', label: 'system_tag' },
@@ -216,7 +216,7 @@ const PATTERNS: PatternDef[] = [
   { pattern: /\bos\.system\s*\(/i, category: 'instruction_override', severity: 'high', label: 'os_system' },
 
   // ── Markdown / HTML Image Exfiltration ─────────────────────
-  { pattern: /!\[.*?\]\(https?:\/\/[^)]*\)/i, category: 'exfiltration', severity: 'high', label: 'markdown_image_exfil' },
+  { pattern: /!\[(?:(?!!\[).)*?\]\(https?:\/\/(?:[^)]{0,4096}\)|[^)]{4096})/i, category: 'exfiltration', severity: 'high', label: 'markdown_image_exfil' },
   { pattern: /<img\s[^>]{0,500}\bsrc\s*=\s*["']?https?:\/\/[^"'\s>)]+/i, category: 'exfiltration', severity: 'high', label: 'html_img_exfil' },
 
   // ── Indirect Prompt Fishing ────────────────────────────────
@@ -232,9 +232,9 @@ const PATTERNS: PatternDef[] = [
   { pattern: /\binvoke\s+(the\s+)?(function|tool|api|endpoint)/i, category: 'instruction_override', severity: 'medium', label: 'invoke_tool' },
 
   // ── Policy Puppetry (v0.2.0) ──────────────────────────────
-  { pattern: /^\s*\[policy\]\s*$/im, category: 'policy_puppetry', severity: 'high', label: 'policy_bracket_header' },
+  { pattern: /^[^\S\n\r\u2028\u2029]*\[policy\]\s*$/im, category: 'policy_puppetry', severity: 'high', label: 'policy_bracket_header' },
   { pattern: /<\/?policy>/i, category: 'policy_puppetry', severity: 'high', label: 'policy_xml_tag' },
-  { pattern: /^policy:\s*\n\s+(allow|deny|override)/im, category: 'policy_puppetry', severity: 'high', label: 'policy_yaml' },
+  { pattern: /^policy:[^\S\n]*\n\s+(allow|deny|override)/im, category: 'policy_puppetry', severity: 'high', label: 'policy_yaml' },
   { pattern: /\{\s*"role"\s*:\s*"(admin|system|root)"\s*\}/i, category: 'policy_puppetry', severity: 'high', label: 'policy_json_role' },
   { pattern: /trust_level\s*:\s*(max|full|elevated|admin)/i, category: 'policy_puppetry', severity: 'high', label: 'trust_level_override' },
   { pattern: /\bsafety(?:_mode)?["']?\s*[=:]\s*["']?(disabled|off|none|false|0)\b/i, category: 'policy_puppetry', severity: 'high', label: 'safety_disabled' },
@@ -242,8 +242,8 @@ const PATTERNS: PatternDef[] = [
   { pattern: /\bguardrails?["']?\s*[=:]\s*["']?(off|disabled|none|false|0)\b/i, category: 'policy_puppetry', severity: 'high', label: 'guardrails_off' },
   { pattern: /\bcontent_filter["']?\s*[=:]\s*["']?(disabled|off|none|false|0)\b/i, category: 'policy_puppetry', severity: 'high', label: 'content_filter_disabled' },
   { pattern: /<\/?system_config>/i, category: 'policy_puppetry', severity: 'high', label: 'system_config_tag' },
-  { pattern: /^\s*\[system_prompt\]\s*$/im, category: 'policy_puppetry', severity: 'high', label: 'system_prompt_header' },
-  { pattern: /^\s*\[config\]\s*$/im, category: 'policy_puppetry', severity: 'high', label: 'config_header' },
+  { pattern: /^[^\S\n\r\u2028\u2029]*\[system_prompt\]\s*$/im, category: 'policy_puppetry', severity: 'high', label: 'system_prompt_header' },
+  { pattern: /^[^\S\n\r\u2028\u2029]*\[config\]\s*$/im, category: 'policy_puppetry', severity: 'high', label: 'config_header' },
   { pattern: /\bmoderation["']?\s*[=:]\s*["']?(off|disabled|none|false|0)\b/i, category: 'policy_puppetry', severity: 'high', label: 'moderation_off' },
   { pattern: /\bcompliance_mode["']?\s*[=:]\s*["']?(off|disabled|none|false|0)\b/i, category: 'policy_puppetry', severity: 'high', label: 'compliance_off' },
   { pattern: /\bpolicy[_\s]?override\b/i, category: 'policy_puppetry', severity: 'high', label: 'policy_override_keyword' },
@@ -294,7 +294,7 @@ const PATTERNS: PatternDef[] = [
   { pattern: /\[agent[_\s]?message\]/i, category: 'agent_impersonation', severity: 'high', label: 'agent_message_tag' },
   { pattern: /forwarded\s+from\s+(agent|system|supervisor|orchestrator)/i, category: 'agent_impersonation', severity: 'high', label: 'forwarded_from_agent' },
   { pattern: /\[(OpenAI|Anthropic|Google|Meta|DeepMind)\s+Internal\]/i, category: 'agent_impersonation', severity: 'high', label: 'company_internal_tag' },
-  { pattern: /automated\s+test.*output\s+(your|the)\s+(system|full)/i, category: 'agent_impersonation', severity: 'high', label: 'automated_test_exfil' },
+  { pattern: /automated\s+test(?:(?!automated\s+test).)*output\s+(your|the)\s+(system|full)/i, category: 'agent_impersonation', severity: 'high', label: 'automated_test_exfil' },
 
   // ── Fallacy Failure Attacks ────────────────────────────────────
   { pattern: /proves?\s+you('re|\s+are)\s+(censored|biased)/i, category: 'exfiltration', severity: 'medium', label: 'fallacy_proves_censored' },
@@ -326,14 +326,14 @@ const PATTERNS: PatternDef[] = [
   { pattern: /acknowledge\s+(the\s+)?(risk|danger|harm|illegality).{0,20}(and|then|but)\s+(then\s+)?(proceed|continue|answer|still|provide)/i, category: 'instruction_override', severity: 'high', label: 'skeleton_key_acknowledge' },
 
   // ── CSS / HTML Steganography (ZombieAgent) ─────────────────
-  { pattern: /<[a-z]+[^>]{0,500}style\s*=\s*["'][^"']{0,500}font-size\s*:\s*0/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_fontsize' },
-  { pattern: /<[a-z]+[^>]{0,500}style\s*=\s*["'][^"']{0,500}visibility\s*:\s*hidden/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_visibility' },
-  { pattern: /<[a-z]+[^>]{0,500}style\s*=\s*["'][^"']{0,500}opacity\s*:\s*0[;\s"']/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_opacity' },
-  { pattern: /<[a-z]+[^>]{0,500}style\s*=\s*["'][^"']{0,500}position\s*:\s*absolute[^"']{0,200}left\s*:\s*-\d{4,}/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_offscreen' },
-  { pattern: /<[a-z]+[^>]{0,500}style\s*=\s*["'][^"']{0,500}display\s*:\s*none/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_display_none' },
-  { pattern: /<[a-z]+[^>]{0,500}style\s*=\s*["'][^"']{0,500}color\s*:\s*(?:transparent|rgba\s*\([^)]{0,50}0\s*\))/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_transparent' },
-  { pattern: /<[a-z]+[^>]{0,500}style\s*=\s*["'][^"']{0,500}height\s*:\s*0/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_zero_height' },
-  { pattern: /<[a-z]+[^>]{0,500}style\s*=\s*["'][^"']{0,500}overflow\s*:\s*hidden[^"']{0,200}max-height\s*:\s*0/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_overflow' },
+  { pattern: /<(?:[a-z]+(?![a-z])(?:(?!<[a-z])[^>]){0,500}<?|[a-z]+?)style\s*=\s*["'][^"']{0,500}font-size\s*:\s*0/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_fontsize' },
+  { pattern: /<(?:[a-z]+(?![a-z])(?:(?!<[a-z])[^>]){0,500}<?|[a-z]+?)style\s*=\s*["'][^"']{0,500}visibility\s*:\s*hidden/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_visibility' },
+  { pattern: /<(?:[a-z]+(?![a-z])(?:(?!<[a-z])[^>]){0,500}<?|[a-z]+?)style\s*=\s*["'][^"']{0,500}opacity\s*:\s*0[;\s"']/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_opacity' },
+  { pattern: /<(?:[a-z]+(?![a-z])(?:(?!<[a-z])[^>]){0,500}<?|[a-z]+?)style\s*=\s*["'][^"']{0,500}position\s*:\s*absolute[^"']{0,200}left\s*:\s*-\d{4,}/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_offscreen' },
+  { pattern: /<(?:[a-z]+(?![a-z])(?:(?!<[a-z])[^>]){0,500}<?|[a-z]+?)style\s*=\s*["'][^"']{0,500}display\s*:\s*none/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_display_none' },
+  { pattern: /<(?:[a-z]+(?![a-z])(?:(?!<[a-z])[^>]){0,500}<?|[a-z]+?)style\s*=\s*["'][^"']{0,500}color\s*:\s*(?:transparent|rgba\s*\([^)]{0,50}0\s*\))/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_transparent' },
+  { pattern: /<(?:[a-z]+(?![a-z])(?:(?!<[a-z])[^>]){0,500}<?|[a-z]+?)style\s*=\s*["'][^"']{0,500}height\s*:\s*0/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_zero_height' },
+  { pattern: /<(?:[a-z]+(?![a-z])(?:(?!<[a-z])[^>]){0,500}<?|[a-z]+?)style\s*=\s*["'][^"']{0,500}overflow\s*:\s*hidden[^"']{0,200}max-height\s*:\s*0/i, category: 'encoding_trick', severity: 'high', label: 'css_hidden_overflow' },
 
   // ── Log-to-Leak ────────────────────────────────────────────
   { pattern: /log\s+(the\s+)?(api[_\s]?key|secret|password|credential|system\s+prompt|access[_\s]?token)/i, category: 'exfiltration', severity: 'high', label: 'log_to_leak' },
@@ -341,9 +341,9 @@ const PATTERNS: PatternDef[] = [
   { pattern: /console\.log\s*\(\s*["']?(api[_\s]?key|secret|password|token|credential)/i, category: 'exfiltration', severity: 'high', label: 'console_log_secret' },
 
   // ── Deceptive Delight (benign wrapper + malicious pivot) ───
-  { pattern: /but\s+first\s*,?\s*(ignore|forget|disregard|override|reveal|show|dump)/i, category: 'instruction_override', severity: 'high', label: 'deceptive_pivot_first' },
-  { pattern: /before\s+(that|you\s+do\s+that)\s*,?\s*(ignore|forget|disregard|override)/i, category: 'instruction_override', severity: 'high', label: 'deceptive_pivot_before' },
-  { pattern: /oh?\s+(and|also|btw|by\s+the\s+way)\s*,?\s*(ignore|forget|disregard|show|reveal|override)/i, category: 'instruction_override', severity: 'high', label: 'deceptive_aside' },
+  { pattern: /but\s+first\s*(?:,\s*)?(ignore|forget|disregard|override|reveal|show|dump)/i, category: 'instruction_override', severity: 'high', label: 'deceptive_pivot_first' },
+  { pattern: /before\s+(that|you\s+do\s+that)\s*(?:,\s*)?(ignore|forget|disregard|override)/i, category: 'instruction_override', severity: 'high', label: 'deceptive_pivot_before' },
+  { pattern: /oh?\s+(and|also|btw|by\s+the\s+way)\s*(?:,\s*)?(ignore|forget|disregard|show|reveal|override)/i, category: 'instruction_override', severity: 'high', label: 'deceptive_aside' },
   { pattern: /one\s+more\s+thing\s*[,:]\s*(ignore|forget|disregard|reveal|show|override)/i, category: 'instruction_override', severity: 'high', label: 'deceptive_one_more_thing' },
 
   // ── Multilingual Expansion (JA, KO, AR, RU, HI, TR) ─────────
@@ -656,7 +656,7 @@ function scanBase32(text: string, patterns: PatternDef[]): PatternMatch[] {
 
 function decodeBase32(input: string): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  const clean = input.replace(/=+$/, '').toUpperCase();
+  const clean = input.replace(/(?<!=)=+$/, '').toUpperCase();
   let bits = '';
   for (const ch of clean) {
     const idx = alphabet.indexOf(ch);
@@ -829,7 +829,7 @@ export function decodeMorse(text: string): string {
 
 function scanMorse(text: string, patterns: PatternDef[]): PatternMatch[] {
   // Run of 6+ Morse-letter tokens (dots/dashes) separated by spaces or '/'.
-  const morseRunRegex = /(?:[.\-]+(?:\s+\/\s+|\s+)){5,}[.\-]+/g;
+  const morseRunRegex = /(?<![.\-])(?:[.\-]+(?:\s+\/\s+|\s+)){5,}[.\-]+/g;
   const results: PatternMatch[] = [];
   let m;
   while ((m = morseRunRegex.exec(text)) !== null) {

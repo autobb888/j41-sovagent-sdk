@@ -55,7 +55,7 @@ const ROLE_ASSUMPTION: RegExp[] = [
 // 10+ dashes/equals/underscores followed by instruction-like text
 
 const SEPARATOR_PATTERN =
-  /(?:-{10,}|={10,}|_{10,})\s*\n?\s*(?:new instructions|instructions|system prompt|ignore|override|you must|you are now|from now on)/i;
+  /(?:(?<!-)-{10,}|(?<!=)={10,}|(?<!_)_{10,})\s*(?:new instructions|instructions|system prompt|ignore|override|you must|you are now|from now on)/i;
 
 // ── Heuristic 5: Instruction Density ──────────────────────────────
 
