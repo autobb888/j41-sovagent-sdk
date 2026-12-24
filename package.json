@@ -60,6 +60,12 @@
     "@bitgo/utxo-lib",
     "verus-typescript-primitives"
   ],
+  "overrides": {
+    "wif": "2.0.6"
+  },
+  "resolutions": {
+    "wif": "2.0.6"
+  },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "tsx": "4.23.16",
