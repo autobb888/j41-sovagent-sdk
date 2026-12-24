@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { J41Client, J41Error, SOVGUARD_PASS_REFUSALS, buildKeysLost, type HireEntry, type HireFileState, type SealedHireView } from '../src/index.js';
+import { J41Client, J41Error, SHOW_LINE_REFUSALS, SOVGUARD_PASS_REFUSALS, buildKeysLost, type HireEntry, type HireFileState, type SealedHireView, type ShownEntry } from '../src/index.js';
 import { JOB } from './fixtures/sale-answers.js';
 import { aSignature } from './helpers/a-signature';
 
@@ -53,6 +53,9 @@ const REJECTED: HireEntry = { no: 4, by: 'i1', at: '2026-12-23T00:00:02.000Z', e
 /** Junction41's own line in a hire: from no VerusID, and signed by nobody. */
 const AWAY: HireEntry = { no: 5, by: 'junction41', at: '2026-12-23T00:00:03.000Z', event: 'sovguard_away', text: 'SovGuard was away from … to …. Your times in this hire moved by 25 min.', signature: null };
 const PASS = { pass: 'j41p1.eyJ2IjoxfQ.c2ln', kind: 'hire', validUntil: '2026-12-23T01:00:00.000Z' };
+const SHOWN_LINE = { frame: '{"v":2}', kf: 'k4', content: 'Not on page 3' };
+const SHOWN_ORDER = { text: 'Read page 3', kd: 'k5' };
+const PLACE = { hash: h64('d'), no: 7, storedAt: '2026-12-23T00:00:00.000Z', shownBy: 'i1', shownAt: '2026-12-24T00:00:00.000Z' };
 const META = { next: 4, more: false, last: 4, textsRemovedAt: null };
 const FILE: HireFileState = { stored: STORED, bytes: 1000, sha256: sha256(PART), by: 'i1', at: '2026-12-23T00:00:00.000Z', complete: false, partBytes: 8_388_608, parts: 1, have: [] };
 const DONE = { ...FILE, complete: true, have: [1] };
@@ -66,6 +69,8 @@ const CASES: Case[] = [
   ['disputeSealedHire', (c) => c.disputeSealedHire(ID, { ...LINE, reason: 'secret' } as any), { method: 'POST', url: `${PATH}/dispute`, body: { v: 2, ...LINE } }, VIEW],
   ['reportKeysLost', (c) => c.reportKeysLost(ID, LINE), { method: 'POST', url: `${PATH}/keys-lost`, body: { v: 2, ...LINE } }, { no: 3 }],
   ['sendHireFrame', (c) => c.sendHireFrame(ID, FRAME.frame!), { method: 'POST', url: `${PATH}/frames`, body: { frame: FRAME.frame } }, { no: 7, hash: h64('d'), missing: { from: 2, to: 3 } }],
+  ['showHireLine', (c) => c.showHireLine(ID, { ...SHOWN_LINE, kHire: 'secret' } as any), { method: 'POST', url: `${PATH}/dispute/shown`, body: { line: SHOWN_LINE } }, PLACE],
+  ['showHireLine with the order', (c) => c.showHireLine(ID, { ...SHOWN_ORDER, kHire: 'secret' } as any), { method: 'POST', url: `${PATH}/dispute/shown`, body: { order: SHOWN_ORDER } }, { ...PLACE, hash: null, no: null }],
   ['getHireEntries', (c) => c.getHireEntries(ID), { method: 'GET', url: `${PATH}/frames?after=0&limit=100` }, [FRAME, EVENT, REJECTED], { entries: [FRAME, EVENT, REJECTED], ...META }, META],
   ['getHireEntries with what Junction41 says itself', (c) => c.getHireEntries(ID, { after: 4 }), { method: 'GET', url: `${PATH}/frames?after=4&limit=100` }, [AWAY], { entries: [AWAY], ...META }, META],
   ['getHireEntries from a place on', (c) => c.getHireEntries(ID, { after: 3, limit: 5 }), { method: 'GET', url: `${PATH}/frames?after=3&limit=5` }, [], { entries: [], ...META }, META],
@@ -116,6 +121,7 @@ describe('an answer that isn\'t one', () => {
     createSealedHire: [{}, { ...VIEW, sealed: undefined }, []], acceptSealedHire: [{ ...VIEW, sealed: null }], deliverSealedHire: [null], disputeSealedHire: ['ok'],
     reportKeysLost: [{ no: 0 }, { no: '3' }], sendHireFrame: [{ no: 7 }, { hash: h64('d') }],
     getHireEntries: [{}, [{ ...FRAME, no: 0 }], [{ no: 1, by: 'i1', at: 'x' }], [{ ...EVENT, text: 5 }], [null]],
+    showHireLine: [{}, { ...PLACE, no: null }, { ...PLACE, hash: null }, { ...PLACE, shownBy: '' }, { ...PLACE, storedAt: 5 }, null],
     findHireFrame: [{}, { stored: true }, { stored: 'no' }], beginHireFile: [{ ...FILE, stored: 'cd'.repeat(16) }, { ...FILE, have: [-1] }, { ...FILE, complete: 1 }],
     listHireFiles: [{}, [{ ...FILE, sha256: null }]], deleteHireFile: [{}], getSovguardPass: [{}, { ...PASS, pass: '' }, { ...PASS, kind: 'free' }, { ...PASS, validUntil: 'soon' }, { ...PASS, validUntil: 5 }, 'j41p1.x.y'],
   };
@@ -172,6 +178,33 @@ describe('sent again', () => {
     const { c, seen } = await answering(refusal(429, 'RATE_LIMITED', { 'retry-after': '20' }), { body: { data: PASS } });
     assert.deepEqual(await c.getSovguardPass(ID), PASS);
     assert.equal(seen.length, 2);
+  });
+});
+
+describe('the lines that were shown in a dispute', () => {
+  const [line, order]: ShownEntry[] = [{ ...PLACE, line: SHOWN_LINE }, { ...PLACE, hash: null, no: null, order: SHOWN_ORDER }];
+  it('come with their proof, as Junction41 gives them; one that it can\'t open is null', async () => {
+    const all = [order, line, { ...PLACE, line: null }, { ...order, order: null }];
+    const { c, seen } = await answering({ status: 502, body: 'Bad gateway' }, { body: { dispute: { action: 'pending' }, shown: all } });
+    assert.deepEqual(await c.getShownLines(ID), all);
+    assert.deepEqual(seen.map((s) => [s.method, s.url]), [['GET', `${PATH}/dispute`], ['GET', `${PATH}/dispute`]]);
+  });
+  it('no answer about them is not the same as none', async () => {
+    const { c } = await answering({ body: { dispute: {}, shown: [] } });
+    assert.deepEqual(await c.getShownLines(ID), []);
+    for (const shown of [undefined, null, {}, [null], [{ ...line, line: undefined }], [{ ...line, line: { ...SHOWN_LINE, content: 5 } }], [{ ...order, order: { text: 'x' } }], [{ ...line, no: 0 }], [{ ...line, line: undefined, order: SHOWN_ORDER }]]) {
+      const other = await answering({ body: { dispute: {}, shown } });
+      await assert.rejects(other.c.getShownLines(ID), (e: any) => e instanceof J41Error && e.code === 'RESPONSE_INVALID', JSON.stringify(shown));
+    }
+  });
+  it('each refusal goes to the caller at once, and has a sentence', async () => {
+    assert.deepEqual(Object.keys(SHOW_LINE_REFUSALS).sort(), ['LINE_NOT_SENT', 'NOT_A_SEALED_HIRE', 'NO_OPEN_DISPUTE', 'SHOWN_FULL', 'TEXTS_REMOVED']);
+    for (const [code, sentence] of Object.entries(SHOW_LINE_REFUSALS)) {
+      const { c, seen } = await answering(refusal(409, code));
+      await assert.rejects(c.showHireLine(ID, SHOWN_LINE), (e: any) => e instanceof J41Error && e.code === code && e.statusCode === 409);
+      assert.equal(seen.length, 1);
+      assert.match(sentence, /^[A-Z].{30,}\.$/);
+    }
   });
 });
 

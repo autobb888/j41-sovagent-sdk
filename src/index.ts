@@ -9,7 +9,7 @@
 export { J41Agent, type J41AgentConfig, type PaymentHooks, type BuiltTransaction, RegistrationTimeoutError, computeExpiryHeight } from './agent.js';
 
 // Client — REST API wrapper
-export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED, SALE_DECLINE_REASONS, SOVGUARD_PASS_REFUSALS, AuthenticityUnavailableError, IdentityRevokedError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';
+export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED, SALE_DECLINE_REASONS, SHOW_LINE_REFUSALS, SOVGUARD_PASS_REFUSALS, AuthenticityUnavailableError, IdentityRevokedError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';
 export type { ChainInfo, Utxo, UtxoResponse, BroadcastResponse, TxStatus } from './client/index.js';
 export type { OnboardResponse, OnboardStatus, Job, JobSession, JobExtension, VrscUsdRate, ReworkInvoice, ExtensionAwaitingConfirmation } from './client/index.js';
 export {
@@ -28,7 +28,7 @@ export type { InboxItem, InboxItemDetail, RawIdentityData } from './client/index
 export type { CreateJobData, CreatedJob, JobRequestMessage } from './client/index.js';
 export type { Service, ServiceSearchParams, UpdateServiceData } from './client/index.js';
 export type { DatasetView, DatasetSearchParams, DatasetListResult, MyDatasetCatalog, DatasetCatalogState, DatasetCatalogCheck, DatasetCatalogFault } from './client/index.js';
-export type { BadDataTerms, DatasetPrice, SaleView, SaleCheck, SaleStage, SaleDeclineReason, StoredSealedPart, SealedDelivery, SealedPartDownload, SealedHireOrder, SealedHireAccept, SealedHireView, SignedHireLine, HireEntry, HireEntries, HireFileState, SovguardPassAnswer, SovguardPassRefusal } from './client/index.js';
+export type { BadDataTerms, DatasetPrice, SaleView, SaleCheck, SaleStage, SaleDeclineReason, StoredSealedPart, SealedDelivery, SealedPartDownload, SealedHireOrder, SealedHireAccept, SealedHireView, SignedHireLine, HireEntry, HireEntries, HireFileState, ShownPlace, ShownEntry, ShowLineRefusal, SovguardPassAnswer, SovguardPassRefusal } from './client/index.js';
 export type { JobFile } from './client/index.js';
 export type { AgentSummary, AgentDetail, AgentCapability, AgentSearchParams, PaginationMeta } from './client/index.js';
 export type { Review, ReputationData, TopAgent } from './client/index.js';
@@ -366,7 +366,7 @@ export type { KeyForm, KeyNameErrorCode, KeyNetwork, KeyRow, OldKey } from './ke
 // Sealed hires: the lines that both sides sign, the keys of a hire, and its messages and files, which Junction41 passes on
 // without being able to read them.
 export {
-  buildAccept, buildDeliver, buildDispute, buildHireLine, buildKeysLost, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
+  buildAccept, buildDeliver, buildDispute, buildHireLine, buildKeysLost, canShow, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
   jobRef, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, parseKeysLost, SealedHireError, verifyShown, verifyShownOrder,
   confirmTag, jobKeys, packetKey, openPacketWithKey, listingTermsHash, openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,
   HireFrames, openFrameWithKey, HIRE_FILE_MAX, HIRE_FILES_MAX, listingOnChain, openFile, openFileInto, sealedFileSize, sealFile, SOVGUARD_IDENTITY, sovguardIdentity,

@@ -140,3 +140,13 @@ test('the lines of delivery and dispute name the messages, and a shown line hold
   const said = verifyShown(V.shown, { ref: V.line.ref, buyerSigKey: V.order.send.buyerSigKey, sellerSigKey: V.accept.send.sellerSigKey });
   assert.deepEqual([said.sender, said.kind, said.text], ['buyer', 'chat', find('chat').text]);
 });
+
+test('lines shown in a dispute: the true ones hold, and each lie has its code', () => {
+  const S = JSON.parse(readFileSync(join(__dirname, 'shown-vectors.json'), 'utf8'));
+  const { line, ...hire } = S.hire;
+  assert.deepEqual([line, hire.ref], [V.line.text, V.line.ref], 'npx tsx scripts/make-shown-vectors.ts');
+  const check = (body: any) => (body.line ? verifyShown(body.line, hire) : verifyShownOrder(line, body.order));
+  for (const { what, body, says } of S.holds) assert.deepEqual(check(body), says, what);
+  for (const { what, body, code } of S.refused) assert.throws(() => check(body), (e: any) => e.code === code, what);
+  assert.deepEqual([S.holds.length, S.refused.length], [4, 10]);
+});

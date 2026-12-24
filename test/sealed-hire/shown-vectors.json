@@ -1,0 +1,196 @@
+{
+ "note": "Made by scripts/make-shown-vectors.ts from vectors.json, the same hire.",
+ "hire": {
+  "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+  "buyerSigKey": "cqEdCZym2PyAPaOb0yg-o5TifLciZdB7xCKS9iMnulg",
+  "sellerSigKey": "lojmjAAuLpnH9ck6Qbp5f04gYyAwH8RLVz1d4qHX5lM",
+  "line": "J41-JOB|v:2|From:i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:Caf%C3%A9 %7C %C3%9Cbersetzung|Terms:0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993|HireNonce:9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260|DescCommit:a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e|Packet:992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70|Amt:12.5 VRSCTEST|Fee:0.625 VRSCTEST|Pay:prepay|PayTo:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|SG-ToBuyer:j41|SG-ToSeller:-|JobSig:1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94|BuyerJobKey:769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b|Wrap:5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:1766556000|Ts:1766469600|I request this job and agree to pay upfront before work begins."
+ },
+ "holds": [
+  {
+   "what": "a message of the buyer",
+   "body": {
+    "line": {
+     "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469800},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"StdB49OQysYRdSRRT4ELdVMrUWBwNX1JvyWe2w4yFunZfv4OBpuMUVzRKT7vaDu4VL8_oE9UrsP3uRWYOlZ6fjfRKzYoSY7k2EoNq5_a5RiyXZhYXMISgtvkbE16HFjKfvDW6StOZH8nNRn9wtzLdFvzPCzj0QwRlHCiU5FPKy1DTqKqXoCLMFMi6K5neB_o5Q8LiV7i-h77ULaD9W8ql8YONDRdeR3HgrY95nhafA7TGCG_B-QWmcYQm43RcTGFe5_E10ppHYYjLuqiOhflV-bSLOoLfkJlUBkDgtZImIX-7KgXih-p7ajS0jMtuFLfiXS8KYS3GoDrQtIeugxOIgDiwKbHv8-a3eShJPd201E\",\"s\":\"p4AekiSL2SVDf6O0fcSy6WJMei_jfibDJ5r3keh7kN8CjVZYpVIVVHU4PVQUkXXnMzPYZWSUa5iwb-dFTAF2BQ\"}",
+     "kf": "hXGtj0EQRsfZxXVB-9K1E6uo5GYGPe5wI8lDn420WHk",
+     "content": "Bitte bis morgen."
+    }
+   },
+   "says": {
+    "sender": "buyer",
+    "kind": "chat",
+    "text": "Bitte bis morgen.",
+    "about": null,
+    "device": "6H5LhDb7f4N0",
+    "seq": 0,
+    "ts": 1766469800,
+    "hash": "23b47c0900be94df252f658e00c1c4918c830fd56adbf9721de6cf0b68473aa5"
+   }
+  },
+  {
+   "what": "the delivery, with what it is about",
+   "body": {
+    "line": {
+     "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"seller\",\"device\":\"X5NaofeT12GH\",\"seq\":1,\"lastSeen\":[\"6H5LhDb7f4N0:1\"],\"prev\":\"ac43abff21cbeaed6169d56ac7b99578d660a5e43b094d51afb9c28fdca75b37\",\"commit\":\"120f7a4acbc1b0fd4fceb5a176326a54290b0bbff6d4d958dd7294cb88c88186\",\"kind\":\"delivery\",\"ts\":1766469803},\"n\":\"C1WjV-nsWrKWCWvZXNfyuvG97FQbSB9_\",\"c\":\"SCLPa9t7QRB7OQAO8SqjvGrs3egaCRZI2VicRSXNMIdP2X09YBCTYufs59ts0iAuJroAd7tPTPIMQig9A_2NJaw0NGou9djJQv6XDxJZbITYPbZeXlMGM5gLCA4Cgupd2yF07fET5VQJA5Tvl8_2OCL4nR3TrWCuGmT5VdGVLn8rd4qCpVU9aieibAyj7NoT3hPZx0xb1e9abncxerI9jkv6GpFX6UT0muRWrwXmOOdesMU-tSAXiM0RZBkqXWIZqkoBPZilPfBDrbRIi_KaRULRmQ0VLcHPLAtYhqIAnyt-vzxEqNm-hIaEpPLae7b0yQoQy4HGa3qvZZnAprpS_4PPjXGOu4ZcgvTsSz88L8E\",\"s\":\"fuwU-xSd3bHcizt0rfTVdZBYhnQAQD1SjPTLDPgCyv0CYDpc0evcKlo1oR3TT61pcTk6SO-Is30PaVs50cIfCw\"}",
+     "kf": "3vvm9DvnFfQ06A5SnRqKxL_6_wm3OtdxY8QbtEUn9hw",
+     "content": "{\"manifest\":\"ac43abff21cbeaed6169d56ac7b99578d660a5e43b094d51afb9c28fdca75b37\",\"text\":\"Fertig.\"}"
+    }
+   },
+   "says": {
+    "sender": "seller",
+    "kind": "delivery",
+    "text": "Fertig.",
+    "about": {
+     "manifest": "ac43abff21cbeaed6169d56ac7b99578d660a5e43b094d51afb9c28fdca75b37"
+    },
+    "device": "X5NaofeT12GH",
+    "seq": 1,
+    "ts": 1766469803,
+    "hash": "4011c6ae4f234c1fa32f3c7101bb59d089f34d32b3bd4d4aad6e5410ee45c4df"
+   }
+  },
+  {
+   "what": "the reason of the dispute",
+   "body": {
+    "line": {
+     "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":3,\"lastSeen\":[\"X5NaofeT12GH:3\"],\"prev\":\"e06b20ad4865487619a5fa215ea1b766edc12d5bcc6b631d03655640ca7640b3\",\"commit\":\"dad34ab0a000493ea5ea6173ed600244f858c07c40d3f628d0a9e6517e187f97\",\"kind\":\"dispute_reason\",\"ts\":1766469807},\"n\":\"zYOK_GqciNmY3_1qkU2bOvwIDlzKjxTC\",\"c\":\"WlbjKEhmxwEE5PRbQK5ODgUG8TEfx9v4KKy9l3CTYfRriT3JCbU_1sTwpw86rvGL2iIaAb6DNREGZQ1BheWDbe9toIfzNCDr0gpKVQqAwm2ACnJiw8alzGkivzvVLX9C6XWq_PQN2KAs-R6STkSHQmpUNIKlW4FiiTD9NMvUlfs3dDBJl_V4pXBmI97upi-OKK4z657ZcFSA3MFX1rdZ2OBGHizpqQTIYwi8y-wB6p66wzERHCtA6wtLwheKc27ccwktp42hpaFjHZQ_wjWbdvLbjcwuMBF3Df6k9icUWfexMNUbzYfvS70o25lKiyqkeJTC4pwBaTx-QRvzlNJ0hBtlPQp7vM1_voVdYn5G1ZE\",\"s\":\"4MpjK9EOb6Wjf7OB5epWuSZpNw6lZmpvLc1RZfI3Tbz1YiQ6tgCO81rqpYDJkOTgwJUyPuLT8YMUJfvmCsdnCg\"}",
+     "kf": "nTqrxUkdWLOTQC5WPTDdTLLPQX-3YHbGD9k4rJ3mw_0",
+     "content": "Eine Seite fehlt."
+    }
+   },
+   "says": {
+    "sender": "buyer",
+    "kind": "dispute_reason",
+    "text": "Eine Seite fehlt.",
+    "about": null,
+    "device": "6H5LhDb7f4N0",
+    "seq": 3,
+    "ts": 1766469807,
+    "hash": "165b292d9fad9e05aa8253dfa4951dbb37101472ab5f82b87c86588763d83642"
+   }
+  },
+  {
+   "what": "the text of the order",
+   "body": {
+    "order": {
+     "text": "Übersetze die Notizen vom 3. Mai. 😀",
+     "kd": "Mw9kM_QQvczeZuzlBIfQjAXrUSR8euZnrNYEXsA0BSc"
+    }
+   },
+   "says": {
+    "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+    "text": "Übersetze die Notizen vom 3. Mai. 😀"
+   }
+  }
+ ],
+ "refused": [
+  {
+   "what": "another text",
+   "code": "HIRE_SHOWN_WRONG",
+   "body": {
+    "line": {
+     "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469800},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"StdB49OQysYRdSRRT4ELdVMrUWBwNX1JvyWe2w4yFunZfv4OBpuMUVzRKT7vaDu4VL8_oE9UrsP3uRWYOlZ6fjfRKzYoSY7k2EoNq5_a5RiyXZhYXMISgtvkbE16HFjKfvDW6StOZH8nNRn9wtzLdFvzPCzj0QwRlHCiU5FPKy1DTqKqXoCLMFMi6K5neB_o5Q8LiV7i-h77ULaD9W8ql8YONDRdeR3HgrY95nhafA7TGCG_B-QWmcYQm43RcTGFe5_E10ppHYYjLuqiOhflV-bSLOoLfkJlUBkDgtZImIX-7KgXih-p7ajS0jMtuFLfiXS8KYS3GoDrQtIeugxOIgDiwKbHv8-a3eShJPd201E\",\"s\":\"p4AekiSL2SVDf6O0fcSy6WJMei_jfibDJ5r3keh7kN8CjVZYpVIVVHU4PVQUkXXnMzPYZWSUa5iwb-dFTAF2BQ\"}",
+     "kf": "hXGtj0EQRsfZxXVB-9K1E6uo5GYGPe5wI8lDn420WHk",
+     "content": "Bitte bis morgen. "
+    }
+   }
+  },
+  {
+   "what": "the key of another proof",
+   "code": "HIRE_SHOWN_WRONG",
+   "body": {
+    "line": {
+     "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469800},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"StdB49OQysYRdSRRT4ELdVMrUWBwNX1JvyWe2w4yFunZfv4OBpuMUVzRKT7vaDu4VL8_oE9UrsP3uRWYOlZ6fjfRKzYoSY7k2EoNq5_a5RiyXZhYXMISgtvkbE16HFjKfvDW6StOZH8nNRn9wtzLdFvzPCzj0QwRlHCiU5FPKy1DTqKqXoCLMFMi6K5neB_o5Q8LiV7i-h77ULaD9W8ql8YONDRdeR3HgrY95nhafA7TGCG_B-QWmcYQm43RcTGFe5_E10ppHYYjLuqiOhflV-bSLOoLfkJlUBkDgtZImIX-7KgXih-p7ajS0jMtuFLfiXS8KYS3GoDrQtIeugxOIgDiwKbHv8-a3eShJPd201E\",\"s\":\"p4AekiSL2SVDf6O0fcSy6WJMei_jfibDJ5r3keh7kN8CjVZYpVIVVHU4PVQUkXXnMzPYZWSUa5iwb-dFTAF2BQ\"}",
+     "kf": "Mw9kM_QQvczeZuzlBIfQjAXrUSR8euZnrNYEXsA0BSc",
+     "content": "Bitte bis morgen."
+    }
+   }
+  },
+  {
+   "what": "another time",
+   "code": "HIRE_FRAME_SIGNATURE",
+   "body": {
+    "line": {
+     "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469801},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"StdB49OQysYRdSRRT4ELdVMrUWBwNX1JvyWe2w4yFunZfv4OBpuMUVzRKT7vaDu4VL8_oE9UrsP3uRWYOlZ6fjfRKzYoSY7k2EoNq5_a5RiyXZhYXMISgtvkbE16HFjKfvDW6StOZH8nNRn9wtzLdFvzPCzj0QwRlHCiU5FPKy1DTqKqXoCLMFMi6K5neB_o5Q8LiV7i-h77ULaD9W8ql8YONDRdeR3HgrY95nhafA7TGCG_B-QWmcYQm43RcTGFe5_E10ppHYYjLuqiOhflV-bSLOoLfkJlUBkDgtZImIX-7KgXih-p7ajS0jMtuFLfiXS8KYS3GoDrQtIeugxOIgDiwKbHv8-a3eShJPd201E\",\"s\":\"p4AekiSL2SVDf6O0fcSy6WJMei_jfibDJ5r3keh7kN8CjVZYpVIVVHU4PVQUkXXnMzPYZWSUa5iwb-dFTAF2BQ\"}",
+     "kf": "hXGtj0EQRsfZxXVB-9K1E6uo5GYGPe5wI8lDn420WHk",
+     "content": "Bitte bis morgen."
+    }
+   }
+  },
+  {
+   "what": "another sender",
+   "code": "HIRE_FRAME_SIGNATURE",
+   "body": {
+    "line": {
+     "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"seller\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469800},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"StdB49OQysYRdSRRT4ELdVMrUWBwNX1JvyWe2w4yFunZfv4OBpuMUVzRKT7vaDu4VL8_oE9UrsP3uRWYOlZ6fjfRKzYoSY7k2EoNq5_a5RiyXZhYXMISgtvkbE16HFjKfvDW6StOZH8nNRn9wtzLdFvzPCzj0QwRlHCiU5FPKy1DTqKqXoCLMFMi6K5neB_o5Q8LiV7i-h77ULaD9W8ql8YONDRdeR3HgrY95nhafA7TGCG_B-QWmcYQm43RcTGFe5_E10ppHYYjLuqiOhflV-bSLOoLfkJlUBkDgtZImIX-7KgXih-p7ajS0jMtuFLfiXS8KYS3GoDrQtIeugxOIgDiwKbHv8-a3eShJPd201E\",\"s\":\"p4AekiSL2SVDf6O0fcSy6WJMei_jfibDJ5r3keh7kN8CjVZYpVIVVHU4PVQUkXXnMzPYZWSUa5iwb-dFTAF2BQ\"}",
+     "kf": "hXGtj0EQRsfZxXVB-9K1E6uo5GYGPe5wI8lDn420WHk",
+     "content": "Bitte bis morgen."
+    }
+   }
+  },
+  {
+   "what": "a message of another hire",
+   "code": "HIRE_FRAME_OTHER_HIRE",
+   "body": {
+    "line": {
+     "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"606dbbebe1e66e09d84f8c81d0ffeea99048f2f86d2bf1c703983d4570992548\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"606dbbebe1e66e09d84f8c81d0ffeea99048f2f86d2bf1c703983d4570992548\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469800},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"StdB49OQysYRdSRRT4ELdVMrUWBwNX1JvyWe2w4yFunZfv4OBpuMUVzRKT7vaDu4VL8_oE9UrsP3uRWYOlZ6fjfRKzYoSY7k2EoNq5_a5RiyXZhYXMISgtvkbE16HFjKfvDW6StOZH8nNRn9wtzLdFvzPCzj0QwRlHCiU5FPKy1DTqKqXoCLMFMi6K5neB_o5Q8LiV7i-h77ULaD9W8ql8YONDRdeR3HgrY95nhafA7TGCG_B-QWmcYQm43RcTGFe5_E10ppHYYjLuqiOhflV-bSLOoLfkJlUBkDgtZImIX-7KgXih-p7ajS0jMtuFLfiXS8KYS3GoDrQtIeugxOIgDiwKbHv8-a3eShJPd201E\",\"s\":\"p4AekiSL2SVDf6O0fcSy6WJMei_jfibDJ5r3keh7kN8CjVZYpVIVVHU4PVQUkXXnMzPYZWSUa5iwb-dFTAF2BQ\"}",
+     "kf": "hXGtj0EQRsfZxXVB-9K1E6uo5GYGPe5wI8lDn420WHk",
+     "content": "Bitte bis morgen."
+    }
+   }
+  },
+  {
+   "what": "a list of files",
+   "code": "HIRE_FRAME_KIND",
+   "body": {
+    "line": {
+     "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"seller\",\"device\":\"X5NaofeT12GH\",\"seq\":0,\"lastSeen\":[\"6H5LhDb7f4N0:1\"],\"prev\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"commit\":\"d7ad6d3b9f1ef2b58f4dcb2eb644f405981d054a53a4fa0d1b5aaefbfe0e2c06\",\"kind\":\"file\",\"ts\":1766469802},\"n\":\"OOXt0Eme6b3D4yDy6wPKv5Z7FMFd4Y6_\",\"c\":\"aQ_vP7MiMaUqeIwc_EZx-GS37wyZoG6hBCdozrCxwLgf9d4ZgVJJ_S4EDJE1OpthrF7pJejKcwWgZr6DtDFRDFaqv_R8T7jzwFTXomRGRgCO59B5B7q1qswL8V6gJBJxgenWAZHYxlyVR4XfvHzlX5CDNk5zbRN6b8BEli5Anu6ad4kPhFRbfh30PoA71odSS7_Z-29PP_jhzYjKxLyWJKmHFLcOBlvu7XAp21BMgKFlaMujJTy-wnxOGFVK8GRUp0GTKGsFXl_ObWbV8_Rh5Ol2PPs0ZWaH7McpOqe-A8jn78nBZPvihQIRLndJdV65Kr2NHcYRxlGXRjonB2ktOHoMPXjAdhNYMdixS5ECPkUfsMdRHSPDenHY5DFJH7rihuU6ezjlXYiFtnOR5oHHZT7UFMvcVi2weTMiD5DmKqBU-4DAl6FUW5FULtWv8GfOVUg9GT9TCDcMh0tMMJ0p8vDfuIu9iXkcf-8owj0EUDBHfK7ZzHv7YF4R3SsQhChHhNIZOYUGxTvIyN-cVIs0ILlqdAHpkkVMZoY8tTmWgFl3rwnHgS4PjclWPYrz6F-rK8tcjFnuk1dReQpWPSK1AbgHqrQTcxss1n8gD5ajcBEt1jEoDYmAXCQCKiK_rgBu40UuO6lDIQUnobkxopot8IwZpIb8Ik7sWRikYSGjlL88NRGwrNBdEvUgLnV9a9KD-qRthFmnwxlw8VgLFt76lBpObRxg46eW-oNoZCjhVsA-udQofNqxJkQBzDXv9OrIFt5fPOS0t2FfKwvtRjr5rotPWIzSiIiVlxVe5nubxj_kfX59szWEMGspJljKGKgfCFVpK1Nb5yeo9De2NWcAp0fGgQJHp2l7PvRIDrQnpz_yDb1p2ozmA7iq40JMZ9am8dQ_60G_G1dBmCAgw8R96Dbs7ErEMLEl6vIiYyZJgDKYskkLrxU6Fh5Vut3oJsM-hWw9vf9F6FXOH6rforQe_5tEIR16wCEGXy7Hv2zQ-TaiWeVqSvq8VwQ0Ajy_KrBCtCxrogsYVfVrNIpuWkCzu6MawcIuJjTdD5cry5li4Qjf-v5mHNwoaygslHPLBNklCMhz__IraEUwkuminteO2ETLpbrEOQmvqwADXXfgSrv6omLiBRFaUhPIxFiAyPIPFkhe9RCc8_kNRa4YqAMJMqnC71X3ITcfKMF0eEIIaSMwWhK0FONrLCVdHDplrwbtLibBcrK4Nq4YvhdOJ5N2Bc8_3jsipzkNjHhTggReNBOWL2Q8axdb-NdnzTNpjpNcUqJEv0n2p2kBndZla_L9o4ydrwi9WNAJkzUSbcuoaLgWHzfvVxs4COQVDb-rf6Rw_X0K-TRE7ODk_EAVdlPLYVIWsCPXKTtdF6mzl2CnZgI\",\"s\":\"j9lngn03V6UfB-u4yOZDaC29tMVAy3RlPHrJ4gVEhaJTC_nhw8KPAVzAdCyWT9aGTvyjUFrLcOyw5HkZBShJDA\"}",
+     "kf": "hXGtj0EQRsfZxXVB-9K1E6uo5GYGPe5wI8lDn420WHk",
+     "content": "Bitte bis morgen."
+    }
+   }
+  },
+  {
+   "what": "the private note of the review",
+   "code": "HIRE_FRAME_KIND",
+   "body": {
+    "line": {
+     "frame": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":4,\"lastSeen\":[\"X5NaofeT12GH:3\"],\"prev\":\"165b292d9fad9e05aa8253dfa4951dbb37101472ab5f82b87c86588763d83642\",\"commit\":\"b11ad9651c9883412ba987f75a536c3d93e7953fcf5fb08906d75896d8c9e22f\",\"kind\":\"review_note\",\"ts\":1766469808},\"n\":\"2XqfB0cXpHOp2u750FyD696ugjv9srSb\",\"c\":\"-3k_xVTsbX06iL2RXvC5fQYpHA6dtrGXlFr8QDy0e-p_gPAiTUBhJJ_VA-6NsMpe1JX7d2tc5lx-xcgsRwyV0BpKnxstKoFAXD-rnBz3-e0Ygnqv9wE-WPoPpetD5jyRkDPEEVBXqMk6htzqfSIctOKb0RrMfDYDLEI9bfkpAO7FJjm7CXOX9axwwCeEpcEVXuqIHxUmzLCSxqFl-5IkpUbJgjZCPZvJwWMmyhyhq3vdAZDBpiUMx3F2GfOCYb3kqVgsx74Idqo_0oSJp9IJbLPOKfKM6BD1Nd5v5Z32T1BW_cGMOYuRLcqbEgM1vgkNUC2cGR2XNV5S7jIgji6qqDAmLLJ8VIGJxzFFbeyff4A\",\"s\":\"8hUNFVNkReOWStNGyyb9xjP8jzIMgpKfxrZt7Q9urehEXzyykzqX5te6BwVvyz41iO11bOSkJLHg7vbV6pA4BA\"}",
+     "kf": "hXGtj0EQRsfZxXVB-9K1E6uo5GYGPe5wI8lDn420WHk",
+     "content": "Bitte bis morgen."
+    }
+   }
+  },
+  {
+   "what": "no message",
+   "code": "HIRE_FRAME_FORM",
+   "body": {
+    "line": {
+     "frame": "{}",
+     "kf": "hXGtj0EQRsfZxXVB-9K1E6uo5GYGPe5wI8lDn420WHk",
+     "content": "Bitte bis morgen."
+    }
+   }
+  },
+  {
+   "what": "another text of the order",
+   "code": "HIRE_SHOWN_WRONG",
+   "body": {
+    "order": {
+     "text": "Übersetze die Notizen vom 3. Mai. 😀 ",
+     "kd": "Mw9kM_QQvczeZuzlBIfQjAXrUSR8euZnrNYEXsA0BSc"
+    }
+   }
+  },
+  {
+   "what": "the key of a message for the order",
+   "code": "HIRE_SHOWN_WRONG",
+   "body": {
+    "order": {
+     "text": "Übersetze die Notizen vom 3. Mai. 😀",
+     "kd": "hXGtj0EQRsfZxXVB-9K1E6uo5GYGPe5wI8lDn420WHk"
+    }
+   }
+  }
+ ]
+}

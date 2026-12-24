@@ -11,6 +11,8 @@ import type { DataPolicyInput } from '../onboarding/finalize.js';
 import type { Question } from '../sovdata/question.js';
 import type { Manifest } from '../sovdata/manifest.js';
 import type { SaleTerms } from '../sovdata/terms.js';
+import type { ShownFrame } from '../sealed-hire/format/frame.js';
+import type { ShownOrder } from '../sealed-hire/format/packet.js';
 
 /**
  * 401 codes that reject a SIGNATURE, not the session. The client keeps its session and does
@@ -74,6 +76,19 @@ export const SOVGUARD_PASS_REFUSALS = [
 ] as const;
 export type SovguardPassRefusal = (typeof SOVGUARD_PASS_REFUSALS)[number];
 
+/**
+ * The codes with which Junction41 takes no line of a sealed hire into its dispute (showHireLine), and what each means. Those of
+ * the proof itself (HIRE_SHOWN_WRONG, HIRE_FRAME_…) are the ones of verifyShown. There may be new ones.
+ */
+export const SHOW_LINE_REFUSALS = {
+  NO_OPEN_DISPUTE: 'Lines are shown only while a dispute about the hire is open. Nobody can read this one.',
+  LINE_NOT_SENT: 'This message never came to Junction41 in this hire, so it can\'t be shown. Nobody can read it.',
+  SHOWN_FULL: 'This side has shown 20 lines in this dispute, which is the most. Nobody can read this one.',
+  TEXTS_REMOVED: 'The texts of this hire were removed 90 days after it ended, so nothing can be shown any more.',
+  NOT_A_SEALED_HIRE: 'This isn\'t a sealed hire. Junction41 and both sides can read it anyway, so there is nothing to show.',
+} as const;
+export type ShowLineRefusal = keyof typeof SHOW_LINE_REFUSALS;
+
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isText = (x: unknown): x is string => typeof x === 'string' && x !== '';
 const isSize = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
@@ -82,6 +97,11 @@ const isTextOrNull = (x: unknown): boolean => x === null || isText(x);
 /** An answer that says where something stands in a sealed hire. */
 const hasPlace: AnswerCheck = (d) => isRecord(d) && isSize(d.no) && d.no >= 1;
 const isHireEntry: AnswerCheck = (d) => hasPlace(d) && isText(d.by) && isText(d.at) && (isText(d.frame) || (isText(d.event) && isTextOrNull(d.text) && isTextOrNull(d.signature)));
+/** Where a shown line stands: a message has its hash and its number, the order neither. */
+const isShownPlace: AnswerCheck = (d) => isRecord(d) && (d.hash === null ? d.no === null : isText(d.hash) && hasPlace(d)) && isText(d.storedAt) && isText(d.shownBy) && isText(d.shownAt);
+const hasTexts = (x: unknown, ...fields: string[]): boolean => isRecord(x) && fields.every((f) => typeof x[f] === 'string');
+const isShownEntry: AnswerCheck = (d) => isShownPlace(d) && isRecord(d)
+  && (d.hash === null ? d.order === null || hasTexts(d.order, 'text', 'kd') : d.line === null || hasTexts(d.line, 'frame', 'kf', 'content'));
 const isPass: AnswerCheck = (d) => isRecord(d) && isText(d.pass) && (d.kind === 'hire' || d.kind === 'request') && isText(d.validUntil) && !Number.isNaN(Date.parse(d.validUntil));
 const isFileState = (stored: unknown): AnswerCheck => (d) => isRecord(d) && isText(d.stored) && d.stored === stored && isSize(d.bytes) && isText(d.sha256) && isText(d.by) && typeof d.complete === 'boolean'
   && isSize(d.partBytes) && isSize(d.parts) && Array.isArray(d.have) && d.have.every(isSize);
@@ -2139,6 +2159,30 @@ export class J41Client {
     return res.data;
   }
 
+  /**
+   * Shows one line of a sealed hire in its open dispute: a message of either side (`show` of HireFrames) or the text of the order
+   * (showOrder). From then on Junction41 and the other side can read it, for good. Nothing else becomes readable. The same line
+   * again is fine, also when the other side showed it: whoever was first stands. Refusals: SHOW_LINE_REFUSALS, and the codes of verifyShown.
+   */
+  async showHireLine(jobId: string, shown: ShownFrame | ShownOrder, opts: { deadlineMs?: number } = {}): Promise<ShownPlace> {
+    const body = 'frame' in shown ? { line: { frame: shown.frame, kf: shown.kf, content: shown.content } } : { order: { text: shown.text, kd: shown.kd } };
+    const res = await this.request<{ data: ShownPlace }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute/shown`, body, { idempotent: true, ...opts, check: isShownPlace });
+    return res.data;
+  }
+
+  /**
+   * What both sides showed in the disputes of a sealed hire, the order first and then the messages in the order in which they
+   * came. Junction41 only passes them on: check each with verifyShown or verifyShownOrder, with your own keys of the hire.
+   * How many there have to be, the events `line_shown` of getHireEntries say, one for each. 404 NO_DISPUTE: there is none.
+   */
+  async getShownLines(jobId: string, opts: { deadlineMs?: number } = {}): Promise<ShownEntry[]> {
+    const res = await this.request<{ shown?: unknown }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/dispute`, undefined, opts);
+    if (!isRecord(res) || !Array.isArray(res.shown) || !res.shown.every(isShownEntry)) {
+      throw new J41Error('Junction41\'s answer about the shown lines couldn\'t be read. Only a sealed hire has any, and only a Junction41 with jobs.sealed-shown-v1 gives them', 'RESPONSE_INVALID', 200);
+    }
+    return res.shown as ShownEntry[];
+  }
+
   private async sealedStep(path: string, body: Record<string, unknown>): Promise<Job> {
     const res = await this.request<{ data: Job }>('POST', path, body, { idempotent: true, check: (d) => isRecord(d) && isText(d.id) && isRecord(d.sealed) });
     return res.data;
@@ -3707,10 +3751,28 @@ export interface HireEntry {
   by: string;
   at: string;
   frame?: string;
-  event?: 'dispute_opened' | 'dispute_answered' | 'rework_accepted' | 'dispute_withdrawn' | 'keys_lost' | 'delivery_rejected' | 'sovguard_away';
-  /** The line that was signed for it; null where none is. Check its signature: Junction41 isn't trusted with a sealed hire. Of `sovguard_away` it is a sentence for a person. */
+  event?: 'dispute_opened' | 'dispute_answered' | 'rework_accepted' | 'dispute_withdrawn' | 'keys_lost' | 'delivery_rejected' | 'line_shown' | 'sovguard_away';
+  /** The line that was signed for it; null where none is (`line_shown` says only that `by` showed something: getShownLines). Check its signature: Junction41 isn't trusted with a sealed hire. Of `sovguard_away` it is a sentence for a person. */
   text?: string | null;
   signature?: string | null;
+}
+
+/** Where a line stands that was shown in a dispute. All of it is what Junction41 says. */
+export interface ShownPlace {
+  /** The hash of the message (hireFrameHash) and its place in the hire. Both null for the order. */
+  hash: string | null;
+  no: number | null;
+  /** When the message, or the order, came to Junction41. The time inside a message is its writer's word. */
+  storedAt: string;
+  /** Who of the two showed it first, and when. */
+  shownBy: string;
+  shownAt: string;
+}
+
+/** A shown line with its proof: `line` for a message, `order` for the text of the order. Null: Junction41 can't open what it stored. */
+export interface ShownEntry extends ShownPlace {
+  line?: ShownFrame | null;
+  order?: ShownOrder | null;
 }
 
 /** What getSovguardPass gives. `request`: for an order that isn't accepted yet, and counted against its buyer. */

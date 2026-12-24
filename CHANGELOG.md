@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nothing else that is handed to them. An answer in another form is refused (`RESPONSE_INVALID`).
 - `reportKeysLost`, with `buildKeysLost` and `parseKeysLost` for its line: one side can't read the hire any more. It can't be taken back.
 - `Job` has `sealed`, `hire`, `order` and `accept` for such a hire.
+- `showHireLine` and `getShownLines`: in an open dispute about a sealed hire either side shows single messages, or the order's text, with the
+  proof of who wrote them (`show` of `HireFrames`, `showOrder`). From then on Junction41 and the other side can read those lines, for good.
+  Check what comes back with `verifyShown` and `verifyShownOrder`: Junction41 only passes it on. The refusals are in `SHOW_LINE_REFUSALS`, the
+  event in `getHireEntries` is `line_shown`, and `canShow` says which kinds can be shown. It needs `jobs.sealed-shown-v1` in the features at `/v1/version`.
 - `getSovguardPass(jobId)`: the pass that Junction41's SovGuard wants, for `pass` in `askSovguard`. It is good for an hour. Its refusals are
   in `SOVGUARD_PASS_REFUSALS`. It needs `sovguard.pass-v1` in the features at `/v1/version`.
 - While Junction41's SovGuard is away, the ends of a hire that has it on stand still, and afterwards they move by that time.
