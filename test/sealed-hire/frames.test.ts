@@ -462,6 +462,27 @@ test('after a long history a new device isn\'t held against the other side: 100 
   assert.equal((await seller.status()).notSeen, 0);
 });
 
+test('the other side can\'t make this one seal all of its messages again and again', async () => {
+  const { buyer, seller } = pair();
+  let sealed = 0;
+  const say = async (frame: Promise<{ frame: string }>) => { const { frame: f } = await frame; sealed++; await seller.sent(f); return f; };
+  let mine = await Promise.all(['one', 'two', 'three'].map((text) => say(seller.seal('chat', text))));
+  const lies = [];
+  for (let seq = 0, prev = REF; seq < 8; seq++) {
+    const lie = byHand('buyer', { seq, prev, lastSeen: [`${header(mine.at(-1)!).device}:2147483647`] }, `lie ${seq}`).frame;
+    const got = await take(seller, lie);
+    prev = got.hash;
+    lies.push([got.oldCopy, got.oldCopyDoubted, got.again.length]);
+    const again = [];
+    for (const f of mine) if (got.again.includes(hireFrameHash(f))) again.push(await say(seller.sealAgain(f)));
+    if (again.length > 0) mine = again;
+  }
+  assert.deepEqual(lies, [...Array(3).fill([true, false, 3]), ...Array(5).fill([false, true, 0])]);
+  assert.equal(sealed, 12);
+  for (const f of mine) assert.equal((await take(buyer, f)).kind, 'chat');
+  assert.equal((await take(seller, (await buyer.seal('chat', 'all three are here')).frame)).unseen, 0);
+});
+
 test('with more devices than one message can report, those that aren\'t named keep what was known of them', async () => {
   const { buyer, seller } = pair();
   const mine = await seller.seal('chat', 'mine');
@@ -514,8 +535,8 @@ test('an other side that keeps saying "old copy" doesn\'t fill the notes either'
     await seller.sent(frame);
     await seller.open(byHand('buyer', { device: `liar${String(i).padStart(8, '0')}`, lastSeen: [`${header(frame).device}:2147483647`] }, `x${i}`).frame);
   }
-  assert.equal(JSON.parse(folder.saved!).mine.length, 32);
-  assert.equal((await seller.status()).again.length, 40);
+  assert.equal(JSON.parse(folder.saved!).mine.length, 4);
+  assert.equal((await seller.status()).again.length, 3, 'three names were changed, with one message each');
 });
 
 test('a history that was written twice is said, and what comes after it still opens', async () => {

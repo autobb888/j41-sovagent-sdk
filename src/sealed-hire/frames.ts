@@ -54,6 +54,8 @@ interface Opened { hash: string; commit: string; ts: number; missing: number; br
 const KEPT = 1000;
 /** So many go again when two messages had one number: a number that was reported before may have been the other one's. */
 const RECENT = 100;
+/** So many names this side takes because the other side asks for it. A folder that is put back from a copy needs one each time. */
+const NAMES_ASKED = 3;
 const DAY = 86_400;
 
 /** What a program has to remember. Plain JSON, and no secret in it; the messages that wait to be sent are sealed. */
@@ -132,6 +134,11 @@ export interface OpenedFrame extends ReadFrame, OldCopy {
   broken: boolean;
   /** So many of this side's messages the other side hadn't seen when it wrote this. An answer may be to an earlier question. */
   unseen: number;
+  /**
+   * It says once more that this folder is an old copy, and that isn't believed any more: each time costs this side all of its
+   * messages again. Nothing has to be sealed again. `noteOwn` and a number that Junction41 refuses still find a real old copy.
+   */
+  oldCopyDoubted: boolean;
 }
 
 /** The content of one message, for somebody who has frameKey(frame) and the sender's signing key and nothing else of the hire. */
@@ -205,7 +212,7 @@ export class HireFrames {
       const before = state.opened.find((o) => o.hash === hash);
       if (before) {
         const { missing, broken, unseen } = before;
-        return { state: saved as FrameNotes, result: { ...said, commit, repeated: true, missing, broken, unseen, oldCopy: false, again: state.again } };
+        return { state: saved as FrameNotes, result: { ...said, commit, repeated: true, missing, broken, unseen, oldCopy: false, oldCopyDoubted: false, again: state.again } };
       }
       const handled = state.opened.some((o) => o.commit === commit) || state.done.some((d) => d.startsWith(short(commit)) || d.startsWith(short(hash), 32));
       const old = ts <= state.tooOld;
@@ -219,9 +226,9 @@ export class HireFrames {
       }
       if (old && !inOrder) throw new SealedHireError('HIRE_FRAME_TOO_LATE');
       if (state.opened.length >= KEPT) throw new SealedHireError('HIRE_FRAMES_WAITING');
-      const { oldCopy, unseen } = this.isSeen(state, f.header.lastSeen);
+      const { unseen, ...copy } = this.isSeen(state, f.header.lastSeen);
       state.opened.push({ hash, commit, ts, ...came, unseen });
-      return { state, result: { ...said, commit, repeated: false, ...came, unseen, oldCopy, again: state.again } };
+      return { state, result: { ...said, commit, repeated: false, ...came, unseen, ...copy, again: state.again } };
     });
     if (typeof result === 'string') throw new SealedHireError(result);
     return result;
@@ -390,16 +397,22 @@ export class HireFrames {
 
   /**
    * Notes what the other side has seen, and counts what it hadn't. A number that is higher than the last one here says that
-   * this folder is an old copy. SEQ_MAX says so too, and then what was reported before isn't sure either.
+   * this folder is an old copy. SEQ_MAX says so too, and then what was reported before isn't sure either. That is believed
+   * NAMES_ASKED times: it costs the other side a line, and this side all of its messages.
    */
-  private isSeen(state: FrameNotes, lastSeen: string[]): { oldCopy: boolean; unseen: number } {
+  private isSeen(state: FrameNotes, lastSeen: string[]): { oldCopy: boolean; oldCopyDoubted: boolean; unseen: number } {
     const said = new Map(lastSeen.map((x) => readSeen(x)!).map(({ device, seq }) => [device, seq]));
     const now = state.mine.at(-1);
     let oldCopy = false;
+    let oldCopyDoubted = false;
     let unseen = 0;
     for (const me of state.mine) {
       // A device that isn't named was never heard, except if there was no more room.
-      const seq = said.get(me.device) ?? (said.size < LAST_SEEN_MAX ? -1 : me.seen);
+      let seq = said.get(me.device) ?? (said.size < LAST_SEEN_MAX ? -1 : me.seen);
+      if (seq > me.last && me === now && state.mine.length > NAMES_ASKED) {
+        oldCopyDoubted = true;
+        seq = me.seen;
+      }
       if (seq > me.last) {
         oldCopy ||= me === now;
         toSealAgain(state, me, me.waiting.filter((w) => seq === SEQ_MAX || w.seq > me.seen));
@@ -410,7 +423,7 @@ export class HireFrames {
       }
     }
     if (oldCopy) this.newDevice(state);
-    return { oldCopy, unseen: unseen + state.again.length };
+    return { oldCopy, oldCopyDoubted, unseen: unseen + state.again.length };
   }
 
   /** The number, the message before it and the sealing are one change: two programs never get the same number. */
