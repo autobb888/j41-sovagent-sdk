@@ -36,6 +36,11 @@ export interface IdentityUpdateParams {
    * and never from the JSON beside it: only those bytes are the chain's own.
    */
   identityData: RawIdentityData;
+  /**
+   * The i-address of the identity to write. One key can own several identities, and only this says which one is meant: the output
+   * of another one is refused. Left out, `identityData` has to have the name and the parent, and they have to fit the output.
+   */
+  iAddress?: string;
   /** Agent's UTXOs for funding the transaction fee */
   utxos: Utxo[];
   /** What to write, as values per key (nested DD objects or hex strings). A key of ours is written under the name that the identity has. */
@@ -202,8 +207,11 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   const spent = identityInOutput(identityData.prevOutput.scriptHex);
   const current = spent.toJson() as RawIdentityData['identity'];
   const { name, parent } = identityData.identity;
-  if ((name && name !== current.name) || (parent && parent !== current.parent)) {
-    throw new IdentityWriteError('IDENTITY_WRITE_REFUSED', `The output to spend is of the identity ${current.name}, and not of ${name}. Nothing was written.`);
+  const found = spent.getIdentityAddress();
+  const isNamed = params.iAddress ? (!name || name === current.name) && (!parent || parent === current.parent) : name === current.name && parent === current.parent;
+  if (!isNamed || (params.iAddress && params.iAddress !== found)) {
+    const meant = params.iAddress ?? (name && parent ? `${name} under ${parent}` : 'one that the answer names with its parent');
+    throw new IdentityWriteError('IDENTITY_WRITE_REFUSED', `The output to spend is of the identity ${current.name} (${found}), and not of ${meant}. Nothing was written.`);
   }
   // A removal instruction is never carried forward: written again, it would remove again what came after it.
   const { [MULTIMAPREMOVE_KEY]: _removal, ...held } = current.contentmultimap ?? {};

@@ -48,14 +48,21 @@ beforeEach((t) => {
   (t as any).mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ version: '1', commit: 'c', features: ['vdxf.key-names-v2'] })));
 });
 
-function junction41(data: any) {
+const INBOX: Record<string, object> = {
+  r1: { id: 'r1', status: 'pending', type: 'review', vdxfData: at(OLD.review.record, '{"rating":5}') },
+  a1: { id: 'a1', status: 'pending', type: 'attestation', vdxfData: at(OLD.review.attestation, '{"rating":5}') },
+  j1: { id: 'j1', status: 'pending', type: 'job_record', vdxfData: at(OLD.job.record, `{"jobHash":"${'ab'.repeat(32)}"}`) },
+};
+const idOf = (json: any): string => identityInOutput(scriptOf(json)).getIdentityAddress();
+function junction41(data: any, iAddress = idOf(plain())) {
   const sent: string[] = [];
-  const agent = new J41Agent({ apiUrl: 'https://api.example.test', network: 'verustest', identityName: 'made-up@', iAddress: STRANGER, wif: WIF });
+  const agent = new J41Agent({ apiUrl: 'https://api.example.test', network: 'verustest', identityName: 'made-up@', iAddress, wif: WIF });
   const answers: Record<string, unknown> = {
     getIdentityRaw: { data }, getUtxos: { utxos }, getChainInfo: { blockHeight: 1000 }, refreshAgent: {}, acceptInboxItem: { data: {} },
-    getInboxItem: { data: { id: 'r1', status: 'pending', type: 'review', vdxfData: at(OLD.review.record, '{"rating":5}') } },
+    getIdentityHistory: { data: { history: [] } },
   };
   for (const [name, value] of Object.entries(answers)) (agent.client as any)[name] = async () => value;
+  (agent.client as any).getInboxItem = async (id: string) => ({ data: INBOX[id] });
   (agent.client as any).broadcast = async (hex: string) => { sent.push(hex); return { txid: 'cafe' }; };
   agent.login = async () => {};
   return { agent, sent };
@@ -99,6 +106,42 @@ test('an output of another identity, one that this key has no say in, and one th
   for (const scriptHex of ['', '76a914', scriptOf(plain()).slice(0, -80)]) {
     assert.throws(() => build({ ...answer(plain()), prevOutput: { txid: '11'.repeat(32), vout: 0, scriptHex, value: 0 } }), refused('IDENTITY_UNREADABLE'));
   }
+});
+
+test('one key on two identities: only the one that the agent is gets written, also when Junction41 leaves out the name', async () => {
+  const [mine, mineToo] = [plain(CONTENT), plain(CONTENT, { name: 'my-other-one' })];
+  const without = (json: any, ...gone: string[]) => Object.fromEntries(Object.entries(json).filter(([key]) => !gone.includes(key)));
+  const lies = { 'names the other one': mineToo, 'no name': without(mineToo, 'name'), 'no name and no parent': without(mineToo, 'name', 'parent'), 'names the right one': mine };
+  const writes: Array<[string, (agent: J41Agent) => Promise<unknown>]> = [
+    ['setOnChainStatus', (agent) => agent.setOnChainStatus('inactive')],
+    ['_updateOnChainStatus', (agent) => (agent as any)._updateOnChainStatus('inactive')],
+    ['setRevokeRecoverAuthorities', (agent) => agent.setRevokeRecoverAuthorities(STRANGER, FOREIGN)],
+    ['acceptReview', (agent) => agent.acceptReview('r1')],
+    ['acceptAttestationTuple', (agent) => agent.acceptAttestationTuple('a1')],
+    ['acceptJobRecord', (agent) => agent.acceptJobRecord('j1')],
+    ['acceptInboxBatch', (agent) => agent.acceptInboxBatch([{ id: 'r1', type: 'review' }])],
+    ['removeAndRewriteVdxfFields', (agent) => removeAndRewriteVdxfFields({ agent, identityName: 'made-up@', fieldsToUpdate: { description: 'new' }, chain: 'verustest', wif: WIF })],
+  ];
+  for (const [name, write] of writes) {
+    for (const [lie, said] of Object.entries(lies)) {
+      const { agent, sent } = junction41(answer(mineToo, said));
+      await write(agent).catch((e) => e);
+      assert.deepEqual(sent, [], `${name}, ${lie}`);
+    }
+    const { agent, sent } = junction41(answer(mine, without(mine, 'name')));
+    await write(agent);
+    assert.equal(sent.length, 1, `${name}: its own identity`);
+    assert.equal(identityInOutput(utxolib.Transaction.fromHex(sent[0], net).outs[0].script.toString('hex')).getIdentityAddress(), idOf(mine));
+  }
+});
+
+test('the builder says which identity the output is of; without an i-address the name has to be there', () => {
+  const refused = (why: RegExp) => (e: any) => e.name === 'IdentityWriteError' && e.code === 'IDENTITY_WRITE_REFUSED' && why.test(e.message);
+  const other = plain({}, { name: 'my-other-one' });
+  assert.throws(() => build(answer(other), undefined, { iAddress: idOf(plain()) }), refused(new RegExp(`my-other-one \\(${idOf(other)}\\), and not of ${idOf(plain())}`)));
+  const { name: _name, ...nameless } = plain();
+  assert.throws(() => build(answer(plain(), nameless)), refused(/made-up/));
+  assert.doesNotThrow(() => build(answer(plain(), nameless), undefined, { iAddress: idOf(plain()) }));
 });
 
 test('the names are those of the identity on chain, and a removal instruction is not written again', () => {

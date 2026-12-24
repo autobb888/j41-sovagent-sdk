@@ -1222,7 +1222,7 @@ export function buildContentMultimapRemove(
 
 export interface VdxfUpdateParams {
   /** Authenticated agent — needs client.broadcast, client.getChainInfo, client.getIdentityRaw, client.getUtxos */
-  agent: { client: any; _client?: any };
+  agent: { client: any; _client?: any; /** Its i-address, as a J41Agent has it: no other identity of the same key is written. */ address?: string | null };
   /** Full identity name, e.g. "myagent.agentplatform@" */
   identityName: string;
   /**
@@ -1347,6 +1347,7 @@ export async function removeAndRewriteVdxfFields(
   // review.record — survive verbatim.
   const writeTxHex = await key.buildIdentityUpdate({
     identityData,
+    iAddress: agent.address ?? undefined,
     utxos,
     vdxfAdditions: writeAdditions,
     expiryHeight: chainInfo.blockHeight + IDENTITY_EXPIRY_DELTA,

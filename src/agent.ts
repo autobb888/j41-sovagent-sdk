@@ -905,6 +905,7 @@ export class J41Agent extends EventEmitter {
       const { blockHeight: _tip } = await this._client.getChainInfo();
       const rawhex = await this.keyHolder.buildIdentityUpdate({
         identityData,
+        iAddress: this.iAddress,
         utxos,
         vdxfAdditions,
         expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
@@ -1381,6 +1382,7 @@ export class J41Agent extends EventEmitter {
     const { blockHeight: _tip } = await this._client.getChainInfo();
     const signedTxHex = await this.keyHolder.buildIdentityUpdate({
       identityData,
+      iAddress: this.iAddress,
       utxos: utxoData.utxos,
       vdxfAdditions: {}, // no content changes
       revocationauthority: revokeAddress,
@@ -1451,6 +1453,7 @@ export class J41Agent extends EventEmitter {
 
     const signedTxHex = await this.keyHolder.buildIdentityUpdate({
       identityData,
+      iAddress: this.iAddress,
       utxos,
       vdxfAdditions,
       expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
@@ -1506,6 +1509,7 @@ export class J41Agent extends EventEmitter {
       const { blockHeight: _tip } = await this._client.getChainInfo();
       const signedTxHex = await this.keyHolder.buildIdentityUpdate({
         identityData,
+        iAddress: this.iAddress,
         utxos: utxoData.utxos,
         vdxfAdditions,
         expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
@@ -1566,7 +1570,7 @@ export class J41Agent extends EventEmitter {
 
       const { blockHeight: _tip } = await this._client.getChainInfo();
       const signedTxHex = await this.keyHolder.buildIdentityUpdate({
-        identityData, utxos: utxoData.utxos, vdxfAdditions, expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
+        identityData, iAddress: this.iAddress, utxos: utxoData.utxos, vdxfAdditions, expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
       });
       const broadcastResult = await this._client.broadcast(signedTxHex);
       console.log(`[J41] ✅ Attestation written on-chain: ${broadcastResult.txid}`);
@@ -1627,6 +1631,7 @@ export class J41Agent extends EventEmitter {
       const { blockHeight: _tip } = await this._client.getChainInfo();
       const signedTxHex = await this.keyHolder.buildIdentityUpdate({
         identityData,
+        iAddress: this.iAddress,
         utxos: utxoData.utxos,
         vdxfAdditions,
         expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
@@ -1789,8 +1794,8 @@ export class J41Agent extends EventEmitter {
       }
       const { blockHeight: tip } = await this._client.getChainInfo();
       const expiryHeight = computeExpiryHeight(tip, IDENTITY_EXPIRY_DELTA);
-      const key = this.keyHolder;
-      const build = (vdxfAdditions: Record<string, unknown[]>) => key.buildIdentityUpdate({ identityData, utxos: utxoData.utxos, expiryHeight, vdxfAdditions });
+      const { keyHolder: key, iAddress } = this;
+      const build = (vdxfAdditions: Record<string, unknown[]>) => key.buildIdentityUpdate({ identityData, iAddress, utxos: utxoData.utxos, expiryHeight, vdxfAdditions });
 
       const along = opts.along?.(identityData) ?? null;
       const isAlong = along !== null && !Object.keys(along).some(k => k in merged) && runningBytes + additionsByteSize(along) <= maxBytes;
