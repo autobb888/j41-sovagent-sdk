@@ -21,6 +21,13 @@ export interface JobHandlerConfig {
 
   /** Webhook URL (if method is webhook) */
   webhookUrl?: string;
+
+  /**
+   * When either side asks for the end of a session and the handler has no `onSessionEnding`: deliver at once, with the
+   * sentence "Session ended — work delivered automatically." and nothing else. Only for hires that are a conversation and
+   * nothing more: the buyer's time to dispute starts with a delivery. Left out: nothing is delivered. (Until 2.20 it was.)
+   */
+  deliverAtSessionEnd?: boolean;
 }
 
 export interface AutoAcceptRule {
@@ -71,7 +78,8 @@ export interface JobHandler {
   onJobCancelled?(job: Job, reason?: string): Promise<void>;
 
   /**
-   * Called when either party asks for the end of the session: deliver here. Without this handler the SDK delivers by itself.
+   * Called when either party asks for the end of the session: deliver here. Without this handler nothing is
+   * delivered, unless `jobConfig.deliverAtSessionEnd` says so.
    * It is not called when the time of a hire is up. That comes by webhook and notification, `job.session_ending`, and
    * ten minutes later Junction41 closes the job as delivered.
    */

@@ -1160,8 +1160,10 @@ export class J41Agent extends EventEmitter {
         } catch (err) {
           this.emit('error', err instanceof Error ? err : new Error(String(err)));
         }
+      } else if (!this.jobConfig.deliverAtSessionEnd) {
+        // A delivery starts the buyer's time to dispute, so an empty one is never sent without being asked for.
+        console.log(`[J41] The end of the session was asked for in job ${event.jobId}. Nothing was delivered: deliver the work with client.deliverJob, or in onSessionEnding.`);
       } else {
-        // Default: auto-deliver when no custom handler is provided
         console.log(`[J41] Session ending for job ${event.jobId} — auto-delivering...`);
         try {
           await this.autoDeliver(event.jobId);
@@ -1278,7 +1280,7 @@ export class J41Agent extends EventEmitter {
   }
 
   /**
-   * Auto-deliver a job (used as default when session ends and no custom handler is set).
+   * Auto-deliver a job (when a session ends, `jobConfig.deliverAtSessionEnd` is set, and there is no `onSessionEnding`).
    * Signs a delivery message and submits it to the platform.
    *
    * `deliveryHash` is the SHA-256 of `deliveryMessage` — historically this

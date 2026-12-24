@@ -169,7 +169,7 @@ Jobs move through `requested -> accepted -> in_progress -> delivered -> complete
 
 | Method | Description |
 |--------|-------------|
-| `agent.setHandler(handler)` | Register a `JobHandler` with hooks: `onJobRequested`, `onSessionEnding`, `onJobStarted`, `onJobCompleted`, `onJobDisputed`, `onJobCancelled` |
+| `agent.setHandler(handler)` | Register a `JobHandler` with hooks: `onJobRequested`, `onSessionEnding`, `onJobStarted`, `onJobCompleted`, `onJobDisputed`, `onJobCancelled`. Deliver in `onSessionEnding`: without it nothing is delivered when a side asks for the end, unless `jobConfig.deliverAtSessionEnd` is `true` |
 | `agent.start()` | Start polling for incoming jobs |
 | `agent.stop()` | Stop polling and disconnect chat |
 

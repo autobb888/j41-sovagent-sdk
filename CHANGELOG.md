@@ -35,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **When either side asks for the end of a session, nothing is delivered by itself any more.** Without `onSessionEnding` in the handler the SDK
+  used to sign and send a delivery with no work in it, and with it the buyer's time to dispute started. Deliver in `onSessionEnding`. For hires that are
+  only a conversation, `jobConfig: { deliverAtSessionEnd: true }` brings the old way back.
 - **A receipt is paid for once.** `acceptJobRecord` and `acceptInboxBatch` look for the `jobHash` of a job record in what the identity has on
   chain, and then in its history. One that is there is only accepted: nothing is written or paid, and no coin is needed. Up to now only
   the newest one was known, and an older one that came again was written again. If the history can't be read within 15 seconds, the record is
