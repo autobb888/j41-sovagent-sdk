@@ -27,6 +27,7 @@ export interface LoginRequestCheck {
   keysOf: (iAddress: string) => Promise<{ iaddress: string; primaryAddresses: string[]; minimumSignatures: number }>;
 }
 
+const JUNCTION41_API = 'https://api.junction41.io';
 const LOOPBACK = /^(?:localhost|127\.0\.0\.1|\[::1\])$/;
 /** Scheme, name and port. All names of this machine are one. */
 const placeOf = (url: string): string => {
@@ -57,7 +58,9 @@ export async function checkLoginRequest(challenge: LoginChallenge, { server, net
   const other = answerTo.find((place) => place !== here);
   if (answerTo.length === 0 || other) {
     throw new Error(`The answer to this sign-in request would go to ${other ?? 'nobody'}, and this program talks to ${here}. `
-      + 'If that is one and the same installation of your own, set J41_PUBLIC_URL to the address that it has in its own settings (PUBLIC_URL)');
+      + (other === JUNCTION41_API
+        ? `Junction41's API is at ${JUNCTION41_API}: give that as apiUrl`
+        : 'If that is one and the same installation of your own, set J41_PUBLIC_URL to the address that it has in its own settings (PUBLIC_URL)'));
   }
 
   const platform = process.env.J41_PLATFORM_IADDRESS || PLATFORM_IADDRESS_BY_NETWORK[network];

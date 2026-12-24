@@ -90,6 +90,14 @@ describe('the sign-in request', () => {
     await assert.rejects(get(), refused(/would go to https:\/\/localhost/));
   });
 
+  it('of Junction41\'s API, when another address was given: the answer says which one is right, and not how to pass the check', async () => {
+    challenge = signedLogin('https://api.junction41.io');
+    const e = await get().then(() => assert.fail('it was let through'), (err) => err);
+    assert.equal(e.code, 'LOGIN_REQUEST_REFUSED');
+    assert.match(e.message, /Junction41's API is at https:\/\/api\.junction41\.io: give that as apiUrl/);
+    assert.doesNotMatch(e.message, /J41_PUBLIC_URL/);
+  });
+
   it('of an installation of one\'s own: by any name of this machine, or with the address that it has in its settings', async () => {
     challenge = signedLogin(url.replace('127.0.0.1', 'localhost'));
     await get();
