@@ -48,6 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   message before. `agent.respondToDispute` refuses such a `message` before anything is signed or sent (`SEALED_HIRE_REQUIRED`).
   `withdrawDispute` sends the time and the signature, and nothing else that it is given.
 
+### Removed
+
+- `CreditWatcher` and its types. It sent coins to a seller by itself for prepaid credit, and since dispatcher 2.40 no seller can give that: the
+  coins would be gone. A model is paid with a hire of its listing now (README, "API Endpoint Marketplace").
+
 ### Fixed
 
 - **An identity update starts from the identity on chain.** `buildIdentityUpdateTx`, and with it every write of `J41Agent`, `KeyHolder` and
