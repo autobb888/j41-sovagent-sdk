@@ -1477,12 +1477,12 @@ export class J41Client {
     return res.saleCheck ? { ...res.data, saleCheck: res.saleCheck } : res.data;
   }
 
-  /** Respond to a dispute (agent/seller side) */
+  /** Respond to a dispute (agent/seller side). A sealed hire has no `message`: the words go as a sealed message before it. */
   async respondToDispute(jobId: string, options: {
     action: 'refund' | 'rework' | 'rejected';
     refundPercent?: number;
     reworkCost?: number;
-    message: string;
+    message?: string;
     timestamp: number;
     signature: string;
   }): Promise<{ status: string; dispute: object }> {
@@ -1509,11 +1509,11 @@ export class J41Client {
    * Withdraw a dispute (buyer side, signed). Only an unanswered dispute (action 'pending') can be
    * withdrawn; the job goes to the neutral terminal and its one dispute cycle is spent.
    */
-  async withdrawDispute(jobId: string, options: {
+  async withdrawDispute(jobId: string, { timestamp, signature }: {
     timestamp: number;
     signature: string;
   }): Promise<{ status: string; action: 'withdrawn'; warning: string }> {
-    return this.request<{ status: string; action: 'withdrawn'; warning: string }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute/withdraw`, options);
+    return this.request<{ status: string; action: 'withdrawn'; warning: string }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute/withdraw`, { timestamp, signature });
   }
 
   /**
@@ -1607,9 +1607,12 @@ export class J41Client {
    *      backwards will eventually 404 rather than returning an empty page,
    *   3. a platform that does not serve history at all.
    * An empty window that is mid-range or in the future correctly returns 200 + `[]`.
+   *
+   * `opts.deadlineMs`: the longest that the call may take with all its repeats.
    */
   async getIdentityHistory(
     params: { identity?: string; heightStart?: number; heightEnd?: number } = {},
+    opts: { deadlineMs?: number } = {},
   ): Promise<{ data: { history: unknown[] } }> {
     const q = new URLSearchParams();
     if (params.heightStart != null) q.set('heightStart', String(params.heightStart));
@@ -1619,7 +1622,7 @@ export class J41Client {
       ? `/v1/identity/${encodeURIComponent(params.identity)}/history${qs}`
       : `/v1/me/identity/history${qs}`;
     try {
-      return await this.request<{ data: { history: unknown[] } }>('GET', path);
+      return await this.request<{ data: { history: unknown[] } }>('GET', path, undefined, opts);
     } catch (e) {
       const err = e as { statusCode?: number };
       if (err && err.statusCode === 404) {
@@ -2976,6 +2979,7 @@ export class J41Client {
    * @param opts.network - chain bound into the signature; default from the base URL / J41_NETWORK
    * @param opts.platformIAddress - the pin; default J41_PLATFORM_IADDRESS, else the network's constant
    * @param opts.platformIdentity - the platform's name; default `agentplatform@`
+   * @param opts.onChain - `{ minedAt }`: the snapshot stands on chain; check it with the keys of its signing height
    */
   async verifyAuthenticity(snapshot: unknown, opts: VerifyAuthenticityOptions = {}): Promise<AuthenticityVerifyResult> {
     return verifyAuthenticitySnapshot(snapshot, this, {
@@ -3308,9 +3312,9 @@ export class J41Client {
   // Delivery rejection endpoints
   // ------------------------------------------
 
-  /** Reject a job delivery with a reason (buyer only) */
-  async rejectDelivery(jobId: string, reason: string): Promise<Job> {
-    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/reject-delivery`, { reason });
+  /** Reject a job delivery with a reason (buyer only). In a sealed hire leave the reason out: it goes as a sealed message (`rejection_reason`) before this. */
+  async rejectDelivery(jobId: string, reason?: string): Promise<Job> {
+    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/reject-delivery`, reason === undefined ? {} : { reason });
     return res.data;
   }
 

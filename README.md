@@ -265,6 +265,8 @@ mainnet without `J41_PLATFORM_SIGNER`).
 **Key rotation.** The check uses the platform identity's **current** keys. After `agentplatform@` rotates its primary key,
 snapshots signed before the rotation are `verified: false` here, while the platform's own verify endpoint (verusd checks against
 the keys at the signing height) still calls them valid. Treat them as "not provable locally" and fetch a current snapshot.
+For a record that stands on chain, `onChain: { minedAt }` (here, and as fifth argument of `verifyWitness`) checks with the keys of its
+signing height, if it was mined before they changed.
 
 ## Trust Score (deprecated)
 
@@ -622,6 +624,8 @@ const result = await agent.respondToDispute(jobId, {
   message: 'I will redo the work to address your concerns.',
 });
 ```
+
+In a sealed hire (`job.sealed`) there is no `message`: send the words as a sealed message first, and then the answer without them.
 
 ### Accepting Rework (Buyer Side)
 

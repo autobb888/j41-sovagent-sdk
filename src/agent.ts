@@ -30,6 +30,7 @@ import {
   MAX_BATCH_ADDITION_BYTES,
 } from './inbox/vdxf-gate.js';
 import type { InboxAcceptType, InboxBatchItemRef, InboxBatchResult } from './inbox/vdxf-gate.js';
+import { lookForReceipts } from './inbox/receipts.js';
 import type { Job, RegisterAgentData, RegisterServiceData, InboxItemDetail } from './client/index.js';
 import { pickServiceFields } from './client/index.js';
 import type { SessionInput, AgentProfileInput } from './onboarding/finalize.js';
@@ -335,7 +336,7 @@ export class J41Agent extends EventEmitter {
    */
   private async _signBrokered(
     req: BrokerSignRequest,
-    jobCtx?: { jobHash?: string; buyerVerusId?: string; amount?: number | string; currency?: string },
+    jobCtx?: { jobHash?: string; buyerVerusId?: string; amount?: number | string; currency?: string; isSealed?: boolean },
   ): Promise<BrokerSignResponse> {
     if (this.signer) return this.signer.signBrokered(req);
     if (!this.keyHolder) throw new Error('WIF key required (no remote signer configured)');
@@ -353,7 +354,7 @@ export class J41Agent extends EventEmitter {
    */
   private async _signBrokeredLocally(
     req: BrokerSignRequest,
-    job?: { jobHash?: string; buyerVerusId?: string; amount?: number | string; currency?: string },
+    job?: { jobHash?: string; buyerVerusId?: string; amount?: number | string; currency?: string; isSealed?: boolean },
   ): Promise<BrokerSignResponse> {
     if (!this.keyHolder) throw new Error('WIF key required');
     const timestamp = Math.floor(Date.now() / 1000);
@@ -375,7 +376,7 @@ export class J41Agent extends EventEmitter {
       }
       case 'dispute_respond': {
         if (!job?.jobHash) throw new Error('_signBrokeredLocally(dispute_respond) requires job.jobHash');
-        message = buildDisputeRespondMessage({ jobHash: job.jobHash, action: req.action, timestamp });
+        message = buildDisputeRespondMessage({ jobHash: job.jobHash, action: req.action, timestamp, isSealed: job.isSealed });
         break;
       }
       default: {
@@ -1579,8 +1580,11 @@ export class J41Agent extends EventEmitter {
   /**
    * Accept a job record from the inbox and update identity on-chain.
    * Same pattern as acceptReview — fetches inbox item, builds VDXF update tx, broadcasts.
+   *
+   * One that is on chain already, now or earlier, is only accepted: nothing is sent or paid (`on_chain`). When the history of the
+   * identity can't be read it is written, and `unchecked` says why nobody looked.
    */
-  async acceptJobRecord(inboxId: string): Promise<void> {
+  async acceptJobRecord(inboxId: string): Promise<{ was: 'written' | 'on_chain' | 'not_pending'; txid: string | null; unchecked: string | null }> {
     if (!this.keyHolder || !this.iAddress) {
       throw new Error(`Cannot accept job record ${inboxId}: WIF key and i-address required`);
     }
@@ -1589,7 +1593,7 @@ export class J41Agent extends EventEmitter {
       const { data: inboxItem } = await this._client.getInboxItem(inboxId);
       if (inboxItem.status !== 'pending') {
         console.log(`[J41] Inbox item ${inboxId} already ${inboxItem.status}, skipping`);
-        return;
+        return { was: 'not_pending', txid: null, unchecked: null };
       }
 
       const [{ data: identityData }, utxoData] = await Promise.all([
@@ -1600,14 +1604,23 @@ export class J41Agent extends EventEmitter {
       if (!identityData.prevOutput) {
         throw new Error(`Cannot accept job record ${inboxId}: identity not found on-chain`);
       }
-      if (!utxoData.utxos || utxoData.utxos.length === 0) {
-        throw new Error(`Cannot accept job record ${inboxId}: no UTXOs — fund the agent wallet`);
-      }
 
       // Audit 2026-06-02 H8 mirror: same whitelist for acceptJobRecord, restricted
       // to the job.* namespace. Unlike review/attestation, this type DOES keep its
       // synthesis fallback when vdxfData is absent. Shared gate: src/inbox/vdxf-gate.ts.
       const vdxfAdditions = buildInboxVdxfAdditions('job_record', inboxItem, `acceptJobRecord ${inboxId}`, await this.namesOf(identityData));
+
+      const [{ isOnChain, unchecked }] = await lookForReceipts(this._client, identityData, this.networkType, [vdxfAdditions]);
+      if (isOnChain) {
+        await this._client.acceptInboxItem(inboxId);
+        console.log(`[J41] ✅ Job record ${inboxId} accepted: it is on chain already, nothing was written`);
+        this.emit('job_record:accepted', { inboxId, txid: null });
+        return { was: 'on_chain', txid: null, unchecked: null };
+      }
+      if (unchecked) console.warn(`[J41] Job record ${inboxId} is written without a look at what is on chain: ${unchecked}`);
+      if (!utxoData.utxos || utxoData.utxos.length === 0) {
+        throw new Error(`Cannot accept job record ${inboxId}: no UTXOs — fund the agent wallet`);
+      }
 
       const { blockHeight: _tip } = await this._client.getChainInfo();
       const signedTxHex = await this.keyHolder.buildIdentityUpdate({
@@ -1624,6 +1637,7 @@ export class J41Agent extends EventEmitter {
       console.log(`[J41] ✅ Job record accepted`);
 
       this.emit('job_record:accepted', { inboxId, txid: broadcastResult.txid });
+      return { was: 'written', txid: broadcastResult.txid, unchecked };
     } catch (err) {
       console.error(`[J41] Failed to accept job record ${inboxId}:`, err instanceof Error ? err.message : String(err));
       throw err;
@@ -1660,6 +1674,7 @@ export class J41Agent extends EventEmitter {
     const maxBytes = opts.maxAdditionBytes ?? MAX_BATCH_ADDITION_BYTES;
     const result: InboxBatchResult = {
       txid: null, expiryHeight: null, written: [], acked: [], ackFailed: [], rejected: [], deferred: [], alreadyDone: [],
+      foundOnChain: [], uncheckedReceipts: [],
     };
     if (!items || items.length === 0) return result;
     if (!this.keyHolder || !this.iAddress) {
@@ -1720,6 +1735,10 @@ export class J41Agent extends EventEmitter {
     const newNames: KeyNaming = { ...names, form: 'new' };
     const onChain = renameKeys(identityData.identity?.contentmultimap ?? {}, newNames);
     const reviewKey = keyAddress('record.review', names.network);
+    // A receipt that isn't the newest one stands only in the history: one question for all of them.
+    const receipts = candidates.filter((c) => c.ref.type === 'job_record');
+    const looks = new Map((await lookForReceipts(this._client, identityData, names.network, receipts.map((c) => c.additions)))
+      .map((look, i) => [receipts[i].ref, look]));
 
     // ---- Phase 3: merge. One item per VDXF key, because buildIdentityUpdateTx
     // REPLACES a key's array rather than appending (update.ts:117-120) — merging
@@ -1735,7 +1754,9 @@ export class J41Agent extends EventEmitter {
       // or (for reviews) a different encoding of the same jobHash. The platform's
       // review re-submit is not idempotent, so without the jobHash check a re-emit
       // costs a redundant identity update and a redundant fee.
-      const alreadyPresent = Object.entries(renameKeys(c.additions, newNames)).every(([k, values]) => {
+      const isReceiptThere = looks.get(c.ref)?.isOnChain === true;
+      if (isReceiptThere) result.foundOnChain.push(c.ref.id);
+      const alreadyPresent = isReceiptThere || Object.entries(renameKeys(c.additions, newNames)).every(([k, values]) => {
         if (valueAlreadyOnChain(onChain, k, values)) return true;
         if (k !== reviewKey) return false;
         const jh = extractJobHash(values[0]);
@@ -1846,6 +1867,10 @@ export class J41Agent extends EventEmitter {
         result.txid = broadcastResult.txid;
         result.expiryHeight = expiryHeight ?? null;
         result.written.push(...mergedRefs);
+        for (const ref of mergedRefs) {
+          const reason = looks.get(ref)?.unchecked;
+          if (reason) result.uncheckedReceipts.push({ id: ref.id, reason });
+        }
         console.log(`[J41] ✅ Inbox batch written on-chain (${mergedRefs.length} item(s)): ${broadcastResult.txid}`);
       }
     }
@@ -1878,22 +1903,29 @@ export class J41Agent extends EventEmitter {
 
   /**
    * Respond to a dispute (seller side). Auto-signs the response.
+   *
+   * In a sealed hire the words go as a sealed message (`respond_message`) before this, and there is no `message` here: with one, nothing
+   * is signed or sent (`SEALED_HIRE_REQUIRED`).
    */
   async respondToDispute(jobId: string, options: {
     action: 'refund' | 'rework' | 'rejected';
     refundPercent?: number;
     reworkCost?: number;
-    message: string;
+    /** Every hire that isn't sealed needs it. */
+    message?: string;
   }): Promise<{ status: string; dispute: object }> {
     if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     if (!this.iAddress) throw new Error('Agent not initialized with i-address');
 
     const job = await this._client.getJob(jobId);
     if (!job.jobHash) throw new Error(`Job ${jobId} is missing jobHash — cannot sign dispute response`);
+    if (job.sealed && options.message) {
+      throw new J41Error('This hire is sealed, and Junction41 could read these words. Nothing was signed or sent. Send them as a sealed message, and then this answer without them.', 'SEALED_HIRE_REQUIRED', 409);
+    }
 
     const brokered = await this._signBrokered(
       { type: 'dispute_respond', jobId, action: options.action },
-      { jobHash: job.jobHash },
+      { jobHash: job.jobHash, isSealed: !!job.sealed },
     );
 
     const result = await this._client.respondToDispute(jobId, {
@@ -1922,7 +1954,7 @@ export class J41Agent extends EventEmitter {
     // Rework-accept is not in the broker's gated set today; it's a buyer-side
     // action and the message is rebuildable from public job state. Sign as a
     // generic message — the signer's policy (if any) decides whether to allow.
-    const msg = buildReworkAcceptMessage({ jobHash, timestamp });
+    const msg = buildReworkAcceptMessage({ jobHash, timestamp, isSealed: !!job.sealed });
     const signature = await this._signMessageBuilt(msg);
 
     const result = await this._client.acceptRework(jobId, { timestamp, signature });

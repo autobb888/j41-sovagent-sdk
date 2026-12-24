@@ -140,8 +140,8 @@ function unwrapDataDescriptor(value: unknown): unknown {
   return value;
 }
 
-/** Decode one on-chain review value. Returns null when it is not decodable. */
-function decodeReviewValue(value: unknown): Record<string, unknown> | null {
+/** Decode one on-chain record value: a review, a job record. Returns null when it is not decodable. */
+export function decodeRecordValue(value: unknown): Record<string, unknown> | null {
   try {
     const unwrapped = unwrapDataDescriptor(value);
 
@@ -152,7 +152,7 @@ function decodeReviewValue(value: unknown): Record<string, unknown> | null {
         json = Buffer.from(unwrapped, 'hex').toString('utf8');
       }
       const parsed = JSON.parse(json);
-      // An array is not a review record; emitting it would yield an all-null row.
+      // An array is not a record; emitting it would yield an all-null row.
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
         ? parsed as Record<string, unknown>
         : null;
@@ -185,7 +185,7 @@ export function decodeReviewHistory(
   const out: HistoricalReview[] = [];
 
   for (const e of entries) {
-    const rec = decodeReviewValue(e.value);
+    const rec = decodeRecordValue(e.value);
     if (!rec) continue;
     const jobHash = typeof rec.jobHash === 'string' ? rec.jobHash : null;
     if (jobHash) {

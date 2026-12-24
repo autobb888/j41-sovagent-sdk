@@ -204,6 +204,10 @@ export interface InboxBatchResult {
   deferred: Array<{ id: string; type: string; reason: string }>;
   /** Items the backend already reported as non-pending when fetched. */
   alreadyDone: string[];
+  /** Receipts (job records) that are on chain already, now or earlier. They are in `written` too, and nothing was paid for them. */
+  foundOnChain: string[];
+  /** Receipts that were written although nobody could look whether they are on chain already, and why. */
+  uncheckedReceipts: Array<{ id: string; reason: string }>;
 }
 
 /**

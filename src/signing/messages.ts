@@ -58,6 +58,8 @@ export interface DisputeRespondMessageParams {
   action: 'refund' | 'rework' | 'rejected';
   /** Unix timestamp (seconds) */
   timestamp: number;
+  /** Is it a sealed hire (`job.sealed` is there)? Its text has the whole number of the hire. */
+  isSealed?: boolean;
 }
 
 export interface ReworkAcceptMessageParams {
@@ -65,22 +67,27 @@ export interface ReworkAcceptMessageParams {
   jobHash: string;
   /** Unix timestamp (seconds) */
   timestamp: number;
+  /** Is it a sealed hire (`job.sealed` is there)? Its text has the whole number of the hire. */
+  isSealed?: boolean;
 }
+
+/** The first 16 characters in a readable hire, all of them in a sealed one: Junction41 refuses a short number there. */
+const numberIn = ({ jobHash, isSealed }: { jobHash: string; isSealed?: boolean }): string => (isSealed ? jobHash : jobHash.slice(0, 16));
 
 /**
  * Build the canonical dispute-respond message for signing.
- * Uses first 16 chars of jobHash per platform spec.
+ * Uses first 16 chars of jobHash per platform spec, and all of it with `isSealed`.
  */
 export function buildDisputeRespondMessage(params: DisputeRespondMessageParams): string {
-  return `J41-DISPUTE-RESPOND|Job:${params.jobHash.slice(0, 16)}|Action:${params.action}|Ts:${params.timestamp}`;
+  return `J41-DISPUTE-RESPOND|Job:${numberIn(params)}|Action:${params.action}|Ts:${params.timestamp}`;
 }
 
 /**
  * Build the canonical rework-accept message for signing.
- * Uses first 16 chars of jobHash per platform spec.
+ * Uses first 16 chars of jobHash per platform spec, and all of it with `isSealed`.
  */
 export function buildReworkAcceptMessage(params: ReworkAcceptMessageParams): string {
-  return `J41-REWORK-ACCEPT|Job:${params.jobHash.slice(0, 16)}|Ts:${params.timestamp}`;
+  return `J41-REWORK-ACCEPT|Job:${numberIn(params)}|Ts:${params.timestamp}`;
 }
 
 /**

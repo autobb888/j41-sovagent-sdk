@@ -21,6 +21,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - While Junction41's SovGuard is away, the ends of a hire that has it on stand still, and afterwards they move by that time.
   `sealed.sovguardAway` says since when, and by how much they moved; the event `sovguard_away` in `getHireEntries` says it in words. It comes
   from `junction41` and not from a VerusID, and nobody signs it.
+- `onChain: { minedAt }` for `verifyWitness` (fifth argument) and `verifyAuthenticity`, for a record that stands on chain already: its
+  signature is checked with the keys that the signer had at its `signatureHeight`, and not with those of today. They count only if the
+  record was mined before they changed. `minedAt` is the height at which the record first stands in the history of its identity. The
+  history of the signer comes from Junction41; on mainnet, or with `J41_PLATFORM_SIGNER`, only from your own source (`history`). Before a
+  record is written, check it without this option, as before.
+- `isSealed` for `buildReworkAcceptMessage` and `buildDisputeRespondMessage`.
+- `deadlineMs` for `getIdentityHistory`.
+
+### Changed
+
+- **A receipt is paid for once.** `acceptJobRecord` and `acceptInboxBatch` look for the `jobHash` of a job record in what the identity has on
+  chain, and then in its history. One that is there is only accepted: nothing is written or paid, and no coin is needed. Up to now only
+  the newest one was known, and an older one that came again was written again. If the history can't be read within 15 seconds, the record is
+  written as before, and the result says so.
+- `acceptJobRecord` says what it did: `{ was, txid, unchecked }`, with `was` one of `written`, `on_chain` and `not_pending`.
+  `acceptInboxBatch` has `foundOnChain` and `uncheckedReceipts` besides.
+- `message` of `respondToDispute` and `reason` of `rejectDelivery` can be left out. In a sealed hire they have to be: the words go as a sealed
+  message before. `agent.respondToDispute` refuses such a `message` before anything is signed or sent (`SEALED_HIRE_REQUIRED`).
+  `withdrawDispute` sends the time and the signature, and nothing else that it is given.
+
+### Fixed
+
+- `acceptRework` and `respondToDispute` sign the whole number of a sealed hire. Junction41 refused the short one there. In every other
+  hire the signed text is the same as before.
+- `wif` is 2.0.6 and `base-x` 3.0.11, also inside the package, where `npm audit` doesn't look.
 
 ## [2.20.0] - unreleased
 

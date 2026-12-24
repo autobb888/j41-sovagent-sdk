@@ -6,6 +6,8 @@
  * what Junction41 keeps. It was made with this from the agent of 9ae9314, which held its key itself, and is never made again either.
  * agent-requests-own-lines.json has the two that changed when the agent began to build the line of a hire and of a review itself
  * (2.20.0): the currency goes along in the question, and the signed text is the whole line.
+ * agent-requests-receipts.json has the three that write a job record. Since 2.21.0 it is looked for in the history of the identity first,
+ * and the result says so. The transactions are the same as before.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -72,6 +74,7 @@ function answer(method: string, path: string, body: any): unknown {
     identityData.identity.contentmultimap = content(VDXF_KEYS.agent.status, 'active');
     return { data: identityData };
   }
+  if (at === '/v1/me/identity/history') return { data: { history: [] } };
   if (method === 'GET' && at.startsWith('/v1/me/inbox/')) return { data: { id: at.split('/').pop(), ...INBOX[at.split('/').pop() as string] } };
   if (at === '/v1/tx/broadcast') return { data: { txid: txidOfRawhex(body.rawhex) } };
   if (method === 'GET' && at.endsWith('/payment-address')) return { data: { address: OTHER } };
@@ -188,7 +191,7 @@ export const BAD_KEY = 'not-a-key';
 
 export type AgentRequests = Record<'withKey' | 'withoutKey' | 'withBadKey', Record<string, Played>>;
 export const readAgentRequests = (): AgentRequests => {
-  const made: AgentRequests[] = ['agent-requests.json', 'agent-requests-9ae9314.json', 'agent-requests-own-lines.json'].map(fixture);
+  const made: AgentRequests[] = ['agent-requests.json', 'agent-requests-9ae9314.json', 'agent-requests-own-lines.json', 'agent-requests-receipts.json'].map(fixture);
   const latest = (part: keyof AgentRequests) => Object.assign({}, ...made.map((of) => of[part]));
   return { withKey: latest('withKey'), withoutKey: latest('withoutKey'), withBadKey: latest('withBadKey') };
 };

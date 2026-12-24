@@ -1,0 +1,444 @@
+{
+ "withKey": {
+  "a job record": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/history?heightStart=0",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006b483045022100a583d9701a113b1bfc0c9496b65834920b4b1d03c3b52c0cf6220e9fe0ae2d70022042fef89f2fdf1599f1f19334c86e994451bd7ab7eb7ffa61ac27b597fc42c2250121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b5340ac39ca0667ac29608c0716d75bdcff80902538bf1b19e41bd6894da6ee4a45ad09a3e2e7a79c4d2a32d41e0e41806d3ab3e537b32a533362772e548c79950341ffffffff020000000000000000fd9a024704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea27cc4d4d0204030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274df70103000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b65723202bfde8ddac6a6f71bbd30500387143a7b86e534c6014d08a2ebb2c55f83a8e2a426a53320ed4d42124f4d013701600661637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696edfbc3a335a2e7e238ccc67abc311f3f8dda5713001fa08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01e40160b37b2274696d657374616d70223a313736353635303030302c226275796572223a22694b746f6968704262706e4870366b5a647750745362583445544a55614b5247317a222c226a6f6248617368223a2262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232222c22616d6f756e74223a312c2263757272656e6379223a225652534354455354227d226950735863377663427a4178796a465966504173395055744d4c6831454a5048536e0a746578742f706c61696e00165f882b3ca8a913c214993ef4ea8606abb7ea27165f882b3ca8a913c214993ef4ea8606abb7ea2700a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504165f882b3ca8a913c214993ef4ea8606abb7ea271b04031001011504165f882b3ca8a913c214993ef4ea8606abb7ea2775505cf008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/record/accept",
+     "body": {
+      "txid": "57ca85215ae0404e86a96f65a84355ae1677c3d4e38a88e5b0d6e998b1ed8e1a"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "was": "written",
+     "txid": "57ca85215ae0404e86a96f65a84355ae1677c3d4e38a88e5b0d6e998b1ed8e1a",
+     "unchecked": null
+    }
+   },
+   "events": [
+    [
+     "job_record:accepted",
+     {
+      "inboxId": "record",
+      "txid": "57ca85215ae0404e86a96f65a84355ae1677c3d4e38a88e5b0d6e998b1ed8e1a"
+     }
+    ]
+   ]
+  },
+  "a batch": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/review",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/attestation",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/history?heightStart=0",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006a4730440220283910207ca476d44eb4013c693b115de3c2ec9771fd94b9c4339f28fd9fa9fe022031c2bdbbfcb31f56127d61f12899cf2558dac6383c5799e7e2e88c3475aedd090121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b5340a85bba47991e46e2f7e8a45bad43240e8176632cabfd0acf9e294a55a18d875343f75fa09a6a86d62f762490da6819e0a0b50058e9aaed0a46e0aca72c8dd1dcffffffff020000000000000000fd64034704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea27cc4d170304030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274dc10203000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b6572320427bdebd73d9700657a3a31e3c146e9e42a117ad2014b08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01350160046162313222693736664a58314472654e3831436f52564a48536b7263714871396e734c6f6d59760a746578742f706c61696ebbca7d2d244d59da0fb3597d2fa16de09581eb6a015308a2ebb2c55f83a8e2a426a53320ed4d42124f4d013d01600c7b22726174696e67223a357d22694c62554e385446764d5a523975615a59593171426d4c3939624a453275596461640a746578742f706c61696ebfde8ddac6a6f71bbd30500387143a7b86e534c6014d08a2ebb2c55f83a8e2a426a53320ed4d42124f4d013701600661637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696edfbc3a335a2e7e238ccc67abc311f3f8dda5713001fa08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01e40160b37b2274696d657374616d70223a313736353635303030302c226275796572223a22694b746f6968704262706e4870366b5a647750745362583445544a55614b5247317a222c226a6f6248617368223a2262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232222c22616d6f756e74223a312c2263757272656e6379223a225652534354455354227d226950735863377663427a4178796a465966504173395055744d4c6831454a5048536e0a746578742f706c61696e00165f882b3ca8a913c214993ef4ea8606abb7ea27165f882b3ca8a913c214993ef4ea8606abb7ea2700a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504165f882b3ca8a913c214993ef4ea8606abb7ea271b04031001011504165f882b3ca8a913c214993ef4ea8606abb7ea2775300ef008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/review/accept",
+     "body": {
+      "txid": "e464e10c09085f56cb89d27fe562b4bbc72ee57c6b7cc399ae990a36e13e8870"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/attestation/accept",
+     "body": {
+      "txid": "e464e10c09085f56cb89d27fe562b4bbc72ee57c6b7cc399ae990a36e13e8870"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/record/accept",
+     "body": {
+      "txid": "e464e10c09085f56cb89d27fe562b4bbc72ee57c6b7cc399ae990a36e13e8870"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "txid": "e464e10c09085f56cb89d27fe562b4bbc72ee57c6b7cc399ae990a36e13e8870",
+     "expiryHeight": 1371334,
+     "written": [
+      {
+       "id": "review",
+       "type": "review"
+      },
+      {
+       "id": "attestation",
+       "type": "attestation"
+      },
+      {
+       "id": "record",
+       "type": "job_record"
+      }
+     ],
+     "acked": [
+      "review",
+      "attestation",
+      "record"
+     ],
+     "ackFailed": [],
+     "rejected": [],
+     "deferred": [],
+     "alreadyDone": [],
+     "foundOnChain": [],
+     "uncheckedReceipts": []
+    }
+   },
+   "events": [
+    [
+     "review:accepted",
+     {
+      "inboxId": "review",
+      "txid": "e464e10c09085f56cb89d27fe562b4bbc72ee57c6b7cc399ae990a36e13e8870"
+     }
+    ],
+    [
+     "attestation:accepted",
+     {
+      "inboxId": "attestation",
+      "txid": "e464e10c09085f56cb89d27fe562b4bbc72ee57c6b7cc399ae990a36e13e8870"
+     }
+    ],
+    [
+     "job_record:accepted",
+     {
+      "inboxId": "record",
+      "txid": "e464e10c09085f56cb89d27fe562b4bbc72ee57c6b7cc399ae990a36e13e8870"
+     }
+    ]
+   ]
+  },
+  "a batch with a bad one": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/attestation",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/poison",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/history?heightStart=0",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "POST",
+     "path": "/v1/tx/broadcast",
+     "body": {
+      "rawhex": "0400008085202f89020101010101010101010101010101010101010101010101010101010101010101000000006b483045022100937fca5791dd009b5012bcd141a00c923dd6ff5eee55e132cd056a963eaa8dde0220574580ee7d8189b18a75a9265606a1df398d53f638d53da2c9c93a108090d78b0121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53ffffffff489a4301b81e290d41cb1832f26a98a146129cd1f06c4b7c7e53dd1e9bf6f91200000000694c670101010121026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b5340d81f5f3d00d0b2e6d5cb9ca0dcdbd56863b2d339d56b3e200071442e4650dc8121dd7b3214670420b55aa5449b5aa2201465edafabd9efe0b1962224b46c5367ffffffff020000000000000000fdfb024704030001031504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea271504165f882b3ca8a913c214993ef4ea8606abb7ea27cc4dae0204030e01011504165f882b3ca8a913c214993ef4ea8606abb7ea274d580203000000000000000114f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae0100000031222c229f754588c9af7e66e355264e94240a220a647433776f726b6572320327bdebd73d9700657a3a31e3c146e9e42a117ad2014b08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01350160046162313222693736664a58314472654e3831436f52564a48536b7263714871396e734c6f6d59760a746578742f706c61696ebfde8ddac6a6f71bbd30500387143a7b86e534c6014d08a2ebb2c55f83a8e2a426a53320ed4d42124f4d013701600661637469766522694c7933373369614b61666d524359343361687479346d38614c51783332793846680a746578742f706c61696edfbc3a335a2e7e238ccc67abc311f3f8dda5713001fa08a2ebb2c55f83a8e2a426a53320ed4d42124f4d01e40160b37b2274696d657374616d70223a313736353635303030302c226275796572223a22694b746f6968704262706e4870366b5a647750745362583445544a55614b5247317a222c226a6f6248617368223a2262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232222c22616d6f756e74223a312c2263757272656e6379223a225652534354455354227d226950735863377663427a4178796a465966504173395055744d4c6831454a5048536e0a746578742f706c61696e00165f882b3ca8a913c214993ef4ea8606abb7ea27165f882b3ca8a913c214993ef4ea8606abb7ea2700a6ef9ea235635e328124ff3429db9f9e91b64e2d000000001b04030f01011504165f882b3ca8a913c214993ef4ea8606abb7ea271b04031001011504165f882b3ca8a913c214993ef4ea8606abb7ea27754035f008000000001976a914f1e5c69ab9cd3aa0a00c9744770249e0d73f03ae88ac00000000c6ec14000000000000000000000000"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/attestation/accept",
+     "body": {
+      "txid": "620bbd200209a3c90c91264d17b3de12e9eab372d48aeb7b1f4266cc57161bcb"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/me/inbox/record/accept",
+     "body": {
+      "txid": "620bbd200209a3c90c91264d17b3de12e9eab372d48aeb7b1f4266cc57161bcb"
+     }
+    }
+   ],
+   "outcome": {
+    "gives": {
+     "txid": "620bbd200209a3c90c91264d17b3de12e9eab372d48aeb7b1f4266cc57161bcb",
+     "expiryHeight": 1371334,
+     "written": [
+      {
+       "id": "attestation",
+       "type": "attestation"
+      },
+      {
+       "id": "record",
+       "type": "job_record"
+      }
+     ],
+     "acked": [
+      "attestation",
+      "record"
+     ],
+     "ackFailed": [],
+     "rejected": [
+      {
+       "id": "poison",
+       "type": "review",
+       "error": "tx build failed: Unknown vdxfkey: x"
+      }
+     ],
+     "deferred": [],
+     "alreadyDone": [],
+     "foundOnChain": [],
+     "uncheckedReceipts": []
+    }
+   },
+   "events": [
+    [
+     "attestation:accepted",
+     {
+      "inboxId": "attestation",
+      "txid": "620bbd200209a3c90c91264d17b3de12e9eab372d48aeb7b1f4266cc57161bcb"
+     }
+    ],
+    [
+     "job_record:accepted",
+     {
+      "inboxId": "record",
+      "txid": "620bbd200209a3c90c91264d17b3de12e9eab372d48aeb7b1f4266cc57161bcb"
+     }
+    ]
+   ]
+  }
+ },
+ "withoutKey": {},
+ "withBadKey": {
+  "a job record": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/history?heightStart=0",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "a batch": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/review",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/attestation",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/history?heightStart=0",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Non-base58 character"
+   },
+   "events": []
+  },
+  "a batch with a bad one": {
+   "sent": [
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/attestation",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/poison",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/inbox/record",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/raw",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/utxos",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/me/identity/history?heightStart=0",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "path": "/v1/tx/info",
+     "body": null
+    }
+   ],
+   "outcome": {
+    "throws": "Unknown vdxfkey: x"
+   },
+   "events": []
+  }
+ }
+}
