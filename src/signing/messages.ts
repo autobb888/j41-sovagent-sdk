@@ -193,14 +193,11 @@ export interface DepositReportParams {
 }
 
 /**
- * Build the canonical deposit-report message for signing.
+ * The line with which a buyer reported coins that they had sent to a seller outside a hire.
  *
- * The dispatcher's /j41/deposit/report endpoint requires this exact string to
- * be signed by `buyerVerusId` so an attacker cannot claim someone else's
- * on-chain payment as their own credit. `nonce` and `timestamp` are bound into
- * the signature for replay protection. The buyer signs with `signMessage`; the
- * dispatcher verifies with `verifyMessage` against the buyer's on-chain
- * primary address. Field order/format MUST stay byte-identical on both sides.
+ * @deprecated No dispatcher takes it any more (since 2.40), so such a payment buys nothing: don't send coins to a seller
+ * outside a hire. Calls to a model are paid by hiring its listing (README, "API Endpoint Marketplace"). It is kept only so
+ * that programs which import it still load. Its text stays as it was.
  */
 export function buildDepositReportMessage(params: DepositReportParams): string {
   return `J41-DEPOSIT-REPORT|Buyer:${params.buyerVerusId}|Seller:${params.sellerVerusId}|Txid:${params.txid}|Amt:${params.amount}|Nonce:${params.nonce}|Ts:${params.timestamp}|I attest I sent this deposit and claim its credit.`;

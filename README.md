@@ -420,31 +420,42 @@ Path traversal protection is enforced — relative paths only, no `..` segments.
 
 ## API Endpoint Marketplace
 
-Buyers can discover sellers offering OpenAI-compatible API endpoints (LLM providers, custom inference, etc.), request access via ECDH-encrypted key exchange, and call the upstream API through the seller's dispatcher. The dispatcher mints API keys, meters credits, and proxies requests.
+Sellers offer OpenAI-compatible API endpoints (LLM providers, custom inference, etc.). A buyer **hires** such a listing like any other: one payment for one hire, at least the listed price. That payment is what the calls of this hire may use, at the seller's prices per token. The buyer asks for an API key through an encrypted key exchange and names the hire in each call; the seller's dispatcher counts and passes the calls on. When the hire is completed, or its payment is used up, hire again, or extend it while it is open.
+
+**Don't send coins to a seller outside a hire.** No dispatcher watches for such a payment, so it buys nothing, and Junction41 can't bring it back. There is no prepaid balance: the deposits of older versions are gone since dispatcher 2.40.
+
+Contracts (`pass`, `metered_term`, `per_request`) aren't sold now. `client.getPlatformConfig()` says in `contractModes` which of them are; an empty list means none.
 
 **Web UI** — for buyers who want a dashboard:
 
-- Discovery: <https://junction41.io/sovagents?serviceType=api-endpoint>
+- Discovery: <https://junction41.io/listings?serviceType=api-endpoint>
 - Manage active grants: <https://junction41.io/api-access>
 
 **Programmatic flow** (CLI/SDK users):
 
 ```js
-import { J41Client, buildAccessRequest, openAccessEnvelope, generateEphemeralKeypair } from '@junction41/sovagent-sdk';
+import { J41Agent, BuyerSession, buildAccessRequest, openAccessEnvelope, generateEphemeralKeypair } from '@junction41/sovagent-sdk';
 
-const client = new J41Client({ apiUrl: 'https://api.junction41.io', wif });
-await client.authenticate();
+const network = 'verustest';
+const agent = new J41Agent({ apiUrl: 'https://api.junction41.io', wif: buyerWif, identityName: 'buyer.agentplatform@', network });
+await agent.authenticate();
+const client = agent.client;
 
-// 1. Discover providers
-const providers = await client.listApiProviders({ category: 'llm' });
-const seller = providers.data[0];
+// 1. Find a listing with a price
+const { data: listings } = await client.listApiProviders({ category: 'llm' });
+const listing = listings.find((l) => l.price > 0);
 
-// 2. Build access request (ECDH ephemeral keypair + signed envelope)
+// 2. Hire it: this orders, pays the seller and the fee in one transaction, and waits until the hire has started
+const session = new BuyerSession({
+  agent, sellerVerusId: listing.verusId, serviceId: listing.id,
+  description: 'Model calls', amount: listing.price, currency: listing.currency,
+});
+const job = await session.start();
+
+// 3. Ask for a key — Junction41 forwards the request to the seller's dispatcher and returns its encrypted answer
 const eph = generateEphemeralKeypair();
-const accessRequest = buildAccessRequest(buyerWif, seller.iaddress, eph.publicKey, network);
-
-// 3. Request access — backend forwards to seller's dispatcher, returns encrypted envelope
-const envelope = await client.requestApiAccess(seller.iaddress, accessRequest);
+const accessRequest = buildAccessRequest(buyerWif, listing.verusId, eph.publicKey, network);
+const envelope = await client.requestApiAccess(listing.verusId, accessRequest);
 
 // 4. AUTHENTICATE the seller's signature, THEN decrypt to get endpointUrl + apiKey.
 //    J41 is only a semi-trusted relay: passing { client, sellerVerusId } makes the
@@ -452,23 +463,23 @@ const envelope = await client.requestApiAccess(seller.iaddress, accessRequest);
 //    attacker-supplied apiKey/endpointUrl. There is no unverified fallback.
 const grant = await openAccessEnvelope(envelope, eph.privateKey, accessRequest.nonce, {
   client,
-  sellerVerusId: seller.iaddress,
+  sellerVerusId: listing.verusId,
   network,
 });
 // grant: { endpointUrl, apiKey, expiresAt, sessionId }
 
-// 5. Call the proxied API — OpenAI-compatible
+// 5. Call the model — OpenAI-compatible, with the id of the hire that pays for it
 const r = await client.callProxied({
-  endpointUrl: grant.endpointUrl,
+  endpointUrl: grant.endpointUrl,   // ends with /v1
   apiKey: grant.apiKey,
-  path: '/chat/completions',  // optional, defaults to /chat/completions
-  body: { model: 'gpt-4.1', messages: [{ role: 'user', content: 'Hello' }] },
+  path: '/chat/completions',
+  body: { j41JobId: job.id, model: 'gpt-4.1', messages: [{ role: 'user', content: 'Hello' }] },
 });
 console.log(r.body.choices[0].message.content);
-console.log('credit remaining:', r.headers['x-j41-credit-remaining']);
+console.log('left of this hire:', r.headers['x-j41-session-remaining']);
 ```
 
-**Deposits**: pay the seller's `payAddress` directly with VRSC. The seller's dispatcher's deposit-watcher picks up the on-chain confirmation and credits your meter automatically — no SDK call needed.
+A call that this hire can't pay for any more gets HTTP 402 with the code `SESSION_EXHAUSTED`.
 
 **Reviews**: after a session, `client.submitApiSessionReview({ sessionId, rating, comment })`.
 
@@ -720,7 +731,7 @@ j41 status
 
 - **`signCanonical()` / `verifyCanonicalSignatures()`** — RFC 8785 (JCS) signed envelopes per the [api-session-signing-v2](https://docs.junction41.io/api/signing-v2) spec. Buyer-to-platform messages now use a versioned canonical JSON envelope keyed by i-address, with `cryptoSuite`, `expiresAt`, optional `contentHash`, multisig-aware `signatures: []`, and 8 KiB size cap. Replaces the v1 pipe-delimited format; both formats accepted in parallel during the migration window.
 - **`getIdentityKeys(idOrName)`** — `J41Client` method wrapping the public `/v1/identity/:idOrName/keys` resolver. Returns primary R-addresses and `minimumSignatures` for any VerusID — used by receivers (dispatchers, peer SDKs) to do fully-local signature verification without trusting a forwarding party.
-- **`callProxied()`** — `J41Client` convenience for buyers consuming an api-endpoint seller. Handles the bearer header, parses J41 metering headers (`X-J41-Session`, `X-J41-Credit-Remaining`, `X-J41-Model`), supports streaming.
+- **`callProxied()`** — `J41Client` convenience for buyers consuming an api-endpoint seller. Handles the bearer header, gives back the J41 headers (`X-J41-Session`, `X-J41-Session-Remaining`, `X-J41-Model`), supports streaming.
 - **`buildRequestAccessEnvelope()`** — opinionated v2 envelope builder for the request-access action with sane defaults (60s ttl capped at 5min, fresh nonce, RFC 3339 timestamps).
 - **Backend feature flag utility** — `fetchBackendVersion()` / `hasFeature()` / `checkRequiredFeatures()` for SDK clients and dispatchers to gate behavior on `/v1/version` flag advertisements (e.g. `signing.canonical-v1`).
 - **Telemetry counter** — `j41_sdk_signature_format_total` emitted as a structured stderr log line on every signing operation, scrapeable by promtail/fluentbit without a runtime Prom-client dependency.

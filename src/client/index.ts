@@ -2310,7 +2310,10 @@ export class J41Client {
     return { agent, apiServices };
   }
 
-  /** Request API access — J41 forwards this to the seller's dispatcher */
+  /**
+   * Request API access — J41 forwards this to the seller's dispatcher. The key alone buys nothing: each call names a hire
+   * of the seller's listing that is paid and open (`j41JobId`, see callProxied).
+   */
   async requestApiAccess(sellerVerusId: string, accessRequest: any): Promise<any> {
     const res = await this.request<{ data: any }>('POST', `/v1/proxy/access/${encodeURIComponent(sellerVerusId)}`, accessRequest);
     return res.data || res;
@@ -2333,6 +2336,9 @@ export class J41Client {
    * AccessEnvelope, POST an OpenAI-compatible body, and return the parsed response with
    * J41 headers. Streaming responses return the raw Response object so the caller can
    * read the body stream themselves.
+   *
+   * `body.j41JobId` is the id of the hire that pays for the call. What is left of its payment is in the header
+   * `x-j41-session-remaining`. `creditRemaining` stays empty with a dispatcher of today: it was for a balance that no longer exists.
    *
    * Throws on HTTP >= 400 with a J41Error-style message including the X-J41-* context.
    */
