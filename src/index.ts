@@ -57,6 +57,7 @@ export { signMessage, signChallenge, verifyMessage } from './identity/signer.js'
 
 // Offline (daemon-less) witness verification
 export { verifyWitness, jcsDatahash, verifySigndataOffline, signDatahashOffline, verifyIdentityMessageOffline, type SigndataCheck, type SigndataSign, type IdentityMessageCheck } from './identity/witness-verify.js';
+export type { OnChainRecord, IdentityHistorySource } from './identity/keys-when-signed.js';
 
 // Authenticity rating (replaces the trust score and the reputation score)
 export {

@@ -32,7 +32,8 @@
  * getIdentityKeys). After `agentplatform@` rotates its primary key, snapshots signed before the rotation
  * no longer verify here (`insufficient_signatures`), although the platform's verify endpoint (verusd
  * `verifysignature` against the identity as it was at the signing height) still calls them valid. Fail
- * closed: such a snapshot is "not provable locally", not "forged"; fetch a current one.
+ * closed: such a snapshot is "not provable locally", not "forged"; fetch a current one. For a snapshot that stands
+ * on chain, `opts.onChain` takes the keys of its signing height, if it was mined before they changed.
  *
  * FAIL CLOSED: anything malformed, any mismatch, a wrong version, a key lookup that failed is
  * `verified: false`. Only a failure that a retry can fix (network, timeout, 429, 5xx) is marked
@@ -43,6 +44,7 @@
 import * as crypto from 'crypto';
 import { canonicalize } from 'json-canonicalize';
 import { verifySigndataOffline, type IdentityKeysResolver, type NetworkName } from '../identity/witness-verify.js';
+import { keysWhenSigned, type OnChainRecord } from '../identity/keys-when-signed.js';
 import type { AuthenticitySigningPayload, AuthenticityVerifyResult } from './types.js';
 import { I_ADDRESS_SHAPE, classifyLookupError, normalizeIdentityName, resolveIdentityName } from './resolve.js';
 
@@ -160,6 +162,11 @@ export interface VerifyAuthenticityOptions {
    * `identity`: an i-address, or a friendly name resolved through the same key lookup (unresolvable = not verified).
    */
   expect?: { identity?: string; role?: 'seller' | 'buyer' };
+  /**
+   * The snapshot stands on chain: check it with the keys that the platform had at its `signatureHeight`, not with those of today.
+   * They count only if it was mined before they changed.
+   */
+  onChain?: OnChainRecord;
 }
 
 function isIAddress(v: unknown): v is string {
@@ -258,15 +265,28 @@ export async function verifyAuthenticitySnapshot(
     }
 
     // The platform's keys, looked up BY THE PINNED I-ADDRESS; the answer must name it.
-    let keys: Awaited<ReturnType<IdentityKeysResolver['getIdentityKeys']>>;
-    try {
-      keys = await resolver.getIdentityKeys(pinnedIAddress);
-    } catch (e) {
-      return lookupFailure(e, 'signer_keys', datahash);
-    }
-    if (!keys || keys.iaddress !== pinnedIAddress) return { verified: false, reason: 'signer_keys_mismatch', datahash };
-    if (typeof keys.name === 'string' && normalizeIdentityName(keys.name) !== normalizeIdentityName(platformName)) {
-      return { verified: false, reason: 'signer_keys_mismatch', datahash };
+    let keys: { primaryAddresses: string[]; minimumSignatures: number };
+    if (opts.onChain) {
+      let then: Awaited<ReturnType<typeof keysWhenSigned>>;
+      try {
+        then = await keysWhenSigned(pinnedIAddress, witness.signatureHeight, opts.onChain, resolver, network);
+      } catch (e) {
+        return lookupFailure(e, 'signer_history', datahash);
+      }
+      if (!then.ok) return { verified: false, reason: then.reason, datahash };
+      keys = then;
+    } else {
+      let now: Awaited<ReturnType<IdentityKeysResolver['getIdentityKeys']>>;
+      try {
+        now = await resolver.getIdentityKeys(pinnedIAddress);
+      } catch (e) {
+        return lookupFailure(e, 'signer_keys', datahash);
+      }
+      if (!now || now.iaddress !== pinnedIAddress) return { verified: false, reason: 'signer_keys_mismatch', datahash };
+      if (typeof now.name === 'string' && normalizeIdentityName(now.name) !== normalizeIdentityName(platformName)) {
+        return { verified: false, reason: 'signer_keys_mismatch', datahash };
+      }
+      keys = now;
     }
 
     const res = verifySigndataOffline({

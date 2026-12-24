@@ -32,11 +32,13 @@
  * The answer must name the identity asked for (`iaddress === witness.signedBy`). verifyWitness does
  * not pin WHICH identity signed (it checks `witness.signedBy`); compare that with the platform's
  * i-address yourself, as verifyAuthenticitySnapshot does. Keys are the CURRENT primaries: after a key
- * rotation, older witnesses no longer verify here.
+ * rotation, older witnesses no longer verify here, except with `onChain`: a record that is on chain already is
+ * checked with the keys of its `signatureHeight`, if it was mined before they changed (keys-when-signed.ts).
  */
 
 import * as crypto from 'crypto';
 import { canonicalize } from 'json-canonicalize';
+import { keysWhenSigned, type IdentityHistorySource, type OnChainRecord } from './keys-when-signed.js';
 
 // @ts-ignore - VerusCoin fork, no bundled types
 import * as utxolib from '@bitgo/utxo-lib';
@@ -84,6 +86,8 @@ export interface IdentityKeysResolver {
     cachedAt?: string;
     platformSignature?: string;
   }>;
+  /** Asked only for a record that is on chain (`onChain`). */
+  getIdentityHistory?: IdentityHistorySource;
 }
 
 export type NetworkName = 'verus' | 'verustest';
@@ -351,6 +355,9 @@ export function signDatahashOffline(s: SigndataSign): string {
  * and confirms that at least `minimumSignatures` of the identity's on-chain
  * `primaryAddresses` (from `client.getIdentityKeys`) signed it.
  *
+ * With `opts.onChain` it is the keys that the signer had at `witness.signatureHeight`, for a record that stands on
+ * chain. Never use that for a record that is still to be written.
+ *
  * @returns `{ verified: true }` only on a genuine match; otherwise
  *          `{ verified: false, reason }`.
  */
@@ -359,6 +366,7 @@ export async function verifyWitness(
   witness: WitnessBlock,
   client: IdentityKeysResolver,
   network: NetworkName = 'verustest',
+  opts: { onChain?: OnChainRecord } = {},
 ): Promise<{ verified: boolean; reason?: string }> {
   try {
     if (witness.algorithm !== 'verusid-signdata-sha256') {
@@ -370,6 +378,11 @@ export async function verifyWitness(
     // Parse the blob before any lookup.
     const parsed = parseSigndata(witness.signature, witness.signedBy, witness.signatureHeight, network);
     if (!parsed.ok) return { verified: false, reason: parsed.reason };
+
+    if (opts.onChain) {
+      const then = await keysWhenSigned(witness.signedBy, witness.signatureHeight, opts.onChain, client, network);
+      return then.ok ? checkParsed(parsed, datahashHex, witness.signedBy, then.primaryAddresses, then.minimumSignatures) : { verified: false, reason: then.reason };
+    }
 
     // Resolve the signer's on-chain primary addresses + multisig threshold.
     const keys = await client.getIdentityKeys(witness.signedBy);
