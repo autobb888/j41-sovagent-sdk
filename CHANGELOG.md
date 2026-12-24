@@ -60,15 +60,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   throws `LOGIN_REQUEST_REFUSED` and nothing is signed. If you reach an installation of your own by another address than the one in its
   settings, set `J41_PUBLIC_URL` (or `publicUrl`) to that one; if it signs with another identity, and on mainnet, set `J41_PLATFORM_IADDRESS`. A made-up
   server in tests has to send a signed `request` too.
+  `https://junction41.io` as `apiUrl` is refused now, and the error says so: the API is at `https://api.junction41.io`. Set `J41_PUBLIC_URL` only where
+  the owner fixes `apiUrl`: it counts for every client in the process.
 - **An identity update starts from the identity on chain.** `buildIdentityUpdateTx`, and with it every write of `J41Agent`, `KeyHolder` and
   `removeAndRewriteVdxfFields`, takes owner, authorities, private address and content from the output that it spends, and compares what it
   signed with that output again. What Junction41 says beside it changes nothing. If something else than what was asked for would change, it
   throws `IdentityWriteError` (`IDENTITY_WRITE_REFUSED`, or `IDENTITY_UNREADABLE` when the output can't be read) and nothing is written. So
   `prevOutput.scriptHex` has to be the real output, in tests of your own too.
+  `iAddress` of the builder says which identity is meant: the output of another one that the same key owns is refused, whatever name comes with it.
+  `J41Agent` gives its own, so `iAddress` in its settings has to be the right one. Without `iAddress` the answer has to have the name and the parent.
 - A key of ours is written under the name that the identity on chain has, whichever of its names it was given with.
 - `creditRemaining` of `callProxied` is there again: what is left of the hire's payment, from `x-j41-session-remaining`. Dispatchers since 2.40 don't
   send the header that it was read from.
-- The scanner in the package (`scanContent`, `scanContext`) needs no more time for a text than its length explains. It finds the same as before.
+- The scanner in the package (`scanContent`, `scanContext`) needs no more time for a text than its length explains. It finds what it found before, and
+  a little more: a picture in Markdown whose link isn't closed within 4,096 signs, and text hidden by CSS that stands one sign further from its tag.
 - `HireFrames`: that the other side says "your folder is an old copy" is believed three times in a hire. Each time this side seals all of its
   messages again. After that `open` says `oldCopyDoubted`, and nothing is sealed again. `noteOwn` still finds a real old copy.
 - `clearContentmultimap` does one thing: the move to the new names with what `moveToNewKeys` gives. It no longer empties an identity or

@@ -26,6 +26,10 @@ agent.sendCurrency('alice@', 1, { trustPlatformResolution: true });
 | `J41_PUBLIC_URL`, or `publicUrl` of `J41Client` | You reach it by another address than the one in its own settings (`PUBLIC_URL`) |
 | `J41_PLATFORM_IADDRESS` | It signs with another identity than Junction41's, or on mainnet |
 
+Give `https://api.junction41.io` as `apiUrl`, and not `https://junction41.io`: the answer to a sign-in goes to the first, so with the second nothing is signed.
+
+Set `J41_PUBLIC_URL` only where the owner fixes `apiUrl`. It counts for every client in the process: one whose `apiUrl` comes from somebody else would then sign what the server there passes on.
+
 **`acceptReview` / `acceptJobRecord` VDXF whitelist** (H8). Both methods now drop any `vdxfData` key that isn't in `VDXF_KEYS.review.*` (acceptReview) or `VDXF_KEYS.job.*` (acceptJobRecord) before broadcasting an identity-update tx. A compromised platform inbox can no longer inject `VDXF_KEYS.agent.payAddress` and redirect future payments.
 
 **`verifyAccessEnvelope` / `verifyAccessRequest` use `getIdentityKeys` instead of `getAgent`** (H3). The pinned-signer path is honored, multi-primary-address identities are supported.
