@@ -8,6 +8,8 @@
  * (2.20.0): the currency goes along in the question, and the signed text is the whole line.
  * agent-requests-receipts.json has the three that write a job record. Since 2.21.0 it is looked for in the history of the identity first,
  * and the result says so. The transactions are the same as before.
+ * agent-requests-own-output.json has the identity updates once more, made with the builder of 2.20.0: up to then the output that they spend
+ * held another identity than the one Junction41 gave beside it, and an update starts from that output now.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,6 +20,7 @@ import { buildP2IDScript } from '../../src/tx/payment';
 import { buildJobRequestMessage, buildReviewMessage } from '../../src/signing/messages';
 import { VDXF_KEYS, makeSubDD, removeAndRewriteVdxfFields } from '../../src/onboarding/vdxf';
 import { goldenWif } from './signing-goldens';
+import { withOutput } from './spent-output';
 
 const FIXTURES = join(__dirname, '..', 'fixtures');
 const fixture = (name: string) => JSON.parse(readFileSync(join(FIXTURES, name), 'utf8'));
@@ -72,7 +75,7 @@ function answer(method: string, path: string, body: any): unknown {
     const { identityData } = fixture('identity-raw.json');
     identityData.identity.primaryaddresses = [R];
     identityData.identity.contentmultimap = content(VDXF_KEYS.agent.status, 'active');
-    return { data: identityData };
+    return { data: withOutput(identityData) };
   }
   if (at === '/v1/me/identity/history') return { data: { history: [] } };
   if (method === 'GET' && at.startsWith('/v1/me/inbox/')) return { data: { id: at.split('/').pop(), ...INBOX[at.split('/').pop() as string] } };
@@ -191,7 +194,8 @@ export const BAD_KEY = 'not-a-key';
 
 export type AgentRequests = Record<'withKey' | 'withoutKey' | 'withBadKey', Record<string, Played>>;
 export const readAgentRequests = (): AgentRequests => {
-  const made: AgentRequests[] = ['agent-requests.json', 'agent-requests-9ae9314.json', 'agent-requests-own-lines.json', 'agent-requests-receipts.json'].map(fixture);
+  const made: AgentRequests[] = ['agent-requests.json', 'agent-requests-9ae9314.json', 'agent-requests-own-lines.json', 'agent-requests-receipts.json',
+    'agent-requests-own-output.json'].map(fixture);
   const latest = (part: keyof AgentRequests) => Object.assign({}, ...made.map((of) => of[part]));
   return { withKey: latest('withKey'), withoutKey: latest('withoutKey'), withBadKey: latest('withBadKey') };
 };

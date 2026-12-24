@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
+import { withOutput } from './helpers/spent-output';
 const require = createRequire(import.meta.url);
 
 const { J41Agent } = require('../dist/agent.js');
@@ -59,7 +60,7 @@ function makeAgent(items: Record<string, any>, opts: {
     if (it.__fetchThrows) throw new Error('transient fetch failure');
     return { data: it };
   };
-  agent.client.getIdentityRaw = async () => ({ data: identityData });
+  agent.client.getIdentityRaw = async () => ({ data: withOutput(identityData) });
   agent.client.getUtxos = async () => ({
     utxos: [{ txid: 'ab'.repeat(32), vout: 0, outputIndex: 0, address: kp.address, satoshis: 100000 }],
   });
@@ -220,7 +221,7 @@ describe('acceptInboxBatch — environmental failures must NOT be blamed on item
     });
     const items: Record<string, any> = { r1: pendingReview('r1'), a1: pendingAttest('a1') };
     agent.client.getInboxItem = async (id: string) => ({ data: items[id] });
-    agent.client.getIdentityRaw = async () => ({ data: identityData });
+    agent.client.getIdentityRaw = async () => ({ data: withOutput(identityData) });
     agent.client.getUtxos = async () => ({ utxos });
     agent.client.getChainInfo = async () => ({ blockHeight: 1000 });
     agent.client.broadcast = async () => ({ txid: 'cafebabe' });

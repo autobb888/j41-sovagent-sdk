@@ -54,8 +54,10 @@ test('a key of the other network is refused, by its name and with what to do', (
 test('the keys of its own network and foreign ones are written, and a key of the other network that is there stays', () => {
   for (const [network, own, other] of [['verustest', TEST, MAIN], ['verustest', OLD.agent.status, MAIN], ['verus', MAIN, TEST]] as const) {
     assert.deepEqual(after(network, { [own]: ['aa'], [FOREIGN]: ['bb'] }, { [other]: ['cc'] }), [own, FOREIGN, other].sort());
-    // The whole content written anew, as a move does: what was there goes along.
-    assert.deepEqual(after(network, { [own]: ['aa'], [other]: ['cc'] }, { [other]: ['cc'] }, true), [own, other].sort());
-    assert.throws(() => after(network, { [own]: ['aa'], [other]: ['cc'] }, {}, true), { code: 'KEY_OF_OTHER_NETWORK' });
   }
+  // A move: what was there goes along, and nothing comes in beside it.
+  const old = { [OLD.agent.status]: ['aa'], [MAIN]: ['cc'] };
+  assert.deepEqual(after('verustest', { [TEST]: ['aa'], [MAIN]: ['cc'] }, old, true), [TEST, MAIN].sort());
+  assert.deepEqual(after('verustest', { [TEST]: ['aa'] }, old, true), [TEST, MAIN].sort());
+  assert.throws(() => after('verustest', { [TEST]: ['aa'], [MAIN]: ['cc'] }, { [OLD.agent.status]: ['aa'] }, true), { code: 'IDENTITY_WRITE_REFUSED' });
 });

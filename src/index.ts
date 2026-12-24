@@ -96,6 +96,7 @@ export { loginWithConsent, type LoginConsentResult } from './auth/login-consent.
 
 // Identity update (offline tx building)
 export { buildIdentityUpdateTx, identityUpdateFee, type IdentityUpdateParams } from './identity/update.js';
+export { IdentityWriteError } from './identity/carried.js';
 
 // Transaction builder
 export { buildPayment, buildMultiPayment, selectUtxos, wifToAddress, wifToPubkey, buildP2IDScript, isIAddress, type PaymentParams, type MultiPaymentParams, type MultiPaymentResult, type PaymentOutput, type Outpoint } from './tx/payment.js';

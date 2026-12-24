@@ -10,8 +10,9 @@ import * as utxolib from '@bitgo/utxo-lib';
 import { Identity, IdentityScript } from 'verus-typescript-primitives';
 
 import type { RawIdentityData, Utxo } from '../client/index.js';
-import { KeyNameError, fullKeyName } from '../keys/index.js';
-import { assertContentmultimapValueSizes } from '../onboarding/vdxf.js';
+import { KeyNameError, formOf, fullKeyName } from '../keys/index.js';
+import { MULTIMAPREMOVE_KEY, assertContentmultimapValueSizes, renameKeys } from '../onboarding/vdxf.js';
+import { IdentityWriteError, assertCarriedInTx, identityInOutput } from './carried.js';
 import bs58check from 'bs58check';
 
 /**
@@ -30,11 +31,14 @@ export const IDENTITY_EXPIRY_DELTA = 200;
 export interface IdentityUpdateParams {
   /** Agent's WIF key */
   wif: string;
-  /** Raw identity data from platform (GET /v1/me/identity/raw) */
+  /**
+   * What GET /v1/me/identity/raw gives. The update starts from the identity in `prevOutput.scriptHex`, the output that is spent,
+   * and never from the JSON beside it: only those bytes are the chain's own.
+   */
   identityData: RawIdentityData;
   /** Agent's UTXOs for funding the transaction fee */
   utxos: Utxo[];
-  /** VDXF key-value pairs to ADD to contentmultimap (nested DD objects or hex strings) */
+  /** What to write, as values per key (nested DD objects or hex strings). A key of ours is written under the name that the identity has. */
   vdxfAdditions: Record<string, unknown[]>;
   /** Network (default: verustest) */
   network?: 'verus' | 'verustest';
@@ -44,7 +48,10 @@ export interface IdentityUpdateParams {
   revocationauthority?: string;
   /** New recovery authority i-address (if changing) */
   recoveryauthority?: string;
-  /** Clear existing contentmultimap before applying additions (for migration) */
+  /**
+   * The move of our old keys to their new names, and nothing else: `vdxfAdditions` is the whole content that `moveToNewKeys`
+   * gives. What isn't ours goes along by itself, and an update that would lose a value is refused.
+   */
   clearContentmultimap?: boolean;
   /** Block height at which the transaction expires. If omitted, falls back to identityData.blockHeight + IDENTITY_EXPIRY_DELTA. */
   expiryHeight?: number;
@@ -146,17 +153,30 @@ export function identityUpdateFee(identity: Identity): number {
   return Math.max(units, 1) * FEE_UNIT;
 }
 
+/** What is added, under the names that the identity has. One that has none of our keys gets them as they were given. */
+function inNamesOf(additions: Record<string, unknown[]>, held: Record<string, unknown[]>, network: 'verus' | 'verustest'): Record<string, unknown[]> {
+  // A key of the other network is a foreign key here, which nobody reads: a builder that wasn't told the network makes them.
+  const other = network === 'verus' ? 'verustest' : 'verus';
+  const wrong = Object.keys(additions).find((key) => !fullKeyName(key, network) && fullKeyName(key, other));
+  if (wrong) {
+    throw new KeyNameError('KEY_OF_OTHER_NETWORK', `${wrong} is ${fullKeyName(wrong, other)}, and this identity is on ${network}. Give the builder of the content 'names' with this network. Nothing was written.`);
+  }
+  const form = formOf(held, network);
+  return form === 'none' ? additions : renameKeys(additions, { network, form });
+}
+
 /**
- * Build a signed updateidentity transaction that adds VDXF data to contentmultimap.
+ * Build a signed updateidentity transaction that writes `vdxfAdditions` and changes nothing else. It starts from the identity in
+ * the output that it spends, and what was signed is compared with that output again before it is given back.
  *
  * @returns Signed raw transaction hex ready for broadcast
+ * @throws IdentityWriteError when the output can't be read, or when something else than what was asked for would change
  */
 export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   const {
     wif,
     identityData,
     utxos,
-    vdxfAdditions,
     network = 'verustest',
     revocationauthority,
     recoveryauthority,
@@ -178,40 +198,28 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
     throw new Error('At least one UTXO is required to fund the transaction fee');
   }
 
-  // 1. Build contentmultimap (clear existing or merge)
-  const currentCmm: Record<string, unknown[]> = {};
-
-  // Copy existing contentmultimap (unless clearing for migration)
-  // Always filter out MULTIMAPREMOVE_KEY — removal instructions must not persist in identity state
-  const MULTIMAPREMOVE_KEY = 'i5Zkx5Z7tEfh42xtKfwbJ5LgEWE9rEgpFY';
-  if (!clearContentmultimap && identityData.identity.contentmultimap) {
-    for (const [key, values] of Object.entries(identityData.identity.contentmultimap)) {
-      if (key === MULTIMAPREMOVE_KEY) continue; // never carry forward removal instructions
-      currentCmm[key] = Array.isArray(values) ? [...values] : [values];
-    }
+  // 1. The identity as it stands on chain: every field and every key that this update doesn't own goes along as those bytes.
+  const spent = identityInOutput(identityData.prevOutput.scriptHex);
+  const current = spent.toJson() as RawIdentityData['identity'];
+  const { name, parent } = identityData.identity;
+  if ((name && name !== current.name) || (parent && parent !== current.parent)) {
+    throw new IdentityWriteError('IDENTITY_WRITE_REFUSED', `The output to spend is of the identity ${current.name}, and not of ${name}. Nothing was written.`);
   }
+  // A removal instruction is never carried forward: written again, it would remove again what came after it.
+  const { [MULTIMAPREMOVE_KEY]: _removal, ...held } = current.contentmultimap ?? {};
 
+  // 2. The new content. In a move, too, a key that isn't ours keeps the bytes that it has.
+  const additions = clearContentmultimap
+    ? Object.fromEntries(Object.entries(params.vdxfAdditions).filter(([key]) => fullKeyName(key, network) || !Object.hasOwn(held, key)))
+    : inNamesOf(params.vdxfAdditions, held, network);
   // Fail loud if any new value would silently truncate on-chain (>~5.5KB script
   // element) — e.g. too many/large services serialized into one entry. Guard the
   // ADDITIONS only; existing on-chain values already fit (they were stored).
-  assertContentmultimapValueSizes(vdxfAdditions);
+  assertContentmultimapValueSizes(additions);
+  const carried = Object.fromEntries(Object.entries(held).filter(([key]) => !clearContentmultimap || !fullKeyName(key, network)));
 
-  // A key of the other network is a foreign key here, which nobody reads: a builder that wasn't told the network makes them.
-  // When the whole content is written anew, one that the identity has already goes along like any foreign key.
-  const other = network === 'verus' ? 'verustest' : 'verus';
-  const goesAlong = (key: string) => clearContentmultimap && Object.hasOwn(identityData.identity.contentmultimap ?? {}, key);
-  const wrong = Object.keys(vdxfAdditions).find((key) => !fullKeyName(key, network) && fullKeyName(key, other) && !goesAlong(key));
-  if (wrong) {
-    throw new KeyNameError('KEY_OF_OTHER_NETWORK', `${wrong} is ${fullKeyName(wrong, other)}, and this identity is on ${network}. Give the builder of the content 'names' with this network. Nothing was written.`);
-  }
-
-  // Apply VDXF data (replace existing keys, add new ones)
-  for (const [key, values] of Object.entries(vdxfAdditions)) {
-    currentCmm[key] = [...values];
-  }
-
-  // 2-3. Build the updated identity and get its output script
-  const identity = identityWith(identityData.identity, currentCmm, { revocationauthority, recoveryauthority });
+  // 3. Build the updated identity and get its output script
+  const identity = identityWith(current, { ...carried, ...additions }, { revocationauthority, recoveryauthority });
   const idOutputScript = IdentityScript.fromIdentity(identity).toBuffer();
   const fee = params.fee ?? identityUpdateFee(identity);
 
@@ -221,18 +229,10 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   const agentAddress = keyPair.getAddress();
   const agentScript = utxolib.address.toOutputScript(agentAddress, networkObj);
 
-  // SECURITY: refuse to sign unless this key is a primary address of the
-  // identity the (semi-trusted) API returned. Defeats a doctored/MITM'd
-  // getidentity response that substitutes attacker primaryaddresses (which
-  // would otherwise let us sign away control of our own identity), and guards
-  // against accidentally locking ourselves out.
-  const primaryAddrs = identityData.identity.primaryaddresses;
-  if (!Array.isArray(primaryAddrs) || !primaryAddrs.includes(agentAddress)) {
-    throw new Error('Refusing to build identity update: signing key is not a primary address of the returned identity (possible tampered getidentity response).');
-  }
-  const minSigs = identityData.identity.minimumsignatures;
-  if (typeof minSigs === 'number' && (minSigs < 1 || minSigs > primaryAddrs.length)) {
-    throw new Error('Refusing to build identity update: implausible minimumsignatures in the returned identity.');
+  // SECURITY: refuse to sign unless this key is a primary address of the identity on chain, and of the one that Junction41 says.
+  const isPrimary = (list: unknown): boolean => Array.isArray(list) && list.includes(agentAddress);
+  if (!isPrimary(current.primaryaddresses) || !isPrimary(identityData.identity.primaryaddresses)) {
+    throw new IdentityWriteError('IDENTITY_WRITE_REFUSED', 'Refusing to build identity update: signing key is not a primary address of the identity to update.');
   }
 
   // 5. Select UTXOs to cover fee — only use R-address UTXOs (not i-address)
@@ -285,9 +285,12 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   const identityIdx = selectedUtxos.length; // identity input is after all UTXO inputs
   txb.sign(identityIdx, keyPair, undefined, SIGHASH_ALL, Math.round(identityData.prevOutput.value * SATS_PER_COIN));
 
-  // 8. Build and return signed transaction hex
-  const signedTx = txb.build();
-  return signedTx.toHex();
+  // 8. Build it, and look at what was signed before it leaves this function.
+  const signedTx = txb.build().toHex();
+  assertCarriedInTx(spent, signedTx, network, clearContentmultimap
+    ? { movedOn: network }
+    : { keys: Object.keys(additions), revocationauthority, recoveryauthority });
+  return signedTx;
   } finally {
     // Wipe the private scalar from memory on every exit path (mirror
     // verus-sign.ts zeroization). Best-effort — underlying libs keep copies.

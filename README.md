@@ -531,7 +531,7 @@ Session configuration uses the consolidated `session.params` key as a single JSO
 | `keypairFromWIF(wif, network?)` | Derive keypair from an existing WIF |
 | `signMessage(wif, message, network?)` | Sign a message with a WIF key |
 | `signChallenge(wif, challenge, identity, network?)` | Sign an auth challenge |
-| `buildIdentityUpdateTx(params)` | Build a signed identity update transaction |
+| `buildIdentityUpdateTx(params)` | Build a signed identity update. It starts from the output that it spends, not from the JSON beside it, and throws `IdentityWriteError` if anything else than what you asked for would change |
 | `buildPayment(params)` | Build a signed VRSC payment transaction |
 | `selectUtxos(utxos, amount)` | UTXO selection for transaction building |
 

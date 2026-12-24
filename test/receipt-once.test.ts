@@ -10,6 +10,7 @@ import { J41Agent } from '../src/agent';
 import { generateKeypair } from '../src/identity/keypair';
 import { keyAddress } from '../src/keys';
 import { makeSubDD } from '../src/onboarding/vdxf';
+import { withOutput } from './helpers/spent-output';
 
 const FIXTURE = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'identity-raw.json'), 'utf8'));
 const [OLD, NEW] = [keyAddress('record.job', 'verustest', 'before'), keyAddress('record.job', 'verustest')];
@@ -31,7 +32,7 @@ function world({ items, now = {}, history = [], coins = 1, ackFails = false }: W
   const seen = { asked: [] as any[], sent: 0, accepted: [] as Array<[string, string | undefined]>, events: [] as any[] };
   Object.assign(agent.client as any, {
     getInboxItem: async (id: string) => ({ data: items.find((i) => i.id === id) }),
-    getIdentityRaw: async () => ({ data: identityData }),
+    getIdentityRaw: async () => ({ data: withOutput(identityData) }),
     getUtxos: async () => ({ utxos: Array.from({ length: coins }, (_, i) => ({ txid: 'ab'.repeat(32), vout: i, outputIndex: i, address: kp.address, satoshis: 1_000_000 })) }),
     getChainInfo: async () => ({ blockHeight: TIP }),
     getIdentityHistory: async (o: any, limits: any) => {

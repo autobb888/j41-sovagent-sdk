@@ -18,6 +18,7 @@ import {
   buildCanonicalAgentUpdate, buildJobCompletionAdditions, decodeContentMultimap, makeSubDD, moveToNewKeys, renameKeys, resolveVdxfFieldRef,
 } from '../src/onboarding/vdxf.js';
 import { goldenWif } from './helpers/signing-goldens.js';
+import { withOutput } from './helpers/spent-output.js';
 
 const OLD = VDXF_KEYS;
 const NEW = (name: string, network: KeyNetwork = 'verustest') => keyAddress(name, network);
@@ -313,7 +314,7 @@ test('what a move gives can be written: the transaction holds the new names and 
   const { contentmultimap, bytes, fee } = moveToNewKeys({ identity: was, network: 'verustest' });
   const fixture = require('./fixtures/identity-raw.json').identityData;
   const txHex = await holder.buildIdentityUpdate({
-    identityData: { ...fixture, identity: was }, utxos: [{ txid: 'ab'.repeat(32), vout: 0, satoshis: 1_000_000, address: holder.address }] as any,
+    identityData: withOutput({ ...fixture, identity: was }), utxos: [{ txid: 'ab'.repeat(32), vout: 0, satoshis: 1_000_000, address: holder.address }] as any,
     vdxfAdditions: contentmultimap, clearContentmultimap: true, expiryHeight: 2000000,
   });
   const [{ script }, change] = (utxolib as any).Transaction.fromHex(txHex, (utxolib as any).networks.verustest).outs;

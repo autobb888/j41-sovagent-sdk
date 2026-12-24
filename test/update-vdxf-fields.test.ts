@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
+import { withOutput } from './helpers/spent-output';
 const require = createRequire(import.meta.url);
 
 const { removeAndRewriteVdxfFields } = require('../dist/onboarding/vdxf.js');
@@ -57,7 +58,7 @@ function makeAgent(existingCmm: Record<string, unknown[]>, address: string, opts
 
   const client = {
     getBaseUrl: () => 'http://127.0.0.1:1', // nobody is there: an identity with none of our keys gets the old names
-    async getIdentityRaw() { calls.push('getIdentityRaw'); return { data: identity }; },
+    async getIdentityRaw() { calls.push('getIdentityRaw'); return { data: withOutput(identity) }; },
     async getUtxos() {
       calls.push('getUtxos');
       return { utxos: [{ txid: 'a'.repeat(64), vout: 0, satoshis: 100000000 }] };

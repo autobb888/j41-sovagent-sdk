@@ -12,11 +12,13 @@ import * as utxolib from '@bitgo/utxo-lib';
 
 import { keypairFromWIF } from '../src/identity/keypair';
 import { buildP2IDScript } from '../src/tx/payment';
+import { keyAddress } from '../src/keys';
 import { VDXF_KEYS, makeSubDD } from '../src/onboarding/vdxf';
 import {
   GOLDENS_FILE, goldenWif, makeBound, makeIdentity, makeText, makeTransaction, readGoldens,
   type Goldens, type Network,
 } from '../test/helpers/signing-goldens';
+import { withOutput } from '../test/helpers/spent-output';
 
 const fixture = (name: string) => JSON.parse(readFileSync(join(__dirname, '..', 'test', 'fixtures', name), 'utf8'));
 
@@ -123,11 +125,13 @@ const transactions = payments.flatMap(({ kind, params }) => [
 
 const { identityData } = fixture('identity-raw.json');
 identityData.identity.primaryaddresses = [R];
+withOutput(identityData);
 const withContent = JSON.parse(JSON.stringify(identityData));
 withContent.identity.contentmultimap = {
   [VDXF_KEYS.agent.status]: [makeSubDD(VDXF_KEYS.agent.status, 'active')],
   [VDXF_KEYS.job.record]: [makeSubDD(VDXF_KEYS.job.record, '{"jobHash":"old"}')],
 };
+withOutput(withContent);
 const add = (...entries: Array<[string, string]>) => Object.fromEntries(entries.map(([k, v]) => [k, [makeSubDD(k, v)]]));
 const fee = [coin(6, 5_000_000, R), coin(7, 9_000_000, ID, iScript)];
 const identities: Array<{ kind: string; params: any }> = [
@@ -142,7 +146,7 @@ const identities: Array<{ kind: string; params: any }> = [
   },
   { kind: 'new authorities', params: { identityData, utxos: fee, vdxfAdditions: {}, network: 'verustest', revocationauthority: OTHER_ID, recoveryauthority: OTHER_ID, expiryHeight: EXPIRY } },
   { kind: 'no last block given', params: { identityData, utxos: fee, vdxfAdditions: add([VDXF_KEYS.agent.status, 'active']), network: 'verustest' } },
-  { kind: 'a status, mainnet', params: { identityData, utxos: fee, vdxfAdditions: add([VDXF_KEYS.agent.status, 'inactive']), network: 'verus', expiryHeight: EXPIRY } },
+  { kind: 'a status, mainnet', params: { identityData, utxos: fee, vdxfAdditions: add([keyAddress('listing.status', 'verus'), 'inactive']), network: 'verus', expiryHeight: EXPIRY } },
 ];
 
 // --- Make, compare, add ------------------------------------------------------------------------------------------------

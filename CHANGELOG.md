@@ -47,6 +47,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An identity update starts from the identity on chain.** `buildIdentityUpdateTx`, and with it every write of `J41Agent`, `KeyHolder` and
+  `removeAndRewriteVdxfFields`, takes owner, authorities, private address and content from the output that it spends, and compares what it
+  signed with that output again. What Junction41 says beside it changes nothing. If something else than what was asked for would change, it
+  throws `IdentityWriteError` (`IDENTITY_WRITE_REFUSED`, or `IDENTITY_UNREADABLE` when the output can't be read) and nothing is written. So
+  `prevOutput.scriptHex` has to be the real output, in tests of your own too.
+- A key of ours is written under the name that the identity on chain has, whichever of its names it was given with.
+- `clearContentmultimap` does one thing: the move to the new names with what `moveToNewKeys` gives. It no longer empties an identity or
+  drops a value.
 - `acceptRework` and `respondToDispute` sign the whole number of a sealed hire. Junction41 refused the short one there. In every other
   hire the signed text is the same as before. A `signer` of your own builds the answer to a dispute itself: it needs `isSealed` too.
 - `wif` is 2.0.6 and `base-x` 3.0.11, also inside the package, where `npm audit` doesn't look.
