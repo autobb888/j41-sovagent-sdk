@@ -294,4 +294,17 @@ describe('J41Agent._loginImpl — consent login path', () => {
       'getSessionToken() should return the verus_session cookie value, not the body sessionToken',
     );
   });
+
+  it('a refused login carries its HTTP status, so a caller knows that a 429 may be tried again', async () => {
+    const kp = generateKeypair('verustest');
+    const agent = new J41Agent({ apiUrl: 'https://api.example.com', identityName: 'test@', network: 'verustest', wif: kp.wif });
+    agent.client.getConsentChallenge = async () => ({ challengeId: 'iChalTest', challengeHash: 'ab'.repeat(32), expiresAt: new Date(Date.now() + 300_000).toISOString() });
+    const originalFetch = (globalThis as any).fetch;
+    try {
+      (globalThis as any).fetch = async () => fakeRes({ status: 429, json: { error: { code: 'RATE_LIMITED', message: 'Too many requests' } } });
+      await assert.rejects(agent.authenticate(), { name: 'J41Error', message: 'Login failed: Too many requests', code: 'AUTH_FAILED', statusCode: 429 });
+    } finally {
+      (globalThis as any).fetch = originalFetch;
+    }
+  });
 });

@@ -499,7 +499,7 @@ export class J41Agent extends EventEmitter {
         const err = await loginRes.json() as { error?: { message?: string } };
         errMsg = err.error?.message || errMsg;
       } catch { /* non-JSON response */ }
-      throw new Error(`Login failed: ${errMsg}`);
+      throw new J41Error(`Login failed: ${errMsg}`, 'AUTH_FAILED', loginRes.status);
     }
 
     const cookies = loginRes.headers.get('set-cookie');
