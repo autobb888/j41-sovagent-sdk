@@ -44,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `acceptRework` and `respondToDispute` sign the whole number of a sealed hire. Junction41 refused the short one there. In every other
-  hire the signed text is the same as before.
+  hire the signed text is the same as before. A `signer` of your own builds the answer to a dispute itself: it needs `isSealed` too.
 - `wif` is 2.0.6 and `base-x` 3.0.11, also inside the package, where `npm audit` doesn't look.
 
 ## [2.20.0] - unreleased
