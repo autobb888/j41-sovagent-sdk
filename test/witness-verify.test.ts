@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { canonicalize } from 'json-canonicalize';
 
-import { jcsDatahash, verifyWitness, type WitnessBlock } from '../src/identity/witness-verify.js';
+import { generateKeypair } from '../src/identity/keypair.js';
+import { jcsDatahash, signDatahashOffline, verifyWitness, type NetworkName, type WitnessBlock } from '../src/identity/witness-verify.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const golden = JSON.parse(
@@ -97,3 +98,82 @@ test("stage2: a keys answer for another identity (a replayed genuine response) -
   const res = await verifyWitness(golden.record, golden.witness, client, golden._network);
   assert.deepEqual(res, { verified: false, reason: 'signer_keys_mismatch' });
 });
+
+// ---------------------------------------------------------------------------
+// Who signed: Junction41's identity, or nobody
+// ---------------------------------------------------------------------------
+
+const PLATFORM = golden.witness.signedBy as string;
+const OTHER = 'i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL';
+const KEY = generateKeypair('verustest');
+
+/** The golden record, signed by KEY for the identity `signer`. `signedBy` is what the witness says about that. */
+function signedFor(signer: string, { signedBy = signer, network = 'verustest' as NetworkName } = {}): WitnessBlock {
+  const signature = signDatahashOffline({ wif: KEY.wif, signerIAddress: signer, datahashHex: jcsDatahash(golden.record), blockHeight: 1000, network });
+  return { ...golden.witness, signedBy, signature, signatureHeight: 1000 };
+}
+/** Every identity has KEY, and always had. The answer names the i-address, as Junction41's does, also when a name was asked for. */
+const client = {
+  getIdentityKeys: async (id: string) => ({ ...(await mockClient([KEY.address], 1).getIdentityKeys(id)), iaddress: id.endsWith('@') ? PLATFORM : id }),
+  getIdentityHistory: async ({ identity }: { identity: string }) => ({
+    data: { history: [{ height: 1, identity: { identityaddress: identity, name: 'x', flags: 0, primaryaddresses: [KEY.address], minimumsignatures: 1 } }] },
+  }),
+};
+const ON_CHAIN = { onChain: { minedAt: 1001, history: client.getIdentityHistory } };
+
+async function withPlatform<T>(iAddress: string | undefined, run: () => Promise<T>): Promise<T> {
+  const was = process.env.J41_PLATFORM_IADDRESS;
+  if (iAddress === undefined) delete process.env.J41_PLATFORM_IADDRESS;
+  else process.env.J41_PLATFORM_IADDRESS = iAddress;
+  try {
+    return await run();
+  } finally {
+    if (was === undefined) delete process.env.J41_PLATFORM_IADDRESS;
+    else process.env.J41_PLATFORM_IADDRESS = was;
+  }
+}
+
+for (const [where, opts] of Object.entries({ 'before it is written': {}, 'on chain': ON_CHAIN })) {
+  const check = (witness: WitnessBlock, network?: NetworkName, more = {}) => verifyWitness(golden.record, witness, client, network, { ...opts, ...more });
+
+  test(`signer, ${where}: a record that another identity signed isn't Junction41's`, async () => {
+    await withPlatform(undefined, async () => {
+      assert.deepEqual(await check(signedFor(PLATFORM)), { verified: true });
+      assert.deepEqual(await check(signedFor(OTHER)), { verified: false, reason: 'signer_mismatch' });
+    });
+  });
+
+  test(`signer, ${where}: an installation of one's own names its identity`, async () => {
+    await withPlatform(OTHER, async () => {
+      assert.deepEqual(await check(signedFor(OTHER)), { verified: true });
+      assert.deepEqual(await check(signedFor(PLATFORM)), { verified: false, reason: 'signer_mismatch' });
+      assert.deepEqual(await check(signedFor(PLATFORM), 'verustest', { platformIAddress: PLATFORM }), { verified: true });
+    });
+  });
+
+  test(`signer, ${where}: where Junction41's identity isn't known, nothing is verified`, async () => {
+    const onMainnet = signedFor(OTHER, { network: 'verus' });
+    await withPlatform(undefined, async () => {
+      assert.deepEqual(await check(onMainnet, 'verus'), { verified: false, reason: 'platform_iaddress_unpinned' });
+      for (const network of ['mainnet', 'constructor', '']) {
+        assert.deepEqual(await check(signedFor(OTHER), network as NetworkName), { verified: false, reason: 'unknown_network' });
+      }
+    });
+    await withPlatform('', async () => {
+      assert.deepEqual(await check(onMainnet, 'verus'), { verified: false, reason: 'platform_iaddress_unpinned' });
+    });
+    await withPlatform(OTHER, async () => {
+      assert.deepEqual(await check(onMainnet, 'verus'), { verified: true });
+    });
+  });
+
+  test(`signer, ${where}: a record with Junction41's name instead of its i-address counts, if that identity signed it`, async () => {
+    await withPlatform(undefined, async () => {
+      for (const signedBy of ['agentplatform@', 'agentplatform.VRSCTEST@']) {
+        assert.deepEqual(await check(signedFor(PLATFORM, { signedBy })), { verified: true });
+        assert.match((await check(signedFor(OTHER, { signedBy }))).reason ?? '', /^insufficient_signatures/);
+      }
+      assert.deepEqual(await check(signedFor(PLATFORM, { signedBy: 'somebody@' })), { verified: false, reason: 'signer_mismatch' });
+    });
+  });
+}

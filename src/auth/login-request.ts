@@ -6,7 +6,7 @@
  * It is signed only when the answer goes to the server that this program talks to, and when Junction41's identity asks.
  */
 import { GenericRequest } from 'verus-typescript-primitives';
-import { PLATFORM_IADDRESS_BY_NETWORK } from '../authenticity/verify.js';
+import { platformIAddressOf } from '../identity/platform-identity.js';
 import { verifySigndataOffline } from '../identity/witness-verify.js';
 import { assertConsentChallengeHash } from './challenge-hash.js';
 
@@ -63,7 +63,7 @@ export async function checkLoginRequest(challenge: LoginChallenge, { server, net
         : 'If that is one and the same installation of your own, set J41_PUBLIC_URL to the address that it has in its own settings (PUBLIC_URL)'));
   }
 
-  const platform = process.env.J41_PLATFORM_IADDRESS || PLATFORM_IADDRESS_BY_NETWORK[network];
+  const platform = platformIAddressOf(network);
   if (!platform) throw new Error('Which identity Junction41 has on this network isn\'t known here. Set J41_PLATFORM_IADDRESS to its i-address');
   if (signer !== platform) throw new Error(`The sign-in request is from ${signer}, and not from Junction41's identity ${platform}. For an installation with another identity, set J41_PLATFORM_IADDRESS`);
   const { iaddress, primaryAddresses, minimumSignatures } = await keysOf(platform);

@@ -45,16 +45,18 @@ import * as crypto from 'crypto';
 import { canonicalize } from 'json-canonicalize';
 import { verifySigndataOffline, type IdentityKeysResolver, type NetworkName } from '../identity/witness-verify.js';
 import { keysWhenSigned, type OnChainRecord } from '../identity/keys-when-signed.js';
+import { PLATFORM_IDENTITY, namesPlatform, platformIAddressOf } from '../identity/platform-identity.js';
 import type { AuthenticitySigningPayload, AuthenticityVerifyResult } from './types.js';
 import { I_ADDRESS_SHAPE, classifyLookupError, normalizeIdentityName, resolveIdentityName } from './resolve.js';
 
 export { normalizeIdentityName } from './resolve.js';
+export { PLATFORM_IADDRESS_BY_NETWORK } from '../identity/platform-identity.js';
 
 // @ts-ignore - VerusCoin fork, no bundled types
 const { fromBase58Check } = require('@bitgo/utxo-lib/dist/src/address');
 
 /** The platform identity whose signature a snapshot must carry (the backend's PLATFORM_SIGNING_ID default). */
-export const AUTHENTICITY_PLATFORM_IDENTITY = 'agentplatform@';
+export const AUTHENTICITY_PLATFORM_IDENTITY = PLATFORM_IDENTITY;
 
 const ROLES = ['seller', 'buyer'];
 const TIERS = ['new', 'reputable', 'mixed', 'caution', 'flagged'];
@@ -136,17 +138,6 @@ export function authenticityDatahash(snapshot: unknown): string {
   return sha256Hex(canonicalize(authenticitySigningPayload(snapshot)));
 }
 
-/**
- * The platform identity's i-address per network: the identity `agentplatform@` resolves to.
- * verustest: agentplatform.VRSCTEST@ (J41 backend src/validation/hosting-parents.json `legacyParent`, and the
- * `/v1/identity/.../keys` source of test/fixtures/witness-golden.json, whose real daemon signature it made).
- * verus: not launched; no constant. Pass `platformIAddress` or set J41_PLATFORM_IADDRESS.
- */
-export const PLATFORM_IADDRESS_BY_NETWORK: Readonly<Record<NetworkName, string | null>> = Object.freeze({
-  verustest: 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW',
-  verus: null,
-});
-
 export interface VerifyAuthenticityOptions {
   /** Chain whose id is bound into the signature. Default 'verustest'. A wrong network never verifies. */
   network?: NetworkName;
@@ -212,7 +203,7 @@ export async function verifyAuthenticitySnapshot(
   try {
     const network: NetworkName = opts.network ?? 'verustest';
     const platformName = opts.platformIdentity ?? AUTHENTICITY_PLATFORM_IDENTITY;
-    const pinnedIAddress = opts.platformIAddress ?? process.env.J41_PLATFORM_IADDRESS ?? PLATFORM_IADDRESS_BY_NETWORK[network] ?? null;
+    const pinnedIAddress = opts.platformIAddress ?? platformIAddressOf(network);
     if (snapshot === null || typeof snapshot !== 'object' || Array.isArray(snapshot)) return { verified: false, reason: 'malformed' };
     const s = snapshot as Record<string, unknown>;
 
@@ -244,7 +235,7 @@ export async function verifyAuthenticitySnapshot(
     if (!isIAddress(pinnedIAddress)) {
       return { verified: false, reason: 'platform_iaddress_invalid', error: { code: 'PLATFORM_IADDRESS_INVALID', retryable: false }, datahash };
     }
-    if (witness.signedBy !== pinnedIAddress && normalizeIdentityName(witness.signedBy) !== normalizeIdentityName(platformName)) {
+    if (!namesPlatform(witness.signedBy, pinnedIAddress, platformName)) {
       return { verified: false, reason: 'signer_mismatch', datahash };
     }
 

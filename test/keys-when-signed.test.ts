@@ -52,7 +52,7 @@ const CHECKS: Record<string, Check> = {
   verifyWitness: (w, { at = SIGNED, wif = OLD.wif, network, onChain, break: spoil }) => {
     const witness = witnessOver(jcsDatahash(golden.record), at, wif, network);
     spoil?.(witness);
-    return verifyWitness(golden.record, witness, w, network, onChain && { onChain });
+    return verifyWitness(golden.record, witness, w, network, { platformIAddress: PLATFORM, ...(onChain && { onChain }) });
   },
   verifyAuthenticity: (w, { at = SIGNED, wif = OLD.wif, network, onChain, break: spoil }) => {
     const { signature: _s, signedPayload: _p, datahash: _d, ...fields } = seller;

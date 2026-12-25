@@ -277,7 +277,7 @@ mainnet without `J41_PLATFORM_SIGNER`).
 snapshots signed before the rotation are `verified: false` here, while the platform's own verify endpoint (verusd checks against
 the keys at the signing height) still calls them valid. Treat them as "not provable locally" and fetch a current snapshot.
 For a record that stands on chain, `onChain: { minedAt }` (here, and as fifth argument of `verifyWitness`) checks with the keys of its
-signing height, if it was mined before they changed.
+signing height, if it was mined before they changed. `verifyWitness` pins the platform in the same way (`platformIAddress` in its fifth argument).
 
 ## Trust Score (deprecated)
 

@@ -29,9 +29,9 @@
  * (the identity's on-chain keys), never from the witness blob — so `verified:true`
  * is exactly as trustworthy as that channel. On mainnet the client enforces
  * `J41_PLATFORM_SIGNER` over the getIdentityKeys response; on testnet it is trusted.
- * The answer must name the identity asked for (`iaddress === witness.signedBy`). verifyWitness does
- * not pin WHICH identity signed (it checks `witness.signedBy`); compare that with the platform's
- * i-address yourself, as verifyAuthenticitySnapshot does. Keys are the CURRENT primaries: after a key
+ * WHOSE signature counts is pinned: Junction41's identity of the network (platform-identity.ts), never
+ * the one that the witness names. The keys are looked up by that i-address, and the answer must name it.
+ * Keys are the CURRENT primaries: after a key
  * rotation, older witnesses no longer verify here, except with `onChain`: a record that is on chain already is
  * checked with the keys of its `signatureHeight`, if it was mined before they changed (keys-when-signed.ts).
  */
@@ -39,6 +39,7 @@
 import * as crypto from 'crypto';
 import { canonicalize } from 'json-canonicalize';
 import { keysWhenSigned, type IdentityHistorySource, type OnChainRecord } from './keys-when-signed.js';
+import { namesPlatform, platformIAddressOf } from './platform-identity.js';
 
 // @ts-ignore - VerusCoin fork, no bundled types
 import * as utxolib from '@bitgo/utxo-lib';
@@ -350,6 +351,10 @@ export function signDatahashOffline(s: SigndataSign): string {
 /**
  * Stage 2: cryptographically verify a platform witness signature, fully offline.
  *
+ * It has to be the signature of Junction41's identity: `opts.platformIAddress`, else J41_PLATFORM_IADDRESS, else the one of the
+ * network. Another signer is `signer_mismatch`, and where none of the three is known (mainnet) it is `platform_iaddress_unpinned`.
+ * A witness that has the name `agentplatform@` in place of the i-address is checked against that i-address as well.
+ *
  * Reconstructs the JCS datahash, parses the CIdentitySignature v2 blob, rebuilds
  * the height/prefix-bound hash, recovers the signer for each embedded signature,
  * and confirms that at least `minimumSignatures` of the identity's on-chain
@@ -366,32 +371,37 @@ export async function verifyWitness(
   witness: WitnessBlock,
   client: IdentityKeysResolver,
   network: NetworkName = 'verustest',
-  opts: { onChain?: OnChainRecord } = {},
+  opts: { onChain?: OnChainRecord; platformIAddress?: string } = {},
 ): Promise<{ verified: boolean; reason?: string }> {
   try {
     if (witness.algorithm !== 'verusid-signdata-sha256') {
       return { verified: false, reason: 'unsupported_algorithm' };
     }
 
+    if (!Object.prototype.hasOwnProperty.call(CHAIN_ID, network)) return { verified: false, reason: 'unknown_network' };
+    const signer = opts.platformIAddress ?? platformIAddressOf(network);
+    if (!signer) return { verified: false, reason: 'platform_iaddress_unpinned' };
+    if (!namesPlatform(witness.signedBy, signer)) return { verified: false, reason: 'signer_mismatch' };
+
     const datahashHex = jcsDatahash(record);
 
     // Parse the blob before any lookup.
-    const parsed = parseSigndata(witness.signature, witness.signedBy, witness.signatureHeight, network);
+    const parsed = parseSigndata(witness.signature, signer, witness.signatureHeight, network);
     if (!parsed.ok) return { verified: false, reason: parsed.reason };
 
     if (opts.onChain) {
-      const then = await keysWhenSigned(witness.signedBy, witness.signatureHeight, opts.onChain, client, network);
-      return then.ok ? checkParsed(parsed, datahashHex, witness.signedBy, then.primaryAddresses, then.minimumSignatures) : { verified: false, reason: then.reason };
+      const then = await keysWhenSigned(signer, witness.signatureHeight, opts.onChain, client, network);
+      return then.ok ? checkParsed(parsed, datahashHex, signer, then.primaryAddresses, then.minimumSignatures) : { verified: false, reason: then.reason };
     }
 
     // Resolve the signer's on-chain primary addresses + multisig threshold.
-    const keys = await client.getIdentityKeys(witness.signedBy);
+    const keys = await client.getIdentityKeys(signer);
     // The answer must be about the identity asked for: a keys response is not bound to the request, so a
     // MITM could replay another identity's genuine (platform-signed) one (Task 10 fix round 1, I-1).
-    if (!keys || keys.iaddress !== witness.signedBy) {
+    if (!keys || keys.iaddress !== signer) {
       return { verified: false, reason: 'signer_keys_mismatch' };
     }
-    return checkParsed(parsed, datahashHex, witness.signedBy, keys?.primaryAddresses, keys?.minimumSignatures);
+    return checkParsed(parsed, datahashHex, signer, keys?.primaryAddresses, keys?.minimumSignatures);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     return { verified: false, reason: `error:${msg}` };
