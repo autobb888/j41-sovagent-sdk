@@ -2253,7 +2253,12 @@ export class J41Client {
     return res.data;
   }
 
-  /** Announces a sealed file (`stored` and `hash` from sealFile, `bytes` its sealed length), or says which of its parts are there. */
+  /**
+   * Announces a sealed file (`stored` and `hash` from sealFile, `bytes` its sealed length), or says which of its parts are there.
+   * Refusals for want of room: FILES_FULL (this side's room in the hire), STORAGE_ALLOWANCE (yours over all hires) and STORAGE_FULL
+   * (Junction41's own, `retryAfter`). The first two have `usedBytes`, `allowedBytes` and `neededBytes` in `details`, the second also
+   * `nextFreeAt`: when the next of it is free again, or null.
+   */
   async beginHireFile(jobId: string, { stored, bytes, sha256 }: { stored: string; bytes: number; sha256: string }, opts: { deadlineMs?: number } = {}): Promise<HireFileState> {
     const res = await this.request<{ data: HireFileState }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/sealed-files`, { stored, bytes, sha256 }, { idempotent: true, ...opts, check: isFileState(stored) });
     return res.data;
@@ -2435,7 +2440,11 @@ export class J41Client {
   // File sharing endpoints
   // ------------------------------------------
 
-  /** Upload a file to a job (multipart/form-data) */
+  /**
+   * Upload a file to a job (multipart/form-data). FILE_LIMIT and STORAGE_LIMIT: your room is used up, and it helps
+   * only to delete a file of yours, or that the hire is accepted. STORAGE_FULL: Junction41 has no room just now, and `retryAfter` says
+   * when to send it again.
+   */
   async uploadFile(jobId: string, file: Blob | Uint8Array, filename: string, mimeType?: string): Promise<JobFile> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeout);
@@ -2459,16 +2468,7 @@ export class J41Client {
 
       const data = await response.json() as Record<string, unknown>;
 
-      if (!response.ok) {
-        const error = (data?.error ?? {}) as Record<string, unknown>;
-        if (response.status === 401 && !isSignatureRejection(error.code)) this.sessionToken = null; // 401 only (M2)
-        throw new J41Error(
-          (error.message as string) || `HTTP ${response.status}`,
-          (error.code as string) || 'HTTP_ERROR',
-          response.status,
-          typeof error.detail === 'string' ? error.detail : undefined,
-        );
-      }
+      if (!response.ok) throw this.refusal(response, data);
 
       return (data as { data: JobFile }).data;
     } finally {
@@ -4681,6 +4681,10 @@ export interface DeletionAttestationRecord {
 // Content moderation types
 // ------------------------------------------
 
+/**
+ * The sender gets `content`, and the buyer `holdReason`, not both. `safetyScore`, `appealCount` and `lastAppealAt` come only from
+ * a Junction41 before December 2026.
+ */
 export interface HeldMessage {
   id: string;
   senderVerusId: string;
@@ -4688,6 +4692,8 @@ export interface HeldMessage {
   safetyScore: number;
   holdReason: string;
   heldAt: string;
+  /** Until then the buyer can let it through. After that nobody can, and it isn't delivered. */
+  expiresAt: string;
   appealCount: number;
   lastAppealAt: string | null;
 }
