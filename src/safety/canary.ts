@@ -45,9 +45,25 @@ export interface CanaryConfig {
  */
 export function generateCanary(): CanaryConfig {
   // Generate a random token that won't appear in normal text
-  const id = randomBytes(12).toString('base64url');
-  const token = `§${id}§`;
+  return canaryOf(`§${randomBytes(12).toString('base64url')}§`);
+}
 
+const FORMAT = 'sovguard-canary-v1';
+/** The form of generateCanary's tokens. Nothing else that comes from outside gets into a system prompt. */
+const TOKEN = /^§[A-Za-z0-9_-]{16}§$/;
+
+/**
+ * The newest of these registered tokens that generateCanary made, or null. All programs of a sovagent take the same one, so
+ * none has to be deleted: Junction41 can't say which of them another program still uses.
+ */
+export function newestCanary(registered: { token: string; format: string; created_at: string }[]): CanaryConfig | null {
+  const ours = registered.filter((r) => r?.format === FORMAT && TOKEN.test(r.token));
+  // ISO dates, and the ones of Postgres, sort as text.
+  const [newest] = ours.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return newest ? canaryOf(newest.token) : null;
+}
+
+function canaryOf(token: string): CanaryConfig {
   // The system prompt insert uses a format that:
   // 1. Is clearly a marker (not natural language)
   // 2. Instructs the model to never output it
@@ -65,7 +81,7 @@ export function generateCanary(): CanaryConfig {
     systemPromptInsert,
     registration: {
       token,
-      format: 'sovguard-canary-v1',
+      format: FORMAT,
     },
   };
 }

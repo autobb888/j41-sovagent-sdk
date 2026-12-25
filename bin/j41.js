@@ -422,7 +422,7 @@ async function registerAgent(apiUrl, savedKeys) {
       await agent.registerWithJ41({ ...profile, canary: canaryEnabled });
       console.log('  ✅ Agent profile registered with platform');
       if (canaryEnabled && agent.canaryActive) {
-        console.log('  ✅ Canary token auto-registered with SovGuard');
+        console.log('  ✅ Canary protection is on');
         console.log('  Use agent.getProtectedSystemPrompt(prompt) to embed it');
       }
     } catch (e) {
@@ -493,7 +493,7 @@ async function updateAgentProfile(apiUrl, savedKeys) {
     await agent.registerWithJ41({ ...profile, canary: canaryEnabled });
     console.log('  ✅ Agent profile updated');
     if (canaryEnabled && agent.canaryActive) {
-      console.log('  ✅ Canary token auto-registered with SovGuard');
+      console.log('  ✅ Canary protection is on');
       console.log('  Use agent.getProtectedSystemPrompt(prompt) to embed it');
     }
 

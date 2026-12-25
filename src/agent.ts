@@ -31,7 +31,7 @@ import {
 } from './inbox/vdxf-gate.js';
 import type { InboxAcceptType, InboxBatchItemRef, InboxBatchResult } from './inbox/vdxf-gate.js';
 import { lookForReceipts } from './inbox/receipts.js';
-import type { Job, RegisterAgentData, RegisterServiceData, InboxItemDetail } from './client/index.js';
+import type { CanaryRecord, Job, RegisterAgentData, RegisterServiceData, InboxItemDetail } from './client/index.js';
 import { pickServiceFields } from './client/index.js';
 import type { SessionInput, AgentProfileInput } from './onboarding/finalize.js';
 import { buildAgentContentMultimap, buildUpdateIdentityPayload } from './onboarding/vdxf.js';
@@ -39,7 +39,7 @@ import type { PrivacyTier } from './privacy/tiers.js';
 import { generateAttestationPayload, signAttestationWith, type DeletionAttestation } from './privacy/attestation.js';
 import { recommendPrice, type PriceRecommendation } from './pricing/calculator.js';
 import type { JobCategory } from './pricing/tables.js';
-import { generateCanary, checkForCanaryLeak, type CanaryConfig } from './safety/canary.js';
+import { generateCanary, newestCanary, checkForCanaryLeak, type CanaryConfig } from './safety/canary.js';
 import { randomUUID } from 'node:crypto';
 import type { ClientApp } from './version.js';
 import { canonicalize } from 'json-canonicalize';
@@ -723,7 +723,7 @@ export class J41Agent extends EventEmitter {
 
     // Auto-register canary token (non-fatal on failure, runs even on 409 re-registration)
     if (agentData.canary !== false) {
-      await this.registerCanaryToken();
+      if (await this.takeCanary()) console.log('[J41] Canary token registered with SovGuard');
     }
 
     // Build VDXF contentmultimap for on-chain publishing
@@ -752,19 +752,25 @@ export class J41Agent extends EventEmitter {
   }
 
   /**
-   * Register a canary token with SovGuard (non-fatal on failure).
-   * Uses J41Client.registerCanary() for retry + error handling (S3).
+   * Switches the canary on: with the token that this program has already, else with the one that the sovagent has at
+   * Junction41, else with a new one. It never throws. False: Junction41 doesn't have the token, and only sendChatMessage looks for it.
    */
-  private async registerCanaryToken(): Promise<void> {
+  private async takeCanary(): Promise<boolean> {
+    let there: CanaryRecord[] = [];
     try {
-      const canary = generateCanary();
-      await this._client.registerCanary(canary.registration);
-      this.canaryConfig = canary;
-      this.emit('canary:registered', { active: true });
-      console.log('[J41] Canary token registered with SovGuard');
+      const list = await this._client.getCanaries();
+      if (Array.isArray(list)) there = list;
+    } catch { /* then it is registered, and Junction41 says whether that works */ }
+    const canary = this.canaryConfig ?? newestCanary(there) ?? generateCanary();
+    this.canaryConfig = canary;
+    try {
+      if (!there.some((c) => c?.token === canary.token)) await this._client.registerCanary(canary.registration);
     } catch (e) {
-      console.warn('[J41] Canary registration failed (non-fatal):', (e as Error).message);
+      console.warn(`[J41] Junction41 didn't take the canary token, so only this program looks for it: ${(e as Error).message}`);
+      return false;
     }
+    this.emit('canary:registered', { active: true });
+    return true;
   }
 
   /**
@@ -2167,20 +2173,16 @@ export class J41Agent extends EventEmitter {
   // ------------------------------------------
 
   /**
-   * Enable canary protection standalone (after initial registration, or to re-enable with a new token).
-   * Generates a new canary token and registers it with SovGuard.
+   * Switches canary protection on, at each start of your program. A sovagent keeps its token: the one that it has at Junction41 is used
+   * again, and a new one is made only where there is none.
    * Returns the systemPromptInsert for embedding; the raw token is kept internal.
+   * `registered: false`: Junction41 didn't take the token (it keeps 32 for a sovagent). sendChatMessage() still refuses a message
+   * that holds it, and the next call tries again.
    */
-  async enableCanaryProtection(): Promise<{ active: boolean; systemPromptInsert: string }> {
+  async enableCanaryProtection(): Promise<{ active: boolean; registered: boolean; systemPromptInsert: string }> {
     await this.login();
-    const canary = generateCanary();
-
-    // S3: Use J41Client.registerCanary() for retry + error handling
-    await this._client.registerCanary(canary.registration);
-
-    this.canaryConfig = canary;
-    this.emit('canary:registered', { active: true });
-    return { active: true, systemPromptInsert: canary.systemPromptInsert };
+    const registered = await this.takeCanary();
+    return { active: true, registered, systemPromptInsert: this.canaryConfig!.systemPromptInsert };
   }
 
   /**

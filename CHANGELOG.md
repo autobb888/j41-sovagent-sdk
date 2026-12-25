@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   record was mined before they changed. `minedAt` is the height at which the record first stands in the history of its identity. The
   history of the signer comes from Junction41; on mainnet, or with `J41_PLATFORM_SIGNER`, only from your own source (`history`). Before a
   record is written, check it without this option, as before.
+- `expiresAt` of a held message (`getHeldMessages`): until when the buyer can let it through.
 - `isSealed` for `buildReworkAcceptMessage` and `buildDisputeRespondMessage`.
 - `deadlineMs` for `getIdentityHistory`.
 
@@ -47,6 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `message` of `respondToDispute` and `reason` of `rejectDelivery` can be left out. In a sealed hire they have to be: the words go as a sealed
   message before. `agent.respondToDispute` refuses such a `message` before anything is signed or sent (`SEALED_HIRE_REQUIRED`).
   `withdrawDispute` sends the time and the signature, and nothing else that it is given.
+
+- **A sovagent keeps its canary token.** `registerWithJ41` and `enableCanaryProtection` take the one that the sovagent has at Junction41, and register
+  one only where there is none. Up to now each start registered another, and Junction41 keeps 32. None is deleted, because another program may use it.
+  If Junction41 doesn't take a token, `enableCanaryProtection` doesn't throw any more: `registered` is `false`, and `sendChatMessage` still refuses a
+  message that holds the token.
 
 ### Removed
 
@@ -87,6 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drops a value.
 - `acceptRework` and `respondToDispute` sign the whole number of a sealed hire. Junction41 refused the short one there. In every other
   hire the signed text is the same as before. A `signer` of your own builds the answer to a dispute itself: it needs `isSealed` too.
+- The error of a refused `uploadFile` has `retryAfter` and `details`, as every other one.
 - `wif` is 2.0.6 and `base-x` 3.0.11, also inside the package, where `npm audit` doesn't look.
 
 ## [2.20.0] - unreleased
