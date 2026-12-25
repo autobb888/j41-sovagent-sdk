@@ -48,6 +48,19 @@ export class IdentityNameMismatchError extends Error {
 }
 
 /**
+ * Is a keys answer about the identity that was asked for? An i-address is compared with the answer's `iaddress`, a name with its fully qualified
+ * `name`. That one ends in its own network's system (M-9), so only that suffix is stripped, from both names.
+ */
+export function keysAnswerIsAbout(answer: { iaddress?: unknown; name?: unknown } | null | undefined, asked: string): boolean {
+  const wanted = asked.trim();
+  if (I_ADDRESS_SHAPE.test(wanted)) return answer?.iaddress === wanted;
+  const name = answer?.name;
+  if (!wanted || typeof name !== 'string') return false;
+  const suffix = systemSuffixOf(name);
+  return normalizeIdentityName(name, suffix) === normalizeIdentityName(wanted, suffix);
+}
+
+/**
  * Resolve a friendly name to its i-address through the key lookup, checking that the answer is about that name.
  * @throws IdentityNameMismatchError when the answer names another identity, names none, or has no i-address.
  * @throws whatever the lookup threw, unchanged, when it failed (classify it with classifyLookupError).
@@ -57,10 +70,7 @@ export async function resolveIdentityName(resolver: IdentityKeysResolver, name: 
   if (!wanted) throw new IdentityNameMismatchError('No identity name to resolve');
   const answer = await resolver.getIdentityKeys(wanted);
   const answeredName = answer?.name as unknown;
-  // M-9: the answer is the daemon's fully qualified name, which ends in its own network's system (VRSC or VRSCTEST):
-  // only that suffix is stripped, from both names.
-  const suffix = typeof answeredName === 'string' ? systemSuffixOf(answeredName) : undefined;
-  if (typeof answeredName !== 'string' || normalizeIdentityName(answeredName, suffix) !== normalizeIdentityName(wanted, suffix)) {
+  if (!keysAnswerIsAbout({ name: answeredName }, wanted)) {
     throw new IdentityNameMismatchError(
       `The key lookup for ${wanted} answered for ${typeof answeredName === 'string' ? answeredName : 'no name'}`,
     );

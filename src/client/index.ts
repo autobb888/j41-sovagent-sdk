@@ -366,7 +366,7 @@ import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index
 import type { ListingKind } from '../hosting/kinds.js';
 import { clientHeader, type ClientApp } from '../version.js';
 import { verifyAuthenticitySnapshot, type VerifyAuthenticityOptions } from '../authenticity/verify.js';
-import { I_ADDRESS_SHAPE, IdentityNameMismatchError, resolveIdentityName } from '../authenticity/resolve.js';
+import { I_ADDRESS_SHAPE, IdentityNameMismatchError, keysAnswerIsAbout, resolveIdentityName } from '../authenticity/resolve.js';
 import type {
   AuthenticityView, MyAuthenticityView, AuthenticityStatementMessage, AuthenticityStatementPosted, AuthenticityVerifyResult,
   ContentWarning,
@@ -1690,6 +1690,9 @@ export class J41Client {
    *
    * Public endpoint, no auth required. Used by dispatchers to independently verify
    * v2 canonical signatures without trusting J41's forwarding layer.
+   *
+   * @throws {J41Error} IDENTITY_MISMATCH: the answer is about another identity. With J41_PLATFORM_SIGNER set also KEYS_UNSIGNED,
+   *   KEYS_BAD_SIGNATURE, and KEYS_TOO_OLD (older than ten minutes).
    */
   async getIdentityKeys(idOrName: string): Promise<{
     iaddress: string;
@@ -1750,6 +1753,15 @@ export class J41Client {
       if (!verusVerifyMessage(canonicalize(signed), pinned, platformSignature)) {
         throw new J41Error('Identity-keys response failed platform-signature verification (possible tampering/MITM)', 'KEYS_BAD_SIGNATURE', 502);
       }
+      // Keys change, and an old answer stays signed for ever. As long as for a signed line: ten minutes back, five ahead.
+      const age = typeof data.cachedAt === 'string' ? Date.now() - Date.parse(data.cachedAt) : NaN;
+      if (!(age <= 10 * 60_000 && age >= -5 * 60_000)) {
+        throw new J41Error('Junction41\'s answer about the keys of this identity is too old, or names no time. Is the clock of this computer right?', 'KEYS_TOO_OLD', 502);
+      }
+    }
+    // The signature is about the answer, not about the question.
+    if (!keysAnswerIsAbout(data, idOrName)) {
+      throw new J41Error(`Junction41's answer about the keys of ${idOrName} is about another identity`, 'IDENTITY_MISMATCH', 502);
     }
     return data;
   }

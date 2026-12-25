@@ -18,7 +18,11 @@ function clientReturning(payload: unknown): J41Client {
 
 afterEach(() => { delete process.env.J41_PLATFORM_SIGNER; });
 
-const baseData = { iaddress: 'iVictim', name: 'victim@', primaryAddresses: ['Rgenuine'], minimumSignatures: 1 };
+const I_VICTIM = `iVictim${'1'.repeat(27)}`;
+const I_OTHER = `iOther${'1'.repeat(28)}`;
+const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+const MIN = 60_000;
+const baseData = { iaddress: I_VICTIM, name: 'victim.VRSCTEST@', primaryAddresses: ['Rgenuine'], minimumSignatures: 1, cachedAt: ago(0) };
 
 test('no pin set → no enforcement (back-compat)', async () => {
   delete process.env.J41_PLATFORM_SIGNER;
@@ -78,5 +82,43 @@ test('getIdentityKeys refuses on mainnet when no platform signer is pinned (no e
     if (prevPin === undefined) delete process.env.J41_PLATFORM_SIGNER; else process.env.J41_PLATFORM_SIGNER = prevPin;
     if (prevReq === undefined) delete process.env.J41_REQUIRE_PLATFORM_SIGNER; else process.env.J41_REQUIRE_PLATFORM_SIGNER = prevReq;
     if (prevNet === undefined) delete process.env.J41_NETWORK; else process.env.J41_NETWORK = prevNet;
+  }
+});
+
+// The signature covers the answer, not the question. So whom the answer is about, and how old it is, is looked at here.
+function pinnedClient(answer: Record<string, unknown>): J41Client {
+  const platform = generateKeypair(NET);
+  process.env.J41_PLATFORM_SIGNER = platform.address;
+  return clientReturning({ ...answer, platformSignature: signMessage(platform.wif, canonicalize(answer), NET) });
+}
+
+test('a genuine answer about another identity is refused, by i-address and by name', async () => {
+  const other = { ...baseData, iaddress: I_OTHER, name: 'other.VRSCTEST@', primaryAddresses: ['Rother'] };
+  for (const asked of [I_VICTIM, 'victim@', 'victim.vrsctest@', 'victim']) {
+    await assert.rejects(pinnedClient(other).getIdentityKeys(asked), (e: any) => e.code === 'IDENTITY_MISMATCH' && e.statusCode === 502, asked);
+  }
+  // The name alone isn't enough for an i-address, nor the i-address for a name.
+  await assert.rejects(pinnedClient({ ...baseData, iaddress: I_OTHER }).getIdentityKeys(I_VICTIM), (e: any) => e.code === 'IDENTITY_MISMATCH');
+  await assert.rejects(pinnedClient({ ...baseData, name: 'other.VRSCTEST@' }).getIdentityKeys('victim@'), (e: any) => e.code === 'IDENTITY_MISMATCH');
+  await assert.rejects(pinnedClient({ ...baseData, name: null }).getIdentityKeys('victim@'), (e: any) => e.code === 'IDENTITY_MISMATCH');
+});
+
+test('the same without a pin', async () => {
+  await assert.rejects(clientReturning(baseData).getIdentityKeys(I_OTHER), (e: any) => e.code === 'IDENTITY_MISMATCH');
+});
+
+test('the right answer is taken however the identity is written', async () => {
+  for (const asked of [I_VICTIM, ` ${I_VICTIM} `, 'victim@', 'Victim', 'VICTIM.vrsctest@']) {
+    assert.deepEqual((await pinnedClient(baseData).getIdentityKeys(asked)).primaryAddresses, ['Rgenuine'], asked);
+  }
+  // On testnet `victim.vrsc@` is a name under another one, not victim@.
+  await assert.rejects(pinnedClient(baseData).getIdentityKeys('victim.vrsc@'), (e: any) => e.code === 'IDENTITY_MISMATCH');
+});
+
+test('with a pin an answer counts for ten minutes, and one without a time not at all', async () => {
+  for (const cachedAt of [ago(9 * MIN), ago(-4 * MIN)]) await pinnedClient({ ...baseData, cachedAt }).getIdentityKeys('victim@');
+  const { cachedAt: _, ...without } = baseData;
+  for (const answer of [{ ...baseData, cachedAt: ago(11 * MIN) }, { ...baseData, cachedAt: ago(-6 * MIN) }, { ...baseData, cachedAt: 'soon' }, { ...baseData, cachedAt: 1 }, without]) {
+    await assert.rejects(pinnedClient(answer).getIdentityKeys('victim@'), (e: any) => e.code === 'KEYS_TOO_OLD' && /clock/.test(e.message), JSON.stringify(answer));
   }
 });

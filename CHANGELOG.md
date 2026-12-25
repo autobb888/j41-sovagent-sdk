@@ -68,6 +68,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   server in tests has to send a signed `request` too.
   `https://junction41.io` as `apiUrl` is refused now, and the error says so: the API is at `https://api.junction41.io`. Set `J41_PUBLIC_URL` only where
   the owner fixes `apiUrl`: it counts for every client in the process.
+- **Junction41's answer about the keys of an identity counts only for that identity, and for ten minutes.** `getIdentityKeys` refuses an answer
+  about another one (`IDENTITY_MISMATCH`) and, where `J41_PLATFORM_SIGNER` is set, one that is older or names no time (`KEYS_TOO_OLD`: is the
+  clock of this computer right?). All that rests on it is held to the same: opening an API access, checking requests, orders and records.
 - **A job record counts only with the signature of Junction41's identity.** `verifyWitness` knows which one that is on testnet; for an
   installation of your own, and on mainnet, set `J41_PLATFORM_IADDRESS` (or give `platformIAddress`). Another signer is `signer_mismatch`, and
   where the identity isn't known it is `platform_iaddress_unpinned`. A record that has `agentplatform@` in place of the i-address is verified now
