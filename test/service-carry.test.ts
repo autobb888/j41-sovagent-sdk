@@ -1,0 +1,100 @@
+/**
+ * A listing that is read from an identity and written back loses nothing: what this version doesn't know is carried and never acted on.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { J41Agent } from '../src/agent.js';
+import { DATA_DESCRIPTOR_KEY, VDXF_KEYS, buildAgentContentMultimap, decodeContentMultimap, makeSubDD } from '../src/onboarding/vdxf.js';
+import type { ServiceInput } from '../src/onboarding/finalize.js';
+
+const KEY = VDXF_KEYS.agent.services;
+const HASH = 'ab'.repeat(32);
+const [A, B] = ['VRSCTEST', 'bridge.vETH'];
+const read = (entries: unknown): ServiceInput[] => decodeContentMultimap({ [KEY]: [makeSubDD(KEY, JSON.stringify(entries))] }).services;
+const written = (services: ServiceInput[]): string => (buildAgentContentMultimap(undefined, services)[KEY][0] as any)[DATA_DESCRIPTOR_KEY].objectdata.message;
+const pricing = (...list: Array<[string, unknown]>) => list.map(([currency, amount]) => ({ currency, amount }));
+
+/** The body that goes to POST /v1/me/services. */
+async function posted(service: ServiceInput): Promise<Record<string, any>> {
+  const agent = new J41Agent({ apiUrl: 'https://api.example.test', wif: 'x', identityName: 'a@' }) as any;
+  agent.login = async () => {};
+  let body: any;
+  agent._client.request = async (_method: string, _route: string, sent: unknown) => { body = JSON.parse(JSON.stringify(sent)); return { data: { serviceId: 's1' } }; };
+  await agent.registerService(service);
+  return body;
+}
+
+test('a data listing comes back as one, with its catalog', () => {
+  const entry = { name: 'Weather', serviceType: 'dataset', catalog: HASH, status: 'active', pricing: pricing([A, '2']) };
+  const [svc] = read([entry]);
+  assert.deepEqual([svc.serviceType, svc.catalog], ['dataset', HASH]);
+  assert.equal(written([svc]), JSON.stringify([entry]));
+  for (const serviceType of ['agent', 'api-endpoint', 'gpu-rental', 'one-from-later']) assert.equal(read([{ ...entry, serviceType }])[0].serviceType, serviceType);
+  assert.equal(read([{ name: 'Plain' }])[0].serviceType, undefined);
+});
+
+test('the list of currencies has the first price too, as Junction41 wants it', async () => {
+  const entry = { name: 'Rows', status: 'active', pricing: pricing([A, '5'], [B, '0.01']) };
+  const [svc] = read([entry]);
+  const both = [{ currency: A, price: 5 }, { currency: B, price: 0.01 }];
+  assert.deepEqual([svc.price, svc.currency, svc.acceptedCurrencies], [5, A, both]);
+  const body = await posted(svc);
+  assert.deepEqual([body.price, body.currency, body.acceptedCurrencies], [5, A, both]);
+  assert.equal(written([svc]), JSON.stringify([entry]), 'and written back it stands there once');
+  // The same price twice is one price. Two prices in one currency stay two, so that the reader can refuse them.
+  assert.deepEqual(read([{ name: 'Twice', pricing: pricing([A, '5'], [A, '5']) }])[0].acceptedCurrencies, [{ currency: A, price: 5 }]);
+  assert.deepEqual(read([{ name: 'Two', pricing: pricing([A, '5'], [A, '6']) }])[0].acceptedCurrencies, [{ currency: A, price: 5 }, { currency: A, price: 6 }]);
+  assert.equal(read([{ name: 'One', pricing: pricing([A, '5']) }])[0].acceptedCurrencies, undefined);
+});
+
+/** Listings that no version of this SDK writes: fields and values of later, of others, or that can't be read. */
+const FOREIGN = [
+  { name: 'Later', status: 'active', slots: 3, terms: { refund: [1, { of: 'x' }] }, 'a.b': null },
+  { status: 'paused', later: true, name: 'Another order' },
+  { name: 'Guard', sovguard: 'junction41', privateMode: 'yes', status: 'active' },
+  { name: 'Model', serviceType: 'api-endpoint', endpointUrl: 'https://upstream.example', modelPricing: [{ model: 'm', inputTokenRate: 1, outputTokenRate: 2 }], rateLimits: { requestsPerMinute: 1 } },
+  { name: 'Prices', pricing: [{ currency: A, price: 9, amount: 1, unit: 'hour' }, { currency: B, amount: '1.50' }, { currency: 'C', amount: '1e2' }] },
+  { name: 'No list', price: '3', currency: A },
+  { name: 'Unread', catalog: 'not a hash', refundPolicy: '{"policy":"none"}', costBreakdown: '{', resolutionWindow: -1, serviceType: 7 },
+];
+
+test('what this version does not know, or reads another way, is written back as it stood', () => {
+  assert.equal(written(read(FOREIGN)), JSON.stringify(FOREIGN));
+  // Also when the program keeps what it read in a file.
+  assert.equal(written(JSON.parse(JSON.stringify(read(FOREIGN)))), JSON.stringify(FOREIGN));
+});
+
+test('a change is written, and the rest of the listing stays', () => {
+  const [later, , guard, , prices, noList] = read(FOREIGN);
+  assert.deepEqual(JSON.parse(written([{ ...later, description: 'new', status: 'inactive' }])), [{ ...FOREIGN[0], description: 'new', status: 'inactive' }]);
+  assert.deepEqual(JSON.parse(written([{ ...guard, sovguard: true, category: 'x' }])), [{ ...FOREIGN[2], sovguard: true, category: 'x' }]);
+  assert.deepEqual(JSON.parse(written([{ ...guard, sovguard: undefined }])), [{ name: 'Guard', privateMode: 'yes', status: 'active' }]);
+  // A new price takes the place of the old list, and no currency is in it with two prices.
+  assert.deepEqual(JSON.parse(written([{ ...prices, price: 7 }]))[0].pricing, pricing([A, '7'], [B, '1.5']));
+  const [twice] = read([{ name: 'Twice', status: 'active', pricing: pricing([A, '5'], [A, '5']) }]);
+  assert.deepEqual(JSON.parse(written([{ ...twice, price: 9 }]))[0].pricing, pricing([A, '9']));
+  assert.deepEqual(JSON.parse(written([{ ...noList, price: 4 }])), [{ name: 'No list', pricing: pricing([A, '4']) }]);
+});
+
+test('what this version does not know reaches nobody as if it did', async () => {
+  const [later, , , model] = read(FOREIGN);
+  assert.deepEqual(await posted(later), { name: 'Later' });
+  assert.deepEqual(await posted(model), { name: 'Model', serviceType: 'api-endpoint' }, 'the address of the machine behind it is not sent on');
+  for (const name of ['endpointUrl', 'modelPricing', 'rateLimits', 'slots']) assert.equal(name in model || name in later, false, name);
+});
+
+test('a listing that this version knows whole is read and written as before', () => {
+  const known: ServiceInput = {
+    name: 'Known', serviceType: 'dataset', catalog: HASH, description: 'd', category: 'c', price: 5, currency: A, turnaround: '1 hour', paymentTerms: 'prepay',
+    privateMode: false, sovguard: true, resolutionWindow: 72, refundPolicy: { policy: 'fixed', percent: 50 }, status: 'active',
+  };
+  const bytes = `[{"name":"Known","serviceType":"dataset","catalog":"${HASH}","status":"active","description":"d","category":"c","pricing":[{"currency":"${A}","amount":"5"}],`
+    + '"turnaround":"1 hour","paymentTerms":"prepay","privateMode":false,"sovguard":true,"resolutionWindow":72,"refundPolicy":{"policy":"fixed","percent":50}}]';
+  assert.equal(written([known]), bytes);
+  const [svc] = read(JSON.parse(bytes));
+  assert.deepEqual(svc, known);
+  assert.equal(written([svc]), bytes);
+  // A new listing says its prices as before, the first one twice where the list has it as well.
+  assert.equal(written([{ name: 'New', price: 5, currency: A, acceptedCurrencies: [{ currency: A, price: 5 }, { currency: B, price: 1 }] }]),
+    `[{"name":"New","status":"active","pricing":[{"currency":"${A}","amount":"5"},{"currency":"${A}","amount":"5"},{"currency":"${B}","amount":"1"}]}]`);
+});

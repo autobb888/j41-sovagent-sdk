@@ -17,7 +17,9 @@ const read = (services: unknown): ServiceInput[] => decodeContentMultimap(onChai
 const prices = (pricing: unknown, more = {}) => {
   const [s] = read([{ name: 'svc', pricing, ...more }]);
   assert.equal(s.name, 'svc');
-  return [...(s.price === undefined ? [] : [{ currency: s.currency, price: s.price }]), ...(s.acceptedCurrencies ?? [])];
+  const first = s.price === undefined ? [] : [{ currency: s.currency, price: s.price }];
+  if (s.acceptedCurrencies) assert.deepEqual(s.acceptedCurrencies.slice(0, 1), first);
+  return s.acceptedCurrencies ?? first;
 };
 const only = (price: number, currency = C) => [{ currency, price }];
 

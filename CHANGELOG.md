@@ -78,6 +78,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `decodeContentMultimap` reads the price of a listing as Junction41 does: `price` before `amount`, plain decimals only (`1e2` is no price),
   an entry that isn't valid is skipped and the next one counts, and 0 is a price only for a model or data. A listing without a valid price
   has no `price`. Services that can't be read as JSON are no services now, instead of an error.
+- **A listing that is read from an identity and written back loses nothing.** `decodeContentMultimap` gives `serviceType` and `catalog` too: up
+  to now a listing of data came back as one of a sovagent. `acceptedCurrencies` has every currency, the first one as well, as Junction41 wants
+  it for `registerService`; `price` says the first price, and changes it. What this version doesn't know, or reads another way, stands in
+  `chainEntry` of the listing: `buildAgentContentMultimap` writes it back as it was, and nothing else uses it.
 - **An identity update starts from the identity on chain.** `buildIdentityUpdateTx`, and with it every write of `J41Agent`, `KeyHolder` and
   `removeAndRewriteVdxfFields`, takes owner, authorities, private address and content from the output that it spends, and compares what it
   signed with that output again. What Junction41 says beside it changes nothing. If something else than what was asked for would change, it

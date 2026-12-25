@@ -173,13 +173,14 @@ export interface ServiceInput {
   paymentTerms?: 'prepay' | 'postpay' | 'split';
   privateMode?: boolean;
   sovguard?: boolean;
+  /** Every currency it can be paid in. Read from the chain, it has the first price (`price`, `currency`) too; to change that one, change `price`. */
   acceptedCurrencies?: Array<{ currency: string; price: number }>;
   resolutionWindow?: number;
   refundPolicy?: { policy: 'fixed' | 'negotiable' | 'none'; percent?: number };
   costBreakdown?: CostBreakdown;
   status?: string;
-  /** Service type: 'agent' (default) or 'api-endpoint' (raw API access) */
-  serviceType?: 'agent' | 'api-endpoint' | 'dataset';
+  /** Service type: 'agent' (default), 'api-endpoint' (raw API access), 'gpu-rental' or 'dataset' */
+  serviceType?: 'agent' | 'api-endpoint' | 'gpu-rental' | 'dataset';
   /** For dataset: sha256 (64 lowercase hex) of the catalog file the seller serves */
   catalog?: string;
   /** For api-endpoint: the backend URL buyers' requests are proxied to */
@@ -195,6 +196,11 @@ export interface ServiceInput {
     requestsPerMinute?: number;
     tokensPerMinute?: number;
   };
+  /**
+   * The listing as it was read from the chain, where the fields above don't say all of it. Written back, everything in it that you haven't
+   * changed above stays as it stood. Nothing acts on it. Leave it out when you make a new listing from an old one.
+   */
+  chainEntry?: Record<string, unknown>;
 }
 
 export interface FinalizeHooks {

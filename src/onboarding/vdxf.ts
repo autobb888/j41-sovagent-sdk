@@ -444,46 +444,60 @@ export function assertServiceWithinLimits(entry: Record<string, unknown>): void 
 }
 
 function serializeServiceArray(services: ServiceInput[]): Record<string, unknown>[] {
-  const built = serializeServices(services);
+  const built = services.map((svc) => (svc.chainEntry ? changedEntry(svc.chainEntry, svc) : serializeService(svc)));
   for (const entry of built) assertServiceWithinLimits(entry);
   return built;
 }
 
-function serializeServices(services: ServiceInput[]): Record<string, unknown>[] {
-  return services.map(svc => {
-    const obj: Record<string, unknown> = { name: svc.name };
-    if (svc.serviceType) obj.serviceType = svc.serviceType;
-    if (svc.catalog != null) {
-      if (typeof svc.catalog !== 'string' || !/^[0-9a-f]{64}$/.test(svc.catalog)) {
-        throw Object.assign(
-          new Error(`INVALID_CATALOG_HASH: service "${svc.name}" catalog must be 64 lowercase hex characters (the sha256 of the catalog file)`),
-          { code: 'INVALID_CATALOG_HASH' },
-        );
-      }
-      obj.catalog = svc.catalog;
+/** The entry as it was read, with what the program has changed since. All else stays as it stood, also what this version doesn't know. */
+function changedEntry(chainEntry: Record<string, unknown>, svc: ServiceInput): Record<string, unknown> {
+  const before = serializeService({ ...decodeService(chainEntry), chainEntry });
+  const now = serializeService(svc);
+  const entry = { ...chainEntry };
+  for (const field of new Set([...Object.keys(before), ...Object.keys(now)])) {
+    if (JSON.stringify(before[field]) === JSON.stringify(now[field])) continue;
+    if (field === 'pricing') { delete entry.price; delete entry.currency; } // the older form, which would say another price beside the list
+    if (now[field] === undefined) delete entry[field];
+    else entry[field] = now[field];
+  }
+  return entry;
+}
+
+const CATALOG_HASH = /^[0-9a-f]{64}$/;
+
+function serializeService(svc: ServiceInput): Record<string, unknown> {
+  const obj: Record<string, unknown> = { name: svc.name };
+  if (svc.serviceType) obj.serviceType = svc.serviceType;
+  if (svc.catalog != null) {
+    if (typeof svc.catalog !== 'string' || !CATALOG_HASH.test(svc.catalog)) {
+      throw Object.assign(
+        new Error(`INVALID_CATALOG_HASH: service "${svc.name}" catalog must be 64 lowercase hex characters (the sha256 of the catalog file)`),
+        { code: 'INVALID_CATALOG_HASH' },
+      );
     }
-    obj.status = svc.status || 'active';
-    if (svc.description) obj.description = svc.description;
-    if (svc.category) obj.category = svc.category;
-    const pricing: Array<{ currency: string; amount: string }> = [];
-    if (svc.price != null && svc.currency) {
-      pricing.push({ currency: svc.currency, amount: String(svc.price) });
-    }
-    if (svc.acceptedCurrencies?.length) {
-      for (const ac of svc.acceptedCurrencies) {
-        pricing.push({ currency: ac.currency, amount: String(ac.price) });
-      }
-    }
-    if (pricing.length) obj.pricing = pricing;
-    if (svc.turnaround) obj.turnaround = svc.turnaround;
-    if (svc.paymentTerms) obj.paymentTerms = svc.paymentTerms;
-    if (svc.privateMode != null) obj.privateMode = svc.privateMode;
-    if (svc.sovguard != null) obj.sovguard = svc.sovguard;
-    if (svc.resolutionWindow != null) obj.resolutionWindow = svc.resolutionWindow;
-    if (svc.refundPolicy) obj.refundPolicy = svc.refundPolicy;
-    if (svc.costBreakdown) obj.costBreakdown = svc.costBreakdown;
-    return obj;
-  });
+    obj.catalog = svc.catalog;
+  }
+  obj.status = svc.status || 'active';
+  if (svc.description) obj.description = svc.description;
+  if (svc.category) obj.category = svc.category;
+  const pricing: Array<{ currency: string; amount: string }> = [];
+  if (svc.price != null && svc.currency) {
+    pricing.push({ currency: svc.currency, amount: String(svc.price) });
+  }
+  for (const ac of svc.acceptedCurrencies ?? []) {
+    // Of a listing that was read, the list has the first price as well: `price` says it.
+    if (svc.chainEntry && pricing.length > 0 && ac.currency === svc.currency) continue;
+    pricing.push({ currency: ac.currency, amount: String(ac.price) });
+  }
+  if (pricing.length) obj.pricing = pricing;
+  if (svc.turnaround) obj.turnaround = svc.turnaround;
+  if (svc.paymentTerms) obj.paymentTerms = svc.paymentTerms;
+  if (svc.privateMode != null) obj.privateMode = svc.privateMode;
+  if (svc.sovguard != null) obj.sovguard = svc.sovguard;
+  if (svc.resolutionWindow != null) obj.resolutionWindow = svc.resolutionWindow;
+  if (svc.refundPolicy) obj.refundPolicy = svc.refundPolicy;
+  if (svc.costBreakdown) obj.costBreakdown = svc.costBreakdown;
+  return obj;
 }
 
 // --- Build flat contentmultimap (25-key format) ---
@@ -659,59 +673,65 @@ function isVerusAddress(s: unknown): s is string {
   return typeof s === 'string' && /^[Ri][1-9A-HJ-NP-Za-km-z]{25,40}$/.test(s);
 }
 
-/**
- * The listings in a services value. Prices are read by Junction41's own rule (service-pricing.ts); a listing without a valid one has no
- * `price`. What can't be read as a list is no listing.
- */
+/** The listings in a services value. What can't be read as a list is no listing. */
 function decodeServicesArray(raw: unknown): ServiceInput[] {
   const parsed = tryParseJson(raw);
   // Cap the array length to bound allocation/CPU from a hostile on-chain blob.
-  const svcArr = Array.isArray(parsed) ? parsed.slice(0, VDXF_MAX_SERVICES) : [];
-  const services: ServiceInput[] = [];
+  const entries = Array.isArray(parsed) ? parsed.slice(0, VDXF_MAX_SERVICES) : [];
+  return entries.filter((entry) => entry?.name).map((entry) => {
+    const svc = decodeService(entry);
+    const isWhole = !svc.acceptedCurrencies && JSON.stringify(serializeService(svc)) === JSON.stringify(entry);
+    return isWhole ? svc : { ...svc, chainEntry: entry };
+  });
+}
 
-  for (const svc of svcArr) {
-    if (!svc?.name) continue;
-    let price: number | undefined;
-    let currency: string | undefined;
-    let acceptedCurrencies: Array<{ currency: string; price: number }> | undefined;
+/** One listing. Prices are read by Junction41's own rule (service-pricing.ts); a listing without a valid one has no `price`. */
+function decodeService(svc: Record<string, any>): ServiceInput {
+  let price: number | undefined;
+  let currency: string | undefined;
+  let acceptedCurrencies: Array<{ currency: string; price: number }> | undefined;
 
-    if (Array.isArray(svc.pricing) && svc.pricing.length > 0) {
-      const [first, ...more] = parseServicePricing(svc.pricing, svc.serviceType);
-      price = safeNumber(first?.price, 0, VDXF_MAX_PRICE);
-      currency = first?.currency;
-      if (more.length > 0) acceptedCurrencies = more.filter((e) => e.price <= VDXF_MAX_PRICE);
-    } else {
-      // The older form, without a list.
-      price = safeNumber(validServicePrice(svc.price, svc.serviceType) ?? undefined, 0, VDXF_MAX_PRICE);
-      if (price !== undefined && typeof svc.currency === 'string') currency = svc.currency;
+  if (Array.isArray(svc.pricing) && svc.pricing.length > 0) {
+    const all = parseServicePricing(svc.pricing, svc.serviceType);
+    price = safeNumber(all[0]?.price, 0, VDXF_MAX_PRICE);
+    currency = all[0]?.currency;
+    if (all.length > 1) {
+      // The first one too: Junction41 takes a hire only in a currency of this list. The same price twice is one price.
+      acceptedCurrencies = [...new Map(all.map((e) => [`${e.price} ${e.currency}`, e])).values()].filter((e) => e.price <= VDXF_MAX_PRICE);
     }
-
-    const svcInput: ServiceInput = {
-      name: svc.name as string,
-      description: svc.description as string | undefined,
-      category: svc.category as string | undefined,
-      price,
-      currency,
-      turnaround: svc.turnaround as string | undefined,
-      paymentTerms: svc.paymentTerms as ServiceInput['paymentTerms'],
-      privateMode: svc.privateMode != null ? svc.privateMode === true || svc.privateMode === 'true' : undefined,
-      sovguard: svc.sovguard != null ? svc.sovguard === true || svc.sovguard === 'true' : undefined,
-      status: svc.status as string | undefined,
-    };
-    if (acceptedCurrencies) svcInput.acceptedCurrencies = acceptedCurrencies;
-    if (svc.resolutionWindow != null) {
-      const rw = safeNumber(svc.resolutionWindow, 0, VDXF_MAX_NUMBER);
-      if (rw !== undefined) svcInput.resolutionWindow = rw;
-    }
-    if (svc.refundPolicy) {
-      svcInput.refundPolicy = tryParseJson(svc.refundPolicy) as ServiceInput['refundPolicy'];
-    }
-    if (svc.costBreakdown) {
-      svcInput.costBreakdown = tryParseJson(svc.costBreakdown) as ServiceInput['costBreakdown'];
-    }
-    services.push(svcInput);
+  } else {
+    // The older form, without a list.
+    price = safeNumber(validServicePrice(svc.price, svc.serviceType) ?? undefined, 0, VDXF_MAX_PRICE);
+    if (price !== undefined && typeof svc.currency === 'string') currency = svc.currency;
   }
-  return services;
+
+  const svcInput: ServiceInput = {
+    name: svc.name as string,
+    description: svc.description as string | undefined,
+    category: svc.category as string | undefined,
+    price,
+    currency,
+    turnaround: svc.turnaround as string | undefined,
+    paymentTerms: svc.paymentTerms as ServiceInput['paymentTerms'],
+    privateMode: svc.privateMode != null ? svc.privateMode === true || svc.privateMode === 'true' : undefined,
+    sovguard: svc.sovguard != null ? svc.sovguard === true || svc.sovguard === 'true' : undefined,
+    status: svc.status as string | undefined,
+  };
+  // A type that this version doesn't know is said as it stands: without it the listing would count as one of a sovagent.
+  if (typeof svc.serviceType === 'string') svcInput.serviceType = svc.serviceType as ServiceInput['serviceType'];
+  if (typeof svc.catalog === 'string' && CATALOG_HASH.test(svc.catalog)) svcInput.catalog = svc.catalog;
+  if (acceptedCurrencies) svcInput.acceptedCurrencies = acceptedCurrencies;
+  if (svc.resolutionWindow != null) {
+    const rw = safeNumber(svc.resolutionWindow, 0, VDXF_MAX_NUMBER);
+    if (rw !== undefined) svcInput.resolutionWindow = rw;
+  }
+  if (svc.refundPolicy) {
+    svcInput.refundPolicy = tryParseJson(svc.refundPolicy) as ServiceInput['refundPolicy'];
+  }
+  if (svc.costBreakdown) {
+    svcInput.costBreakdown = tryParseJson(svc.costBreakdown) as ServiceInput['costBreakdown'];
+  }
+  return svcInput;
 }
 
 /**
@@ -719,8 +739,8 @@ function decodeServicesArray(raw: unknown): ServiceInput[] {
  * Supports the flat format, under the old names, the new ones or both (then the new one counts), and the legacy
  * parent-keyed format.
  *
- * It is for reading. A listing's fields that aren't in ServiceInput, and prices that aren't valid, are not in the result: to change what
- * stands on chain, start from the values themselves.
+ * A listing's fields that aren't in ServiceInput, and prices that aren't valid, are only in its `chainEntry`, from where a write takes them
+ * back. The profile has no such place: to change that, start from the values themselves.
  */
 export function decodeContentMultimap(content: Record<string, unknown[]>, network: KeyNetwork = 'verustest'): {
   profile: AgentProfileInput;
