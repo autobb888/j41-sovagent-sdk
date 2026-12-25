@@ -16,6 +16,7 @@ import type { RawIdentityData } from '../client/index.js';
 import { IDENTITY_EXPIRY_DELTA, identityUpdateFee, identityWith } from '../identity/update.js';
 import type { KeyHolder } from '../identity/key-holder.js';
 import { hasFeature } from '../backend-features.js';
+import { parseServicePricing, validServicePrice } from './service-pricing.js';
 import { KEY_ROWS, formOf, keyAddress, readKeys, writeKeys, type KeyForm, type KeyNetwork } from '../keys/index.js';
 
 // --- Constants ---
@@ -636,9 +637,6 @@ function tryParseJson(val: unknown): unknown {
   try { return JSON.parse(val); } catch { return val; }
 }
 
-/**
- * Decode services from a JSON array value.
- */
 // ── On-chain value validation ──
 // VDXF/contentmultimap data is published by arbitrary identities and is fully
 // attacker-controllable. Validate every decoded value that flows into a
@@ -661,30 +659,31 @@ function isVerusAddress(s: unknown): s is string {
   return typeof s === 'string' && /^[Ri][1-9A-HJ-NP-Za-km-z]{25,40}$/.test(s);
 }
 
+/**
+ * The listings in a services value. Prices are read by Junction41's own rule (service-pricing.ts); a listing without a valid one has no
+ * `price`. What can't be read as a list is no listing.
+ */
 function decodeServicesArray(raw: unknown): ServiceInput[] {
-  const parsed: Record<string, unknown>[] = typeof raw === 'string'
-    ? JSON.parse(raw) : raw as Record<string, unknown>[];
+  const parsed = tryParseJson(raw);
   // Cap the array length to bound allocation/CPU from a hostile on-chain blob.
   const svcArr = Array.isArray(parsed) ? parsed.slice(0, VDXF_MAX_SERVICES) : [];
   const services: ServiceInput[] = [];
 
   for (const svc of svcArr) {
-    if (!svc.name) continue;
+    if (!svc?.name) continue;
     let price: number | undefined;
     let currency: string | undefined;
     let acceptedCurrencies: Array<{ currency: string; price: number }> | undefined;
 
-    if (svc.pricing && Array.isArray(svc.pricing)) {
-      const pricingArr = (svc.pricing as Array<Record<string, unknown>>).slice(0, 50);
-      if (pricingArr.length > 0) {
-        price = safeNumber(pricingArr[0].amount ?? pricingArr[0].price, 0, VDXF_MAX_PRICE);
-        currency = pricingArr[0].currency as string;
-      }
-      if (pricingArr.length > 1) {
-        acceptedCurrencies = pricingArr.slice(1)
-          .map(p => ({ currency: p.currency as string, price: safeNumber(p.amount ?? p.price, 0, VDXF_MAX_PRICE) }))
-          .filter((e): e is { currency: string; price: number } => e.price !== undefined);
-      }
+    if (Array.isArray(svc.pricing) && svc.pricing.length > 0) {
+      const [first, ...more] = parseServicePricing(svc.pricing, svc.serviceType);
+      price = safeNumber(first?.price, 0, VDXF_MAX_PRICE);
+      currency = first?.currency;
+      if (more.length > 0) acceptedCurrencies = more.filter((e) => e.price <= VDXF_MAX_PRICE);
+    } else {
+      // The older form, without a list.
+      price = safeNumber(validServicePrice(svc.price, svc.serviceType) ?? undefined, 0, VDXF_MAX_PRICE);
+      if (price !== undefined && typeof svc.currency === 'string') currency = svc.currency;
     }
 
     const svcInput: ServiceInput = {
@@ -705,14 +704,10 @@ function decodeServicesArray(raw: unknown): ServiceInput[] {
       if (rw !== undefined) svcInput.resolutionWindow = rw;
     }
     if (svc.refundPolicy) {
-      svcInput.refundPolicy = typeof svc.refundPolicy === 'string'
-        ? JSON.parse(svc.refundPolicy as string)
-        : svc.refundPolicy as ServiceInput['refundPolicy'];
+      svcInput.refundPolicy = tryParseJson(svc.refundPolicy) as ServiceInput['refundPolicy'];
     }
     if (svc.costBreakdown) {
-      svcInput.costBreakdown = typeof svc.costBreakdown === 'string'
-        ? JSON.parse(svc.costBreakdown as string)
-        : svc.costBreakdown as ServiceInput['costBreakdown'];
+      svcInput.costBreakdown = tryParseJson(svc.costBreakdown) as ServiceInput['costBreakdown'];
     }
     services.push(svcInput);
   }
@@ -723,6 +718,9 @@ function decodeServicesArray(raw: unknown): ServiceInput[] {
  * Decode a contentmultimap back into AgentProfileInput + services.
  * Supports the flat format, under the old names, the new ones or both (then the new one counts), and the legacy
  * parent-keyed format.
+ *
+ * It is for reading. A listing's fields that aren't in ServiceInput, and prices that aren't valid, are not in the result: to change what
+ * stands on chain, start from the values themselves.
  */
 export function decodeContentMultimap(content: Record<string, unknown[]>, network: KeyNetwork = 'verustest'): {
   profile: AgentProfileInput;

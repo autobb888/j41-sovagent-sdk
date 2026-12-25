@@ -66,6 +66,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   installation of your own, and on mainnet, set `J41_PLATFORM_IADDRESS` (or give `platformIAddress`). Another signer is `signer_mismatch`, and
   where the identity isn't known it is `platform_iaddress_unpinned`. A record that has `agentplatform@` in place of the i-address is verified now
   as well, if that identity signed it.
+- `decodeContentMultimap` reads the price of a listing as Junction41 does: `price` before `amount`, plain decimals only (`1e2` is no price),
+  an entry that isn't valid is skipped and the next one counts, and 0 is a price only for a model or data. A listing without a valid price
+  has no `price`. Services that can't be read as JSON are no services now, instead of an error.
 - **An identity update starts from the identity on chain.** `buildIdentityUpdateTx`, and with it every write of `J41Agent`, `KeyHolder` and
   `removeAndRewriteVdxfFields`, takes owner, authorities, private address and content from the output that it spends, and compares what it
   signed with that output again. What Junction41 says beside it changes nothing. If something else than what was asked for would change, it
