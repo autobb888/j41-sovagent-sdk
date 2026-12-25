@@ -89,6 +89,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `prevOutput.scriptHex` has to be the real output, in tests of your own too.
   `iAddress` of the builder says which identity is meant: the output of another one that the same key owns is refused, whatever name comes with it.
   `J41Agent` gives its own, so `iAddress` in its settings has to be the right one. Without `iAddress` the answer has to have the name and the parent.
+- **The whole identity is measured before an update is signed.** It holds at most 5,728 bytes (`MAX_IDENTITY_BYTES`), names and addresses
+  included; up to now only each new value was measured, and the node refused what was too large together. The error is an `IdentityWriteError`
+  with `IDENTITY_TOO_LARGE`, and it says the numbers.
 - A key of ours is written under the name that the identity on chain has, whichever of its names it was given with.
 - `creditRemaining` of `callProxied` is there again: what is left of the hire's payment, from `x-j41-session-remaining`. Dispatchers since 2.40 don't
   send the header that it was read from.

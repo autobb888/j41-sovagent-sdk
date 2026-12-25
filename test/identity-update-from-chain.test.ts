@@ -11,7 +11,7 @@ import { clearBackendFeatureCache } from '../src/backend-features.js';
 import { assertCarried, identityInOutput } from '../src/identity/carried.js';
 import { buildIdentityUpdateTx } from '../src/identity/update.js';
 import { keyAddress } from '../src/keys/index.js';
-import { MULTIMAPREMOVE_KEY, VDXF_KEYS as OLD, makeSubDD, moveToNewKeys, removeAndRewriteVdxfFields } from '../src/onboarding/vdxf.js';
+import { MAX_IDENTITY_BYTES, MULTIMAPREMOVE_KEY, VDXF_KEYS as OLD, makeSubDD, moveToNewKeys, removeAndRewriteVdxfFields } from '../src/onboarding/vdxf.js';
 const require = createRequire(import.meta.url);
 const utxolib = require('@bitgo/utxo-lib');
 const { Identity, IdentityScript } = require('verus-typescript-primitives');
@@ -217,4 +217,24 @@ test('an identity that a node wrote: its 21 keys go along byte for byte', () => 
   for (const key of Object.keys(was.contentmultimap)) {
     if (key !== OLD.agent.status) assert.deepEqual(now.contentmultimap[key], was.contentmultimap[key], key);
   }
+});
+
+test('the whole identity is measured before anything is signed, and the refusal says the numbers', async () => {
+  const sizeOf = (json: object) => Identity.fromJson(json).toBuffer().length;
+  const held = { ...at(OLD.agent.status, 'active'), [FOREIGN]: ['ab'.repeat(4000)] };
+  const text = (size: number) => at(OLD.agent.description, 'd'.repeat(size));
+  const room = MAX_IDENTITY_BYTES - sizeOf(plain({ ...held, ...text(1000) }));
+  const data = answer(plain(held));
+  // Each value is far below what one may have; together they are what counts.
+  assert.equal(bytesOf(plain(held)).name, 'made-up');
+  assert.equal(identityInOutput(utxolib.Transaction.fromHex(build(data, text(1000 + room)), net).outs[0].script.toString('hex')).toBuffer().length, MAX_IDENTITY_BYTES);
+  assert.throws(() => build(data, text(1001 + room)), (e: any) => e.code === 'IDENTITY_TOO_LARGE'
+    && e.message.includes(`${MAX_IDENTITY_BYTES + 1} bytes`) && e.message.includes(`${sizeOf(plain(held))} now`) && e.message.includes(`holds ${MAX_IDENTITY_BYTES}`));
+  const { agent, sent } = junction41(data);
+  await assert.rejects(removeAndRewriteVdxfFields({ agent, identityName: 'made-up@', fieldsToUpdate: { description: 'd'.repeat(1001 + room) }, chain: 'verustest', wif: WIF }), { code: 'IDENTITY_TOO_LARGE' });
+  assert.deepEqual(sent, []);
+  // One that is over it already can still get smaller, or say that it is offline.
+  const over = answer(plain({ ...at(OLD.agent.status, 'inactive'), [FOREIGN]: ['ab'.repeat(5800)] }));
+  assert.ok(build(over, at(OLD.agent.status, 'active')));
+  assert.throws(() => build(over, at(OLD.agent.status, 'inactive now')), { code: 'IDENTITY_TOO_LARGE' });
 });

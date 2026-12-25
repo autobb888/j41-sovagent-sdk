@@ -11,7 +11,7 @@ import { Identity, IdentityScript } from 'verus-typescript-primitives';
 
 import type { RawIdentityData, Utxo } from '../client/index.js';
 import { KeyNameError, formOf, fullKeyName } from '../keys/index.js';
-import { MULTIMAPREMOVE_KEY, assertContentmultimapValueSizes, renameKeys } from '../onboarding/vdxf.js';
+import { MAX_IDENTITY_BYTES, MULTIMAPREMOVE_KEY, assertContentmultimapValueSizes, renameKeys } from '../onboarding/vdxf.js';
 import { IdentityWriteError, assertCarriedInTx, identityInOutput } from './carried.js';
 import bs58check from 'bs58check';
 
@@ -228,6 +228,11 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
 
   // 3. Build the updated identity and get its output script
   const identity = identityWith(current, { ...carried, ...additions }, { revocationauthority, recoveryauthority });
+  // Small values together can be too much too. One that is over it already can still be written smaller.
+  const [bytes, before] = [identity.toBuffer().length, spent.toBuffer().length];
+  if (bytes > Math.max(MAX_IDENTITY_BYTES, before)) {
+    throw new IdentityWriteError('IDENTITY_TOO_LARGE', `${current.name} would take ${bytes} bytes with this update (${before} now), and an identity holds ${MAX_IDENTITY_BYTES}. Nothing was written. Make what you add shorter, or take something else off the identity.`);
+  }
   const idOutputScript = IdentityScript.fromIdentity(identity).toBuffer();
   const fee = params.fee ?? identityUpdateFee(identity);
 
