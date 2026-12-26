@@ -54,6 +54,9 @@ export const VALUES = {
   code: ['[a-z0-9_]{1,40}', 'Why, as a word.'],
   word: ['[a-z0-9_-]+', 'One of a few fixed words.'],
   nonce: ['[0-9A-Za-z_-]{1,128}', 'Random, and it counts once.'],
+  network: ['verustest|verus', 'The chain, as the programs of Verus call it.'],
+  packageResult: ['nothing-found|warning', 'Nothing was found, or a warning. Never that it is safe.'],
+  packageReason: ['not_said|orders|takes|sends|harms|hides|other', 'Why somebody warns. `results` in skills.json has the words for each.'],
 };
 
 /**
@@ -63,7 +66,7 @@ export const VALUES = {
 const CONTRACTS = ['', '-ACCEPT', '-FULL', '-TOPUP', '-PAUSE', '-END', '-CHECKPOINT', '-STATEMENT', '-NOTSERVED', '-DISPUTE', '-DISPUTE-ANSWER', '-DISPUTE-WITHDRAW', '-REVIEW'].map((name) => `J41-CONTRACT${name}|v:1`);
 const AGES = [
   [{ old: 600, ahead: 300 }, ['J41-JOB', 'J41-ACCEPT', 'J41-DELIVER', 'J41-COMPLETE', 'J41-COMPLETE with a review', 'J41-DISPUTE', 'J41-DISPUTE-RESPOND', 'J41-REWORK-ACCEPT', 'J41-DISPUTE-WITHDRAW', 'J41-REVIEW-SESSION',
-    'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-JOB|v:3', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-MORE|v:1', 'J41-MORE-YES|v:1', 'J41-DISPUTE-ANSWER|v:1', 'J41-REWORK-YES|v:1', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD']],
+    'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-JOB|v:3', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-MORE|v:1', 'J41-MORE-YES|v:1', 'J41-DISPUTE-ANSWER|v:1', 'J41-REWORK-YES|v:1', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD', 'J41-PACKAGE-RESULT|v:1']],
   [{ old: 86400, ahead: 300 }, ['J41-REVIEW']],
   [{ old: 300, ahead: 300 }, ['J41-COMPUTE-ATTACH', 'J41-DATA-OPEN', 'J41-ACCESS-REQUEST', 'registration']],
   [{ old: null, ahead: 300 }, ['J41-ACCEPT|v:2', 'J41-ACCESS-ENVELOPE', 'envelope']],
@@ -71,7 +74,7 @@ const AGES = [
   [{ old: null, ahead: 900 }, ['J41-KEY-V2|sovguard-sig', 'J41-KEY-V2|sovguard-kem']],
   [{ old: 604800, ahead: 300 }, ['J41-FRESH']],
   [{ old: 600, ahead: 600 }, CONTRACTS],
-  [null, ['J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
+  [null, ['J41-WITHDRAWN|v:1', 'J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
 ];
 export function maxAgeOf(id) {
   const found = AGES.filter(([, ids]) => ids.includes(id));
@@ -358,6 +361,22 @@ export function textsOf(sdk, more, made) {
     {
       id: 'J41-FRESH', state: 'used', signedBy: 'seller', what: 'The seller says that this sealing key is still the one in use.', builder: 'buildFreshnessText',
       pieces: [fixed('J41-FRESH'), field('', 'who', 'Whose key it is.'), field('', 'sha256', 'SHA-256 of its signed text.'), field('', 'count', 'The number of the key.'), field('', 'seconds')], examples: [contract('buildFreshnessText')[0], [{ owner: SELLER, bindingHash: HASH, epoch: 4, ts: NOW }]],
+    },
+    // Skills
+    {
+      id: 'J41-PACKAGE-RESULT|v:1', state: 'used', signedBy: 'whoever looked at the package', what: 'What somebody found in a skill package. Everybody can read it, with the VerusID that signed it.', builder: 'buildPackageResult',
+      notes: ['A warning has a reason, and "nothing-found" has none. The reason `other` needs a report. A later one of the same VerusID on the same package takes the place of the one before.'],
+      build: more.skills.buildPackageResult, read: (text) => more.skills.buildPackageResult(more.skills.readPackageResult(text)),
+      pieces: [...v1('J41-PACKAGE-RESULT'), field('Net', 'network'), field('Package', 'sha256', 'SHA-256 of the packed file: `edition.sha256` in the catalog.'), field('Result', 'packageResult'),
+        field('Reason', 'packageReason', undefined, { nothing: '-' }), field('Report', 'sha256', 'SHA-256 of what they wrote about it. They keep the report itself.', { nothing: '-' }), ts],
+      examples: [[{ network: 'verustest', package: HASH, result: 'nothing-found', reason: null, report: null, ts: NOW }], [{ network: 'verustest', package: HASH, result: 'warning', reason: 'sends', report: WHOLE, ts: NOW }]],
+    },
+    {
+      id: 'J41-WITHDRAWN|v:1', state: 'used', signedBy: "Junction41's VerusID, as data", what: 'The whole list of the skill packages that were withdrawn. A program asks for it once a day and before it adds a skill, and adds none that is on it.', builder: 'withdrawnList',
+      notes: ['`List` is SHA-256 of the list as compact JSON, sorted by `sha256`: [{"sha256":…,"reason":…,"day":"2026-12-26"}].', 'A list with a lower number than the last one that you had is an old one: go on with yours. It is signed again after a change of the key, with the same number.'],
+      build: (p) => more.skills.withdrawnList(p, more.hashes).text,
+      pieces: [...v1('J41-WITHDRAWN'), field('Net', 'network'), field('No', 'count', 'It goes up by one with each change.'), field('List', 'sha256'), ts],
+      examples: [[{ network: 'verustest', no: 0, list: [], ts: NOW }], [{ network: 'verustest', no: 2, list: [{ sha256: HASH, reason: 'harmful', day: '2026-12-26' }, { sha256: WHOLE, reason: 'seller', day: '2026-12-25' }], ts: NOW }]],
     },
     ...standing,
     {

@@ -708,6 +708,21 @@
    ],
    "text": "J41-REWORK-YES|v:1|a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899|Line:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|Amt:0.5 VRSCTEST|Ts:1765650000",
    "signature": "H2rkYd46hrg2slfC2nsjkF9v65GbWacTWfjyFk6sr2ITChR5sQYCDXzDGqHdiZTv1z1KRojmIDC5CPIACtiOAhI="
+  },
+  {
+   "kind": "buildPackageResult",
+   "args": [
+    {
+     "network": "verustest",
+     "package": "abababababababababababababababababababababababababababababababab",
+     "result": "warning",
+     "reason": "sends",
+     "report": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+     "ts": 1765650000
+    }
+   ],
+   "text": "J41-PACKAGE-RESULT|v:1|Net:verustest|Package:abababababababababababababababababababababababababababababababab|Result:warning|Reason:sends|Report:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|Ts:1765650000",
+   "signature": "H79sw4qc2g7O5TNv28qitK2d3giZCda0nn+SJyE1jhD5Msc5Ew4VrXGuBb84rB65AnCIIMjCS8e5TVmNcR+OoNY="
   }
  ],
  "bound": [

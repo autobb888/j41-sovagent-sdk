@@ -194,6 +194,18 @@
   "nonce": {
    "pattern": "^(?:[0-9A-Za-z_-]{1,128})$",
    "what": "Random, and it counts once."
+  },
+  "network": {
+   "pattern": "^(?:verustest|verus)$",
+   "what": "The chain, as the programs of Verus call it."
+  },
+  "packageResult": {
+   "pattern": "^(?:nothing-found|warning)$",
+   "what": "Nothing was found, or a warning. Never that it is safe."
+  },
+  "packageReason": {
+   "pattern": "^(?:not_said|orders|takes|sends|harms|hides|other)$",
+   "what": "Why somebody warns. `results` in skills.json has the words for each."
   }
  },
  "texts": [
@@ -3009,6 +3021,160 @@
       }
      ],
      "text": "J41-FRESH|iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|4|1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-PACKAGE-RESULT|v:1",
+   "state": "used",
+   "signedBy": "whoever looked at the package",
+   "what": "What somebody found in a skill package. Everybody can read it, with the VerusID that signed it.",
+   "builder": "buildPackageResult",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-PACKAGE-RESULT"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Net",
+     "value": "network"
+    },
+    {
+     "name": "Package",
+     "value": "sha256",
+     "what": "SHA-256 of the packed file: `edition.sha256` in the catalog."
+    },
+    {
+     "name": "Result",
+     "value": "packageResult"
+    },
+    {
+     "name": "Reason",
+     "value": "packageReason",
+     "nothing": "-"
+    },
+    {
+     "name": "Report",
+     "value": "sha256",
+     "what": "SHA-256 of what they wrote about it. They keep the report itself.",
+     "nothing": "-"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-PACKAGE-RESULT\\|v:1\\|Net:(?:verustest|verus)\\|Package:(?:[0-9a-f]{64})\\|Result:(?:nothing-found|warning)\\|Reason:(?:not_said|orders|takes|sends|harms|hides|other|-)\\|Report:(?:[0-9a-f]{64}|-)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "notes": [
+    "A warning has a reason, and \"nothing-found\" has none. The reason `other` needs a report. A later one of the same VerusID on the same package takes the place of the one before."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "package": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "result": "nothing-found",
+       "reason": null,
+       "report": null,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-PACKAGE-RESULT|v:1|Net:verustest|Package:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Result:nothing-found|Reason:-|Report:-|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "package": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "result": "warning",
+       "reason": "sends",
+       "report": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-PACKAGE-RESULT|v:1|Net:verustest|Package:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Result:warning|Reason:sends|Report:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Ts:1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-WITHDRAWN|v:1",
+   "state": "used",
+   "signedBy": "Junction41's VerusID, as data",
+   "what": "The whole list of the skill packages that were withdrawn. A program asks for it once a day and before it adds a skill, and adds none that is on it.",
+   "builder": "withdrawnList",
+   "maxAge": null,
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-WITHDRAWN"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Net",
+     "value": "network"
+    },
+    {
+     "name": "No",
+     "value": "count",
+     "what": "It goes up by one with each change."
+    },
+    {
+     "name": "List",
+     "value": "sha256"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-WITHDRAWN\\|v:1\\|Net:(?:verustest|verus)\\|No:(?:0|[1-9][0-9]*)\\|List:(?:[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "notes": [
+    "`List` is SHA-256 of the list as compact JSON, sorted by `sha256`: [{\"sha256\":…,\"reason\":…,\"day\":\"2026-12-26\"}].",
+    "A list with a lower number than the last one that you had is an old one: go on with yours. It is signed again after a change of the key, with the same number."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "no": 0,
+       "list": [],
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-WITHDRAWN|v:1|Net:verustest|No:0|List:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "no": 2,
+       "list": [
+        {
+         "sha256": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+         "reason": "harmful",
+         "day": "2026-12-26"
+        },
+        {
+         "sha256": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+         "reason": "seller",
+         "day": "2026-12-25"
+        }
+       ],
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-WITHDRAWN|v:1|Net:verustest|No:2|List:e92356095c2761c163b192515ecf3148490c496278ff3adb9c37e1427ed69955|Ts:1766469600"
     }
    ]
   },

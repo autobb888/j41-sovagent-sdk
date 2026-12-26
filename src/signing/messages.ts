@@ -215,3 +215,4 @@ export * from './program-messages';
 // The order of a hire that Junction41 can read, in its new form, and the seller's yes to it.
 export * from './hire-v1';
 export * from './steps-v1';
+export { buildPackageResult } from '../sovskills/signed';

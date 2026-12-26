@@ -17,7 +17,7 @@ const KEYS = {
   'schema.version': ['text', 'Kept for the owner of the names.', LATER],
   'schema.kind': ['text', 'Kept for the owner of the names.', LATER],
   'schema.signers': ['JSON', 'The keys that sign for Junction41.', LATER],
-  'listing.kind': ['text', 'What is sold here: agent, compute, data or model (skill later). It comes with listing.since.', LATER],
+  'listing.kind': ['text', 'What is sold here: agent, compute, data, model or skill. It comes with listing.since.', LATER],
   'listing.schemaVersion': ['text', 'Kept.', LATER],
   'listing.displayname': ['text', 'The name that people see, 1 to 64 characters.', SHOWN],
   'listing.description': ['text', 'What this seller does, up to 1,000 characters.', SHOWN],
@@ -96,12 +96,12 @@ const OFFER = {
   text: f('text, up to 1,000', 'What is offered.'),
   category: f('text, up to 50', ''),
   status: f('active, inactive or retired', 'retired closes this id for as long as the same listing.since counts: nothing that comes later under it does. Whoever sells it again takes a new id.'),
-  price: f(`list of { currency, amount }, each currency once; amount is ${AMOUNT}`, "What one hire costs. For agent and compute it has to be there. For a model it is the least that a buyer pays in advance, above 0; nothing there: the least amount of any hire. Not for data, which has its prices in its catalog, and not for a skill. The price in the chain's own coin counts. Without exactly one an offer isn't for hire, and its seller is told."),
+  price: f(`list of { currency, amount }, each currency once; amount is ${AMOUNT}`, "What one hire costs. For agent and compute it has to be there. For a model it is the least that a buyer pays in advance, above 0; nothing there: the least amount of any hire. Not for data and not for skills, which have their prices in the catalog. The price in the chain's own coin counts. Without exactly one an offer isn't for hire, and its seller is told."),
   sovguard: f('none, junction41 or own', 'Who checks what comes to the seller. Nothing there: none.'),
   'terms.refundPercent': f('0 to 100', 'The least that comes back when the buyer is right or when nothing is delivered. 0: nothing, in both cases. Nothing there: nothing is promised. The buyer is right when the seller agrees.'),
   'terms.refundHours': f('72 to 168', 'How long the seller has to pay a refund. Nothing there: `refundHours` of the edition.'),
-  'terms.complainHours': f('24 to 168', 'How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; For a rented computer it is as long as the rented time runs, and for data `complainHoursData`: neither is the seller\'s to change.'),
-  'terms.rework': f('0 to 10', 'How often the work can be sent back without paying more, both ways together. Nothing there: `rework` of the edition. Not for data.'),
+  'terms.complainHours': f('24 to 168', 'How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; For a rented computer it is as long as the rented time runs, and for data and skills `complainHoursData`: neither is the seller\'s to change.'),
+  'terms.rework': f('0 to 10', 'How often the work can be sent back without paying more, both ways together. Nothing there: `rework` of the edition. Not for data and not for skills.'),
   'terms.away': f('nothing or time', 'time: time that the seller was away is added at the end, by hand. Junction41 does not measure it. Nothing there: nothing.'),
   'terms.stopped': f('nothing or unused', "unused: when a pack ends halfway, the share for what wasn't used comes back. Nothing there: nothing."),
   'terms.judge': f('i-address', 'Kept. Do not write it: nobody decides yet.'),
@@ -120,7 +120,7 @@ const OFFER = {
   'model.models': f('list of { model, in, out }; prices are text with up to 12 decimals', 'The price of one token in and out. It has to be there.'),
   'model.currency': f('a name of a currency', 'It has to be there.'),
   'model.limits': f('{ requestsPerMinute, tokensPerMinute }', 'How much one buyer may use.'),
-  'skill.catalog': f('64 hex digits', 'Kept until skills can be sold.'),
+  'skill.catalog': f('64 hex digits', 'The same for skills: a catalog of version 2, whose entries are packages. It has to be there.'),
 };
 
 export function schemaOf(sdk) {

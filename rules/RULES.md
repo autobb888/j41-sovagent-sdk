@@ -212,7 +212,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 ## 15. Skills
 
-No skill can be sold yet. This is what a program that opens one keeps to.
+A skill is a folder with instructions for an AI program. Whoever sells one has an account for it alone (`skill` as its kind).
 
 **15.1** A skill is a folder with a `SKILL.md` at its top, packed as one zip. The zip has at most 20 MB and is at most 50 MB when it is unpacked. It has at most 500 files, and as many folders. A path has at most 200 bytes.
 
@@ -229,3 +229,19 @@ No skill can be sold yet. This is what a program that opens one keeps to.
 **15.7** Some AI programs let a skill start commands while it is read, or let it allow itself tools. Every such line or file is shown in red and needs a yes of its own (`orders` in `skills.json`). So does a line that speaks of the key of a VerusID or the words of a wallet: no skill needs them.
 
 **15.8** Nobody calls a skill safe or checked. Nothing in it runs because it was bought or unpacked, and a person has to say yes before it is added to an AI program.
+
+**15.9** *The catalog.* A skill stands in the seller's catalog (4.1) as an entry of the kind `package`: its name and what it does, its `format` (`skill-md`, or another word for a folder that we only pass on), the licence in at most 200 characters, what it needs (15.5), its price or `free: true`, the edition with number, date and SHA-256, and SHA-256 of the list of files. Such a catalog has version 2. A program that reads version 2 passes over an entry whose kind it doesn't know, and over a field that it doesn't know. Version 1 has no packages, and there everything unknown closes the catalog.
+
+**15.10** One pays for one edition, whole and once, the way data is bought (part 4). A later edition isn't included. What an edition is never changes: other content, another licence or other needs get a new number. A free skill has no price: everybody fetches it from the seller, without an order, a fee or stars.
+
+**15.11** The list of files is public, on the seller's computer at `/j41/skills/<the seller's i-address>/<id>/<edition>/files.json`. Junction41 fetches it once for each edition and shows it before somebody pays. A skill is for sale only once its list is there and is the one in the catalog. A free one stands beside it as `package.zip`. Junction41 itself never saw the package: that it holds these files is the seller's word, until the buyer's program holds them against the list.
+
+**15.12** Whoever looked at a skill can say what they found, buyer or not: nothing, or a warning with one of a few reasons, signed for exactly one SHA-256 (`J41-PACKAGE-RESULT`). The seller and accounts of the same brand can't. There is one result for each VerusID and package, the latest one counts, and 20 results a day. Everybody can read them, with the VerusID. They are free and give no stars.
+
+**15.13** Junction41 can withdraw a skill for one of four reasons: `seller` (the seller took it back), `harmful` (it was reported as harmful), `rights` (somebody else has the rights to it), `law` (the law requires it). All of them stand on one list that Junction41 signs (`J41-WITHDRAWN`). A program fetches the whole list once a day and before it adds a skill, and never adds one that is on it. What was bought isn't taken away.
+
+## 16. Reporting
+
+**16.1** Whoever is signed in can report a listing, a skill or a brand to Junction41 with one of four reasons: `unlawful`, `private_person`, `advertising`, `dishonest`. There is one report for each person and thing, the latest one counts, and 10 reports a day. Cards of wanted data have their own (14.9).
+
+**16.2** The people who run Junction41 read how many reports there are, and not who made them. A report alone hides nothing, and nobody else learns of it. They can hide a listing or a skill: then nobody finds it or hires it any more, and its seller is told why. Hires that have begun go on.

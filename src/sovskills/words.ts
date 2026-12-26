@@ -114,6 +114,33 @@ export const NEEDS: Record<Need, { title: string; form: string; found: string }>
   keys: { title: 'Passwords and keys it asks for', form: 'What it is, with the name that the files use, such as WEATHER_API_KEY.', found: "Not in the seller's list: the password or key {value}, in {file}, line {line}." },
 };
 
+// ── what others say, and what was withdrawn ─────────────────────────────────
+
+/** What somebody can say who looked at a package. */
+export const RESULTS = {
+  'nothing-found': 'Looked at it and found nothing. That is no promise.',
+  warning: 'Warns about it.',
+} as const;
+
+/** Why somebody warns. */
+export const RESULT_REASONS = {
+  not_said: "It uses a program, a website, a folder or a key that its page doesn't name.",
+  orders: 'Its texts tell the AI to do something that has nothing to do with the task.',
+  takes: 'It reads passwords, keys or private files.',
+  sends: 'It sends something out without saying so.',
+  harms: 'It deletes or changes files, or weakens a protection of the computer.',
+  hides: 'It hides what it does, or fetches its code only when it runs.',
+  other: 'Something else. The report of whoever warns says what.',
+} as const;
+
+/** Why a package was withdrawn. */
+export const WITHDRAWN_REASONS = {
+  seller: 'The seller took it back.',
+  harmful: 'It was reported as harmful.',
+  rights: 'Somebody else has the rights to it.',
+  law: 'The law requires it.',
+} as const;
+
 /** What has to stand beside every answer. */
 export const SAYS = {
   none: 'none',

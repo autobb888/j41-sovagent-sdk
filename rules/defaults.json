@@ -151,6 +151,9 @@
   "skill-path": { "value": 200, "unit": "bytes", "rule": "15.1" },
   "skill-needs": { "value": 20, "unit": "entries", "rule": "15.5" },
   "skill-need": { "value": 100, "unit": "characters", "rule": "15.5" },
-  "skill-shown": { "value": 50, "unit": "findings", "rule": "15.6" }
+  "skill-shown": { "value": 50, "unit": "findings", "rule": "15.6" },
+  "skill-licence": { "value": 200, "unit": "characters", "rule": "15.9" },
+  "skill-results": { "value": 20, "unit": "results", "rule": "15.12" },
+  "reports": { "value": 10, "unit": "reports", "rule": "16.1" }
  }
 }
