@@ -152,6 +152,19 @@
   "skill-path": { "value": 200, "unit": "bytes", "rule": "15.1" },
   "skill-needs": { "value": 20, "unit": "entries", "rule": "15.5" },
   "skill-need": { "value": 100, "unit": "characters", "rule": "15.5" },
-  "skill-shown": { "value": 50, "unit": "findings", "rule": "15.6" }
+  "skill-shown": { "value": 50, "unit": "findings", "rule": "15.6" },
+  "packs": { "value": 5, "unit": "packs", "rule": "16.1" },
+  "pack-most": { "value": 50, "unit": "VRSCTEST", "rule": "16.1" },
+  "pack-sign": { "value": 10, "unit": "minutes", "rule": "16.2" },
+  "pack-pay": { "value": 7, "unit": "days", "rule": "16.2" },
+  "pack-fee": { "value": 5, "unit": "%", "rule": "16.3" },
+  "pack-fee-first": { "value": 100, "unit": "dollars", "rule": "16.3" },
+  "pack-fee-then": { "value": 2, "unit": "%", "rule": "16.3" },
+  "pack-fee-most": { "value": 150, "unit": "dollars", "rule": "16.3" },
+  "pack-ready": { "value": 10, "unit": "minutes", "rule": "16.4" },
+  "pack-begin": { "value": 7, "unit": "days", "rule": "16.6" },
+  "pack-return": { "value": 3, "unit": "days", "rule": "16.6" },
+  "pack-note": { "value": 3, "unit": "days", "rule": "16.8" },
+  "pack-answer": { "value": 3, "unit": "days", "rule": "16.9" }
  }
 }

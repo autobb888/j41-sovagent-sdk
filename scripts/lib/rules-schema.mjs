@@ -65,6 +65,9 @@ const KEPT = ['agent.access', 'delivery.', 'compute.', 'data.', 'skill.'];
 
 const f = (form, what, keptBy = LATER) => ({ form, what, keptBy });
 const AMOUNT = 'text with up to 8 decimals, as "0.5"';
+/** The same in an entry and in an offer: src/packs/packs.ts reads both. */
+const PACKS = [`up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is ${AMOUNT}`,
+  'Packs of a sovagent\'s work, as 50 questions in 30 days. To be sold: id is 1 to 16 of a-z, 0-9 and -, name one line of 1 to 60 characters, unit one word of 1 to 16 small letters, units 1 to 1,000,000, days 1 to 365, and the amount 0.5 to 50 of the chain\'s own coin. One that isn\'t so closes them all, and the rest of the listing stays.'];
 
 /** One entry of agent.services, as sellers write it today. */
 const ENTRY = {
@@ -86,6 +89,7 @@ const ENTRY = {
   resolutionWindow: f('minutes', 'How long the seller has for a refund, 72 to 168 hours.', J41),
   refundPolicy: f('{ policy, percent }', 'Older setups wrote it without asking, so it binds nobody.', NOBODY),
   costBreakdown: f('object', "The seller's own reckoning.", SHOWN),
+  packs: f(...PACKS, BOTH),
 };
 
 /** One value of listing.offer. The code that reads and writes it is src/offers/. */
@@ -103,9 +107,9 @@ const OFFER = {
   'terms.complainHours': f('24 to 168', 'How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; For a rented computer it is as long as the rented time runs, and for data `complainHoursData`: neither is the seller\'s to change.'),
   'terms.rework': f('0 to 10', 'How often the work can be sent back without paying more, both ways together. Nothing there: `rework` of the edition. Not for data.'),
   'terms.away': f('nothing or time', 'time: time that the seller was away is added at the end, by hand. Junction41 does not measure it. Nothing there: nothing.'),
-  'terms.stopped': f('nothing or unused', "unused: when a pack ends halfway, the share for what wasn't used comes back. Nothing there: nothing."),
+  'terms.stopped': f('nothing or unused', "unused: when the seller ends a pack halfway, the share for what wasn't used comes back. Nothing there: nothing.", BOTH),
   'terms.judge': f('i-address', 'Kept. Do not write it: nobody decides yet.'),
-  packs: f(`up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is ${AMOUNT}`, "Ready-made packs, as 50 questions in 30 days. Kept until packs can be sold."),
+  packs: f(...PACKS, BOTH),
   hosting: f('{ open: true or false, cut: 0 to 50, approval: auto or manual }', 'Whether others may show this listing, their share in percent, and whether the seller looks at each site first. Only with all three, and open true. Kept until that can be done.'),
   contract: f('anything', 'Standing access, kept until that can be done. Nobody reads it, and a reader of v 1 never refuses an offer for what stands there.'),
   'agent.length': f('text: whole minutes and m, from 60m to 10080m', 'How long a hire is. People see hours. Nothing there: `minutes` of the edition.'),

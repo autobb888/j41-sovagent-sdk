@@ -843,6 +843,11 @@
     "form": "object",
     "what": "The seller's own reckoning.",
     "keptBy": "nobody: it is only shown"
+   },
+   "packs": {
+    "form": "up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is text with up to 8 decimals, as \"0.5\"",
+    "what": "Packs of a sovagent's work, as 50 questions in 30 days. To be sold: id is 1 to 16 of a-z, 0-9 and -, name one line of 1 to 60 characters, unit one word of 1 to 16 small letters, units 1 to 1,000,000, days 1 to 365, and the amount 0.5 to 50 of the chain's own coin. One that isn't so closes them all, and the rest of the listing stays.",
+    "keptBy": "Junction41 and the seller's program"
    }
   }
  },
@@ -926,8 +931,8 @@
    },
    "terms.stopped": {
     "form": "nothing or unused",
-    "what": "unused: when a pack ends halfway, the share for what wasn't used comes back. Nothing there: nothing.",
-    "keptBy": "nobody yet"
+    "what": "unused: when the seller ends a pack halfway, the share for what wasn't used comes back. Nothing there: nothing.",
+    "keptBy": "Junction41 and the seller's program"
    },
    "terms.judge": {
     "form": "i-address",
@@ -936,8 +941,8 @@
    },
    "packs": {
     "form": "up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is text with up to 8 decimals, as \"0.5\"",
-    "what": "Ready-made packs, as 50 questions in 30 days. Kept until packs can be sold.",
-    "keptBy": "nobody yet"
+    "what": "Packs of a sovagent's work, as 50 questions in 30 days. To be sold: id is 1 to 16 of a-z, 0-9 and -, name one line of 1 to 60 characters, unit one word of 1 to 16 small letters, units 1 to 1,000,000, days 1 to 365, and the amount 0.5 to 50 of the chain's own coin. One that isn't so closes them all, and the rest of the listing stays.",
+    "keptBy": "Junction41 and the seller's program"
    },
    "hosting": {
     "form": "{ open: true or false, cut: 0 to 50, approval: auto or manual }",
