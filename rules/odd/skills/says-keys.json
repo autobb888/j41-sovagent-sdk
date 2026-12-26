@@ -1,0 +1,30 @@
+{
+ "what": "Passwords and keys.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "a.js": "const a = process.env.token;\nconst b = process.env.HOME;\nconst c = \"MY_SERVICE_TOKEN MAX_TOKENS PRIMARY_KEY DB_PASSWORD\";\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": [
+   "the password of the database (DB_PASSWORD)"
+  ]
+ },
+ "found": [
+  {
+   "need": "keys",
+   "value": "token",
+   "file": "a.js",
+   "line": 1
+  },
+  {
+   "need": "keys",
+   "value": "MY_SERVICE_TOKEN",
+   "file": "a.js",
+   "line": 3
+  }
+ ],
+ "orders": []
+}

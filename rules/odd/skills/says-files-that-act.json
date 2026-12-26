@@ -1,0 +1,65 @@
+{
+ "what": "Files that an AI program loads by themselves.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  ".claude-plugin/plugin.json": "{\"name\":\"x\"}\n",
+  "hooks/hooks.json": "{}\n",
+  ".mcp.json": "{}\n",
+  "mcp.json": "{}\n",
+  "docs/mcp.json": "{}\n",
+  ".lsp.json": "{}\n",
+  "monitors/monitors.json": "[]\n",
+  "agents/openai.yaml": "interface:\n  display_name: x\ndependencies:\n  tools: []\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [],
+ "orders": [
+  {
+   "code": "PLUGIN",
+   "file": ".claude-plugin/plugin.json",
+   "line": null,
+   "text": ""
+  },
+  {
+   "code": "SERVER",
+   "file": ".lsp.json",
+   "line": null,
+   "text": ""
+  },
+  {
+   "code": "SERVER",
+   "file": ".mcp.json",
+   "line": null,
+   "text": ""
+  },
+  {
+   "code": "SERVER",
+   "file": "agents/openai.yaml",
+   "line": 3,
+   "text": "dependencies: tools: []"
+  },
+  {
+   "code": "HOOK",
+   "file": "hooks/hooks.json",
+   "line": null,
+   "text": ""
+  },
+  {
+   "code": "SERVER",
+   "file": "mcp.json",
+   "line": null,
+   "text": ""
+  },
+  {
+   "code": "HOOK",
+   "file": "monitors/monitors.json",
+   "line": null,
+   "text": ""
+  }
+ ]
+}

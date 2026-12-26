@@ -1,6 +1,6 @@
 /**
  * src/sovdata/ is copied byte for byte into the backend and the website, where it runs in a browser worker. So it may
- * import only its own files, and use nothing that only Node has. src/keys/ goes to the backend under the same rule.
+ * import only its own files, and use nothing that only Node has. src/keys/ and src/sovskills/ go to other repos under the same rule.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +20,7 @@ function nodeOnlyNames(file: string, text: string): string[] {
   return found;
 }
 
-for (const [folder, one] of [['sovdata', 'part.ts'], ['keys', 'table.ts']]) {
+for (const [folder, one] of [['sovdata', 'part.ts'], ['keys', 'table.ts'], ['sovskills', 'package.ts']]) {
   test(`src/${folder} imports nothing outside its folder and no Buffer, process or require`, () => {
     const dir = path.join(__dirname, '..', 'src', folder);
     const names = fs.readdirSync(dir);

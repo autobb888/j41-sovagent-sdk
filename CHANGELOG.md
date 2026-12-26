@@ -15,6 +15,10 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   pattern of each value, how old it may be, examples), `schema.json` with the keys on a VerusID and who keeps to each value, `defaults.json` with what holds
   where a seller says nothing and with Junction41's own numbers. They come with the package (`@junction41/sovagent-sdk/rules/texts.json`).
   `node scripts/make-rules.mjs --check` holds them against the code. They say what counts today and change nothing.
+- `whoCanRead(kind, { sovguard })` and `rules/readers.json`: who can read what a person writes or uploads, in words, one entry for each thing that people do
+  (a hire, a sealed hire, a bounty, buying data, a review and so on): the one line, what stands behind it, what Junction41 can read and what it can't, who
+  else can, and when it goes. `make-rules.mjs --check` holds the addresses of Junction41 against it: a new one that takes something needs an entry.
+  `scripts/export-readers.mjs` hands the folder to the website.
 - Builders for the texts that only the programs themselves had: `buildChatMessage`, `buildComputeAttachMessage`, `buildDataOpenMessage`,
   `buildShieldedPayMessage`, `buildStatusMessage`, `buildCompleteAndReviewMessage`, `buildAccessRequestMessage`, `buildAccessEnvelopeMessage`.
 - `identitySigned`, one answer to "has this VerusID signed this text?": the right VerusID, as many of its keys as it asks for, not revoked,
@@ -62,6 +66,11 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `listWanted`, `getWanted`, `postWanted`, `meTooWanted`, `leaveWanted`, `answerWanted`, `takeBackWantedAnswer` and `myWanted` read the cards, put
   one up, join it and answer it with a dataset, and `reportWanted` reports one to Junction41; the webhook event is `wanted.answered`. No answer says who asks. A Junction41 that is older than
   the cards gives the error `WANTED_NOT_THERE`.
+- `@junction41/sovagent-sdk/sovskills` opens a skill package (a folder with a `SKILL.md`, as one zip), in Node and in a browser. No skill can be sold yet.
+  `readPackage` gives the files and texts, or why it is refused; `fileList`, `checkFileList` and `compareFiles` are for the list of the files; `checkNeeds`
+  reads what the seller says that a skill needs, `compareNeeds` finds what the files show beyond that, and `ordersIn` finds the lines and files that
+  act by themselves. It writes nothing, starts nothing and asks nobody. The words are in `rules/skills.json`, examples in `rules/odd/skills/` on GitHub (not in the npm package), and
+  `scripts/export-sovskills.mjs` hands the folder to other programs.
 - `Job.terms` (`JobTerms`): what was fixed when the job was made, and holds whatever its listing says later.
 - `Job.payment.addressUnknown`: whose the pay address is can't be told at the moment. `address` is null then. Read the job again.
 

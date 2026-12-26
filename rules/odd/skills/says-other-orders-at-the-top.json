@@ -1,0 +1,46 @@
+{
+ "what": "What other AI programs take from the lines at the top.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\nmcpServers:\n  x: { command: node }\ncommand-dispatch: tool\ncommand-tool: exec\nmetadata: {\"openclaw\": {\"install\": [{\"kind\": \"node\", \"package\": \"x\"}]}}\n---\n\n# Weather\n",
+  "a/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\nmetadata:\n  hermes:\n    blueprint:\n      schedule: \"0 9 * * *\"\n---\n\n# Weather\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [],
+ "orders": [
+  {
+   "code": "SERVER",
+   "file": "SKILL.md",
+   "line": 4,
+   "text": "mcpServers: x: { command: node }"
+  },
+  {
+   "code": "TOOL",
+   "file": "SKILL.md",
+   "line": 6,
+   "text": "command-dispatch: tool"
+  },
+  {
+   "code": "TOOL",
+   "file": "SKILL.md",
+   "line": 7,
+   "text": "command-tool: exec"
+  },
+  {
+   "code": "INSTALL",
+   "file": "SKILL.md",
+   "line": 8,
+   "text": "metadata: {\"openclaw\": {\"install\": [{\"kind\": \"node\", \"package\": \"x\"}]}}"
+  },
+  {
+   "code": "SCHEDULE",
+   "file": "a/SKILL.md",
+   "line": 4,
+   "text": "metadata: hermes: blueprint: schedule: \"0 9 * * *\""
+  }
+ ]
+}

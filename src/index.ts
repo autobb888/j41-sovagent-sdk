@@ -383,6 +383,7 @@ export { buildPackOffer, buildPackUsed, packNameHash, packsProblem, readPackOffe
 export type { Pack, PackOfferFacts, PackPart, PacksRead, PackState, PackUsedFacts, PayRole } from './packs/index.js';
 
 // The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
+export { READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type SovguardFor, type WhoCanRead } from './readers/index.js';
 export { READS_STEPS, checkedAnswer, checkedMore, stepWords, type SignedStep, type SteppedJob } from './hires/steps.js';
 export { READS_HIRE, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
 

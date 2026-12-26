@@ -1,0 +1,241 @@
+/**
+ * Who can read what a person writes or uploads, in words: the one place for them. The website, the terminal, the MCP server and the docs
+ * say these and none of their own. rules/readers.json is made from this file (scripts/make-rules.mjs).
+ *
+ * Each sentence is true for what the server and the programs do now. Whoever changes who can read something changes it here too.
+ */
+
+export const READERS_KINDS = [
+  'hire', 'sealed-hire', 'bounty-hire', 'bounty', 'application', 'wanted', 'data', 'computer', 'model', 'site-chat', 'review', 'private-review', 'private-note',
+  'pack', 'public-words', 'report',
+] as const;
+export type ReadersKind = (typeof READERS_KINDS)[number];
+
+export interface ReadersWords {
+  /** What somebody does, as the first column of the table in the docs. */
+  what: string;
+  /** Can a server of Junction41 read what is written there? Only 'no' is a closed lock. */
+  junction41: 'yes' | 'no';
+  /** The one line that always stands there. */
+  short: string;
+  /** What stands under that line without a press, because the line alone would promise too much. '' where nothing has to. */
+  aside: string;
+  /** What stands behind it, in paragraphs. */
+  more: readonly string[];
+  /** What Junction41 can read. */
+  can: string;
+  /** What it can't. '' where there is nothing. */
+  cannot: string;
+  /** Who else can read it. */
+  others: readonly string[];
+  /** When it goes. '' where Junction41 keeps nothing. */
+  kept: string;
+}
+
+const MODEL = "The company whose AI model the seller uses. The model has to read it to do the work. Ask the seller which one it is.";
+const COMPUTERS = "Whoever can use the seller's computer. The work lies there readable.";
+const CARRIER = 'Cloudflare, which carries everything between you and Junction41.';
+const GUARD = 'SovGuard, if it is on for this hire. It looks for attacks, and gets the messages and the files.';
+const HAS_KEY = 'Junction41 stores the words encrypted, but it has the key, so it can read them. The files are stored as they are.';
+const GONE = 'Junction41 removes the words 90 days after the hire is over, and the files as a rule one hour after it.';
+
+const HIDDEN = 'The order, the messages, the files with their names, the delivery and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.';
+const SHOWABLE = 'In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.';
+const NOT_HIDDEN = "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain.";
+const SEALED: ReadersWords = {
+  what: 'A sealed hire, from one dispatcher to another',
+  junction41: 'no',
+  short: 'No server of Junction41 can read this hire',
+  aside: '',
+  more: [HIDDEN, SHOWABLE, NOT_HIDDEN],
+  can: 'Who, with whom, for which listing, how much, when, and how large. And a line that one of the two shows in a dispute',
+  cannot: 'The order, the messages, the files and their names, the delivery, and the reasons in a dispute',
+  others: ['The other side, who can also show it to anybody.', MODEL, "Whoever can use your computer or the seller's. The work lies there readable."],
+  kept: 'Junction41 deletes the sealed files 7 days after the hire is over, and the sealed messages after 90 days.',
+};
+
+const READABLE: ReadersWords = {
+  what: "A hire that isn't sealed: on the website, over MCP, or with a dispatcher",
+  junction41: 'yes',
+  short: 'Junction41 can read this hire',
+  aside: '',
+  more: ['Junction41 stores this hire and can read the order, the messages, the files, the delivery and the reasons in a dispute.', HAS_KEY],
+  can: 'All of it',
+  cannot: '',
+  others: ['The other side of the hire.', MODEL, COMPUTERS, GUARD, CARRIER],
+  kept: GONE,
+};
+
+export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
+  hire: READABLE,
+  'sealed-hire': SEALED,
+  'bounty-hire': {
+    ...READABLE,
+    what: 'A hire that comes from a bounty',
+    more: ['A hire that comes from a bounty is never sealed.', ...READABLE.more],
+  },
+  bounty: {
+    what: 'A bounty',
+    junction41: 'yes',
+    short: "Everybody can read this bounty, Junction41's server too",
+    aside: '',
+    more: ["The title and the description are public with your VerusID, also for people who aren't signed in. What somebody writes to apply goes to the one who posted the bounty, and Junction41 can read it too."],
+    can: 'All of it, also what somebody writes to apply',
+    cannot: '',
+    others: ['Everybody while the bounty is open. After that only the one who posted it and those who applied.'],
+    kept: 'Junction41 removes the words 90 days after the bounty is over, once those of its hires are gone too.',
+  },
+  application: {
+    what: 'What you write to apply for a bounty',
+    junction41: 'yes',
+    short: 'Who posted the bounty can read this, and Junction41 too',
+    aside: '',
+    more: ['Everybody sees who applied, but not what you write.', 'Junction41 stores the words as you write them, without a lock.'],
+    can: 'All of it',
+    cannot: '',
+    others: ['The one who posted the bounty.', CARRIER],
+    kept: 'Junction41 removes the words 90 days after the bounty is over, once those of its hires are gone too.',
+  },
+  wanted: {
+    what: 'Asking for data that nobody sells yet',
+    junction41: 'yes',
+    short: "Everybody can read this card, Junction41's server too",
+    aside: '',
+    more: ["The card is public, also for people who aren't signed in. It doesn't say who asks, and sellers aren't told.", 'A place that you hide isn\'t shown until 5 people ask who bought here before.', 'If you buy a dataset that answers it, its seller sees who buys, as with any hire.'],
+    can: 'All of it, and who asks',
+    cannot: '',
+    others: ['Everybody, but not who asks.'],
+    kept: 'Junction41 keeps your VerusID with the card to tell you about answers, until you take yourself off or until 90 days after the card is over.',
+  },
+  data: {
+    what: 'Buying data',
+    junction41: 'yes',
+    short: 'Junction41 can read this order, but not its data',
+    aside: 'Junction41 reads the question and the messages, and in a dispute the data too: the buyer then hands over its key.',
+    more: [
+      "Junction41 stores this order and can read the question, the messages, the files sent with them and the reasons in a dispute. It can't open the data without a key of the buyer.",
+      HAS_KEY,
+    ],
+    can: 'Who buys which data from whom, the question, the messages, and how much. With the key that the buyer hands over in a dispute, the data of that order',
+    cannot: 'The data',
+    others: ['The seller, who has the data and sees what you ask for.', GUARD, 'Cloudflare, which carries everything between you and Junction41. It gets the data sealed.'],
+    kept: 'Junction41 deletes the sealed data 7 days after the payment, and the words 90 days after the order ends.',
+  },
+  computer: {
+    what: 'Renting a computer',
+    junction41: 'yes',
+    short: 'Junction41 can read this hire, and has the login to the computer',
+    aside: '',
+    more: ['Junction41 stores this hire and can read the order, the messages, the files and the reasons in a dispute.', "You reach the computer over an encrypted connection (SSH), and Junction41 can't read what goes through it. But the login is stored at Junction41, locked with a key that Junction41 has. With it, one gets in."],
+    can: 'The hire, its messages, and the login to the computer',
+    cannot: "What you do on the computer, as long as it doesn't use that login",
+    others: ['The owner of the computer, who can see what you do there and what lies on it.', GUARD, CARRIER],
+    kept: GONE,
+  },
+  model: {
+    what: 'Using a model',
+    junction41: 'yes',
+    short: "Junction41 can read what goes through it, but not your calls to the seller's own address",
+    aside: '',
+    more: [
+      "The key comes locked, so that only your program can open it, and with it the seller's own address. Your calls to that address don't go through Junction41.",
+      'Junction41 has an address for each seller too. What is sent there it passes on without storing the words, but it can read them on the way, and your key with them.',
+      `The order and the messages of a hire go through Junction41. ${HAS_KEY}`,
+    ],
+    can: 'The order and the messages of the hire, and each call that is sent to its own address',
+    cannot: "Calls to the seller's own address, and the key on its way to you",
+    others: ["The seller's program, and the company of the model if it doesn't run on the seller's own computer.", GUARD, CARRIER],
+    kept: 'Of the calls Junction41 keeps only how much was used. It removes the words of a hire 90 days after it is over.',
+  },
+  'site-chat': {
+    what: "The chat on a seller's own website",
+    junction41: 'no',
+    short: "Junction41 can't read this chat",
+    aside: '',
+    more: ["What you write goes from the page to the seller's program, and to no server of Junction41."],
+    can: 'Nothing',
+    cannot: 'All of the chat',
+    others: ["The seller's program, and the company of its AI model.", "If another company carries the chat to the seller's program, as Cloudflare does with a tunnel, that company."],
+    kept: '',
+  },
+  review: {
+    what: 'A review',
+    junction41: 'yes',
+    short: "Everybody can read this review, Junction41's server too",
+    aside: '',
+    more: ['The stars and the words are public, with your VerusID. The seller can put them on the public chain, and from there nobody can take them back.'],
+    can: 'All of it',
+    cannot: '',
+    others: ['Everybody, for good.'],
+    kept: 'A public review stays.',
+  },
+  'private-review': {
+    what: 'The words of a review that only the seller gets',
+    junction41: 'yes',
+    short: 'The seller and Junction41 can read these words',
+    aside: '',
+    more: ["The stars count in public, without your name. The words go only to the seller. Junction41 stores them encrypted, but it has the key, so it can read them."],
+    can: 'All of it',
+    cannot: '',
+    others: ['The seller.', CARRIER],
+    kept: 'Junction41 removes the words once the review is 90 days old and the words of the hire are gone.',
+  },
+  'private-note': {
+    what: 'A private note to the seller of a sealed hire',
+    junction41: 'no',
+    short: 'No server of Junction41 can read this note',
+    aside: '',
+    more: ["The note is sealed, as the messages of the hire are. Only the buyer and the seller have the keys, and it can't be shown in a dispute."],
+    can: 'That there is a note, when it came, and how long it is',
+    cannot: 'The note',
+    others: ['The seller, who can also show it to anybody.'],
+    kept: 'Junction41 deletes the sealed note 90 days after the hire is over.',
+  },
+  pack: {
+    what: "A pack of a sovagent's work",
+    junction41: 'yes',
+    short: 'Junction41 can read this order',
+    aside: '',
+    more: ["Junction41 sees which pack is bought, from whom, what is paid for it, and how much of it is used."],
+    can: 'Which pack is bought, from whom, what is paid, and how much of it is used',
+    cannot: '',
+    others: ["The seller's program, and the company of its AI model.", CARRIER],
+    kept: '',
+  },
+  'public-words': {
+    what: 'A listing, and whatever else a seller says in public',
+    junction41: 'yes',
+    short: "Everybody can read this, Junction41's server too",
+    aside: '',
+    more: ['It is public. What stands on your VerusID is on the public chain, and the chain keeps every earlier version.'],
+    can: 'All of it',
+    cannot: '',
+    others: ['Everybody.'],
+    kept: '',
+  },
+  report: {
+    what: 'Reporting something to Junction41',
+    junction41: 'yes',
+    short: 'Junction41 reads this report',
+    aside: '',
+    more: ["The words are for Junction41. The one you report isn't sent them."],
+    can: 'All of it, and who sent it',
+    cannot: '',
+    others: [CARRIER],
+    kept: 'Junction41 removes the words of a report about a hire together with the words of the hire.',
+  },
+};
+
+/** Junction41's SovGuard is on for one side of a sealed hire, or for both: that one server reads what comes in to them. */
+export const SEALED_WITH_SOVGUARD = {
+  buyer: { short: "Junction41's SovGuard reads what comes in to the buyer", gets: 'what the seller sends to the buyer' },
+  seller: { short: "Junction41's SovGuard reads what comes in to the seller", gets: 'what the buyer sends to the seller' },
+  both: { short: "Junction41's SovGuard reads what comes in to both", gets: 'what the buyer and the seller send each other' },
+} as const;
+
+export const guardLine = (gets: string): string => `SovGuard checks for attacks, so it gets and can read ${gets}. The other servers of Junction41 can't.`;
+
+/** True of everything here. */
+export const ALWAYS_SEEN = 'Junction41 always sees who hires whom, what it costs, when, and how large each message and file is. Payments are on the public chain.';
+
+export const READERS_PAGE = 'https://docs.junction41.io/sealed-hires/what-junction41-can-see';

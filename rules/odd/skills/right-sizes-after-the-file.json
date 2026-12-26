@@ -1,0 +1,20 @@
+{
+ "what": "A zip that was written in one go: the sizes stand behind each file, with their mark and without.",
+ "zip": "UEsDBBQACAAIAAAAgV0AAAAAAAAAAAAAAAAIAAAAU0tJTEwubWRVzcEOgjAQhOH7PsUknouAiQceQ2O4sshiG0NL2Jqmby8iHjxO5kt+Ywx5nqRBEo5WFhpE74ubowu+wZWzwoaE9foJJNYCNxW4iGTFQ8MkfRgyWJ+KMSx/PIxgDJwLMmuMDmj3El1efpPfIJKLdtsrboi6rutZLc052uBPu9LjQ2IxZ9RlfTZVbcrqI+kNUEsHCFnQQbGOAAAAyQAAAFBLAwQUAAgACAAAAIFdAAAAAAAAAAAAAAAADgAAAHNjcmlwdHMvZ2V0LnB5VYzLDsIgEADvfAXWC0TDxnjzV0wPtGwsCY91WRr5e+vR40wycz5BbwxLLIBl1zRkq+WuYqbKottoV905pbg4xnfHJkoRxyLm37oDK2Ex0yZC7QHgKTr8+EwJ3VozBD9g0pff0nl+7c/bbI/aB2NdwLUGNNaqL4DWZNl2AAAAjwAAAFBLAQIUAxQACAAIAAAAgV1Z0EGxjgAAAMkAAAAIAAAAAAAAAAAAAACkgQAAAABTS0lMTC5tZFBLAQIUAxQACAAIAAAAgV2A1mTZdgAAAI8AAAAOAAAAAAAAAAAAAACkgcQAAABzY3JpcHRzL2dldC5weVBLBQYAAAAAAgACAHIAAAByAQAAAAA=",
+ "read": {
+  "folder": "",
+  "files": [
+   {
+    "path": "SKILL.md",
+    "size": 201,
+    "sha256": "580780a5fbbb83b510510e1911a46522d0742746b52f72afa11c3423835ddccd"
+   },
+   {
+    "path": "scripts/get.py",
+    "size": 143,
+    "sha256": "28dad252bb6ea14cc725f24270ec891447f594596c45563e4088760fef2f1529"
+   }
+  ],
+  "filesSha256": "8f911e574d965853df3b2c8e8cd037e9269ae42b540cc9315e86d15edcce7a12"
+ }
+}

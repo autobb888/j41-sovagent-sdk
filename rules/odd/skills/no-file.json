@@ -1,0 +1,8 @@
+{
+ "what": "A zip without a file.",
+ "zip": "UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==",
+ "read": {
+  "refused": "EMPTY",
+  "file": null
+ }
+}

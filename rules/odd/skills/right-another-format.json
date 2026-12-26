@@ -1,0 +1,16 @@
+{
+ "what": "A folder of another format needs no SKILL.md. All other rules are the same.",
+ "format": "another",
+ "zip": "UEsDBBQAAAAIAAAAgV3i9h7NDAAAAAoAAAAJAAAAcnVsZXMudHh0c0pVKM7ILyrR4wIAUEsBAhQDFAAAAAgAAACBXeL2Hs0MAAAACgAAAAkAAAAAAAAAAAAAAKSBAAAAAHJ1bGVzLnR4dFBLBQYAAAAAAQABADcAAAAzAAAAAAA=",
+ "read": {
+  "folder": "",
+  "files": [
+   {
+    "path": "rules.txt",
+    "size": 10,
+    "sha256": "b95cca3523e8cadeeaedd66046b99d7733e53aff6ee3e8ddd18497d5de7a4b7e"
+   }
+  ],
+  "filesSha256": "5ca07794defaae6ca267de7d16ad61910ed054cf637711ae71c4abdc48aff52e"
+ }
+}

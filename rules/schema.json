@@ -916,7 +916,7 @@
    },
    "terms.complainHours": {
     "form": "24 to 168",
-    "what": "How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; for a rented computer as long as the rented time runs. For data it is `complainHoursData` and not the seller's to change.",
+    "what": "How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; For a rented computer it is as long as the rented time runs, and for data `complainHoursData`: neither is the seller's to change.",
     "keptBy": "nobody yet"
    },
    "terms.rework": {

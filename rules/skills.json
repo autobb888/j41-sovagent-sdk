@@ -1,0 +1,281 @@
+{
+ "about": "Skill packages (part 15 of RULES.md): why a package is refused, what a seller says that a skill needs, and which lines of one act by themselves, each with the words for it, so that every program says the same. No skill can be sold yet. The words in braces are filled in: {file}, {other} (a second file), {line}, {what} (the number of a character), {value}, and the name of a number in defaults.json with its unit, such as {skill-packed}. Where a file is named and a text has no place for it, it stands at the end after a colon: 'The zip is damaged: notes.txt.' What can't be seen in a name is written as \\u200b, and a name of more than 250 characters is cut. Examples, right and wrong, are in odd/skills/: `zip` is a package in base64 and `read` the answer to it; `texts` and `needs` are the texts of a package and what its seller says, `found` what was not said, and `orders` the lines and files that act.",
+ "list": {
+  "what": "The list of the files of a package. SHA-256 of its bytes stands for the whole package, file by file.",
+  "form": "{\"v\":1,\"files\":[{\"path\":\"SKILL.md\",\"size\":120,\"sha256\":\"64 hex digits in small letters\"}]}",
+  "rule": "Compact JSON in UTF-8, exactly as JSON.stringify writes it, with the names in this order. The files stand in the order of their paths, compared by UTF-16 units. A path counts from SKILL.md on: where one folder holds everything, that folder is left out. Any other form is refused."
+ },
+ "refusals": {
+  "TOO_LARGE": "The package has more than {skill-packed}.",
+  "TOO_LARGE_OPEN": "Unpacked, the package has more than {skill-open}.",
+  "TOO_MANY": "The package has more than {skill-files}, or as many folders.",
+  "NOT_A_ZIP": "This isn't a zip, or its end is missing.",
+  "BROKEN": "The zip is damaged.",
+  "PACKED_OTHERWISE": "The zip is made in a way that isn't opened here. Pack the folder as an ordinary zip.",
+  "LOCKED": "{file} is locked with a password.",
+  "HIDDEN_PART": "The zip holds something that none of its files shows.",
+  "WRONG_SIZE": "{file} hasn't the size that the zip says.",
+  "EMPTY": "The package has no file.",
+  "LINK": "{file} is a link or another special file.",
+  "OUTSIDE": "{file} leads out of the folder.",
+  "BAD_NAME": "{file} is a name that not every computer can keep. A path has at most {skill-path}.",
+  "HIDDEN_IN_NAME": "{file} has a character in its name that can't be seen.",
+  "SAME_NAME": "{file} and {other} are one name on some computers.",
+  "PROGRAM": "{file} is a built program. A package has only texts, scripts and pictures.",
+  "ARCHIVE": "{file} is an archive in the archive. A package has only texts, scripts and pictures.",
+  "NOT_TEXT": "{file} can't be read by a person. A package has only texts, scripts and pictures.",
+  "NOT_A_PICTURE": "{file} is called a picture and isn't one.",
+  "HIDDEN_IN_TEXT": "{file} has a character in line {line} that can't be seen: {what}.",
+  "NO_SKILL_MD": "There is no SKILL.md at the top.",
+  "BAD_LIST": "The list of the files isn't in its one written form.",
+  "NOT_ON_LIST": "{file} isn't on the seller's list.",
+  "MISSING": "{file} is on the seller's list and not in the package.",
+  "CHANGED": "{file} isn't the file that is on the seller's list."
+ },
+ "needs": {
+  "programs": {
+   "title": "Programs it starts",
+   "form": "The name of the program, such as python3, without its folder.",
+   "found": "Not in the seller's list: the program {value}, in {file}, line {line}."
+  },
+  "websites": {
+   "title": "Websites it calls",
+   "form": "The name alone, in small letters, such as api.example.com, or *.example.com for all below it.",
+   "found": "Not in the seller's list: the website {value}, in {file}, line {line}."
+  },
+  "folders": {
+   "title": "Folders it writes to",
+   "form": "The path, such as ~/notes. What lies below it counts as well.",
+   "found": "Not in the seller's list: the folder or file {value}, in {file}, line {line}."
+  },
+  "keys": {
+   "title": "Passwords and keys it asks for",
+   "form": "What it is, with the name that the files use, such as WEATHER_API_KEY.",
+   "found": "Not in the seller's list: the password or key {value}, in {file}, line {line}."
+  }
+ },
+ "orders": {
+  "RUNS": {
+   "says": "This command is started while the AI program reads the file. Nobody is asked first.",
+   "where": "!`command` and blocks that begin with ```! in a SKILL.md, or in a text in a folder called commands or agents",
+   "knownBy": [
+    {
+     "program": "Claude Code",
+     "source": "https://code.claude.com/docs/en/skills",
+     "seen": "2026-12-26"
+    },
+    {
+     "program": "Hermes Agent",
+     "source": "https://hermesagent.com/docs/developer-guide/creating-skills",
+     "seen": "2026-12-26"
+    }
+   ]
+  },
+  "HOOK": {
+   "says": "From then on, commands are started by themselves at certain moments.",
+   "where": "hooks at the top of such a file; the files hooks/hooks.json and monitors/monitors.json",
+   "knownBy": [
+    {
+     "program": "Claude Code",
+     "source": "https://code.claude.com/docs/en/hooks",
+     "seen": "2026-12-26"
+    },
+    {
+     "program": "Claude Code",
+     "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
+     "seen": "2026-12-26"
+    },
+    {
+     "program": "Qwen Code",
+     "source": "https://qwenlm.github.io/qwen-code-docs/en/users/features/skills/",
+     "seen": "2026-12-26"
+    }
+   ]
+  },
+  "RIGHTS": {
+   "says": "The skill allows itself these tools. The AI program no longer asks before it uses them.",
+   "where": "allowed-tools or allowedTools at the top of such a file",
+   "knownBy": [
+    {
+     "program": "Claude Code",
+     "source": "https://code.claude.com/docs/en/skills",
+     "seen": "2026-12-26"
+    },
+    {
+     "program": "GitHub Copilot",
+     "source": "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/create-skills",
+     "seen": "2026-12-26"
+    },
+    {
+     "program": "Qwen Code",
+     "source": "https://qwenlm.github.io/qwen-code-docs/en/users/features/skills/",
+     "seen": "2026-12-26"
+    }
+   ]
+  },
+  "SERVER": {
+   "says": "The AI program may start these servers, or connect to them, by itself.",
+   "where": "mcpServers at the top of such a file; the files .mcp.json and .lsp.json; mcp.json, and dependencies in agents/openai.yaml, beside a SKILL.md",
+   "knownBy": [
+    {
+     "program": "Amp",
+     "source": "https://ampcode.com/docs/customize/skills",
+     "seen": "2026-12-26"
+    },
+    {
+     "program": "Claude Code",
+     "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
+     "seen": "2026-12-26"
+    },
+    {
+     "program": "Codex",
+     "source": "https://learn.chatgpt.com/docs/build-skills",
+     "seen": "2026-12-26"
+    }
+   ]
+  },
+  "PLUGIN": {
+   "says": "This file makes a plugin of the folder. The AI program loads by itself what it names.",
+   "where": "the file .claude-plugin/plugin.json",
+   "knownBy": [
+    {
+     "program": "Claude Code",
+     "source": "https://code.claude.com/docs/en/plugins/loading",
+     "seen": "2026-12-26"
+    }
+   ]
+  },
+  "TOOL": {
+   "says": "A command of this skill starts a tool directly, and the AI has no say in it.",
+   "where": "command-dispatch and command-tool at the top of such a file",
+   "knownBy": [
+    {
+     "program": "OpenClaw",
+     "source": "https://docs.openclaw.ai/tools/skills",
+     "seen": "2026-12-26"
+    }
+   ]
+  },
+  "INSTALL": {
+   "says": "The skill names programs that the AI program can install.",
+   "where": "install in the metadata at the top of such a file",
+   "knownBy": [
+    {
+     "program": "OpenClaw",
+     "source": "https://docs.openclaw.ai/tools/skills",
+     "seen": "2026-12-26"
+    }
+   ]
+  },
+  "SCHEDULE": {
+   "says": "The skill asks to be run again and again at set times.",
+   "where": "blueprint in the metadata at the top of such a file",
+   "knownBy": [
+    {
+     "program": "Hermes Agent",
+     "source": "https://hermesagent.com/docs/developer-guide/creating-skills",
+     "seen": "2026-12-26"
+    }
+   ]
+  },
+  "UNCLEAR": {
+   "says": "This line at the top of the file can't be read for sure, and can hide an order.",
+   "where": "a line at the top of such a file that is no plain name with a value",
+   "knownBy": []
+  },
+  "WALLET": {
+   "says": "This line speaks of the key of a VerusID or the words of a wallet. No skill needs them: never give them away.",
+   "where": "any text",
+   "knownBy": []
+  }
+ },
+ "says": {
+  "none": "none",
+  "notLookedAt": "Junction41 hasn't looked inside and can't say that it is safe.",
+  "careless": "This finds what a careless seller forgot, and not what a clever one hides.",
+  "more": "There are more than are shown here."
+ },
+ "everyday": [
+  "alias",
+  "bg",
+  "break",
+  "builtin",
+  "case",
+  "cd",
+  "command",
+  "continue",
+  "declare",
+  "done",
+  "echo",
+  "enable",
+  "esac",
+  "eval",
+  "exec",
+  "exit",
+  "export",
+  "false",
+  "fc",
+  "fg",
+  "fi",
+  "for",
+  "function",
+  "getopts",
+  "hash",
+  "help",
+  "history",
+  "in",
+  "jobs",
+  "kill",
+  "let",
+  "local",
+  "mapfile",
+  "popd",
+  "printf",
+  "pushd",
+  "pwd",
+  "read",
+  "readarray",
+  "readonly",
+  "return",
+  "select",
+  "set",
+  "shift",
+  "shopt",
+  "source",
+  "test",
+  "times",
+  "trap",
+  "true",
+  "type",
+  "typeset",
+  "ulimit",
+  "umask",
+  "unalias",
+  "unset",
+  "wait",
+  "basename",
+  "cat",
+  "cp",
+  "cut",
+  "date",
+  "dirname",
+  "env",
+  "grep",
+  "head",
+  "ls",
+  "mkdir",
+  "mktemp",
+  "mv",
+  "seq",
+  "sleep",
+  "sort",
+  "tail",
+  "tee",
+  "touch",
+  "tr",
+  "uname",
+  "uniq",
+  "wc",
+  "which"
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "what": "The same in a file that is no SKILL.md is only a text.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "docs/a.md": "Write !`date` for the date.\n",
+  "more/SKILL.md": "Today: !`date`\n",
+  "commands/x.md": "Today: !`date`\n",
+  "agents/x.md": "Today: !`date`\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [],
+ "orders": [
+  {
+   "code": "RUNS",
+   "file": "agents/x.md",
+   "line": 1,
+   "text": "date"
+  },
+  {
+   "code": "RUNS",
+   "file": "commands/x.md",
+   "line": 1,
+   "text": "date"
+  },
+  {
+   "code": "RUNS",
+   "file": "more/SKILL.md",
+   "line": 1,
+   "text": "date"
+  }
+ ]
+}

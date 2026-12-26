@@ -1,0 +1,8 @@
+{
+ "what": "Zero bytes.",
+ "zip": "",
+ "read": {
+  "refused": "NOT_A_ZIP",
+  "file": null
+ }
+}

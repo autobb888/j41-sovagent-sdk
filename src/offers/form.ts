@@ -184,7 +184,8 @@ function together(o: any): string | null {
   const model = twice((o.model?.models ?? []).map((m: { model: string }) => m.model));
   if (model >= 0) return `model.models[${model}].model`;
   // Data has its own times, which are no seller's to change, and wrong data is sent again, not worked on.
-  if (kind === 'data') for (const field of ['complainHours', 'rework']) if (o.terms && Object.hasOwn(o.terms, field)) return `terms.${field}`;
+  // Who rents a computer can complain as long as the time runs.
+  for (const field of kind === 'data' ? ['complainHours', 'rework'] : kind === 'compute' ? ['complainHours'] : []) if (o.terms && Object.hasOwn(o.terms, field)) return `terms.${field}`;
   return null;
 }
 

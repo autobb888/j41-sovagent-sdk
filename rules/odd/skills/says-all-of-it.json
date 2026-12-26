@@ -1,0 +1,26 @@
+{
+ "what": "A seller who said everything.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n\n# Weather\n\nRun the script with the day:\n\n```bash\npython3 scripts/get.py 2026-12-01\n```\n",
+  "scripts/get.py": "#!/usr/bin/env python3\nimport sys, urllib.request\n\nprint(urllib.request.urlopen(\"https://api.example.com/day/\" + sys.argv[1]).read().decode())\n",
+  "scripts/save.sh": "#!/bin/bash\ncurl -H \"X-Key: $WEATHER_API_KEY\" https://api.example.com/x > ~/notes/weather.txt\n"
+ },
+ "needs": {
+  "programs": [
+   "Python",
+   "bash",
+   "curl"
+  ],
+  "websites": [
+   "*.example.com"
+  ],
+  "folders": [
+   "~/notes"
+  ],
+  "keys": [
+   "weather_api_key"
+  ]
+ },
+ "found": [],
+ "orders": []
+}
