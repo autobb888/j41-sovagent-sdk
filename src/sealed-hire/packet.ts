@@ -11,7 +11,6 @@ import { generateSealKeys, type SealKeyPair, type SealPublicKey } from '../crypt
 import { pad } from '../crypto/seal-v2/primitives';
 import { unwrapSecret, wrapSecret, type WrapContext } from '../crypto/seal-v2/wrap';
 import { decodeSealPublicKey, decodeWrap, encodeSealPublicKey, encodeWrap, wrapHash } from '../contracts/wire';
-import { canonicalJson } from '../sovdata/canonical';
 import { b64u, concat, equalText, hashOf, isHash, toHex, utf8 } from './format/bytes.js';
 import { SealedHireError } from './format/errors.js';
 import { buildAccept, jobRef, parseHireLine, type HireLine, type HireLineFacts } from './format/lines.js';
@@ -186,15 +185,4 @@ export function showOrder(p: { line: string; packet: string }, kHire: Uint8Array
   const line = parseHireLine(p.line);
   const { text, kd } = openPacketWithKey(line, p.packet, packetKey(kHire, line.hireNonce));
   return { text, kd: b64u(kd) };
-}
-
-/**
- * `Terms:` in the line: SHA-256 over the listing's whole entry, as it was read from the chain (canonical JSON, RFC 8785). The
- * buyer takes the entry that they read themselves, the seller the one that they publish.
- */
-export function listingTermsHash(entry: unknown): string {
-  try {
-    if (typeof entry === 'object' && entry !== null && !Array.isArray(entry)) return hashOf(utf8(canonicalJson(entry)));
-  } catch { /* below: something in it isn't JSON */ }
-  throw new SealedHireError('HIRE_VALUE', 'Terms');
 }

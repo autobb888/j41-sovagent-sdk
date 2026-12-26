@@ -28,10 +28,12 @@ test('export-sealed-hire copies the formats of a sealed hire, checks a copy, and
   assert.deepEqual(run('export-sealed-hire.mjs'), { status: 2, text: 'Usage: node scripts/export-sealed-hire.mjs [--check] <folder>\n' });
 });
 
-test('the copy works on its own: the folder imports its own files and @noble, and nothing of Node', () => {
+test('the copy works beside those of keys and sovdata: the folder imports its own files, these two and @noble, and nothing of Node', () => {
+  // Junction41 holds an order against the listing on the chain with the same code as the buyer's and the seller's program.
+  assert.ok(NAMES.includes('listing.ts'));
   for (const name of NAMES) {
     const text = fs.readFileSync(path.join(SOURCE, name), 'utf8');
-    for (const [, from] of text.matchAll(/^(?:import|export)[^;]*? from '([^']+)';/gms)) assert.match(from, /^(\.\/[a-z]+\.js|@noble\/(hashes|curves)\/[a-z0-9]+\.js)$/, `${name}: ${from}`);
+    for (const [, from] of text.matchAll(/^(?:import|export)[^;]*? from '([^']+)';/gms)) assert.match(from, /^(\.\/[a-z]+\.js|\.\.\/\.\.\/(keys\/index|sovdata\/canonical)\.js|@noble\/(hashes|curves)\/[a-z0-9]+\.js)$/, `${name}: ${from}`);
     assert.doesNotMatch(text, /\bimport\(|\brequire\(|\bBuffer\b|\bprocess\./, name);
   }
 });
