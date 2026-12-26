@@ -1,0 +1,56 @@
+{
+ "what": "The lines at the top count however the first line is written, and to the end of the file where no end is given.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "a/SKILL.md": "﻿---\nname: weather\ndescription: Says how the weather was.\nhooks: {}\n---\n\n# Weather\n",
+  "b/SKILL.md": "\n \n---\nname: weather\ndescription: Says how the weather was.\nhooks: {}\n---\n\n# Weather\n",
+  "c/SKILL.md": "----\nhooks: {}\n-----\nhooks: only a text\n",
+  "d/SKILL.md": "---\nhooks: {}\n...\nsome text\n",
+  "e/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\none: &x\n  install: []\nmetadata:\n  openclaw: *x\n---\n\n# Weather\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [],
+ "orders": [
+  {
+   "code": "HOOK",
+   "file": "a/SKILL.md",
+   "line": 4,
+   "text": "hooks: {}"
+  },
+  {
+   "code": "HOOK",
+   "file": "b/SKILL.md",
+   "line": 6,
+   "text": "hooks: {}"
+  },
+  {
+   "code": "HOOK",
+   "file": "c/SKILL.md",
+   "line": 2,
+   "text": "hooks: {}"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "d/SKILL.md",
+   "line": 1,
+   "text": "---"
+  },
+  {
+   "code": "HOOK",
+   "file": "d/SKILL.md",
+   "line": 2,
+   "text": "hooks: {}"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "e/SKILL.md",
+   "line": 6,
+   "text": "metadata: openclaw: *x"
+  }
+ ]
+}

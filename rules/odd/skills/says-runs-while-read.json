@@ -1,0 +1,42 @@
+{
+ "what": "A command in the text that some AI programs start while they read it.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n\nBranch: !`git status`\n\nHello `World!` and `x`. A sign: `!` or `?`.\n\n```!\nnode --version\n\ngit log -1\n```\n"
+ },
+ "needs": {
+  "programs": [
+   "node"
+  ],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [
+  {
+   "need": "programs",
+   "value": "git",
+   "file": "SKILL.md",
+   "line": 6
+  }
+ ],
+ "orders": [
+  {
+   "code": "RUNS",
+   "file": "SKILL.md",
+   "line": 6,
+   "text": "git status"
+  },
+  {
+   "code": "RUNS",
+   "file": "SKILL.md",
+   "line": 11,
+   "text": "node --version"
+  },
+  {
+   "code": "RUNS",
+   "file": "SKILL.md",
+   "line": 13,
+   "text": "git log -1"
+  }
+ ]
+}

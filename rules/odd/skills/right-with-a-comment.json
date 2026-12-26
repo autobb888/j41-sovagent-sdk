@@ -1,0 +1,20 @@
+{
+ "what": "A comment at the end of the zip and what a zip keeps beside a name, such as the time, change nothing.",
+ "zip": "UEsDBBQAAAAIAAAAgV1Z0EGxjgAAAMkAAAAIAAkAU0tJTEwubWRVVAUAAYDaLGlVzcEOgjAQhOH7PsUknouAiQceQ2O4sshiG0NL2Jqmby8iHjxO5kt+Ywx5nqRBEo5WFhpE74ubowu+wZWzwoaE9foJJNYCNxW4iGTFQ8MkfRgyWJ+KMSx/PIxgDJwLMmuMDmj3El1efpPfIJKLdtsrboi6rutZLc052uBPu9LjQ2IxZ9RlfTZVbcrqI+kNUEsDBBQAAAAAAAAAgV0AAAAAAAAAAAAAAAAJAAAAZW1wdHkudHh0UEsBAhQDFAAAAAgAAACBXVnQQbGOAAAAyQAAAAgACQAAAAAAAAAAAKSBAAAAAFNLSUxMLm1kVVQFAAGA2ixpUEsBAhQDFAAAAAAAAACBXQAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAKSBvQAAAGVtcHR5LnR4dFBLBQYAAAAAAgACAHYAAADkAAAADABtYWRlIGJ5IGhhbmQ=",
+ "read": {
+  "folder": "",
+  "files": [
+   {
+    "path": "SKILL.md",
+    "size": 201,
+    "sha256": "580780a5fbbb83b510510e1911a46522d0742746b52f72afa11c3423835ddccd"
+   },
+   {
+    "path": "empty.txt",
+    "size": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   }
+  ],
+  "filesSha256": "29ded7089191d098f08c93e6e21957438bd894e108f46ce528494215a7c185d4"
+ }
+}

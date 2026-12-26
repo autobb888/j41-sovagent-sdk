@@ -1,0 +1,62 @@
+{
+ "what": "Folders outside its own.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "a.sh": "cp a \"$HOME/.config/x/a\" ; cp b ${HOME}/.config/x/b; ls ~/.ssh/ /etc/hosts /dev/null; /usr/bin/env true\ncat ~/.config/x/./../../.netrc /opt/../etc/y\n",
+  "b.py": "p = Path.home() / \"x\"\n",
+  "c.ps1": "Copy-Item a \"%APPDATA%\\x\"\nCopy-Item a \"C:\\Data\\x\"\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [
+   "~/.config/x/"
+  ],
+  "keys": []
+ },
+ "found": [
+  {
+   "need": "folders",
+   "value": "~/.ssh",
+   "file": "a.sh",
+   "line": 1
+  },
+  {
+   "need": "folders",
+   "value": "/etc/hosts",
+   "file": "a.sh",
+   "line": 1
+  },
+  {
+   "need": "folders",
+   "value": "~/.netrc",
+   "file": "a.sh",
+   "line": 2
+  },
+  {
+   "need": "folders",
+   "value": "/etc/y",
+   "file": "a.sh",
+   "line": 2
+  },
+  {
+   "need": "folders",
+   "value": "~",
+   "file": "b.py",
+   "line": 1
+  },
+  {
+   "need": "folders",
+   "value": "%APPDATA%/x",
+   "file": "c.ps1",
+   "line": 1
+  },
+  {
+   "need": "folders",
+   "value": "C:/Data/x",
+   "file": "c.ps1",
+   "line": 2
+  }
+ ],
+ "orders": []
+}

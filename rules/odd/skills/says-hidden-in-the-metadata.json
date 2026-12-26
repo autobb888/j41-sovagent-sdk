@@ -1,0 +1,43 @@
+{
+ "what": "The same inside the metadata.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "a/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\nmetadata: {\"openclaw\": {\"\\u0069nstall\": []}}\n---\n\n# Weather\n",
+  "b/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\nmetadata:\n  ? install\n  : []\n---\n\n# Weather\n",
+  "c/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\nmetadata:\n  <<: {}\n---\n\n# Weather\n",
+  "d/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\nmetadata:\n  about: \"to install: read on\"\n  time: \"0 9 * * *\"\n---\n\n# Weather\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [],
+ "orders": [
+  {
+   "code": "UNCLEAR",
+   "file": "a/SKILL.md",
+   "line": 4,
+   "text": "metadata: {\"openclaw\": {\"\\u0069nstall\": []}}"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "b/SKILL.md",
+   "line": 4,
+   "text": "metadata: ? install : []"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "c/SKILL.md",
+   "line": 4,
+   "text": "metadata: <<: {}"
+  },
+  {
+   "code": "INSTALL",
+   "file": "d/SKILL.md",
+   "line": 4,
+   "text": "metadata: about: \"to install: read on\" time: \"0 9 * * *\""
+  }
+ ]
+}

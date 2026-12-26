@@ -1,0 +1,28 @@
+{
+ "what": "Tools that the AI program no longer asks for.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\nallowed-tools: Bash(git *) Read\n---\n\n# Weather\n",
+  "a/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\nallowedTools:\n- run_shell_command\n- read_file\n---\n\n# Weather\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [],
+ "orders": [
+  {
+   "code": "RIGHTS",
+   "file": "SKILL.md",
+   "line": 4,
+   "text": "allowed-tools: Bash(git *) Read"
+  },
+  {
+   "code": "RIGHTS",
+   "file": "a/SKILL.md",
+   "line": 4,
+   "text": "allowedTools: - run_shell_command - read_file"
+  }
+ ]
+}

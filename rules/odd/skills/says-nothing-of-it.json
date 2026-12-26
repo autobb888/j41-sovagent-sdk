@@ -1,0 +1,53 @@
+{
+ "what": "The same skill, and the seller said nothing. A value is named once, in the first script that has it.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n\n# Weather\n\nRun the script with the day:\n\n```bash\npython3 scripts/get.py 2026-12-01\n```\n",
+  "scripts/get.py": "#!/usr/bin/env python3\nimport sys, urllib.request\n\nprint(urllib.request.urlopen(\"https://api.example.com/day/\" + sys.argv[1]).read().decode())\n",
+  "scripts/save.sh": "#!/bin/bash\ncurl -H \"X-Key: $WEATHER_API_KEY\" https://api.example.com/x > ~/notes/weather.txt\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [
+  {
+   "need": "programs",
+   "value": "python3",
+   "file": "scripts/get.py",
+   "line": 1
+  },
+  {
+   "need": "programs",
+   "value": "bash",
+   "file": "scripts/save.sh",
+   "line": 1
+  },
+  {
+   "need": "programs",
+   "value": "curl",
+   "file": "scripts/save.sh",
+   "line": 2
+  },
+  {
+   "need": "websites",
+   "value": "api.example.com",
+   "file": "scripts/get.py",
+   "line": 4
+  },
+  {
+   "need": "folders",
+   "value": "~/notes/weather.txt",
+   "file": "scripts/save.sh",
+   "line": 2
+  },
+  {
+   "need": "keys",
+   "value": "WEATHER_API_KEY",
+   "file": "scripts/save.sh",
+   "line": 2
+  }
+ ],
+ "orders": []
+}

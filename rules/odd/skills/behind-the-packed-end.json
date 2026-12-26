@@ -1,0 +1,8 @@
+{
+ "what": "The packed file ends, and more bytes follow that belong to no file.",
+ "zip": "UEsDBBQAAAAIAAAAgV1Z0EGxngAAAMkAAAAIAAAAU0tJTEwubWRVzcEOgjAQhOH7PsUknouAiQceQ2O4sshiG0NL2Jqmby8iHjxO5kt+Ywx5nqRBEo5WFhpE74ubowu+wZWzwoaE9foJJNYCNxW4iGTFQ8MkfRgyWJ+KMSx/PIxgDJwLMmuMDmj3El1efpPfIJKLdtsrboi6rutZLc052uBPu9LjQ2IxZ9RlfTZVbcrqI+kNbm9ib2R5IHNlZXMgdGhpc1BLAQIUAxQAAAAIAAAAgV1Z0EGxngAAAMkAAAAIAAAAAAAAAAAAAACkgQAAAABTS0lMTC5tZFBLBQYAAAAAAQABADYAAADEAAAAAAA=",
+ "read": {
+  "refused": "HIDDEN_PART",
+  "file": "SKILL.md"
+ }
+}

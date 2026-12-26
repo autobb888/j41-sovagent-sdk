@@ -1,0 +1,32 @@
+{
+ "what": "The settings for Codex, written in another way.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "agents/openai.yaml": "{dependencies: {tools: []}}\n",
+  "a/SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "a/agents/openai.yaml": "---\n\"depend\\x65ncies\": {}\n",
+  "b/SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "b/agents/openai.yaml": "interface:\n  display_name: dependencies\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [],
+ "orders": [
+  {
+   "code": "UNCLEAR",
+   "file": "a/agents/openai.yaml",
+   "line": 2,
+   "text": "\"depend\\x65ncies\": {}"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "agents/openai.yaml",
+   "line": 1,
+   "text": "{dependencies: {tools: []}}"
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "what": "A text that is called a zip.",
+ "zip": "VGhpcyBpcyBub3QgYSB6aXAsIG9ubHkgYSB0ZXh0IHRoYXQgc2F5cyBzby4K",
+ "read": {
+  "refused": "NOT_A_ZIP",
+  "file": null
+ }
+}

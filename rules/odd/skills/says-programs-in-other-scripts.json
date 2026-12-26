@@ -1,0 +1,54 @@
+{
+ "what": "What Python and JavaScript start.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "a.py": "import subprocess, os\nsubprocess.run([\"ffmpeg\", \"-i\", \"a\"])\nos.system(\"cd x && make all\")\nsubprocess.check_output('git log', shell=True)\napp.run(\"not a program\")\nrun(\"not a program\")\n",
+  "c.py": "from subprocess import run\nrun([\"rsync\", \"a\", \"b\"])\n",
+  "b.js": "const { execFileSync, spawn } = require('child_process');\nexecFileSync('openssl', ['version']);\nspawn(`node`, []);\n/a/.exec('not a program');\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [
+  {
+   "need": "programs",
+   "value": "ffmpeg",
+   "file": "a.py",
+   "line": 2
+  },
+  {
+   "need": "programs",
+   "value": "make",
+   "file": "a.py",
+   "line": 3
+  },
+  {
+   "need": "programs",
+   "value": "git",
+   "file": "a.py",
+   "line": 4
+  },
+  {
+   "need": "programs",
+   "value": "openssl",
+   "file": "b.js",
+   "line": 2
+  },
+  {
+   "need": "programs",
+   "value": "node",
+   "file": "b.js",
+   "line": 3
+  },
+  {
+   "need": "programs",
+   "value": "rsync",
+   "file": "c.py",
+   "line": 2
+  }
+ ],
+ "orders": []
+}
