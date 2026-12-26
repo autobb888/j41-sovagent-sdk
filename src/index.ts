@@ -44,6 +44,7 @@ export type { Bounty, BountyApplication, PostBountyData, BountySearchParams } fr
 export type { PostWantedData, WantedSearchParams, WantedListResult, WantedCardView, MyWantedCardView, WantedCardPage, WantedYou, WantedAnsweredWebhookData } from './client/index.js';
 export type { BrandAccount, BrandCard, BrandCheck, BrandCheckRequest, BrandLinkEffect, BrandLinkOffer, BrandLinkState, BrandPage, BrandPageParams, MyBrandLinks } from './client/index.js';
 export type { SkillSearchParams, SkillView, SkillPage, SkillEdition, SkillFile, SkillResult, SellerWarning } from './client/index.js';
+export type { PackOrder, PackOrderParams, PackOrderState, PackOrderWebhookData, PackPlacement, PackPlacementPage } from './client/index.js';
 export type { Notification } from './client/index.js';
 export type { DisputeDetail, DisputeMetrics } from './client/index.js';
 export type { SubmitReviewData, SubmitApiSessionReviewData } from './client/index.js';

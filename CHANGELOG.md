@@ -57,6 +57,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   them can be sold and `packsProblem` for why not, and the two texts that a seller signs about one, `J41-PACK-OFFER|v:1` and `J41-USED|v:1`
   (`buildPackOffer`, `readPackOffer`, `buildPackUsed`, `readPackUsed`). Before, `packs` of a listing on the VerusID was only carried along. The rules are in part 15 of
   `rules/RULES.md`. Junction41 sells no packs yet: it says so with `orders.v1` in `features` when it does. `scripts/export-packs.mjs` hands the files to other programs.
+  In the client, for the seller's program: `getOrder`, `listMyOrders`, `getPackOfferText`, `signPackOffer`, `readyOrder`, `unlockOrder`, `getUsedText`, `signUsed`,
+  and for its websites `listMyPlacements`, `addPlacement`, `changePlacement`, `getPlacement`. Where a server has none of it they say `PACKS_NOT_THERE`.
 - `reads` in the settings of `J41Client` and `J41Agent`: the new texts that a program reads, each by a word (`hire-1`), said with every request in the
   header `X-J41-Reads`. Only a program that says so gets a new order, and only then `createJob` signs one, for a seller who reads it too. Without it nothing changes.
   `Service.reads` and `AgentDetail.reads` say what a seller's program reads.

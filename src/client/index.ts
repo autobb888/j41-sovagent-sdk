@@ -12,6 +12,7 @@ import type { Question } from '../sovdata/question.js';
 import type { Manifest } from '../sovdata/manifest.js';
 import type { SaleTerms } from '../sovdata/terms.js';
 import type { BrandLinkForm, BrandProfile } from '../brands/index.js';
+import type { PackState, PayRole } from '../packs/index.js';
 import type { WantedCard, WantedFit, WantedReport } from '../sovdata/wanted.js';
 import type { Needs, SignedResult, WithdrawnList } from '../sovskills/index.js';
 import type { ShownFrame } from '../sealed-hire/format/frame.js';
@@ -3451,6 +3452,77 @@ export class J41Client {
   }
 
   // ------------------------------------------
+  // Packs: orders from a seller's own website (src/packs has their texts)
+  // ------------------------------------------
+  // The seller's side only: a buyer orders in the frame on that website, without a VerusID. Each of these does the same when it comes twice.
+
+  /** An order of yours (requires auth): which pack, how it stands, and with which transaction each part was paid. Rejects ORDER_NOT_FOUND. */
+  async getOrder(code: string): Promise<PackOrder> {
+    return this.pack(this.request('GET', `/v1/orders/${encodeURIComponent(code)}`, undefined, { resendOn: resendForWanted }));
+  }
+
+  /** Your orders, the newest first (requires auth). */
+  async listMyOrders(params: PackOrderParams = {}): Promise<{ data: PackOrder[]; nextCursor: string | null }> {
+    return this.packs(this.request('GET', `/v1/me/orders${queryOf(params, ['state', 'cursor', 'limit'])}`, undefined, { resendOn: resendForWanted }));
+  }
+
+  /** The text that says what is sold and what is paid to whom (requires auth). Read it with `readPackOffer`, and hold each value against your own listing before you sign. */
+  async getPackOfferText(code: string): Promise<{ code: string; text: string; signature: string | null }> {
+    return this.pack(this.request('GET', `/v1/orders/${encodeURIComponent(code)}/pack-offer`, undefined, { resendOn: resendForWanted }));
+  }
+
+  /** Your signature of that text (requires auth), within 10 minutes. Nobody is shown what to pay before it. */
+  async signPackOffer(code: string, signature: string): Promise<PackOrder> {
+    return this.pack(this.request('POST', `/v1/orders/${encodeURIComponent(code)}/pack-offer`, { signature }, { resendOn: resendForWanted }));
+  }
+
+  /** You have seen your part, and can begin the pack as soon as the rest is paid (requires auth). Nobody is asked for Junction41's part before it. */
+  async readyOrder(code: string): Promise<PackOrder> {
+    return this.pack(this.request('POST', `/v1/orders/${encodeURIComponent(code)}/ready`, undefined, { resendOn: resendForWanted }));
+  }
+
+  /** Begins the pack with the secret that its buyer shows you (requires auth). Deliver only after this has answered; if no answer came, call it again. Rejects WRONG_SECRET, ORDER_NOT_PAID, CANCELLING, ORDER_OVER. */
+  async unlockOrder(code: string, unlockSecret: string): Promise<PackOrder> {
+    return this.pack(this.request('POST', `/v1/orders/${encodeURIComponent(code)}/unlock`, { unlockSecret }, { resendOn: resendForWanted }));
+  }
+
+  /** The text of a note of what was used, with its time (requires auth). `buildPackUsed` makes the same one. */
+  async getUsedText(code: string, { used, state }: { used: number; state: PackState }): Promise<{ text: string; ts: number }> {
+    return this.pack(this.request('GET', `/v1/orders/${encodeURIComponent(code)}/used?used=${used}&state=${state}`, undefined, { resendOn: resendForWanted }));
+  }
+
+  /** The note, signed (requires auth), within 10 minutes of `ts`. `open` answers a buyer who said that nobody answers; `used`, `over` and `stopped` end the pack. */
+  async signUsed(code: string, note: { used: number; state: PackState; ts: number; signature: string }): Promise<PackOrder> {
+    return this.pack(this.request('POST', `/v1/orders/${encodeURIComponent(code)}/used`, note, { resendOn: resendForWanted }));
+  }
+
+  /** The websites on which you sell packs (requires auth). */
+  async listMyPlacements(): Promise<PackPlacement[]> {
+    return this.pack(this.request('GET', '/v1/me/placements', undefined, { resendOn: resendForWanted }));
+  }
+
+  /** A website, the listing whose packs it sells, and the address of your program there (requires auth). The same website and listing once more change that address and switch it on. */
+  async addPlacement(placement: { origin: string; serviceId: string; chatOrigin: string }): Promise<PackPlacement> {
+    return this.pack(this.request('POST', '/v1/me/placements', placement, { resendOn: resendForWanted }));
+  }
+
+  /** Switches one of your websites on or off, or changes the address of your program (requires auth). Orders that are paid go on. */
+  async changePlacement(id: string, change: { state?: 'on' | 'off'; chatOrigin?: string }): Promise<PackPlacement> {
+    return this.pack(this.request('PATCH', `/v1/me/placements/${encodeURIComponent(id)}`, change, { resendOn: resendForWanted }));
+  }
+
+  /** What is sold on a website, by whom, and what holds when a pack ends halfway (public). */
+  async getPlacement(id: string): Promise<PackPlacementPage> {
+    return this.pack(this.request('GET', `/v1/placements/${encodeURIComponent(id)}`, undefined, { resendOn: resendForWanted }));
+  }
+
+  /** The answer, or PACKS_NOT_THERE when this Junction41 is older than the packs. */
+  private packs<T>(answer: Promise<T>): Promise<T> {
+    return notYet(answer, ['ORDER_NOT_FOUND', 'PLACEMENT_NOT_FOUND', 'LISTING_NOT_FOUND', 'NOT_ENABLED'], 'This server has no packs yet.', 'PACKS_NOT_THERE');
+  }
+  private async pack<T>(answer: Promise<{ data: T }>): Promise<T> { return (await this.packs(answer)).data; }
+
+  // ------------------------------------------
   // Brands: accounts of one owner, linked on the chain
   // ------------------------------------------
 
@@ -5424,6 +5496,59 @@ export interface BrandCheckRequest {
   now: BrandCheck | null;
 }
 
+export type PackOrderState = 'unsigned' | 'open' | 'part_paid' | 'paid' | 'active' | 'finished' | 'expired' | 'refund_owed' | 'refunded';
+export interface PackOrderParams { state?: PackOrderState; cursor?: string; limit?: number }
+
+/** An order for a pack, as its seller sees it. All amounts have 8 decimals, all times are ISO 8601. Who buys isn't in it. */
+export interface PackOrder {
+  code: string;
+  state: PackOrderState;
+  pack: { id: string; name: string; unit: string; units: number; days: number; price: string; currency: string };
+  placementId: string | null;
+  serviceId: string | null;
+  /** SHA-256 of the buyer's secret, in hex. */
+  unlockHash: string;
+  createdAt: string;
+  /** Until when it can be paid. */
+  expiresAt: string;
+  readyAt: string | null;
+  cancelAt: string | null;
+  paidAt: string | null;
+  startedAt: string | null;
+  endsAt: string | null;
+  finishedAt: string | null;
+  refundHours: number;
+  stopped: 'nothing' | 'unused';
+  /** When its buyer last said that nobody answers, and until when a signed note answers that. */
+  claimedAt: string | null;
+  claimDueAt: string | null;
+  used: { used: number; state: PackState; at: string; text: string; signature: string } | null;
+  packOffer: { text: string; signature: string } | null;
+  /** Empty until you have signed. `counts`: it is as deep as this price asks for. */
+  legs: Array<{ seq: number; role: PayRole; name: string; address: string; amount: string; state: 'open' | 'seen' | 'counts'; confirmations: number | null; needed: number; txid: string | null }>;
+  goesBack: Array<{ from: 'seller' | 'platform'; amount: string; to: string | null; dueAt: string; txid: string | null; paidTxid: string }>;
+}
+
+/** What the `order.…` events carry. `txid` and `part`: which payment it is about. */
+export interface PackOrderWebhookData { orderCode: string; txid?: string; part?: PayRole; unlockHash?: string; expiresAt?: string }
+
+/** A website on which you sell packs. `line`: what goes into that website, as it is; null when this Junction41 has no frame. */
+export interface PackPlacement { id: string; serviceId: string; origin: string; chatOrigin: string; state: 'on' | 'off'; createdAt: string; line: string | null }
+
+export interface PackPlacementPage {
+  id: string;
+  origin: string;
+  chatOrigin: string;
+  seller: { verusId: string; name: string | null; onchainName: string | null };
+  listing: { id: string; name: string };
+  packs: Array<PackOrder['pack']>;
+  /** What holds when it doesn't begin, or ends halfway, in words. */
+  terms: string[];
+  /** Why nothing can be bought there now. */
+  closed: { code: string; message: string } | null;
+  warning: SellerWarning[] | null;
+}
+
 export interface BrandPage {
   data: BrandAccount & {
     /** `part_of_another`: this account carries a link itself, so nobody belongs to it. */
@@ -5659,6 +5784,12 @@ export type WebhookEventType =
   | 'bounty.not_selected'
   /** To who asks on a card of wanted data: a seller has answered it. */
   | 'wanted.answered'
+  /** Orders for packs, to the seller (data: PackOrderWebhookData). None of them is leave to deliver: only the answer of `unlockOrder` is. */
+  | 'order.signature_needed'
+  | 'order.part_paid'
+  | 'order.paid'
+  | 'order.payment_lost'
+  | 'order.claimed'
   | 'workspace.ready'
   | 'workspace.connected'
   | 'workspace.disconnected'
