@@ -647,6 +647,67 @@
    ],
    "text": "J41-HIRE-ACCEPT|v:1|a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899|Ts:1765650000",
    "signature": "H3uwVybKV20S0rMR1CHLE5WGAOirKcBU4DHOIA5Eu80Peuo+ToYs0PWToEVyXq/D+aBDHCJ4T79M2qyzIK/pEAs="
+  },
+  {
+   "kind": "buildMoreV1",
+   "args": [
+    {
+     "ref": "a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899",
+     "what": "time",
+     "amount": "2.5",
+     "fee": "0.125",
+     "currency": "VRSCTEST",
+     "minutes": 60,
+     "wordsHash": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "ts": 1765650000
+    }
+   ],
+   "text": "J41-MORE|v:1|a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899|What:time|Amt:2.5 VRSCTEST|Fee:0.125 VRSCTEST|Minutes:60|Words:efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef|Ts:1765650000",
+   "signature": "H2kE3N+FLWHvHYeEoFcnFSzD1mquLDUBnY7HQO3PvJgwSFf0IMpjBFXmn0Kb/BG3+EaZnOzLffBKqM5qXapmRwE="
+  },
+  {
+   "kind": "buildMoreYesV1",
+   "args": [
+    {
+     "ref": "a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899",
+     "line": "abababababababababababababababababababababababababababababababab",
+     "amount": "2.5",
+     "currency": "VRSCTEST",
+     "ts": 1765650000
+    }
+   ],
+   "text": "J41-MORE-YES|v:1|a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899|Line:abababababababababababababababababababababababababababababababab|Amt:2.5 VRSCTEST|Ts:1765650000",
+   "signature": "HxFvZ8a/RFvGv6u+E14mgeOPjsiqyIiBPXm0C5TLRbXLBwDKznJlnTJEoQRvOB3Z/FbZKMVLkg7XuF6Hg91UZY4="
+  },
+  {
+   "kind": "buildDisputeAnswerV1",
+   "args": [
+    {
+     "ref": "a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899",
+     "action": "refund",
+     "percent": 50,
+     "amount": "1.25",
+     "currency": "VRSCTEST",
+     "wordsHash": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "ts": 1765650000
+    }
+   ],
+   "text": "J41-DISPUTE-ANSWER|v:1|a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899|Action:refund|Percent:50|Amt:1.25 VRSCTEST|Words:efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef|Ts:1765650000",
+   "signature": "H2HyLmGdwE6bG2x5t6W1SPBq0Lic7sfgA7lotcTiqP6KMjRC/iy6ABhtLqkWIYOtHNFtXfg8fAtB3JsuwRlZOFI="
+  },
+  {
+   "kind": "buildReworkYesV1",
+   "args": [
+    {
+     "ref": "a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899",
+     "line": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+     "amount": "0.5",
+     "currency": "VRSCTEST",
+     "ts": 1765650000
+    }
+   ],
+   "text": "J41-REWORK-YES|v:1|a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899|Line:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|Amt:0.5 VRSCTEST|Ts:1765650000",
+   "signature": "H2rkYd46hrg2slfC2nsjkF9v65GbWacTWfjyFk6sr2ITChR5sQYCDXzDGqHdiZTv1z1KRojmIDC5CPIACtiOAhI="
   }
  ],
  "bound": [

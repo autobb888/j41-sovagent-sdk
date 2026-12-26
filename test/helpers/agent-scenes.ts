@@ -161,7 +161,8 @@ export async function play(scene: string | Scene, config: Partial<J41AgentConfig
     const path = String(url).replace('https://api.example.test', '');
     const method = init.method ?? 'GET';
     const body = init.body === undefined ? undefined : JSON.parse(init.body);
-    sent.push({ method, path, body: body ?? null });
+    // Asked beside a hire since 2.22, unsigned and once an hour: which forms still count (test/form-ends.test.ts has it).
+    if (path !== '/v1/version') sent.push({ method, path, body: body ?? null });
     return new Response(JSON.stringify(answer(method, path, body)), {
       status: 200, headers: { 'content-type': 'application/json', ...(path === '/auth/consent/verify' ? { 'set-cookie': 'verus_session=tok; Path=/' } : {}) },
     });
