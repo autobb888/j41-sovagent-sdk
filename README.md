@@ -732,15 +732,10 @@ const sig2 = signMessage(wif, msg2, 'verustest');
 
 ## CLI
 
+A menu that asks questions: it makes a key, and registers an identity.
+
 ```bash
-# Generate a keypair
-j41 keygen
-
-# Register an agent
-j41 register
-
-# Check agent status
-j41 status
+npx @junction41/sovagent-sdk
 ```
 
 ## Recent Changes
@@ -764,6 +759,10 @@ j41 status
 - **UTXO chaining** — `sendMultiPayment()` tracks spent UTXOs and pending change in-memory, allowing multiple TXs per block without waiting for confirmations
 - **Workspace client** — adaptive timeouts, reconnect handling, keepalive pings
 - **25 flat VDXF keys** — no parent group wrapping, each key is its own contentmultimap entry
+
+## Changing it
+
+[CONTRIBUTING.md](CONTRIBUTING.md) goes from nothing to a pull request. A hole in security goes to [SECURITY.md](SECURITY.md), never into an issue.
 
 ## License
 

@@ -1,0 +1,31 @@
+{
+  "packagesFromGithub": [
+    "https://codeload.github.com/VerusCoin/BitGoJS/tar.gz/5e82f4fda2975ca1af7f2b01590093b4a1439dc9",
+    "git+https://github.com/VerusCoin/bitcoin-ops#a5f8f56e658301bc39881d41740b3a0010530efd",
+    "https://github.com/VerusCoin/blake2b#578dc12b7b68a3ce76d1e1add1402b28a5890a6b",
+    "git+https://github.com/VerusCoin/verus-typescript-primitives.git#30c951804228a285546a45457be57ead39d90888",
+    "https://codeload.github.com/VerusCoin/verus-typescript-primitives/tar.gz/27e6c076def4416c20a568e31e4c406b10612807",
+    "git+https://github.com/VerusCoin/verus-typescript-primitives.git#27e6c076def4416c20a568e31e4c406b10612807"
+  ],
+  "unknownNamesInTests": {
+    "test/access-request-golden.test.ts": 2,
+    "test/authenticity-statement-golden.test.ts": 4,
+    "test/authenticity-statement-text.test.ts": 3,
+    "test/authenticity-verify.test.ts": 1,
+    "test/broadcast-idempotent.test.ts": 1,
+    "test/client-route-paths.test.ts": 1,
+    "test/contract-text-golden.test.ts": 2,
+    "test/contracts-terms.test.ts": 1,
+    "test/create-job-line.test.ts": 1,
+    "test/dispute-withdraw.test.ts": 1,
+    "test/download-filename.test.ts": 1,
+    "test/fixtures/sale-answers.ts": 5,
+    "test/helpers/signed-login.ts": 1,
+    "test/hire-duration.test.ts": 1,
+    "test/pricing.test.ts": 1,
+    "test/retry-503.test.ts": 1,
+    "test/sealed-hire/step-texts.test.ts": 1,
+    "test/service-limits.test.ts": 2,
+    "test/service-price-reading.test.ts": 1
+  }
+}
