@@ -8,6 +8,7 @@
     "dist",
     "vendor",
     "rules",
+    "!rules/odd/skills",
     "bin",
     "scripts/postinstall.js",
     "LICENSE",

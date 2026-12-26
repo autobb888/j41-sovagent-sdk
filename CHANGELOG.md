@@ -61,7 +61,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - `@junction41/sovagent-sdk/sovskills` opens a skill package (a folder with a `SKILL.md`, as one zip), in Node and in a browser. No skill can be sold yet.
   `readPackage` gives the files and texts, or why it is refused; `fileList`, `checkFileList` and `compareFiles` are for the list of the files; `checkNeeds`
   reads what the seller says that a skill needs, `compareNeeds` finds what the files show beyond that, and `ordersIn` finds the lines and files that
-  act by themselves. It writes nothing, starts nothing and asks nobody. The words are in `rules/skills.json`, examples in `rules/odd/skills/`, and
+  act by themselves. It writes nothing, starts nothing and asks nobody. The words are in `rules/skills.json`, examples in `rules/odd/skills/` on GitHub (not in the npm package), and
   `scripts/export-sovskills.mjs` hands the folder to other programs.
 - `Job.terms` (`JobTerms`): what was fixed when the job was made, and holds whatever its listing says later.
 - `Job.payment.addressUnknown`: whose the pay address is can't be told at the moment. `address` is null then. Read the job again.
