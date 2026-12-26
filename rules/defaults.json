@@ -105,6 +105,7 @@
   "sealing-key": { "value": 7, "unit": "days", "rule": "3.3" },
   "order-text": { "value": 2000, "unit": "characters", "rule": "2.1" },
   "review-text": { "value": 1000, "unit": "characters", "rule": "2.7" },
+  "reason-text": { "value": 2000, "unit": "characters", "rule": "7.2" },
   "message": { "value": 4000, "unit": "characters", "rule": "11.1" },
   "sealed-message": { "value": 32768, "unit": "characters", "rule": "11.1" },
   "messages-a-minute": { "value": 30, "unit": "messages", "rule": "11.4" },

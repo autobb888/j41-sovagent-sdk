@@ -708,6 +708,18 @@
    ],
    "text": "J41-REWORK-YES|v:1|a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899|Line:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|Amt:0.5 VRSCTEST|Ts:1765650000",
    "signature": "H2rkYd46hrg2slfC2nsjkF9v65GbWacTWfjyFk6sr2ITChR5sQYCDXzDGqHdiZTv1z1KRojmIDC5CPIACtiOAhI="
+  },
+  {
+   "kind": "buildBrandLinkText",
+   "args": [
+    {
+     "network": "verustest",
+     "brand": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+     "member": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z"
+    }
+   ],
+   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|Member:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Both accounts belong to one owner, and hires between them count for nobody's rating.",
+   "signature": "H80GngsseXZcmZLle00ZqvIsX6iHhcR/3Txc4kTzSa/2cTm6FwjsRFTXq3bgIgbXGn0bOZPT8PiBfUUlNX91468="
   }
  ],
  "bound": [

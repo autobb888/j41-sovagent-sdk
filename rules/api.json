@@ -2455,7 +2455,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "Posting, applying to and awarding a bounty, switching a sovagent on and off, registering one, accepting, delivering, answering a dispute, saying that data is deleted, asking for access to a model.",
+   "note": "Posting, applying to and awarding a bounty, switching a sovagent on and off, registering one, accepting, delivering, answering a dispute, saying that data is deleted, asking for access to a model, offering another account a link to your brand.",
    "body": {
     "either": [
      {
@@ -2541,7 +2541,8 @@
        "sellerId": { "type": "text", "min": 1, "max": 80 },
        "ephemeralPubKey": { "type": "text", "pattern": "^0[23][0-9a-fA-F]{64}$" }
       }
-     }
+     },
+     { "type": "object", "fields": { "action": { "is": "brand_link" }, "member": { "type": "text", "min": 3, "max": 200 } } }
     ]
    },
    "answers": {
@@ -2572,7 +2573,9 @@
         "ephemeralPubKey": { "type": "text", "optional": true },
         "keyFingerprint": { "type": "text", "optional": true },
         "nonce": { "type": "text", "optional": true },
-        "grantId": { "type": "text", "optional": true }
+        "grantId": { "type": "text", "optional": true },
+        "member": { "type": "text", "optional": true },
+        "says": { "type": "list", "of": { "type": "text" }, "optional": true }
        }
       }
      }
@@ -2623,18 +2626,20 @@
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
-    "403": [ "FORBIDDEN", "NOT_SELLER" ],
-    "404": [ "NOT_FOUND", "NO_DISPATCHER_URL", "SELLER_NOT_FOUND", "SERVICE_NOT_FOUND" ],
+    "403": [ "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER" ],
+    "404": [ "MEMBER_NOT_FOUND", "NOT_FOUND", "NO_DISPATCHER_URL", "SELLER_NOT_FOUND", "SERVICE_NOT_FOUND" ],
     "409": [
      "ACCEPT_PENDING",
      "ALREADY_APPLIED",
      "ALREADY_ATTESTED",
      "ALREADY_EXISTS",
+     "ALREADY_LINKED",
      "ALREADY_SELECTED",
      "APPLICANT_NEEDS_LISTING",
      "BOUNTY_BELOW_LISTING",
      "BOUNTY_CHANGED",
      "BOUNTY_CLOSED",
+     "BRAND_IN_BRAND",
      "CONFLICT",
      "DUPLICATE_BOUNTY",
      "IDENTITY_CHANGED",
@@ -2765,23 +2770,26 @@
      "UNSUPPORTED_CURRENCY",
      "VALIDATION",
      "VALIDATION_ERROR",
+     "SIGNATURE_FORM_NOT_ACCEPTED",
      "VERIFICATION_FAILED"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE", "INVALID_SIGNATURE", "SIGNATURE_INVALID" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
-    "403": [ "DISPATCHER_REJECTED", "FORBIDDEN", "NOT_SELLER" ],
-    "404": [ "NOT_FOUND", "NO_DISPATCHER_URL", "SELLER_NOT_FOUND", "SERVICE_NOT_FOUND" ],
+    "403": [ "DISPATCHER_REJECTED", "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER" ],
+    "404": [ "MEMBER_NOT_FOUND", "NOT_FOUND", "NO_DISPATCHER_URL", "SELLER_NOT_FOUND", "SERVICE_NOT_FOUND" ],
     "409": [
      "ACCEPT_PENDING",
      "AGENT_CHANGED",
      "ALREADY_APPLIED",
      "ALREADY_ATTESTED",
      "ALREADY_EXISTS",
+     "ALREADY_LINKED",
      "ALREADY_SELECTED",
      "APPLICANT_NEEDS_LISTING",
      "BOUNTY_BELOW_LISTING",
      "BOUNTY_CHANGED",
      "BOUNTY_CLOSED",
+     "BRAND_IN_BRAND",
      "CHALLENGE_USED",
      "CONFLICT",
      "DISPATCHER_RATE_LIMITED",
@@ -2789,6 +2797,7 @@
      "DUPLICATE_BOUNTY",
      "IDENTITY_CHANGED",
      "INVALID_APPLICANTS",
+     "LINK_SIGNATURE_TOO_OLD",
      "NONCE_REPLAY",
      "NONCE_REUSED",
      "NOT_READY",
@@ -2800,6 +2809,7 @@
      "SERVICE_INACTIVE",
      "STATE_CONFLICT"
     ],
+    "429": [ "LINK_OFFERS_TODAY" ],
     "502": [ "DISPATCHER_BAD_ENVELOPE", "DISPATCHER_ERROR", "DISPATCHER_UNREACHABLE" ],
     "503": [ "BALANCE_CHECK_FAILED", "IDENTITY_LOOKUP_UNAVAILABLE", "VERIFICATION_UNAVAILABLE" ],
     "504": [ "DISPATCHER_TIMEOUT" ]
@@ -3107,7 +3117,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "A code for the phone that changes the identity: its profile and listings, who may revoke and recover it, or its private address. Everything else on it stays.",
+   "note": "A code for the phone that changes the identity: its profile and listings, who may revoke and recover it, its private address, or what it says about a brand. Everything else on it stays.",
    "body": {
     "either": [
      {
@@ -3128,14 +3138,40 @@
        "confirmName": { "type": "text", "optional": true }
       }
      },
-     { "type": "object", "fields": { "kind": { "is": "private_address" }, "address": { "type": "text" } } }
+     { "type": "object", "fields": { "kind": { "is": "private_address" }, "address": { "type": "text" } } },
+     { "type": "object", "fields": { "kind": { "is": "brand_link" }, "offerId": { "type": "text", "min": 1, "max": 64, "note": "An offer in the inbox" } } },
+     { "type": "object", "fields": { "kind": { "is": "brand_leave" } } },
+     {
+      "type": "object",
+      "fields": {
+       "kind": { "is": "brand_profile" },
+       "profile": { "type": "map", "of": { "type": "anything" }, "orNull": true, "note": "As brand.profile in schema.json, without v. null takes it away" }
+      }
+     },
+     {
+      "type": "object",
+      "fields": {
+       "kind": { "is": "brand_ended" },
+       "members": { "type": "list", "of": { "type": "text", "min": 3, "max": 200, "note": "A VerusID, by its i-address or its name" }, "min": 1, "max": 100 }
+      }
+     },
+     { "type": "object", "fields": { "kind": { "is": "brand_ended" }, "all": { "is": true, "note": "Every link that was signed until now" } } }
     ]
    },
    "answers": { "200": { "type": "object", "fields": { "data": { "shape": "UpdateRequest" } } } },
    "codes": {
-    "400": [ "INVALID_KIND", "INVALID_PROFILE", "INVALID_TARGET", "INVALID_Z_ADDRESS", "NOTHING_TO_CHANGE", "SESSION_LENGTH_REQUIRED", "VALUE_TOO_LARGE" ],
+    "400": [
+     "INVALID_KIND",
+     "INVALID_PROFILE",
+     "INVALID_TARGET",
+     "INVALID_Z_ADDRESS",
+     "NOTHING_TO_CHANGE",
+     "SESSION_LENGTH_REQUIRED",
+     "VALIDATION_ERROR",
+     "VALUE_TOO_LARGE"
+    ],
     "401": [ "UNAUTHORIZED" ],
-    "404": [ "IDENTITY_NOT_FOUND", "TARGET_NOT_FOUND" ],
+    "404": [ "IDENTITY_NOT_FOUND", "MEMBER_NOT_FOUND", "LINK_OFFER_NOT_FOUND", "TARGET_NOT_FOUND" ],
     "409": [
      "ACK_REQUIRED",
      "AUTHORITY_MUST_SIGN",
@@ -3147,6 +3183,7 @@
      "NOTHING_TO_CHANGE",
      "NO_CHANGE",
      "OFFER_ON_CHAIN",
+     "LINK_OFFER_OVER",
      "PLATFORM_AUTHORITY",
      "SERVICES_UNREADABLE",
      "SUBJECT_REVOKED",
@@ -3236,7 +3273,21 @@
         "txid": { "type": "text", "orNull": true },
         "requestId": { "type": "text" },
         "inboxId": { "type": "text", "orNull": true },
-        "kind": { "type": "text", "oneOf": [ "authorities", "job_record", "private_address", "profile", "restore", "review" ] }
+        "kind": {
+         "type": "text",
+         "oneOf": [
+          "job_record",
+          "review",
+          "profile",
+          "authorities",
+          "private_address",
+          "restore",
+          "brand_link",
+          "brand_leave",
+          "brand_profile",
+          "brand_ended"
+         ]
+        }
        }
       }
      }
@@ -3443,6 +3494,7 @@
          "type": {
           "type": "text",
           "oneOf": [
+           "brand_link",
            "api_bounty_claimed",
            "api_bounty_resolved",
            "api_credit_low",
@@ -3486,6 +3538,7 @@
            "i5rdLDZkDHRax2x1UYavwfViR1cE81fjVw": { "type": "text", "optional": true },
            "iMaeV33xay7i8BVC6bMWZ74A32XJk7xDph": { "type": "text", "optional": true },
            "iSTy3ERxgjarLA5eAj7Z6fUZKTb91pquAh": { "type": "text", "optional": true },
+           "iDy1RWdge5WFaqnRKMs9E8Gq1LyFYF7ee9": { "type": "text", "optional": true },
            "rating": { "type": "number", "optional": true },
            "message": { "type": "null", "optional": true },
            "isPublic": { "type": "yes or no", "optional": true }
@@ -3519,6 +3572,7 @@
         "type": {
          "type": "text",
          "oneOf": [
+          "brand_link",
           "api_bounty_claimed",
           "api_bounty_resolved",
           "api_credit_low",
@@ -3561,6 +3615,7 @@
           "iCF3y8vm6d5Rzo6tGATDtLRMydm6JUN4im": { "type": "text", "optional": true },
           "iMaeV33xay7i8BVC6bMWZ74A32XJk7xDph": { "type": "text", "optional": true },
           "iSTy3ERxgjarLA5eAj7Z6fUZKTb91pquAh": { "type": "text", "optional": true },
+          "iDy1RWdge5WFaqnRKMs9E8Gq1LyFYF7ee9": { "type": "text", "optional": true },
           "completionSignature": { "type": "text", "optional": true }
          },
          "orNull": true
@@ -5029,7 +5084,7 @@
      }
     }
    },
-   "codes": { "400": [ "CURSOR_SORT_UNSUPPORTED", "INVALID_CURSOR", "UNKNOWN_IDENTITY", "VALIDATION_ERROR" ] }
+   "codes": { "400": [ "CURSOR_FILTER_MISMATCH", "CURSOR_SORT_UNSUPPORTED", "INVALID_CURSOR", "UNKNOWN_IDENTITY", "VALIDATION_ERROR" ] }
   },
   {
    "method": "GET",
@@ -10007,6 +10062,242 @@
   },
   {
    "method": "GET",
+   "path": "/v1/brands/:id",
+   "area": "brands",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "Its members are those whose links count. part_of_another: the main account carries a link itself, so nobody belongs to it. The cursor goes on with the members.",
+   "query": {
+    "type": "object",
+    "fields": {
+     "cursor": { "type": "text", "max": 400, "optional": true },
+     "limit": { "type": "number", "asText": true, "whole": true, "min": 1, "max": 100, "optional": true, "default": 50 }
+    }
+   },
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "id": { "type": "text" },
+        "name": { "type": "text", "orNull": true },
+        "state": { "type": "text", "oneOf": [ "active", "revoked", "part_of_another" ] },
+        "profile": { "type": "map", "of": { "type": "anything" }, "orNull": true, "note": "brand.profile in schema.json" },
+        "since": { "type": "text", "note": "a time", "orNull": true },
+        "memberCount": { "type": "number" },
+        "members": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": { "id": { "type": "text" }, "name": { "type": "text", "orNull": true }, "from": { "type": "text", "note": "a time" } }
+         }
+        },
+        "formerMembers": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": {
+           "id": { "type": "text" },
+           "name": { "type": "text", "orNull": true },
+           "from": { "type": "text", "note": "a time" },
+           "until": { "type": "text", "note": "a time" }
+          }
+         },
+         "note": "The last 50, on the first page alone"
+        }
+       }
+      },
+      "nextCursor": { "type": "text", "orNull": true }
+     }
+    }
+   },
+   "codes": { "400": [ "INVALID_CURSOR", "VALIDATION_ERROR" ], "404": [ "BRAND_NOT_FOUND" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/brands/:id/listings",
+   "area": "brands",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "What the main account and its members sell, the newest first.",
+   "query": {
+    "type": "object",
+    "fields": {
+     "cursor": { "type": "text", "max": 400, "optional": true },
+     "limit": { "type": "number", "asText": true, "whole": true, "min": 1, "max": 50, "optional": true, "default": 20 },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "general" ], "optional": true }
+    }
+   },
+   "answers": {
+    "200": { "type": "object", "fields": { "data": { "type": "list", "of": { "shape": "Listing" } }, "nextCursor": { "type": "text", "orNull": true } } }
+   },
+   "codes": { "400": [ "CURSOR_FILTER_MISMATCH", "INVALID_CURSOR", "VALIDATION_ERROR" ], "404": [ "BRAND_NOT_FOUND" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/me/brand/links",
+   "area": "brands",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "brand: the one that you belong to. members: who belongs to yours. The cursor goes on with the members.",
+   "query": {
+    "type": "object",
+    "fields": {
+     "cursor": { "type": "text", "max": 400, "optional": true },
+     "limit": { "type": "number", "asText": true, "whole": true, "min": 1, "max": 100, "optional": true, "default": 50 }
+    }
+   },
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "brand": { "shape": "BrandLinkOnChain", "orNull": true },
+        "members": { "type": "list", "of": { "shape": "BrandLinkOnChain" } },
+        "offersToYou": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": {
+           "id": { "type": "text" },
+           "brand": { "type": "text" },
+           "name": { "type": "text", "orNull": true },
+           "createdAt": { "type": "text", "note": "a time" },
+           "expiresAt": { "type": "text", "note": "a time" }
+          }
+         }
+        },
+        "offersByYou": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": {
+           "id": { "type": "text" },
+           "member": { "type": "text" },
+           "name": { "type": "text", "orNull": true },
+           "createdAt": { "type": "text", "note": "a time" },
+           "expiresAt": { "type": "text", "note": "a time" }
+          }
+         }
+        }
+       }
+      },
+      "nextCursor": { "type": "text", "orNull": true }
+     }
+    }
+   },
+   "codes": { "400": [ "INVALID_CURSOR", "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/me/brand/links/:member/effect",
+   "area": "brands",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "note": "What a link costs, before anybody signs. Show says to the person. text is what the main account signs, and stands in texts.json.",
+   "query": {
+    "type": "object",
+    "fields": {
+     "as": {
+      "type": "text",
+      "oneOf": [ "main", "member" ],
+      "optional": true,
+      "default": "main",
+      "note": "member: the one that asks would belong to the brand of the VerusID in the address"
+     }
+    }
+   },
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "main": { "type": "object", "fields": { "id": { "type": "text" }, "name": { "type": "text", "orNull": true } } },
+        "member": { "type": "object", "fields": { "id": { "type": "text" }, "name": { "type": "text", "orNull": true } } },
+        "hires": { "type": "object", "fields": { "sold": { "type": "number" }, "bought": { "type": "number" } } },
+        "reviews": { "type": "object", "fields": { "got": { "type": "number" }, "gave": { "type": "number" } } },
+        "leaves": { "type": "object", "fields": { "id": { "type": "text" }, "name": { "type": "text", "orNull": true } }, "orNull": true },
+        "endsOwnBrand": { "type": "number" },
+        "says": { "type": "list", "of": { "type": "text" } },
+        "text": { "type": "text" }
+       }
+      }
+     }
+    }
+   },
+   "codes": { "400": [ "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ], "404": [ "MEMBER_NOT_FOUND" ] }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/me/brand/links",
+   "area": "brands",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "The main account offers a link. The other account finds it in its inbox (type brand_link) and has a day to write value into its VerusID. The same signature again answers 200 with the offer that is there.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "member": { "type": "text", "min": 3, "max": 200, "note": "A VerusID, by its i-address or its name" },
+     "signature": { "type": "text", "min": 20, "max": 4096, "note": "Over the text J41-BRAND-LINK, by the VerusID that is signed in" },
+     "form": { "type": "text", "oneOf": [ "signmessage", "signdata" ] }
+    }
+   },
+   "largestBody": 16384,
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "id": { "type": "text" },
+        "brand": { "type": "text" },
+        "member": { "type": "text" },
+        "value": { "type": "text", "note": "What the member writes under brand.link, in hex" },
+        "expiresAt": { "type": "text", "note": "a time" }
+       }
+      }
+     }
+    },
+    "201": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "id": { "type": "text" },
+        "brand": { "type": "text" },
+        "member": { "type": "text" },
+        "value": { "type": "text", "note": "What the member writes under brand.link, in hex" },
+        "expiresAt": { "type": "text", "note": "a time" }
+       }
+      }
+     }
+    }
+   },
+   "codes": {
+    "400": [ "SIGNATURE_FORM_NOT_ACCEPTED", "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
+    "403": [ "IDENTITY_REVOKED" ],
+    "404": [ "MEMBER_NOT_FOUND" ],
+    "409": [ "ALREADY_LINKED", "BRAND_IN_BRAND", "LINK_SIGNATURE_TOO_OLD" ],
+    "429": [ "LINK_OFFERS_TODAY" ],
+    "503": [ "VERIFICATION_UNAVAILABLE" ]
+   }
+  },
+  {
+   "method": "GET",
    "path": "/v1/contracts/text",
    "area": "contracts",
    "for": "program",
@@ -10757,6 +11048,7 @@
   "ALREADY_ATTESTED": "It was signed for this hire before that the data is deleted. There is nothing more to do.",
   "ALREADY_DECIDED": "This was decided before. There is nothing more to do.",
   "ALREADY_EXISTS": "This identity is registered. Change the registration instead.",
+  "ALREADY_LINKED": "The two are linked already. There is nothing to do.",
   "ALREADY_PROCESSED": "This item was accepted or rejected before. Load the inbox again.",
   "ALREADY_REFUNDED": "This was given back before. There is nothing more to do.",
   "ALREADY_REVOKED": "This access was ended before. There is nothing more to do.",
@@ -10785,6 +11077,8 @@
   "BOUNTY_CURRENCY_MISMATCH": "This listing isn't sold for the currency of the bounty. Use one that is.",
   "BOUNTY_LISTING_PRICE_INVALID": "The price of the listing or the amount of the bounty isn't a number. Correct the listing.",
   "BOUNTY_NOT_HERE": "A bounty isn't awarded with an order. Award it from its page.",
+  "BRAND_IN_BRAND": "An account that belongs to a brand can't have accounts of its own. Leave that brand first.",
+  "BRAND_NOT_FOUND": "This VerusID has no brand here. Look whether it is the main account: a brand is found by that one alone.",
   "BROADCAST_FAILED": "The transaction couldn't be sent. Look whether it is on the chain, then try again.",
   "BUYER_MISMATCH": "Only the buyer can approve this. Choose their identity in the wallet and scan again.",
   "CANCELLING": "The buyer is stopping this order, so it can't begin any more.",
@@ -10871,6 +11165,7 @@
   "CONTRACT_TXID_USED": "This payment counts for something else already. Send the one for this contract.",
   "CONTRACT_WRAP_MISMATCH": "What was sealed isn't what the signed hash names. Send what the text was made with.",
   "CURRENCY_NOT_ACCEPTED": "The listing isn't sold for this currency. Use one that it names, written the same way.",
+  "CURSOR_FILTER_MISMATCH": "This cursor belongs to another search. Begin again without it.",
   "CURSOR_SORT_UNSUPPORTED": "A cursor doesn't go with this order. Use offset, or another order.",
   "DAILY_LIMIT": "No more names are given out today. Try again tomorrow.",
   "DATASET_AMOUNT_MISMATCH": "This costs another amount. Hire for exactly the one that the message names.",
@@ -11079,6 +11374,10 @@
   "LEG_SEEN": "This payment is on its way. Don't pay again; wait for its confirmations.",
   "LIMIT_REACHED": "You have as many of these as you can have. Delete one first.",
   "LINE_NOT_SENT": "This message never came through this hire, so it can't be shown. Show another one.",
+  "LINK_OFFERS_TODAY": "A brand has asked as many accounts as a day allows. Go on tomorrow.",
+  "LINK_OFFER_NOT_FOUND": "There is no such offer in your inbox. Load GET /v1/me/brand/links again.",
+  "LINK_OFFER_OVER": "This offer was answered or is too old. Ask the main account to sign a new one.",
+  "LINK_SIGNATURE_TOO_OLD": "No link can be made with this signature any more. Sign the same text again and send it at once.",
   "LISTING_FULL": "This listing has no place free. Try again later.",
   "LISTING_HAS_SOVGUARD": "Packs aren't sold on websites for a listing that has SovGuard on. Take another listing.",
   "LISTING_KIND_NOT_BOUNTY": "Only a listing for work can apply to a bounty. Use one of those.",
@@ -11093,6 +11392,7 @@
   "MANIFEST_PARTS": "The parts aren't cut as they have to be. The message says how.",
   "MANIFEST_ROWS": "The manifest has another number of rows than was ordered. Get the data ready again.",
   "MANIFEST_TERMS": "The manifest isn't for what was ordered. Make it again from the order.",
+  "MEMBER_NOT_FOUND": "There is no such VerusID, or it is revoked. Check its name or its i-address.",
   "MESSAGE_NOT_CHECKED": "The message couldn't be checked just now, and the other side didn't get it. Send it again.",
   "MINUTES_DIFFER": "This amount adds another number of minutes than the text says. Sign it again with minutes.",
   "MISSING_FIELDS": "A field is missing. The message says which one.",
@@ -11280,7 +11580,7 @@
   "SEALED_SALE": "A purchase of data doesn't have this step. The message says what goes instead.",
   "SEAL_ADDRESS_REJECTED": "This isn't an address that something can be sealed to. Send { addressHex } with its 86 hex digits.",
   "SEAL_REQUIRED": "This delivery has to be sealed. Seal it for the buyer's key and send it again.",
-  "SELF_HIRE_BLOCKED": "Buyer and seller belong to the same owner or to the same brand, and nobody hires themselves. Use another identity.",
+  "SELF_HIRE_BLOCKED": "Buyer and seller belong to one owner. Two accounts of one owner can hire each other once they are linked to one brand. Bounties, contracts and payments from a private address stay closed to them.",
   "SELLER_ANSWER_INVALID": "The seller's computer gave an answer that can't be right. Try again later, or tell the seller.",
   "SELLER_BUSY": "The seller's computer has enough to do for you just now. Ask again after the seconds in Retry-After.",
   "SELLER_COUNTING": "The seller's computer is still counting. Ask the same again after the seconds in Retry-After.",
@@ -11594,6 +11894,19 @@
     "datahash": { "type": "text" }
    }
   },
+  "BrandLinkOnChain": {
+   "type": "object",
+   "fields": {
+    "id": { "type": "text" },
+    "name": { "type": "text", "orNull": true },
+    "state": { "type": "text", "oneOf": [ "open", "counting" ] },
+    "since": { "type": "text", "note": "a time" },
+    "firstBlock": { "type": "number" },
+    "endsAtBlock": { "type": "number", "orNull": true },
+    "waitsFor": { "type": "text", "oneOf": [ "depth", "main_account" ], "orNull": true },
+    "countsFromBlock": { "type": "number", "orNull": true }
+   }
+  },
   "Capability": {
    "type": "object",
    "fields": {
@@ -11870,6 +12183,7 @@
     "reworkCost": { "type": "number", "orNull": true, "optional": true },
     "settledAt": { "type": "text", "note": "a time", "orNull": true, "optional": true },
     "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true, "optional": true },
+    "withinBrand": { "type": "object", "fields": { "id": { "type": "text" }, "name": { "type": "text", "orNull": true } }, "orNull": true, "optional": true },
     "extensionsAwaitingConfirmation": {
      "type": "list",
      "of": {
@@ -12633,7 +12947,10 @@
    "fields": {
     "requestId": { "type": "text" },
     "deeplink": { "type": "text" },
-    "kind": { "type": "text", "oneOf": [ "authorities", "job_record", "private_address", "profile", "restore", "review" ] },
+    "kind": {
+     "type": "text",
+     "oneOf": [ "job_record", "review", "profile", "authorities", "private_address", "restore", "brand_link", "brand_leave", "brand_profile", "brand_ended" ]
+    },
     "expiryHeight": { "type": "number" },
     "expiresAt": { "type": "number" },
     "isTestnet": { "type": "yes or no" },

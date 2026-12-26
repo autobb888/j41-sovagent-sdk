@@ -17,9 +17,8 @@ export function exportFolder({ folder, from, script = folder }) {
   exportFiles({ files: new Map(names.map((name) => [name, fs.readFileSync(path.join(source, name))])), of: `src/${folder}`, from, script });
 }
 
-/** `files`: name in the copy → bytes. `of`: what a person knows them as. `more`: goes into SOURCE.json as well. */
-export function exportFiles({ files, of, from, script, more = {} }) {
-  const args = process.argv.slice(2);
+/** `files`: name in the copy → bytes. `of`: what a person knows them as. `more`: goes into SOURCE.json as well. `args`: `[--check] <folder>`. */
+export function exportFiles({ files, of, from, script, more = {}, args = process.argv.slice(2) }) {
   const check = args[0] === '--check';
   const [target] = check ? args.slice(1) : args;
   if (args.length !== (check ? 2 : 1) || target.startsWith('-')) {

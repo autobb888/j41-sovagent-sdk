@@ -64,6 +64,7 @@ export const VALUES = {
   sovguardAnswer: ['passed|flagged|stopped|not_checked', 'What came out.'],
   code: ['[a-z0-9_]{1,40}', 'Why, as a word.'],
   word: ['[a-z0-9_-]+', 'One of a few fixed words.'],
+  network: ['verustest|verus', 'The chain, as the programs of Verus call it.'],
   nonce: ['[0-9A-Za-z_-]{1,128}', 'Random, and it counts once.'],
 };
 
@@ -82,7 +83,7 @@ const AGES = [
   [{ old: null, ahead: 900 }, ['J41-KEY-V2|sovguard-sig', 'J41-KEY-V2|sovguard-kem']],
   [{ old: 604800, ahead: 300 }, ['J41-FRESH']],
   [{ old: 600, ahead: 600 }, CONTRACTS],
-  [null, ['J41-PACK-OFFER|v:1', 'J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
+  [null, ['J41-PACK-OFFER|v:1', 'J41-BRAND-LINK|v:1', 'J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
 ];
 export function maxAgeOf(id) {
   const found = AGES.filter(([, ids]) => ids.includes(id));
@@ -393,6 +394,17 @@ export function textsOf(sdk, more, made) {
     {
       id: 'J41-FRESH', state: 'used', signedBy: 'seller', what: 'The seller says that this sealing key is still the one in use.', builder: 'buildFreshnessText',
       pieces: [fixed('J41-FRESH'), field('', 'who', 'Whose key it is.'), field('', 'sha256', 'SHA-256 of its signed text.'), field('', 'count', 'The number of the key.'), field('', 'seconds')], examples: [contract('buildFreshnessText')[0], [{ owner: SELLER, bindingHash: HASH, epoch: 4, ts: NOW }]],
+    },
+    // Brands
+    {
+      id: 'J41-BRAND-LINK|v:1', state: 'off', signedBy: 'the main account of a brand', what: 'Another account belongs to the same owner. That account says yes by writing the signature into its own VerusID, under `brand.link`. No program writes that key yet.',
+      builder: 'buildBrandLinkText',
+      notes: [
+        'It has no time. The signature names its block, and it has to stand on the VerusID of the member within a day of it. `brand` in schema.json says when a link counts.',
+        'Only a signature of the whole VerusID counts, by a node (signmessage) or as data (signdata). It holds as many keys as the main account asks for.',
+      ],
+      pieces: [...v1('J41-BRAND-LINK'), field('Net', 'network'), field('Brand', 'address', 'The main account, who signs.'), field('Member', 'address', 'The other account.'), fixed("Both accounts belong to one owner, and hires between them count for nobody's rating.")],
+      examples: [[{ network: 'verustest', brand: SELLER, member: BUYER }], [{ network: 'verustest', brand: BUYER, member: SELLER }]],
     },
     ...standing,
     {
