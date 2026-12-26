@@ -83,7 +83,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "The text that the buyer signs for POST /v1/jobs. `warning` is only there if the seller is named by their i-address.",
+   "note": "The text that the buyer signs for POST /v1/jobs. `warning` isn't there if the seller could not be looked up; null says that there is none.",
    "query": {
     "type": "object",
     "fields": {
@@ -2646,6 +2646,7 @@
      "DUPLICATE_BOUNTY",
      "IDENTITY_CHANGED",
      "INVALID_APPLICANTS",
+     "OWN_COMPLAINT",
      "PHONE_ACCESS_UNSUPPORTED",
      "REWORK_WITHIN_TERMS",
      "SALE_CHECK_OPEN",
@@ -2803,6 +2804,7 @@
      "NONCE_REPLAY",
      "NONCE_REUSED",
      "NOT_READY",
+     "OWN_COMPLAINT",
      "REWORK_WITHIN_TERMS",
      "SALE_CHECK_OPEN",
      "SEALED_HIRE_REQUIRED",
@@ -5459,6 +5461,7 @@
          "notedAt": { "type": "text", "note": "a time" },
          "what": { "type": "text" },
          "goesWhen": { "type": "text" },
+         "payBack": { "type": "number", "orNull": true },
          "sellerSays": { "type": "text", "orNull": true }
         }
        }
@@ -5475,7 +5478,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
-   "note": "One sentence of yours that stands beside it. A new one takes its place, and null takes it away.",
+   "note": "One sentence of yours that stands beside it. Everybody can read it, so it names nobody and no hire. A new one takes its place, and null takes it away.",
    "body": { "type": "object", "fields": { "says": { "type": "text", "min": 1, "max": 280, "orNull": true } } },
    "answers": {
     "200": {
@@ -5491,13 +5494,14 @@
         "notedAt": { "type": "text", "note": "a time" },
         "what": { "type": "text" },
         "goesWhen": { "type": "text" },
+        "payBack": { "type": "number", "orNull": true },
         "sellerSays": { "type": "text", "orNull": true }
        }
       }
      }
     }
    },
-   "codes": { "400": [ "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ], "404": [ "NOT_FOUND" ] }
+   "codes": { "400": [ "NAMES_SOMEBODY", "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ], "404": [ "NOT_FOUND" ] }
   },
   {
    "method": "GET",
@@ -7810,6 +7814,7 @@
      "CONFLICT",
      "DISPUTE_CHANGED",
      "NO_SIGNED_STEPS",
+     "OWN_COMPLAINT",
      "REFUND_DIFFERS",
      "REWORK_WITHIN_TERMS",
      "SALE_CHECK_OPEN",
@@ -7922,7 +7927,7 @@
    "for": "program",
    "who": [ "seller" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "The answer with data is the one for a refund that was overdue.",
+   "note": "The answer with data is the one for a refund that was overdue. After the end of a hire it also takes what a seller pays back so that the warning about it goes (payBack in GET /v1/me/warnings).",
    "body": { "type": "object", "fields": { "txid": { "type": "text" } } },
    "answers": {
     "200": {
@@ -7936,7 +7941,16 @@
     }
    },
    "codes": {
-    "400": [ "INSUFFICIENT_REFUND", "INVALID_REFUND", "INVALID_TXID", "NO_REFUND_PENDING", "REFUND_UNCONFIRMED", "TX_NOT_FOUND", "TX_VERIFICATION_FAILED" ],
+    "400": [
+     "INSUFFICIENT_REFUND",
+     "INVALID_REFUND",
+     "INVALID_TXID",
+     "NO_REFUND_PENDING",
+     "REFUND_UNCONFIRMED",
+     "TX_NOT_FOUND",
+     "TX_PREDATES_JOB",
+     "TX_VERIFICATION_FAILED"
+    ],
     "401": [ "UNAUTHORIZED" ],
     "403": [ "NOT_SELLER", "REFUND_NOT_SELLER_FUNDED" ],
     "404": [ "NOT_FOUND" ],
@@ -11658,6 +11672,7 @@
   "MODEL_PRICE_UNSET": "This model has no price yet, so it can't be used. The seller has to set one.",
   "MULTIPLE_ENCRYPTED_DETAILS": "The answer holds more than one sealed part, so it wasn't kept. Update the wallet and scan a new code.",
   "NAMESPACE_NOT_READY": "No names can be given out just now. Try again later.",
+  "NAMES_SOMEBODY": "Everybody can read this sentence, so it can't name a VerusID, an address, a transaction or a hire. Write it without.",
   "NAME_IADDRESS_MISMATCH": "A name and an i-address in the envelope aren't the same identity. Look the name up again.",
   "NAME_IN_PROGRESS": "Somebody is getting this name just now. Choose another one, or try again later.",
   "NAME_TAKEN": "This name is taken. Choose another one.",
@@ -11731,6 +11746,7 @@
   "OWN_ANSWER": "You answered this card, so you can't ask on it. Take your answers back first.",
   "OWN_BOUNTY": "This is your own bounty. Apply to those of others.",
   "OWN_CARD": "You ask on this card yourself, so you can't answer it. Take yourself off it first.",
+  "OWN_COMPLAINT": "You raised this complaint yourself, so you can't answer it with a no. Pay money back, or offer the work again.",
   "OWN_HIRE_NO_RECORD": "Buyer and seller of this hire belong to the same brand, so it has no public record. There is nothing to fetch.",
   "OWN_HIRE_NO_REVIEW": "Buyer and seller belong to the same brand, so a hire or a contract between them takes no review. A hire is completed without one.",
   "OWN_SKILL": "Nobody says what is in a skill of their own, or of their own brand. Leave it to others.",
