@@ -531,6 +531,7 @@
    "POST /v1/wanted/:id/answers",
    "DELETE /v1/wanted/:id/answers/:datasetId",
    "POST /v1/proxy/access/:sellerVerusId",
+   "POST /v1/me/brand/links",
    "POST /v1/skills/results"
   ],
   "a phone's answer to what was sent before": [

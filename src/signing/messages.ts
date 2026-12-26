@@ -215,4 +215,9 @@ export * from './program-messages';
 // The order of a hire that Junction41 can read, in its new form, and the seller's yes to it.
 export * from './hire-v1';
 export * from './steps-v1';
+
+// What somebody found in a skill package.
 export { buildPackageResult } from '../sovskills/signed';
+
+// The main account of a brand says that another account belongs to the same owner.
+export { buildBrandLinkText } from '../brands/form';

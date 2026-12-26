@@ -39,6 +39,9 @@ export function signaturesOf({ sdk, utxolib, bs58check }) {
   const phone = (...args) => `dp1:${data(...args)}`;
   const single = (k, text = TEXT) => sdk.signMessage(k.wif, text, 'verustest');
 
+  /** What a main account signs for another account of the same owner. */
+  const LINK = (brand, member = ONE) => sdk.buildBrandLinkText({ network: 'verustest', brand, member });
+
   const keys = (iaddress, list, minimumSignatures, more = {}) => ({ iaddress, primaryAddresses: list.map((k) => k.address), minimumSignatures, readAt: NOW - 30, ...more });
   const one = { iaddress: ONE, keys: keys(ONE, [A], 1) };
   const two = { iaddress: TWO, keys: keys(TWO, [A, B], 2) };
@@ -92,6 +95,10 @@ export function signaturesOf({ sdk, utxolib, bs58check }) {
       example("A single key's signature where only signdata counts.", one, single(A), 'SIGNATURE_FORM', { form: 'data' }),
       example('On the chain: the keys at the block that the signature names.', { iaddress: TWO, keys: { ...two.keys, readAt: undefined } }, data(TWO, [A, B]), 'ok', { form: 'data', at: { height: HEIGHT } }),
       example('On the chain, by a single key: that signature names no block, so `height` is the block in which the record stands, and the keys are those of then.', { iaddress: ONE, keys: { ...one.keys, readAt: undefined } }, single(A), 'ok', { at: { height: HEIGHT + 20 } }),
+      example("A brand's link on the chain, signed by both keys that the main account asks for (signmessage).", two, node(TWO, [A, B], { text: LINK(TWO) }), 'ok', { form: 'message', at: { height: HEIGHT }, text: LINK(TWO) }),
+      example('The same with two of three keys, signed as data.', three, data(THREE, [B, C], { text: LINK(THREE) }), 'ok', { form: 'data', at: { height: HEIGHT }, text: LINK(THREE) }),
+      example('The same with one key where two are asked for.', three, data(THREE, [B], { text: LINK(THREE) }), 'TOO_FEW_KEYS', { form: 'data', at: { height: HEIGHT }, text: LINK(THREE) }),
+      example('The same signature under a link with another member.', two, node(TWO, [A, B], { text: LINK(TWO) }), 'TOO_FEW_KEYS', { form: 'message', at: { height: HEIGHT }, text: LINK(TWO, THREE) }),
       example('On the chain: the signature names another block.', two, data(TWO, [A, B], { height: HEIGHT + 1 }), 'WRONG_HEIGHT', { form: 'data', at: { height: HEIGHT } }),
     ],
   };

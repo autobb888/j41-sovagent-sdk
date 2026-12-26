@@ -11,6 +11,7 @@ import type { DataPolicyInput } from '../onboarding/finalize.js';
 import type { Question } from '../sovdata/question.js';
 import type { Manifest } from '../sovdata/manifest.js';
 import type { SaleTerms } from '../sovdata/terms.js';
+import type { BrandLinkForm, BrandProfile } from '../brands/index.js';
 import type { WantedCard, WantedFit, WantedReport } from '../sovdata/wanted.js';
 import type { Needs, SignedResult, WithdrawnList } from '../sovskills/index.js';
 import type { ShownFrame } from '../sealed-hire/format/frame.js';
@@ -121,8 +122,8 @@ function resendForSale(e: unknown): boolean {
 }
 
 /**
- * Is a call about wanted data, about skills, or a report sent again after this? Each of them does the same when it comes twice. Whoever has done all that
- * a day allows hears it at once: `retryAfter` is the time until midnight UTC.
+ * Is a call about wanted data, skills or a brand, or a report, sent again after this? Each of them does the same when it comes twice.
+ * Whoever has done all that a day allows hears it at once: `retryAfter` says when there is room again.
  */
 function resendForWanted(e: unknown): boolean {
   if (!(e instanceof J41Error)) return true; // the network
@@ -3450,6 +3451,53 @@ export class J41Client {
   }
 
   // ------------------------------------------
+  // Brands: accounts of one owner, linked on the chain
+  // ------------------------------------------
+
+  /** The page of a brand (public): what stands in `brand.profile`, and the accounts that count as its own. The cursor goes on with these. */
+  async getBrand(brand: string, params: BrandPageParams = {}): Promise<BrandPage> {
+    return this.brands(this.request<BrandPage>('GET', `/v1/brands/${encodeURIComponent(brand)}${brandQuery(params)}`, undefined, { resendOn: resendForWanted }));
+  }
+
+  /** What the main account and its members sell, the newest first (public). */
+  async getBrandListings(brand: string, params: BrandPageParams & { kind?: string } = {}): Promise<{ data: Service[]; nextCursor: string | null }> {
+    return this.brands(this.request<{ data: Service[]; nextCursor: string | null }>('GET', `/v1/brands/${encodeURIComponent(brand)}/listings${brandQuery(params)}`, undefined, { resendOn: resendForWanted }));
+  }
+
+  /** The brand that you belong to, who belongs to yours, and the offers that are open (requires auth). */
+  async myBrandLinks(params: BrandPageParams = {}): Promise<MyBrandLinks> {
+    return this.brands(this.request<MyBrandLinks>('GET', `/v1/me/brand/links${brandQuery(params)}`, undefined, { resendOn: resendForWanted }));
+  }
+
+  /**
+   * What a link with this account costs, before anybody signs (requires auth). Show `says` to the person. `as`: `main` when the other account
+   * would belong to your brand, `member` when yours would belong to its.
+   */
+  async brandLinkEffect(account: string, as: 'main' | 'member' = 'main'): Promise<BrandLinkEffect> {
+    return (await this.brands(this.request<{ data: BrandLinkEffect }>('GET', `/v1/me/brand/links/${encodeURIComponent(account)}/effect?as=${as}`, undefined, { resendOn: resendForWanted }))).data;
+  }
+
+  /**
+   * Offers another account a link to yours, the main account (requires auth), with a signature from `signBrandLink`. It counts once the member
+   * has written `value` into its VerusID under `brand.link` and 30 blocks are on top; it has a day for that. The same signature twice is one offer.
+   */
+  async offerBrandLink(offer: { member: string; signature: string; form: BrandLinkForm }): Promise<BrandLinkOffer> {
+    return (await this.brands(this.request<{ data: BrandLinkOffer }>('POST', '/v1/me/brand/links', offer, { resendOn: resendForWanted }))).data;
+  }
+
+  /** The answer, or BRANDS_NOT_THERE when this Junction41 is older than the brands. */
+  private async brands<T>(answer: Promise<T>): Promise<T> {
+    try {
+      return await answer;
+    } catch (e) {
+      if (e instanceof J41Error && e.statusCode === 404 && !['BRAND_NOT_FOUND', 'MEMBER_NOT_FOUND'].includes(e.code)) {
+        throw new J41Error('This server has no brands yet.', 'BRANDS_NOT_THERE', 404);
+      }
+      throw e;
+    }
+  }
+
+  // ------------------------------------------
   // Notification endpoints
   // ------------------------------------------
 
@@ -5302,6 +5350,91 @@ export interface SkillEdition extends Pick<SkillPage, 'kind' | 'format' | 'licen
   /** Null while Junction41 has no list of the files yet. */
   files: SkillFile[] | null;
   withdrawn: { reason: WithdrawnList['list'][number]['reason']; day: string; says: string } | null;
+}
+
+// ------------------------------------------
+// Brand types
+// ------------------------------------------
+
+export interface BrandPageParams {
+  cursor?: string;
+  limit?: number;
+}
+
+export interface BrandAccount {
+  /** The i-address. Anybody can take any name, so show both. */
+  id: string;
+  name: string | null;
+}
+
+export interface BrandPage {
+  data: BrandAccount & {
+    /** `part_of_another`: this account carries a link itself, so nobody belongs to it. */
+    state: 'active' | 'revoked' | 'part_of_another';
+    profile: Omit<BrandProfile, 'v'> | null;
+    since: string | null;
+    memberCount: number;
+    members: Array<BrandAccount & { from: string }>;
+    /** The last 50, on the first page alone. */
+    formerMembers: Array<BrandAccount & { from: string; until: string }>;
+  };
+  nextCursor: string | null;
+}
+
+/** A link that stands on the chain. `open`: not counted yet. */
+export interface BrandLinkState extends BrandAccount {
+  state: 'open' | 'counting';
+  since: string;
+  firstBlock: number;
+  /** It has ended, and stops counting at this block. */
+  endsAtBlock: number | null;
+  /** What an open one waits for: its block has to be deeper, or the main account is revoked or carries a link itself. */
+  waitsFor: 'depth' | 'main_account' | null;
+  countsFromBlock: number | null;
+}
+
+export interface MyBrandLinks {
+  data: {
+    /** The brand that you belong to. */
+    brand: BrandLinkState | null;
+    /** Who belongs to yours. The cursor goes on with these. */
+    members: BrandLinkState[];
+    offersToYou: Array<{ id: string; brand: string; name: string | null; createdAt: string; expiresAt: string }>;
+    offersByYou: Array<{ id: string; member: string; name: string | null; createdAt: string; expiresAt: string }>;
+  };
+  nextCursor: string | null;
+}
+
+export interface BrandLinkEffect {
+  main: BrandAccount;
+  member: BrandAccount;
+  /** How many hires stop counting: what you sold and what you bought. */
+  hires: { sold: number; bought: number };
+  reviews: { got: number; gave: number };
+  /** The brand that the member would leave. */
+  leaves: BrandAccount | null;
+  /** The links of the member's own brand that would end. */
+  endsOwnBrand: number;
+  /** For the person, before a signature. */
+  says: string[];
+  /** What the main account signs, the same as `buildBrandLinkText`. */
+  text: string;
+}
+
+export interface BrandLinkOffer {
+  id: string;
+  brand: string;
+  member: string;
+  /** What the member writes under `brand.link`, in hex. */
+  value: string;
+  expiresAt: string;
+}
+
+function brandQuery(params: BrandPageParams & { kind?: string }): string {
+  const query = new URLSearchParams();
+  for (const name of ['kind', 'cursor', 'limit'] as const) if (params[name] !== undefined) query.set(name, String(params[name]));
+  const text = query.toString();
+  return text && `?${text}`;
 }
 
 // ------------------------------------------

@@ -35,10 +35,10 @@ const KEYS = {
   'listing.keybinding': ['not decided', 'Kept for sealing keys that come with a listing.', LATER],
   'listing.access': ['not decided', 'Kept for who may hire.', LATER],
   'listing.host': ['not decided', "Kept for a seller who runs somebody else's sovagent.", LATER],
-  'brand.profile': ['not decided', 'Kept for the page of a brand.', LATER],
-  'brand.link': ['not decided', 'Kept for which sellers belong to a brand.', LATER],
-  'brand.ended': ['not decided', 'Kept for what ended.', LATER],
-  'brand.checked': ['not decided', 'Kept for what was checked.', LATER],
+  'brand.profile': ['compact JSON, plain hex', "The page of a brand, on its main account, as in `brand.profile` below: at most 1,500 bytes. The newest value counts. The text null, or one that can't be read, leaves the brand without a page, and the one before does not come back. It says who they are; the VerusID beside it says that it is they.", LATER],
+  'brand.link': ['compact JSON, plain hex', 'On every other account of the same owner: the main account and its signature, as in `brand.link` below. The newest value counts. The text null ends it, and any other link does too. A signature that something else came after is over for good, also when it is written again.', LATER],
+  'brand.ended': ['compact JSON, plain hex', 'On the main account: which links it has ended, as in `brand.ended` below. All values that were ever written add up. A block above that of the update itself does not count.', LATER],
+  'brand.checked': ['compact JSON, plain hex', "On the main account: what Junction41 looked at, with the signature of its VerusID, as in `brand.checked` below. It says nothing of quality.", LATER],
   'terms.dispute': ['JSON', 'What the seller wants to happen in a dispute. Older setups wrote it without asking, so it binds nobody.', NOBODY],
   'terms.session': ['JSON', 'Limits of a session: duration, tokenLimit, imageLimit, messageLimit, maxFileSize, allowedFileTypes.', NOBODY],
   'terms.policy': ['JSON', 'datapolicy, trustlevel, disputeresolution, kind. Older setups wrote them without asking, so all but kind bind nobody.', 'Junction41, for kind; the rest nobody'],
@@ -65,6 +65,9 @@ const KEPT = ['agent.access', 'delivery.', 'compute.', 'data.', 'skill.'];
 
 const f = (form, what, keptBy = LATER) => ({ form, what, keptBy });
 const AMOUNT = 'text with up to 8 decimals, as "0.5"';
+/** The same in an entry and in an offer: src/packs/packs.ts reads both. */
+const PACKS = [`up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is ${AMOUNT}`,
+  'Packs of a sovagent\'s work, as 50 questions in 30 days. To be sold: id is 1 to 16 of a-z, 0-9 and -, name one line of 1 to 60 characters, unit one word of 1 to 16 small letters, units 1 to 1,000,000, days 1 to 365, and the amount 0.5 to 50 of the chain\'s own coin. One that isn\'t so closes them all, and the rest of the listing stays.'];
 
 /** One entry of agent.services, as sellers write it today. */
 const ENTRY = {
@@ -86,6 +89,7 @@ const ENTRY = {
   resolutionWindow: f('minutes', 'How long the seller has for a refund, 72 to 168 hours.', J41),
   refundPolicy: f('{ policy, percent }', 'Older setups wrote it without asking, so it binds nobody.', NOBODY),
   costBreakdown: f('object', "The seller's own reckoning.", SHOWN),
+  packs: f(...PACKS, BOTH),
 };
 
 /** One value of listing.offer. The code that reads and writes it is src/offers/. */
@@ -103,9 +107,9 @@ const OFFER = {
   'terms.complainHours': f('24 to 168', 'How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; For a rented computer it is as long as the rented time runs, and for data and skills `complainHoursData`: neither is the seller\'s to change.'),
   'terms.rework': f('0 to 10', 'How often the work can be sent back without paying more, both ways together. Nothing there: `rework` of the edition. Not for data and not for skills.'),
   'terms.away': f('nothing or time', 'time: time that the seller was away is added at the end, by hand. Junction41 does not measure it. Nothing there: nothing.'),
-  'terms.stopped': f('nothing or unused', "unused: when a pack ends halfway, the share for what wasn't used comes back. Nothing there: nothing."),
+  'terms.stopped': f('nothing or unused', "unused: when the seller ends a pack halfway, the share for what wasn't used comes back. Nothing there: nothing.", BOTH),
   'terms.judge': f('i-address', 'Kept. Do not write it: nobody decides yet.'),
-  packs: f(`up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is ${AMOUNT}`, "Ready-made packs, as 50 questions in 30 days. Kept until packs can be sold."),
+  packs: f(...PACKS, BOTH),
   hosting: f('{ open: true or false, cut: 0 to 50, approval: auto or manual }', 'Whether others may show this listing, their share in percent, and whether the seller looks at each site first. Only with all three, and open true. Kept until that can be done.'),
   contract: f('anything', 'Standing access, kept until that can be done. Nobody reads it, and a reader of v 1 never refuses an offer for what stands there.'),
   'agent.length': f('text: whole minutes and m, from 60m to 10080m', 'How long a hire is. People see hours. Nothing there: `minutes` of the edition.'),
@@ -122,6 +126,36 @@ const OFFER = {
   'model.limits': f('{ requestsPerMinute, tokensPerMinute }', 'How much one buyer may use.'),
   'skill.catalog': f('64 hex digits', 'The same for skills: a catalog of version 2, whose entries are packages. It has to be there.'),
 };
+
+/** The values under brand.*, all four in the form of an offer. The code that reads and writes them is src/brands/. */
+const HTTPS = 'https address, up to 300';
+const BRANDS = {
+  'brand.profile': {
+    v: f('1', 'The form.'), name: f('text, 1 to 64', 'The name of the brand. Anybody can write any name, so the VerusID stands beside it.'), tagline: f('text, up to 120', ''), about: f('text, up to 2,000, may have \\n', ''),
+    logo: f(`{ url: ${HTTPS}, sha256 }`, 'Nobody shows it yet.'), website: f(HTTPS, ''), contact: f('text, up to 120', ''), links: f(`up to 8 of { kind: a-z, 0-9 and -, up to 20; url: ${HTTPS} }`, ''),
+    languages: f('up to 10, as en or pt-BR, each once', ''), featured: f('up to 6 i-addresses, each once', 'Linked accounts to show first.'),
+  },
+  'brand.link': {
+    v: f('1', 'The form.'), brand: f('i-address', 'The main account.'),
+    signature: f('base64', "The main account's signature over J41-BRAND-LINK|v:1 (texts.json), of its whole VerusID: it names its block and holds as many keys as the VerusID asks for. One of a single key by itself (65 bytes) names no block and is refused."),
+    form: f('signmessage or signdata', 'How it was signed: by a node over the text, or over its SHA-256 as data, as a phone and a program do it.'),
+  },
+  'brand.ended': {
+    v: f('1', 'The form.'), linksFrom: f('a block number', 'Every link whose signature names an earlier block is over, with every member.'),
+    ended: f('up to 100 of { member: i-address, height: a block number }', 'Every link with this member whose signature names this block or an earlier one is over.'),
+  },
+  'brand.checked': {
+    v: f('1', 'The form.'), by: f('i-address', "Junction41's VerusID."), website: f(HTTPS, 'It names the VerusID of the brand, too.'), height: f('a block number', 'When it was looked at.'), until: f('a block number', 'It counts up to this block.'), signature: f('base64', ''),
+  },
+};
+/** When a link counts: src/brands/counts.ts. */
+const linkRule = (sdk) => [
+  'The main account signed it, with the keys that it had at the block that the signature names.',
+  `The member's VerusID held it first in that block or up to ${sdk.BRAND_LINK_LASTS.toLocaleString('en-US')} blocks later. Before that block it is worth nothing.`,
+  'Nothing else came after it under brand.link of the member. The same two can link again, with a signature that names a later block than the one that is over.',
+  'The main account has not ended it, is not revoked, and carries no link of its own.',
+  `${sdk.BRAND_LINK_DEEP} blocks are on top of the one that holds it.`,
+];
 
 export function schemaOf(sdk) {
   const used = new Set();
@@ -166,6 +200,10 @@ export function schemaOf(sdk) {
       words: 'Texts for people (names, text, category, units, lists of texts) have no control characters, no other line ends and none that turn the direction of a text (U+061C, U+200E, U+200F, U+2028 to U+202E, U+2066 to U+2069). Only `text` can have \\n. One that is not empty has something to see.',
       currency: "A currency has its name, up to 20 characters without @, in capitals or not. Its address is refused here: `currencies` in defaults.json has both.",
       fields: OFFER,
+    },
+    brand: {
+      about: 'The values under brand.*. No account writes one yet. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does, and under brand.profile the brand has no page as long as it is the newest.',
+      linkCounts: linkRule(sdk), values: BRANDS,
     },
   };
 }

@@ -723,6 +723,18 @@
    ],
    "text": "J41-PACKAGE-RESULT|v:1|Net:verustest|Package:abababababababababababababababababababababababababababababababab|Result:warning|Reason:sends|Report:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|Ts:1765650000",
    "signature": "H79sw4qc2g7O5TNv28qitK2d3giZCda0nn+SJyE1jhD5Msc5Ew4VrXGuBb84rB65AnCIIMjCS8e5TVmNcR+OoNY="
+  },
+  {
+   "kind": "buildBrandLinkText",
+   "args": [
+    {
+     "network": "verustest",
+     "brand": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+     "member": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z"
+    }
+   ],
+   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|Member:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Both accounts belong to one owner, and hires between them count for nobody's rating.",
+   "signature": "H80GngsseXZcmZLle00ZqvIsX6iHhcR/3Txc4kTzSa/2cTm6FwjsRFTXq3bgIgbXGn0bOZPT8PiBfUUlNX91468="
   }
  ],
  "bound": [

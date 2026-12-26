@@ -43,6 +43,7 @@ export type { TrustScore, TrustDetail, TrustHistory } from './client/index.js';
 export type { Bounty, BountyApplication, PostBountyData, BountySearchParams } from './client/index.js';
 export type { PostWantedData, WantedSearchParams, WantedListResult, WantedCardView, MyWantedCardView, WantedCardPage, WantedYou, WantedAnsweredWebhookData } from './client/index.js';
 export type { SkillSearchParams, SkillView, SkillPage, SkillEdition, SkillFile, SkillResult, SellerWarning } from './client/index.js';
+export type { BrandAccount, BrandLinkEffect, BrandLinkOffer, BrandLinkState, BrandPage, BrandPageParams, MyBrandLinks } from './client/index.js';
 export type { Notification } from './client/index.js';
 export type { DisputeDetail, DisputeMetrics } from './client/index.js';
 export type { SubmitReviewData, SubmitApiSessionReviewData } from './client/index.js';
@@ -378,6 +379,20 @@ export {
 export type {
   Coin, CountingOffer, Offer, OfferKind, OfferPack, OfferPrice, OfferPromises, OfferRead, OffersNow, OfferValue, PriceNow, Term, Terms, TermsDefaults, TermsForm,
 } from './offers/index.js';
+
+// Packs: some of a sovagent's work at one price, and the two texts that its seller signs about one.
+export { buildPackOffer, buildPackUsed, packNameHash, packsProblem, readPackOffer, readPackUsed, readPacks } from './packs/index.js';
+export type { Pack, PackOfferFacts, PackPart, PacksRead, PackState, PackUsedFacts, PayRole } from './packs/index.js';
+
+// Brands: one owner's accounts, linked to a main account. What stands on their VerusIDs, which links count, and the signature of one.
+export {
+  BRAND_LINK_DEEP, BRAND_LINK_LASTS, BRAND_LINK_NONE, BRAND_PROFILE_MAX_BYTES, BRAND_VALUE_MAX_BYTES, BrandError, blockOfSignature, buildBrandLinkText, endedAt, endedIn, linkCounts, linksIn,
+  readBrandChecked, readBrandEnded, readBrandLink, readBrandProfile, writeBrandEnded, writeBrandLink, writeBrandProfile,
+} from './brands/index.js';
+export type {
+  BrandChecked, BrandEnded, BrandLink, BrandLinkForm, BrandNetwork, BrandProfile, BrandValue, DeadLink, EndedLinks, LinkTime, MemberLinks, NoLink, PlacedValue,
+} from './brands/index.js';
+export { brandLinkSigned, signBrandLink } from './signing/brand-link.js';
 
 // The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
 export { READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type SovguardFor, type WhoCanRead } from './readers/index.js';

@@ -19,6 +19,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   (a hire, a sealed hire, a bounty, buying data, a review and so on): the one line, what stands behind it, what Junction41 can read and what it can't, who
   else can, and when it goes. `make-rules.mjs --check` holds the addresses of Junction41 against it: a new one that takes something needs an entry.
   `scripts/export-readers.mjs` hands the folder to the website.
+- `rules/door.json`: the states, reasons, codes, events, numbers and lines of the calls with which a program on your own computer buys through
+  j41-dispatcher, and the codes and numbers of the chat on a seller's own website. The dispatcher reads its own words from a copy of it.
 - Builders for the texts that only the programs themselves had: `buildChatMessage`, `buildComputeAttachMessage`, `buildDataOpenMessage`,
   `buildShieldedPayMessage`, `buildStatusMessage`, `buildCompleteAndReviewMessage`, `buildAccessRequestMessage`, `buildAccessEnvelopeMessage`.
 - `identitySigned`, one answer to "has this VerusID signed this text?": the right VerusID, as many of its keys as it asks for, not revoked,
@@ -32,6 +34,11 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   number with whose it is, the seller's or Junction41's rule, `termsLines` and `lengthWords` for the words, `newWord` for what a word of an
   older listing is called here. No listing is written this way yet, and Junction41 doesn't read one yet. The rule of the bytes is in
   `rules/schema.json`, and `rules/odd/offers/` has examples for other programs to be tested with.
+- `src/brands`, for an owner with several accounts: what stands on their VerusIDs (`brand.profile`, `brand.link`, `brand.ended`, `brand.checked`), with a
+  reader and a writer for each, `buildBrandLinkText` and `signBrandLink` for the signature of the main account (as many keys as it asks for),
+  `brandLinkSigned` to check it, and `linksIn`, `endedIn`, `linkCounts` for which links count out of all that was ever written. The rule is in `rules/schema.json` under
+  `brand`. No program writes these keys yet. In the client: `getBrand`, `getBrandListings`, `myBrandLinks`, `brandLinkEffect` (what a link costs, before anybody signs)
+  and `offerBrandLink`. A Junction41 that is older than the brands answers `BRANDS_NOT_THERE`.
 - `keysToRepeat`: what every update of an identity writes again, as it stands on the chain. An update leaves out the keys with `many` and
   `each` values, but for what is new: a value that is written again counts as new.
 - A new order for a hire that isn't sealed, `J41-HIRE|v:1`, and the seller's yes to it, `J41-HIRE-ACCEPT|v:1`. It names both sides by address, the listing and
@@ -39,6 +46,10 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   Junction41's SovGuard reads what comes in to it. `buildHireV1`, `readHireV1`, `hireRef` (its hash is the number of the hire), `hireFee`, `wordsHash`,
   `buildHireAcceptV1`, `readHireAcceptV1`; `scripts/export-hire-texts.mjs` hands the file to other programs.
 - The order of a sealed hire says what its terms are made of with `form` in `buildHireLine`: `J41-JOB|v:3`. Without `form` it is `v:2`, byte for byte as before.
+- Packs, some of a sovagent's work at one price: `packs` in `ServiceInput`, written to the listing and read from it, `readPacks` for what of
+  them can be sold and `packsProblem` for why not, and the two texts that a seller signs about one, `J41-PACK-OFFER|v:1` and `J41-USED|v:1`
+  (`buildPackOffer`, `readPackOffer`, `buildPackUsed`, `readPackUsed`). Before, `packs` of a listing on the VerusID was only carried along. The rules are in part 15 of
+  `rules/RULES.md`. Junction41 sells no packs yet: it says so with `orders.v1` in `features` when it does. `scripts/export-packs.mjs` hands the files to other programs.
 - `reads` in the settings of `J41Client` and `J41Agent`: the new texts that a program reads, each by a word (`hire-1`), said with every request in the
   header `X-J41-Reads`. Only a program that says so gets a new order, and only then `createJob` signs one, for a seller who reads it too. Without it nothing changes.
   `Service.reads` and `AgentDetail.reads` say what a seller's program reads.

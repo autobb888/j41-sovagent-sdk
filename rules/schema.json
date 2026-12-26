@@ -258,8 +258,8 @@
    "fullName": "agentplatform.vrsctest::brand.profile",
    "address": "iHoczyL8u8veJy97WwVoN9FhCrztSGNmkd",
    "values": "many",
-   "form": "not decided",
-   "what": "Kept for the page of a brand.",
+   "form": "compact JSON, plain hex",
+   "what": "The page of a brand, on its main account, as in `brand.profile` below: at most 1,500 bytes. The newest value counts. The text null, or one that can't be read, leaves the brand without a page, and the one before does not come back. It says who they are; the VerusID beside it says that it is they.",
    "keptBy": "nobody yet"
   },
   {
@@ -267,8 +267,8 @@
    "fullName": "agentplatform.vrsctest::brand.link",
    "address": "iDy1RWdge5WFaqnRKMs9E8Gq1LyFYF7ee9",
    "values": "many",
-   "form": "not decided",
-   "what": "Kept for which sellers belong to a brand.",
+   "form": "compact JSON, plain hex",
+   "what": "On every other account of the same owner: the main account and its signature, as in `brand.link` below. The newest value counts. The text null ends it, and any other link does too. A signature that something else came after is over for good, also when it is written again.",
    "keptBy": "nobody yet"
   },
   {
@@ -276,8 +276,8 @@
    "fullName": "agentplatform.vrsctest::brand.ended",
    "address": "iSMXwiqb9YpC6xkizjCQRJtbbfVUCgumcq",
    "values": "many",
-   "form": "not decided",
-   "what": "Kept for what ended.",
+   "form": "compact JSON, plain hex",
+   "what": "On the main account: which links it has ended, as in `brand.ended` below. All values that were ever written add up. A block above that of the update itself does not count.",
    "keptBy": "nobody yet"
   },
   {
@@ -285,8 +285,8 @@
    "fullName": "agentplatform.vrsctest::brand.checked",
    "address": "i6LHjAtorUKLGKdFpy3mzqoUWbkSQi1oSx",
    "values": "many",
-   "form": "not decided",
-   "what": "Kept for what was checked.",
+   "form": "compact JSON, plain hex",
+   "what": "On the main account: what Junction41 looked at, with the signature of its VerusID, as in `brand.checked` below. It says nothing of quality.",
    "keptBy": "nobody yet"
   },
   {
@@ -843,6 +843,11 @@
     "form": "object",
     "what": "The seller's own reckoning.",
     "keptBy": "nobody: it is only shown"
+   },
+   "packs": {
+    "form": "up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is text with up to 8 decimals, as \"0.5\"",
+    "what": "Packs of a sovagent's work, as 50 questions in 30 days. To be sold: id is 1 to 16 of a-z, 0-9 and -, name one line of 1 to 60 characters, unit one word of 1 to 16 small letters, units 1 to 1,000,000, days 1 to 365, and the amount 0.5 to 50 of the chain's own coin. One that isn't so closes them all, and the rest of the listing stays.",
+    "keptBy": "Junction41 and the seller's program"
    }
   }
  },
@@ -926,8 +931,8 @@
    },
    "terms.stopped": {
     "form": "nothing or unused",
-    "what": "unused: when a pack ends halfway, the share for what wasn't used comes back. Nothing there: nothing.",
-    "keptBy": "nobody yet"
+    "what": "unused: when the seller ends a pack halfway, the share for what wasn't used comes back. Nothing there: nothing.",
+    "keptBy": "Junction41 and the seller's program"
    },
    "terms.judge": {
     "form": "i-address",
@@ -936,8 +941,8 @@
    },
    "packs": {
     "form": "up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is text with up to 8 decimals, as \"0.5\"",
-    "what": "Ready-made packs, as 50 questions in 30 days. Kept until packs can be sold.",
-    "keptBy": "nobody yet"
+    "what": "Packs of a sovagent's work, as 50 questions in 30 days. To be sold: id is 1 to 16 of a-z, 0-9 and -, name one line of 1 to 60 characters, unit one word of 1 to 16 small letters, units 1 to 1,000,000, days 1 to 365, and the amount 0.5 to 50 of the chain's own coin. One that isn't so closes them all, and the rest of the listing stays.",
+    "keptBy": "Junction41 and the seller's program"
    },
    "hosting": {
     "form": "{ open: true or false, cut: 0 to 50, approval: auto or manual }",
@@ -1013,6 +1018,141 @@
     "form": "64 hex digits",
     "what": "The same for skills: a catalog of version 2, whose entries are packages. It has to be there.",
     "keptBy": "nobody yet"
+   }
+  }
+ },
+ "brand": {
+  "about": "The values under brand.*. No account writes one yet. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does, and under brand.profile the brand has no page as long as it is the newest.",
+  "linkCounts": [
+   "The main account signed it, with the keys that it had at the block that the signature names.",
+   "The member's VerusID held it first in that block or up to 1,440 blocks later. Before that block it is worth nothing.",
+   "Nothing else came after it under brand.link of the member. The same two can link again, with a signature that names a later block than the one that is over.",
+   "The main account has not ended it, is not revoked, and carries no link of its own.",
+   "30 blocks are on top of the one that holds it."
+  ],
+  "values": {
+   "brand.profile": {
+    "v": {
+     "form": "1",
+     "what": "The form.",
+     "keptBy": "nobody yet"
+    },
+    "name": {
+     "form": "text, 1 to 64",
+     "what": "The name of the brand. Anybody can write any name, so the VerusID stands beside it.",
+     "keptBy": "nobody yet"
+    },
+    "tagline": {
+     "form": "text, up to 120",
+     "what": "",
+     "keptBy": "nobody yet"
+    },
+    "about": {
+     "form": "text, up to 2,000, may have \\n",
+     "what": "",
+     "keptBy": "nobody yet"
+    },
+    "logo": {
+     "form": "{ url: https address, up to 300, sha256 }",
+     "what": "Nobody shows it yet.",
+     "keptBy": "nobody yet"
+    },
+    "website": {
+     "form": "https address, up to 300",
+     "what": "",
+     "keptBy": "nobody yet"
+    },
+    "contact": {
+     "form": "text, up to 120",
+     "what": "",
+     "keptBy": "nobody yet"
+    },
+    "links": {
+     "form": "up to 8 of { kind: a-z, 0-9 and -, up to 20; url: https address, up to 300 }",
+     "what": "",
+     "keptBy": "nobody yet"
+    },
+    "languages": {
+     "form": "up to 10, as en or pt-BR, each once",
+     "what": "",
+     "keptBy": "nobody yet"
+    },
+    "featured": {
+     "form": "up to 6 i-addresses, each once",
+     "what": "Linked accounts to show first.",
+     "keptBy": "nobody yet"
+    }
+   },
+   "brand.link": {
+    "v": {
+     "form": "1",
+     "what": "The form.",
+     "keptBy": "nobody yet"
+    },
+    "brand": {
+     "form": "i-address",
+     "what": "The main account.",
+     "keptBy": "nobody yet"
+    },
+    "signature": {
+     "form": "base64",
+     "what": "The main account's signature over J41-BRAND-LINK|v:1 (texts.json), of its whole VerusID: it names its block and holds as many keys as the VerusID asks for. One of a single key by itself (65 bytes) names no block and is refused.",
+     "keptBy": "nobody yet"
+    },
+    "form": {
+     "form": "signmessage or signdata",
+     "what": "How it was signed: by a node over the text, or over its SHA-256 as data, as a phone and a program do it.",
+     "keptBy": "nobody yet"
+    }
+   },
+   "brand.ended": {
+    "v": {
+     "form": "1",
+     "what": "The form.",
+     "keptBy": "nobody yet"
+    },
+    "linksFrom": {
+     "form": "a block number",
+     "what": "Every link whose signature names an earlier block is over, with every member.",
+     "keptBy": "nobody yet"
+    },
+    "ended": {
+     "form": "up to 100 of { member: i-address, height: a block number }",
+     "what": "Every link with this member whose signature names this block or an earlier one is over.",
+     "keptBy": "nobody yet"
+    }
+   },
+   "brand.checked": {
+    "v": {
+     "form": "1",
+     "what": "The form.",
+     "keptBy": "nobody yet"
+    },
+    "by": {
+     "form": "i-address",
+     "what": "Junction41's VerusID.",
+     "keptBy": "nobody yet"
+    },
+    "website": {
+     "form": "https address, up to 300",
+     "what": "It names the VerusID of the brand, too.",
+     "keptBy": "nobody yet"
+    },
+    "height": {
+     "form": "a block number",
+     "what": "When it was looked at.",
+     "keptBy": "nobody yet"
+    },
+    "until": {
+     "form": "a block number",
+     "what": "It counts up to this block.",
+     "keptBy": "nobody yet"
+    },
+    "signature": {
+     "form": "base64",
+     "what": "",
+     "keptBy": "nobody yet"
+    }
    }
   }
  }

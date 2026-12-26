@@ -84,6 +84,7 @@ test('make-rules --check passes here, and names what is wrong anywhere else', (t
   spoil('rules/texts.json', '"state": "over"', '"state": "used"', /texts\.json isn't what the code says/);
   spoil('rules/skills.json', '"The zip is damaged."', '"The zip is fine."', /skills\.json isn't what the code says/);
   spoil('src/sovskills/words.ts', 'openBytes: 50 *', 'openBytes: 60 *', /skill-open is 50, and the SDK keeps to 60/);
+  spoil('rules/RULES.md', '[`door.json`](door.json), ', '', /RULES\.md names door\.json 0 times/);
   spoil('rules/readers.json', '"junction41": "yes"', '"junction41": "no"', /readers\.json isn't what the code says/);
   spoil('scripts/lib/rules-readers.mjs', "'POST /v1/wanted': ['wanted']", "'POST /v1/wanted': ['card']", /has the kind card, which isn't there/);
   spoil('rules/schema.json', '"values": "each"', '"values": "many"', /schema\.json isn't what the code says/);
@@ -94,6 +95,8 @@ test('make-rules --check passes here, and names what is wrong anywhere else', (t
 
   spoil('rules/defaults.json', '"complainHours": 1,', '"complainHours": 2,', /edition 0: complainHours is 2 hours, and rule 6\.4 says something else/);
   spoil('rules/defaults.json', '"address": "iJhC', '"address": "iPiV', /currencies/);
+  spoil('rules/door.json', '"redoHours": "If the data', '"redoHours": "If your data', /terms\.data isn't what termsLines says/);
+  spoil('rules/door.json', '"dispute": "reason-text"', '"dispute": "dispute-text"', /dispute-text is not in defaults\.json/);
   spoil('scripts/lib/rules-texts.mjs', "'J41-STATUS',", '', /J41-STATUS doesn't say how old it may be/);
 
   const api = path.join(tmp, 'rules', 'api.json');
@@ -114,6 +117,13 @@ test('make-rules --check passes here, and names what is wrong anywhere else', (t
   assert.equal(run(tmp, 'export-rules.mjs', '--check', path.join(tmp, 'copy')).status, 0);
   fs.appendFileSync(path.join(tmp, 'copy', 'RULES.md'), '\n');
   assert.match(run(tmp, 'export-rules.mjs', '--check', path.join(tmp, 'copy')).text, /RULES\.md differs/);
+
+  // The dispatcher takes two of them.
+  const two = [path.join(tmp, 'two'), 'defaults.json', 'door.json'];
+  assert.equal(run(tmp, 'export-rules.mjs', ...two).status, 0);
+  assert.deepEqual(fs.readdirSync(two[0]).sort(), ['SOURCE.json', 'defaults.json', 'door.json']);
+  assert.equal(run(tmp, 'export-rules.mjs', '--check', ...two).status, 0);
+  assert.match(run(tmp, 'export-rules.mjs', two[0], 'doors.json').text, /rules\/ has no doors\.json/);
 });
 
 test('the package takes rules/ along, and a program finds the files by name', () => {

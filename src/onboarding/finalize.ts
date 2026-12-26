@@ -3,6 +3,7 @@ import path from 'path';
 import readline from 'readline';
 import type { J41Agent } from '../agent.js';
 import type { EndpointInput, CapabilityInput, SessionInput } from './validation.js';
+import type { OfferPack } from '../offers/index.js';
 import {
   validateAgentName,
   validateAgentType,
@@ -196,6 +197,8 @@ export interface ServiceInput {
     requestsPerMinute?: number;
     tokensPerMinute?: number;
   };
+  /** What can be bought as a pack, up to 5 (`readPacks` says what one can be). Only on the VerusID: Junction41 reads it from there. */
+  packs?: OfferPack[];
   /**
    * The listing as it was read from the chain, where the fields above don't say all of it. Written back, everything in it that you haven't
    * changed above stays as it stood. Nothing acts on it. Leave it out when you make a new listing from an old one.
