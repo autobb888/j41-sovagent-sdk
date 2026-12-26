@@ -1,7 +1,7 @@
 /**
  * Makes the files of rules/ that come from code, and holds the ones that are written by hand against it.
  *
- *   node scripts/make-rules.mjs           write rules/texts.json, rules/schema.json and rules/signatures.json
+ *   node scripts/make-rules.mjs           write rules/texts.json, rules/schema.json, rules/signatures.json and rules/readers.json
  *   node scripts/make-rules.mjs --check   exit 1 and say what is wrong: a file that isn't what the code says, a number without its rule
  *
  * rules/api.json, the list of the addresses of Junction41, is made on the server. It is only looked at here, if it is there.
@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { register } from 'tsx/cjs/api';
+import { readersOf, readersProblems } from './lib/rules-readers.mjs';
 import { schemaOf } from './lib/rules-schema.mjs';
 import { signaturesOf } from './lib/rules-signatures.mjs';
 import { VALUES, jsonTextsOf, maxAgeOf, textsOf } from './lib/rules-texts.mjs';
@@ -102,7 +103,9 @@ for (const { what, says, ...asked } of signatures.examples) {
   if ((answer.ok ? 'ok' : answer.why) !== says) problems.push(`signatures: "${what}" is ${says}, and the SDK says ${answer.ok ? 'ok' : answer.why}`);
 }
 
-const files = { 'texts.json': texts, 'schema.json': schemaOf(sdk), 'signatures.json': signatures };
+const readers = readersOf(src('readers/index.ts'));
+problems.push(...readersProblems(readers));
+const files = { 'texts.json': texts, 'schema.json': schemaOf(sdk), 'signatures.json': signatures, 'readers.json': readers };
 for (const [name, value] of Object.entries(files)) {
   const text = `${JSON.stringify(value, null, 1)}\n`;
   const file = path.join(RULES, name);
@@ -154,6 +157,7 @@ if (fs.existsSync(api)) {
     const { routes } = JSON.parse(fs.readFileSync(api, 'utf8'));
     if (!Array.isArray(routes) || routes.length === 0) problems.push('rules/api.json has no routes');
     else for (const r of routes) if (Object.values(r).some((v) => v === 'website' || v === 'own')) problems.push(`rules/api.json: ${r.method} ${r.path ?? r.address} is our own, and only what programs and phones use belongs here`);
+    if (Array.isArray(routes) && routes.length > 0) problems.push(...readersProblems(readers, routes));
   } catch (e) { problems.push(`rules/api.json can't be read: ${e.message}`); }
 }
 
