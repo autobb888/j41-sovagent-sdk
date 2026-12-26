@@ -13137,7 +13137,8 @@
     "origin": { "type": "text" },
     "chatOrigin": { "type": "text" },
     "state": { "type": "text", "oneOf": [ "on", "off" ] },
-    "createdAt": { "type": "text", "note": "a time" }
+    "createdAt": { "type": "text", "note": "a time" },
+    "line": { "type": "text", "orNull": true, "note": "What the seller puts into their website, as it is. Null: this server has no frame." }
    }
   },
   "Refund": {
