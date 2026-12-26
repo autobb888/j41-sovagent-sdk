@@ -7,6 +7,8 @@
   ".mcp.json": "{}\n",
   "mcp.json": "{}\n",
   "docs/mcp.json": "{}\n",
+  ".lsp.json": "{}\n",
+  "monitors/monitors.json": "[]\n",
   "agents/openai.yaml": "interface:\n  display_name: x\ndependencies:\n  tools: []\n"
  },
  "needs": {
@@ -20,6 +22,12 @@
   {
    "code": "PLUGIN",
    "file": ".claude-plugin/plugin.json",
+   "line": null,
+   "text": ""
+  },
+  {
+   "code": "SERVER",
+   "file": ".lsp.json",
    "line": null,
    "text": ""
   },
@@ -44,6 +52,12 @@
   {
    "code": "SERVER",
    "file": "mcp.json",
+   "line": null,
+   "text": ""
+  },
+  {
+   "code": "HOOK",
+   "file": "monitors/monitors.json",
    "line": null,
    "text": ""
   }

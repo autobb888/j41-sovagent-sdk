@@ -2,7 +2,7 @@
  * Reads the build of a zip and nothing of its files. Everything that the zip says twice has to be the same both times, and every byte
  * has to belong to something: then all programs that open zips see the same files in it.
  */
-import { LIMITS, Refused } from './words.js';
+import { Refused } from './words.js';
 
 export interface Entry {
   /** As it stands there. A folder ends with a slash. */
@@ -53,13 +53,12 @@ export function entriesOf(zip: Uint8Array): Entry[] {
   if (end === -1) throw new Refused('NOT_A_ZIP');
   const [disk, listDisk, countHere, count, listLength, listAt] = [u16(end + 4), u16(end + 6), u16(end + 8), u16(end + 10), u32(end + 12), u32(end + 16)];
   if (disk !== 0 || listDisk !== 0 || countHere !== count || count === 0xffff || listLength === 0xffffffff || listAt === 0xffffffff) throw new Refused('PACKED_OTHERWISE');
-  if (count > 2 * LIMITS.files) throw new Refused('TOO_MANY');
   if (listAt + listLength !== end) throw new Refused('HIDDEN_PART');
 
   /** What stands beside a name, from `at` to `to`. */
   function checkFields(at: number, to: number, name: string, raw: Uint8Array): void {
     while (at < to) {
-      if (to - at < 4 || u16(at + 2) > to - at - 4) throw new Refused('BROKEN', name);
+      if (u16(at + 2) > to - at - 4) throw new Refused('BROKEN', name);
       const [id, length] = [u16(at), u16(at + 2)];
       if (OTHER_FORMS.includes(id)) throw new Refused('PACKED_OTHERWISE', name);
       if (id === SECOND_NAME && !isEqual(zip.subarray(at + 9, at + 4 + length), raw)) throw new Refused('BROKEN', name);

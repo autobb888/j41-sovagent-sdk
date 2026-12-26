@@ -110,6 +110,89 @@ test('the unpacker gives what zlib gives, and refuses what zlib refuses', () => 
   assert.ok(said.ok > 3000 && said.refused > 500, JSON.stringify(said));
 });
 
+/** A stream of bits as in RFC 1951: numbers from their lowest bit on, codes (in letters) from their first. */
+function stream(...parts: Array<string | [value: number, bits: number]>): Uint8Array {
+  const bits = parts.map((p) => (typeof p === 'string' ? p : Array.from({ length: p[1] }, (_, i) => (p[0] >> i) & 1).join(''))).join('');
+  return Uint8Array.from({ length: Math.ceil(bits.length / 8) }, (_, i) => parseInt([...bits.slice(i * 8, i * 8 + 8).padEnd(8, '0')].reverse().join(''), 2));
+}
+/** The last block, with codes of its own: the lengths of the codes are written with three bits each, for 0 to 4 and the runs 16, 17, 18. */
+function ownCodes(lengths: Array<number | [run: number, more: number, bits: number]>, count: [number, number], data: string): Uint8Array {
+  const three = (symbol: number) => [0, 1, 2, 3, 4, 16, 17, 18].indexOf(symbol).toString(2).padStart(3, '0');
+  const used = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15].map((s) => [[0, 1, 2, 3, 4, 16, 17, 18].includes(s) ? 3 : 0, 3] as [number, number]);
+  return stream([1, 1], [2, 2], [count[0] - 257, 5], [count[1] - 1, 5], [15, 4], ...used, ...lengths.flatMap((l) => (typeof l === 'number' ? [three(l)] : [three(l[0]), [l[1], l[2]] as [number, number]])), data);
+}
+const zeros = (n: number): Array<[number, number, number]> => (n > 138 ? [[18, 127, 7], ...zeros(n - 138)] : [[18, n - 11, 7]]);
+
+test('the unpacker refuses every form that the standard forbids, as zlib does', () => {
+  const fixed: Array<[number, number]> = [[1, 1], [1, 2]];
+  const [a, end] = ['10010001', '0000000'];
+  const cases: Array<[what: string, packed: Uint8Array, most: number, answer: string]> = [
+    ['as it is', stream([1, 1], [0, 2], '00000', [2, 16], [0xfffd, 16], [97, 8], [98, 8]), 9, 'ab'],
+    ['as it is, and one too many', stream([1, 1], [0, 2], '00000', [2, 16], [0xfffd, 16], [97, 8], [98, 8]), 1, 'MORE'],
+    ['as it is, and longer than all that is left', stream([1, 1], [0, 2], '00000', [3, 16], [0xfffc, 16], [97, 8], [98, 8]), 9, 'BROKEN'],
+    ['as it is, and its length is not said twice', stream([1, 1], [0, 2], '00000', [2, 16], [0xfffc, 16], [97, 8], [98, 8]), 9, 'BROKEN'],
+    ['the codes that everybody has', stream(...fixed, a, '0000001', '00000', end), 9, 'aaaa'],
+    ['a letter too many', stream(...fixed, a, a, end), 1, 'MORE'],
+    ['a repeat too many', stream(...fixed, a, '0000001', '00000', end), 3, 'MORE'],
+    ['a repeat from before the start', stream(...fixed, a, '0000001', '00001', end), 9, 'BROKEN'],
+    ['a length that there is not', stream(...fixed, a, '11000110', '00000', end), 999, 'BROKEN'],
+    ['a distance that there is not', stream(...fixed, a, '0000001', '11110', '0'.repeat(20), end), 9, 'BROKEN'],
+    ['a kind of block that there is not', stream([1, 1], [3, 2], a, end), 9, 'BROKEN'],
+    ['no end', stream(...fixed, a).subarray(0, 1), 9, 'BROKEN'],
+    ['own codes', ownCodes([1, ...zeros(255), 1, 1], [257, 1], '01'), 9, '\0'],
+    ['own codes, and only one', ownCodes([...zeros(256), 1, 0], [257, 1], '0'), 9, ''],
+    ['287 lengths', ownCodes([1, ...zeros(255), 1, ...zeros(30), 1], [287, 1], '01'), 9, 'BROKEN'],
+    ['31 distances', ownCodes([1, ...zeros(255), 1, 1, ...zeros(30)], [257, 31], '01'), 9, 'BROKEN'],
+    ['the length before the first one', ownCodes([[16, 0, 2], ...zeros(253), 1, 1], [257, 1], '01'), 9, 'BROKEN'],
+    ['more lengths than were said', ownCodes([1, ...zeros(255), 1, [18, 0, 7]], [257, 1], '01'), 9, 'BROKEN'],
+    ['no code for the end', ownCodes([1, 1, ...zeros(255), 1], [257, 1], '01'), 1, 'BROKEN'],
+    ['more codes than fit', ownCodes([1, 1, ...zeros(254), 1, 1], [257, 1], '01'), 9, 'BROKEN'],
+    ['fewer codes than fit', ownCodes([2, ...zeros(255), 2, 1], [257, 1], '0001'), 9, 'BROKEN'],
+    ['one distance, with a code too long', ownCodes([1, ...zeros(255), 1, 2], [257, 1], '01'), 9, 'BROKEN'],
+  ];
+  for (const [what, packed, most, answer] of cases) {
+    const ours = inflate(packed, most);
+    assert.equal(ours.ok ? Buffer.from(ours.bytes).toString() : ours.why, answer, what);
+    if (ours.ok) assert.equal(ours.used, packed.length, what);
+    if (answer === 'BROKEN') assert.throws(() => zlib.inflateRawSync(packed), what);
+    else if (answer !== 'MORE') assert.equal(zlib.inflateRawSync(packed).toString(), answer, what);
+  }
+});
+
+test('every bit of the build of a zip counts: once changed, the zip is refused, unless it says nothing of the files', () => {
+  const read = (zip: Buffer) => {
+    const found = readPackage(new Uint8Array(zip));
+    return found.ok ? JSON.stringify([found.folder, found.files.map((f) => [f.path, Buffer.from(f.bytes).toString('latin1')])]) : null;
+  };
+  for (const name of ['right-with-a-comment', 'right-sizes-after-the-file', 'right-in-one-folder']) {
+    const good = Buffer.from(zipOf(name));
+    const before = read(good);
+    // Versions, times, attributes, the comment, and what a field beside the name holds. A packed file may have bits to spare at its end.
+    const free = new Set<number>();
+    const isFree = (from: number, length: number) => { for (let i = 0; i < length; i++) free.add(from + i); };
+    const end = good.lastIndexOf('PK\x05\x06');
+    isFree(end + 22, good.length - end - 22);
+    for (let i = 0, at = good.readUInt32LE(end + 16); i < good.readUInt16LE(end + 10); i++) {
+      const [body, inName, beside, from] = [good.readUInt32LE(at + 20), good.readUInt16LE(at + 28), good.readUInt16LE(at + 30), good.readUInt32LE(at + 42)];
+      const besideTheFile = good.readUInt16LE(from + 28);
+      for (const [start, length] of [[at + 4, 4], [at + 12, 4], [at + 36, 6], [from + 4, 2], [from + 10, 4], [from + 30 + inName + besideTheFile, body]]) isFree(start, length);
+      for (const [start, length] of [[at + 46 + inName, beside], [from + 30 + inName, besideTheFile]]) if (length > 0) { isFree(start, 2); isFree(start + 4, length - 4); }
+      at += 46 + inName + beside + good.readUInt16LE(at + 32);
+    }
+    const passed: string[] = [];
+    for (let at = 0; at < good.length; at++) {
+      for (let bit = 0; bit < 8; bit++) {
+        const zip = Buffer.from(good);
+        zip[at] ^= 1 << bit;
+        const after = read(zip);
+        if (after !== null && !(free.has(at) && after === before)) passed.push(`${at}.${bit}`);
+      }
+    }
+    assert.deepEqual(passed, [], name);
+    assert.ok(good.length - free.size > 100, name);
+  }
+});
+
 test('a name can hold no character that data for sale refuses as hidden', () => {
   for (const char of UNSEEN_FOR_TESTS) {
     const read = readPackage(rename(zipOf('right-at-the-top'), 'scripts/get.py', `scripts/${char}`));
@@ -127,7 +210,7 @@ function rename(zip: Uint8Array, from: string, to: string): Uint8Array {
 
 // ── the list of the files ───────────────────────────────────────────────────
 
-test('the file list has one written form, and a list in any other is refused', () => {
+test('the file list has one written form, and a list in any other is refused', (t) => {
   const read = readPackage(zipOf('right-in-one-folder'));
   assert.ok(read.ok);
   const list = fileList(read.files, hashes);
@@ -148,6 +231,9 @@ test('the file list has one written form, and a list in any other is refused', (
     const checked = checkFileList(typeof text === 'string' ? bytes(text) : text, hashes);
     assert.deepEqual(checked, { ok: false, why: 'BAD_LIST', file: null, message: "The list of the files isn't in its one written form." }, name);
   }
+  const decode = t.mock.method(TextDecoder.prototype, 'decode');
+  assert.equal(checkFileList(new Uint8Array(1_000_000), hashes).ok, false);
+  assert.equal(decode.mock.callCount(), 0, 'one that is far too long is not even read');
 });
 
 test('a file that is not on the list, one that is missing and one that is another are each named', () => {
@@ -155,6 +241,7 @@ test('a file that is not on the list, one that is missing and one that is anothe
   assert.ok(read.ok);
   const { files } = fileList(read.files, hashes);
   assert.deepEqual(compareFiles(files, files), []);
+  assert.deepEqual(compareFiles(files, [{ ...files[0], size: 1 }, ...files.slice(1)]).map((r) => [r.why, r.file]), [['CHANGED', 'SKILL.md']], 'the size counts too');
   const sellers = [{ ...files[0], sha256: 'ab'.repeat(32) }, files[1], { path: 'docs/more.md', size: 1, sha256: 'cd'.repeat(32) }];
   assert.deepEqual(compareFiles(files, sellers).map(({ why, file, message }) => [why, file, message]), [
     ['CHANGED', 'SKILL.md', "SKILL.md isn't the file that is on the seller's list."],

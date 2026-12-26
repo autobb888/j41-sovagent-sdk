@@ -74,6 +74,11 @@ test('more findings than anybody reads are cut, and it says so', () => {
   assert.deepEqual([acts.orders.length, acts.more], [LIMITS.shown, true]);
 });
 
+test('settings for Codex that are far too long are not read to their end, and that is said', () => {
+  const { orders } = ordersIn(texts({ 'SKILL.md': 'x', 'agents/openai.yaml': `${'# a note\n'.repeat(10_000)}dependencies: x\n` }));
+  assert.deepEqual(orders.map(({ code, file, line }) => [code, file, line]), [['UNCLEAR', 'agents/openai.yaml', null]]);
+});
+
 test('a script that is far too long is looked through at its start, and it says so', () => {
   const script = (length: number) => texts({ 'a.sh': `curl x\n${'# no command\n'.repeat(length / 13)}wget x\n` });
   assert.deepEqual([compareNeeds(script(1_000_000), NONE)].map((r) => [r.found.map((f) => f.value), r.more]), [[['curl', 'wget'], false]]);
@@ -84,6 +89,28 @@ test('a long line is cut where it is shown, and an order in it is still found', 
   const { orders } = ordersIn(texts({ 'SKILL.md': `${'x '.repeat(5000)}!\`echo ${'y'.repeat(5000)}\`\n` }));
   assert.equal(orders.length, 1);
   assert.ok(orders[0].text.startsWith('echo yyy') && orders[0].text.endsWith('\u2026') && orders[0].text.length < 400);
+});
+
+test('texts put together at random are looked through: it never throws or hangs, and every line that it names is there', () => {
+  const PIECES = ['---', '\n', '\n', '\n', ' ', ' ', '  ', '!`', '`', '```', '```!', '```sh', '~~~', '$(', ')', '(', '"', "'", '\\', '|', '&&', ';', '#', '<<A', 'A', 'hooks:', 'metadata:', '"install":', '&x', '*x', '{', '}', '- ', 'curl', 'if', 'case x in', 'esac', 'a)',
+    'https://', 'a.example.com', '${X}', '@', ':', '~/', '/etc/', 'C:\\', 'API_KEY', 'process.env.', 'os.system(', 'subprocess.run([', 'seed phrase', 'private key', 'wallet', '\u00e9', '\ud83d\ude00', '\ud800', '\r\n', '\t', '=', '0'];
+  const names = ['SKILL.md', 'a.sh', 'a.py', 'run', 'agents/openai.yaml', 'commands/x.md', 'mcp.json'];
+  let seed = 20261226;
+  const random = (n: number) => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) % n; };
+  const text = () => (random(3) === 0 ? '---\n' : '') + Array.from({ length: random(60) }, () => PIECES[random(PIECES.length)]).join('');
+  const until = Date.now() + Number(process.env.J41_DAMAGE_SECONDS ?? 5) * 500;
+  let [rounds, findings, acting, slowest] = [0, 0, 0, 0];
+  for (; Date.now() < until; rounds++) {
+    const all = texts(Object.fromEntries(names.filter(() => random(2) === 0).map((name) => [name, text()])));
+    const began = Date.now();
+    const [{ found }, { orders }] = [compareNeeds(all, NONE), ordersIn(all)];
+    slowest = Math.max(slowest, Date.now() - began);
+    for (const { file, line } of [...found, ...orders]) assert.ok(line === null || (line >= 1 && line <= all.get(file)!.split('\n').length), JSON.stringify([file, line, all.get(file)]));
+    for (const { file, line, text: said } of orders) if (line !== null && said !== '' && said !== '---') assert.ok(all.get(file)!.split('\n').slice(line - 1).join(' ').replace(/\s+/g, ' ').includes(said.replace(/\u2026$/, '')), JSON.stringify([said, all.get(file)]));
+    [findings, acting] = [findings + found.length, acting + orders.length];
+  }
+  if (process.env.J41_DAMAGE_SECONDS) console.log(rounds, 'rounds, slowest', slowest, 'ms,', findings, 'findings,', acting, 'orders');
+  assert.ok(rounds > 500 && findings > 0 && acting > 0 && slowest < 2000);
 });
 
 test('a single word of 50 MB is looked through too: no search takes more and more of the stack', () => {

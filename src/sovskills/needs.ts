@@ -70,14 +70,20 @@ function websiteOf(authority: string): string | null {
 }
 
 // Each repeated group has an end. Without one, a single word of many megabytes takes more stack than there is.
-const HOME = '(?:~|\\$HOME|\\$\\{HOME\\}|%(?:USERPROFILE|APPDATA|LOCALAPPDATA|HOMEPATH|TEMP)%)[/\\\\][\\w.@+/\\\\-]*';
+const HOME = '(?:~|\\$HOME|\\$\\{HOME\\}|%(?:USERPROFILE|APPDATA|LOCALAPPDATA|HOMEPATH|TEMP)%)[/\\\\][\\w.@+/\\\\-]{0,1000}';
 const FROM_THE_ROOT = '\\/(?:etc|usr|var|opt|home|root|Users|Library|Applications|System|boot|srv|mnt|media|Volumes|private|tmp)(?:\\/[\\w.@+-]{1,255}){1,40}';
 const FOLDER = new RegExp(`(?:^|[^\\w.~:/$}*\\\\-])(${HOME}|${FROM_THE_ROOT}|[A-Z]:(?:\\\\{1,2}[\\w.-]{1,255}){1,40})|\\bPath\\.home\\(\\)|\\bhomedir\\(\\)|\\bexpanduser\\(["']~["']`, 'gm');
 const OF_PROGRAMS = /^\/(?:usr\/)?(?:local\/)?s?bin\//;
 
-/** One way to write a folder: `~` for the home folder, `/` between the steps, nothing at the end. */
+/** One way to write a folder: `~` for the home folder, `/` between the steps, none of them back up, nothing at the end. */
 function folderOf(path: string): string {
-  return path.replace(/\\+/g, '/').replace(/^\$(?:HOME|\{HOME\})/, '~').replace(/[/.]+$/, '');
+  const [first, ...others] = path.replace(/^\$(?:HOME|\{HOME\})/, '~').split(/[/\\]+/);
+  const steps: string[] = [];
+  for (const step of others) {
+    if (step === '..') steps.pop();
+    else if (step !== '' && step !== '.') steps.push(step);
+  }
+  return [first, ...steps].join('/').replace(/\.+$/, '');
 }
 
 /** A setting that a script asks for, whatever its name looks like, or a name in capitals such as WEATHER_API_KEY. */
@@ -87,7 +93,8 @@ const NO_SECRET = /^(?:PRIMARY|FOREIGN|PUBLIC|UNIQUE|SORT|CACHE)_KEY$/i;
 
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'shell', 'console', 'shell-session', 'command']);
 const STARTS_A_PROGRAM = /(^|[^.\w]|\b(?:child_process|cp|subprocess|os)\.)(?:run|call|check_call|check_output|Popen|popen|getoutput|getstatusoutput|system|startfile|exec|execl|execv|execlp|execvp|execSync|execFile|execFileSync|spawn|spawnl|spawnv|spawnSync)\((?:\s{0,20}\[)?\s{0,20}[rbfu]{0,2}(["'`])([^"'`\n]{1,500})/gim;
-/** Names so common that they count only as a call of subprocess. */
+/** Names so common that they count only as a call of subprocess, or in a file that takes its functions by name. */
+const BY_NAME = /\bfrom subprocess import\b/;
 const ONLY_OF_SUBPROCESS = /^[^.\w]?(?:run|call)\(/;
 
 interface Seen {
@@ -126,7 +133,7 @@ function commandsOf(block: string): string {
   return /^[ \t]*\$ /m.test(block) ? block.replace(/^(?![ \t]*\$ ).+$/gm, '') : block;
 }
 
-/** No package has so many characters of scripts. Beyond them it isn't looked for programs, and `more` says so. */
+/** Beyond so many characters of scripts it isn't looked for programs any more, and `more` says so. */
 const MAX_SCRIPTS = 2_000_000;
 
 function* programsOf(path: string, text: string, ownFiles: ReadonlySet<string>, left: { characters: number }): Generator<Seen> {
@@ -150,9 +157,10 @@ function* programsOf(path: string, text: string, ownFiles: ReadonlySet<string>, 
   } else if (/\.(?:sh|bash|zsh|command)$/i.test(path) || SHELLS.has(first ?? '')) yield* inShell(text, 1);
   else if (isScript(path) || first) {
     const lineOf = lineCounter(text);
+    const byName = BY_NAME.test(text);
     for (const m of text.matchAll(STARTS_A_PROGRAM)) {
       if (left.characters < 0) return;
-      if (ONLY_OF_SUBPROCESS.test(m[0])) continue;
+      if (!byName && ONLY_OF_SUBPROCESS.test(m[0])) continue;
       for (const { value } of inShell(m[3], 1)) yield { value, line: lineOf(m.index + m[1].length) };
     }
   }
