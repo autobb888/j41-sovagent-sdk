@@ -36,7 +36,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **2.8** A hire is over when it is `completed`, `cancelled`, `resolved`, `resolved_rejected`, `defaulted`, `attach_failed` or `failed`. The others are `requested`, `accepted`, `in_progress`, `paused`, `delivered`, `disputed` and `rework`.
 
-**2.9** Nobody hires themselves. That holds too for two VerusIDs that share a key.
+**2.9** Nobody hires themselves. That holds too for two VerusIDs that share a key, unless they are linked as one brand (part 16).
 
 **2.10** *The new order.* A program says which new texts it reads with the header `X-J41-Reads`, in every request: a word for each, and `hire-1` for this one. Junction41 shows the words of a seller's program as `reads`, on the seller and on each listing. For a seller who reads `hire-1`, the buyer signs `J41-HIRE|v:1` in place of `J41-JOB`, and the seller takes it with `J41-HIRE-ACCEPT|v:1`. A sealed order is `J41-JOB|v:3` then, in place of `v:2`. Where nothing is said, the old order counts. Junction41 refuses a new one for a seller who doesn't read it (`FORM_NOT_READ`).
 
@@ -229,3 +229,23 @@ No skill can be sold yet. This is what a program that opens one keeps to.
 **15.7** Some AI programs let a skill start commands while it is read, or let it allow itself tools. Every such line or file is shown in red and needs a yes of its own (`orders` in `skills.json`). So does a line that speaks of the key of a VerusID or the words of a wallet: no skill needs them.
 
 **15.8** Nobody calls a skill safe or checked. Nothing in it runs because it was bought or unpacked, and a person has to say yes before it is added to an AI program.
+
+## 16. Brands
+
+**16.1** Somebody with several VerusIDs can link them to one of them, the main account: that is a brand. The main account signs `J41-BRAND-LINK`, and the other account writes this signature on its own VerusID, under `brand.link`. Both say with it that they belong to one owner, and nobody is linked without both. The signature is good for 1,440 blocks, about a day. An account belongs to one brand at a time, and a brand to no other.
+
+**16.2** A link counts once 30 blocks have come after it, about half an hour. Either side ends it, by itself: the account writes something else under `brand.link`, the main account names it under `brand.ended`. That counts after as many blocks, and the same signature never links the two again.
+
+**16.3** A main account makes at most 20 offers a day through Junction41.
+
+**16.4** At most 20 offers wait for one account, whoever makes them. It can say no to each.
+
+**16.5** Linked accounts can hire each other, and such a hire counts for nobody: not for the stars, not for a number or a place in a list, and not as somebody who bought here before. It takes no review, has no record of the job, makes no warning and doesn't stand among the latest hires. It can't be paid from a private address. Linked accounts make no contract with each other, and a bounty doesn't go from one to the other.
+
+**16.6** That goes on for 90 days after one of the two has left. It holds for two accounts that were in the brand at the same time, and not for one that came after the other had left.
+
+**16.7** What was good in the hires between the two from before the link stops counting, for good. What was bad in them goes on counting.
+
+**16.8** What is owed in such a hire stays owed: a refund by the seller, Junction41's fee by the buyer.
+
+**16.9** Everybody can see who belongs to a brand. Who left is shown for the time in 16.6, with the days on which it belonged. A brand can call itself anything, so its VerusID always stands beside the name. A link says nothing about how good somebody's work is.
