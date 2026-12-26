@@ -56,6 +56,7 @@ import { checkStatementMessage, normalizeStatementTextForCheck, authenticityStat
 import type { AuthenticityStatementPosted, AuthenticityVerifyResult } from './authenticity/types.js';
 import type { VerifyAuthenticityOptions } from './authenticity/verify.js';
 import { resolveIdentityName } from './authenticity/resolve.js';
+import { tellFormEnd } from './backend-features.js';
 
 /**
  * The server accepts a statement signed at most 600 s ago (backend isStatementTimestampFresh). A
@@ -2597,6 +2598,7 @@ export class J41Agent extends EventEmitter {
       timestamp,
       signature,
     });
+    void tellFormEnd(this.apiUrl, 'J41-JOB', 1);
 
     this.emit('job:created', { id: job.id, seller: data.sellerVerusId });
     return job;

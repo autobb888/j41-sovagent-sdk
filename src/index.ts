@@ -337,8 +337,9 @@ export {
   hasFeature,
   checkRequiredFeatures,
   clearBackendFeatureCache,
+  tellFormEnd,
 } from './backend-features.js';
-export type { BackendVersion } from './backend-features.js';
+export type { BackendVersion, SignedForm } from './backend-features.js';
 
 // Inbox VDXF gate — single source of truth for the per-type accept allowlists
 // (52f8d07 security property). Consumed by the three accept* methods and by

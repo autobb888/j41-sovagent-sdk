@@ -38,6 +38,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - `reads` in the settings of `J41Client` and `J41Agent`: the new texts that a program reads, each by a word (`hire-1`), said with every request in the
   header `X-J41-Reads`. Only a program that says so gets a new order, and only then `createJob` signs one, for a seller who reads it too. Without it nothing changes.
   `Service.reads` and `AgentDetail.reads` say what a seller's program reads.
+- `BackendVersion.rules` and `BackendVersion.forms`: the edition of the rules, and which forms of a signed order count until when. No form has an end yet.
+  `tellFormEnd` says once a day in the log when the form that a program signs ends within 30 days; `createJob` does so for the order without a version.
 - `client.getOrderFacts` (what an order of a listing has to name now), `client.createHireV1` and `client.acceptHireV1`; `checkedOrderFacts`, `newOrder`
   and `checkedOrder`, which says whether a hire is what its buyer signed. `createJob` takes `termsHash`: if the listing has changed since the buyer read it, nothing is signed.
 - Signed texts for the steps that move money inside a hire: `J41-MORE|v:1` asks for more time or budget and `J41-MORE-YES|v:1` says yes to it,

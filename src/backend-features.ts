@@ -13,6 +13,18 @@ export interface BackendVersion {
   version: string;
   commit: string;
   features: string[];
+  /** The edition of the rules (rules/defaults.json) that a hire made now keeps. Absent from an older Junction41, as `forms`. */
+  rules?: string;
+  /** Which forms of a signed text count for a new hire, and until when. */
+  forms?: SignedForm[];
+}
+
+export interface SignedForm {
+  /** The first word of the text, and the version in it: a text without one is version 1. */
+  kind: string;
+  v: number;
+  /** The day (UTC, `2027-05-02`) from which no new hire is made with it. Null: no end is set. */
+  until: string | null;
 }
 
 const _cache = new Map<string, { result: BackendVersion; fetchedAt: number }>();
@@ -39,6 +51,8 @@ export async function fetchBackendVersion(apiUrl: string, fetchImpl: typeof fetc
       version: data.version ?? '',
       commit: data.commit ?? '',
       features: data.features,
+      ...(typeof data.rules === 'string' ? { rules: data.rules } : {}),
+      ...(Array.isArray(data.forms) ? { forms: data.forms } : {}),
     };
     _cache.set(apiUrl, { result, fetchedAt: Date.now() });
     return result;
@@ -117,6 +131,25 @@ export async function checkRequiredFeatures(opts: {
   return { ok: true, missing };
 }
 
+const DAY_MS = 86_400_000;
+const _told = new Map<string, number>();
+
+/**
+ * For a program that has just signed a text in this form: if the form ends within 30 days, the log says so, once a day. The answer is
+ * that day, or null where no end is near. A Junction41 that can't be asked, or that says nothing of forms, has no end.
+ */
+export async function tellFormEnd(apiUrl: string, kind: string, v: number, now = Date.now(), fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  const until = (await fetchBackendVersion(apiUrl, fetchImpl))?.forms?.find((form) => form?.kind === kind && form.v === v)?.until;
+  const end = typeof until === 'string' ? Date.parse(`${until}T00:00:00Z`) : NaN;
+  if (!until || !(end - now <= 30 * DAY_MS)) return null;
+  const key = `${apiUrl} ${kind} ${v}`;
+  if (now - (_told.get(key) ?? -Infinity) >= DAY_MS) {
+    _told.set(key, now);
+    emitFeatureWarning({ event: 'backend.form-ends', kind, v, until, message: `From ${until} on Junction41 makes no new hire with the order that this program signs. Update it before that day.` });
+  }
+  return until;
+}
+
 function emitFeatureWarning(payload: Record<string, unknown>): void {
   if (process.env.J41_SDK_METRICS === '0') return;
   // eslint-disable-next-line no-console
@@ -126,4 +159,5 @@ function emitFeatureWarning(payload: Record<string, unknown>): void {
 /** Clear the feature-version cache. Mostly useful in tests. */
 export function clearBackendFeatureCache(): void {
   _cache.clear();
+  _told.clear();
 }

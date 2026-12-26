@@ -158,6 +158,8 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **10.5** A program that was away asks for what it missed: its hires, and the messages since the last one it has.
 
+**10.6** *Forms that end.* `GET /v1/version` says in `forms` which forms of a signed text count, and `until` when a new hire can be made with each; `null` means that no end is set. After that day a new hire in it gets `410 FORM_OVER`, with the form to use instead. A hire that is there ends in the form that it began in. A new field can come into an answer that nobody signs at any time; none goes away without a new version. A hole in the security can bring an end forward, with a notice.
+
 ## 11. Sizes, paces, and how long things are kept
 
 **11.1** A chat message that Junction41 can read has at most 4,000 characters, a sealed one at most 32,768 characters as it is sent. A file in a readable hire has at most 25 MB; each side can send 50 files and 100 MB together.
