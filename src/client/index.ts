@@ -1858,15 +1858,19 @@ export class J41Client {
    * words that it names. The same text again gives the same request. How many minutes an amount adds, getExtensionInvoice says.
    */
   async requestMoreV1(jobId: string, ask: SignedHireLine & { reason?: string; estimatedTokens?: number }): Promise<{ id: string; status: string }> {
-    const route = readMoreV1(ask.text).what === 'time' ? 'extensions' : 'budget-request';
-    const res = await this.request<{ data: { id: string; status: string } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/${route}`, ask, { idempotent: true });
+    const job = encodeURIComponent(jobId);
+    const res = readMoreV1(ask.text).what === 'time'
+      ? await this.request<{ data: { id: string; status: string } }>('POST', `/v1/jobs/${job}/extensions`, ask, { idempotent: true })
+      : await this.request<{ data: { id: string; status: string } }>('POST', `/v1/jobs/${job}/budget-request`, ask, { idempotent: true });
     return res.data;
   }
 
   /** The yes to such a request: `text` from buildMoreYesV1. It names the request that it is for, so it fits no other. The same text again is fine. */
   async approveMoreV1(jobId: string, what: 'time' | 'budget', id: string, { text, signature }: SignedHireLine): Promise<{ id: string; status: string }> {
-    const route = what === 'time' ? 'extensions' : 'budget-request';
-    const res = await this.request<{ data: { id: string; status: string } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/${route}/${encodeURIComponent(id)}/approve`, { text, signature }, { idempotent: true });
+    const [job, request] = [jobId, id].map(encodeURIComponent);
+    const res = what === 'time'
+      ? await this.request<{ data: { id: string; status: string } }>('POST', `/v1/jobs/${job}/extensions/${request}/approve`, { text, signature }, { idempotent: true })
+      : await this.request<{ data: { id: string; status: string } }>('POST', `/v1/jobs/${job}/budget-request/${request}/approve`, { text, signature }, { idempotent: true });
     return res.data;
   }
 
