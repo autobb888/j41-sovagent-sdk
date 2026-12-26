@@ -12230,7 +12230,7 @@
   "OWN_ANSWER": "You answered this card, so you can't ask on it. Take your answers back first.",
   "OWN_BOUNTY": "This is your own bounty. Apply to those of others.",
   "OWN_CARD": "You ask on this card yourself, so you can't answer it. Take yourself off it first.",
-  "OWN_COMPLAINT": "You raised this complaint yourself, so you can't answer it with a no. Pay money back, or offer the work again.",
+  "OWN_COMPLAINT": "You raised this complaint yourself, so a no isn't an answer to it, nor less money than you promised. Pay back that much, or all of it if you promised nothing, or offer the work again.",
   "OWN_HIRE_NO_RECORD": "Buyer and seller of this hire belong to the same brand, so it has no public record. There is nothing to fetch.",
   "OWN_HIRE_NO_REVIEW": "Buyer and seller belong to the same brand, so a hire or a contract between them takes no review. A hire is completed without one.",
   "OWN_SKILL": "Nobody says what is in a skill of their own, or of their own brand. Leave it to others.",
