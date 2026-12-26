@@ -30,3 +30,11 @@ export function clientHeader(app?: ClientApp | null): Record<string, string> {
   const used = line(app?.name, app?.version);
   return { 'X-J41-Client': used ? `${OWN} ${used}` : OWN };
 }
+
+const READS_WORD = /^[a-z][a-z0-9]{0,31}-[0-9]{1,3}$/;
+
+/** The header that says which new texts this program reads, as `hire-1 steps-1`. What isn't such a word is left out. */
+export function readsHeader(reads?: readonly string[] | null): Record<string, string> {
+  const words = [...new Set(Array.isArray(reads) ? reads.filter((w) => typeof w === 'string' && READS_WORD.test(w)) : [])];
+  return words.length ? { 'X-J41-Reads': words.join(' ') } : {};
+}

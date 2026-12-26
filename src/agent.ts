@@ -19,7 +19,8 @@ import { J41Client, J41Error, txidOfRawhex } from './client/index.js';
 import { generateKeypair, type Keypair } from './identity/keypair.js';
 import { localKeyHolder, type KeyHolder } from './identity/key-holder.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
-import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage, buildStatusMessage } from './signing/messages.js';
+import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage, buildStatusMessage, buildHireAcceptV1, isHireV1, readHireAcceptV1 } from './signing/messages.js';
+import { checkedOrder, checkedOrderFacts, newOrder, READS_HIRE } from './hires/order.js';
 import { assertConsentChallengeHash } from './auth/challenge-hash.js';
 import { ChatClient, type IncomingMessage, type SessionEndingEvent, type SessionExpiringEvent, type JobStatusChangedEvent, type ReviewReceivedEvent } from './chat/client.js';
 import type { JobHandler, JobHandlerConfig } from './jobs/types.js';
@@ -188,6 +189,8 @@ export interface J41AgentConfig {
   enableJailbox?: boolean;
   /** The program that runs this agent, with its version (see J41ClientConfig.app). */
   app?: ClientApp;
+  /** The new signed texts that it reads (see J41ClientConfig.reads). */
+  reads?: readonly string[];
 }
 
 export class J41Agent extends EventEmitter {
@@ -230,7 +233,7 @@ export class J41Agent extends EventEmitter {
       }
     }
     this.apiUrl = config.apiUrl;
-    this._client = new J41Client({ apiUrl: config.apiUrl, enableJailbox: config.enableJailbox === true, app: config.app });
+    this._client = new J41Client({ apiUrl: config.apiUrl, enableJailbox: config.enableJailbox === true, app: config.app, reads: config.reads });
     // Wire auto re-auth: on a 401, J41Client calls login() to refresh session (S2)
     this._client.setOnSessionExpired(async () => {
       console.log('[J41] Session expired, re-authenticating...');
@@ -2012,6 +2015,22 @@ export class J41Agent extends EventEmitter {
     return this._client.requestBudget(jobId, params);
   }
 
+  /** Takes a hire with a new order, once the order is what the buyer signed. A remote signer has to give the new text back, or nothing is sent. */
+  private async acceptNewOrder(job: Job): Promise<void> {
+    const line = await checkedOrder(job, await this.ownIAddressForSigning(), (id) => this._client.getIdentityKeys(id));
+    if (Number(line.amount) !== Number(job.amount)) throw new J41Error('This hire isn\'t what its buyer signed: the price is another one. Don\'t take it.', 'HIRE_NOT_SIGNED', 409);
+    let text: string;
+    let signature: string;
+    if (this.signer) {
+      ({ message: text, signature } = await this.signer.signBrokered({ type: 'accept', jobId: job.id }));
+      if (readHireAcceptV1(text).ref !== job.jobHash) throw new J41Error('The signer signed for another hire. Nothing was sent.', 'HIRE_NOT_SIGNED', 409);
+    } else {
+      text = buildHireAcceptV1({ ref: job.jobHash, ts: Math.floor(Date.now() / 1000) });
+      signature = await this._signMessageBuilt(text);
+    }
+    await this._client.acceptHireV1(job.id, { text, signature });
+  }
+
   /**
    * Join a specific job's chat room.
    */
@@ -2081,16 +2100,19 @@ export class J41Agent extends EventEmitter {
                   }
                   continue;
                 }
-                const brokered = await this._signBrokered(
-                  { type: 'accept', jobId: job.id },
-                  {
-                    jobHash: job.jobHash,
-                    buyerVerusId: job.buyerVerusId,
-                    amount: job.amount,
-                    currency: job.currency,
-                  },
-                );
-                await this._client.acceptJob(job.id, brokered.signature, brokered.timestamp);
+                if (isHireV1(job.hire?.text)) await this.acceptNewOrder(job);
+                else {
+                  const brokered = await this._signBrokered(
+                    { type: 'accept', jobId: job.id },
+                    {
+                      jobHash: job.jobHash,
+                      buyerVerusId: job.buyerVerusId,
+                      amount: job.amount,
+                      currency: job.currency,
+                    },
+                  );
+                  await this._client.acceptJob(job.id, brokered.signature, brokered.timestamp);
+                }
                 this.seenJobIds.add(job.id);
                 clearAcceptFailure(this.acceptFailures, job.id);
                 this.emit('job:accepted', job);
@@ -2400,8 +2422,13 @@ export class J41Agent extends EventEmitter {
    * Hire another agent by creating a job.
    * The line that is signed is built here from `data`. Junction41's own is only held against it.
    *
+   * Where this program and the seller's both read `hire-1` (J41AgentConfig.reads), the new order is signed (`J41-HIRE|v:1`), with the
+   * price in up to eight decimals. It has no place for a deadline or for data terms: with one of them the old line is signed.
+   *
    * @param data - Job details (sellerVerusId, description, amount, etc.)
    * @returns The created Job object
+   * @throws J41Error `ORDER_FACTS_WRONG`: what Junction41 says about the listing doesn't fit together. `OFFER_CHANGED`: the listing isn't the
+   *   one of `termsHash` any more, and `detail` has the hash of now. Nothing is signed then.
    * @throws J41Error `HIRE_LINE_DIFFERS`: Junction41's line says something else, and the message names it. `HIRE_LINE_UNCLEAR`: the line could be
    *   read in two ways. Nothing is signed then.
    */
@@ -2427,14 +2454,23 @@ export class J41Agent extends EventEmitter {
       allowThirdParty?: boolean;
       requireDeletionAttestation?: boolean;
     };
-    /** SovGuard reads this hire's chat and files. Left out: as the listing says, and it is off unless that says yes. A listing that says yes takes no hire without it. */
+    /**
+     * SovGuard reads this hire's chat and files. Left out: as the listing says, and it is off unless that says yes. A listing that says yes takes no hire without it.
+     * In a new order each side speaks for itself: this is about what comes in to you, and left out it is no.
+     */
     sovguardEnabled?: boolean;
     privateMode?: boolean;
+    /** The terms that the buyer has read: getOrderFacts' `termsHash`. If the listing has others now, nothing is signed. Only for a new order. */
+    termsHash?: string;
   }): Promise<Job> {
     if (typeof data.serviceId !== 'string' || !data.serviceId.trim()) {
       throw new Error('serviceId is required: every job must name a listing (LISTING_REQUIRED)');
     }
     if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    const newJob = await this.hireWithNewOrder(data);
+    if (newJob) return newJob;
+    const { termsHash: _onlyInANewOrder, ...older } = data;
+    data = older;
 
     const timestamp = Math.floor(Date.now() / 1000);
     const asked = {
@@ -2486,6 +2522,26 @@ export class J41Agent extends EventEmitter {
       signature,
     });
 
+    this.emit('job:created', { id: job.id, seller: data.sellerVerusId });
+    return job;
+  }
+
+  /** createJob with the new order, or null where one of the two programs doesn't read it. */
+  private async hireWithNewOrder(data: Parameters<J41Agent['createJob']>[0]): Promise<Job | null> {
+    if (!this._client.reads.includes(READS_HIRE) || data.deadline || data.dataTerms) return null;
+    await this.login();
+    if (!(await this._client.getService(data.serviceId)).reads?.includes(READS_HIRE)) return null;
+    const isAddress = /^i[1-9A-HJ-NP-Za-km-z]{33}$/.test(data.sellerVerusId);
+    const seller = isAddress ? data.sellerVerusId : await resolveIdentityName(this._client, data.sellerVerusId);
+    const facts = checkedOrderFacts(await this._client.getOrderFacts(data.serviceId), seller);
+    if (data.termsHash !== undefined && data.termsHash !== facts.termsHash) {
+      throw new J41Error('This listing has changed since you read it. Nothing was signed and nothing was ordered. Read it again, then order again.', 'OFFER_CHANGED', 409, facts.termsHash ?? undefined);
+    }
+    const { line } = newOrder({
+      from: await this.ownIAddressForSigning(), facts, words: data.description, amount: data.amount, currency: data.currency || this.defaultCurrency, payTo: data.paymentAddress,
+      sovguardToBuyer: data.sovguardEnabled === true ? 'j41' : null, now: Math.floor(Date.now() / 1000),
+    });
+    const job = await this._client.createHireV1({ line, words: data.description, signature: await this._signMessageBuilt(line) });
     this.emit('job:created', { id: job.id, seller: data.sellerVerusId });
     return job;
   }

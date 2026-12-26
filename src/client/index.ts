@@ -359,12 +359,13 @@ export type { DisputePolicy, CostBreakdown } from '../onboarding/finalize.js';
 import { keypairFromWIF } from '../identity/keypair.js';
 import { signMessage as verusSignMessage, verifyMessage as verusVerifyMessage } from '../identity/signer.js';
 import { assertSettled, assertSignature } from '../identity/signature-form.js';
-import { assertNotProtocolMessage } from '../signing/messages.js';
+import { assertNotProtocolMessage, hireRef } from '../signing/messages.js';
+import type { OrderFacts } from '../hires/order.js';
 import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
 import { checkLoginRequest, type LoginChallenge } from '../auth/login-request.js';
 import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index.js';
 import type { ListingKind } from '../hosting/kinds.js';
-import { clientHeader, type ClientApp } from '../version.js';
+import { clientHeader, readsHeader, type ClientApp } from '../version.js';
 import { verifyAuthenticitySnapshot, type VerifyAuthenticityOptions } from '../authenticity/verify.js';
 import { I_ADDRESS_SHAPE, IdentityNameMismatchError, keysAnswerIsAbout, resolveIdentityName } from '../authenticity/resolve.js';
 import type {
@@ -414,6 +415,12 @@ export interface J41ClientConfig {
    * version, and warns a seller whose dispatcher is too old for what they list (SellerNotice).
    */
   app?: ClientApp;
+  /**
+   * The new signed texts that this program reads, each by its word: `hire-1` for the order `J41-HIRE|v:1`. Said with every request.
+   * Name one only when all of the program can do it: from then on buyers sign that text for a sovagent that this program runs, and
+   * createJob signs it for sellers who read it too. Left out: everything stays in the old form.
+   */
+  reads?: readonly string[];
 }
 
 /** Relay outcomes (map §3.3, I6): the last line of a relayed answer. */
@@ -462,6 +469,8 @@ export class J41Client {
   private onSessionExpired: (() => Promise<void>) | null;
   private readonly jailboxEnabled: boolean;
   private readonly saysWhatItIs: Record<string, string>;
+  /** J41ClientConfig.reads. */
+  readonly reads: readonly string[];
 
   constructor(config: J41ClientConfig) {
     this.baseUrl = config.apiUrl.replace(/\/+$/, '');
@@ -474,7 +483,8 @@ export class J41Client {
     this.maxRetries = Number.isFinite(maxRetries) && maxRetries >= 1 ? maxRetries : 1;
     this.onSessionExpired = config.onSessionExpired || null;
     this.jailboxEnabled = config.enableJailbox === true;
-    this.saysWhatItIs = clientHeader(config.app);
+    this.reads = Object.freeze([...(config.reads ?? [])]);
+    this.saysWhatItIs = { ...clientHeader(config.app), ...readsHeader(this.reads) };
   }
 
   /**
@@ -1927,6 +1937,31 @@ export class J41Client {
   /** Create a new job request (buyer → seller). The same question of a dataset again gives the hire that is open, with `existing`. */
   async createJob(data: CreateJobData): Promise<CreatedJob> {
     const res = await this.request<{ data: CreatedJob }>('POST', '/v1/jobs', data);
+    return res.data;
+  }
+
+  /**
+   * What a new order of this listing has to name (`J41-HIRE|v:1`), read from the seller's VerusID at this moment. Hold it against what you
+   * know yourself, build the text with buildHireV1 and sign that. Only a Junction41 with `jobs.hire-v1` answers.
+   */
+  async getOrderFacts(serviceId: string): Promise<OrderFacts> {
+    const res = await this.request<{ data: OrderFacts }>('GET', `/v1/services/${encodeURIComponent(serviceId)}/order`);
+    return res.data;
+  }
+
+  /**
+   * Places a new order: `line` from buildHireV1, the words that it names, and the buyer's VerusID under the line. The same line again gives
+   * the same job, so it is sent again when no answer came.
+   */
+  async createHireV1(order: { line: string; words: string; signature: string; datasetTerms?: SaleTerms }): Promise<CreatedJob> {
+    const ref = hireRef(order.line);
+    const res = await this.request<{ data: CreatedJob }>('POST', '/v1/jobs', order, { idempotent: true, check: (d) => isRecord(d) && isText(d.id) && d.jobHash === ref });
+    return res.data;
+  }
+
+  /** The seller takes a hire with a new order: `text` from buildHireAcceptV1, and the seller's VerusID under it. The same text again is fine. */
+  async acceptHireV1(jobId: string, { text, signature }: SignedHireLine): Promise<Job> {
+    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/accept`, { text, signature }, { idempotent: true });
     return res.data;
   }
 
@@ -4260,6 +4295,8 @@ export interface Service {
   acceptedCurrencies?: Array<{ currency: string; price: number }>;
   /** Yes: every hire of this listing has SovGuard on, and one without it is refused (`SOVGUARD_REQUIRED`). */
   sovguard?: boolean;
+  /** The new signed texts that the seller's program reads (`hire-1`). Empty: none, or it hasn't said. Absent from an older Junction41. */
+  reads?: string[];
   reactivationFee?: number;
   idleTimeout?: number;
   pauseTTL?: number;
@@ -4569,6 +4606,8 @@ export interface AgentCapability {
 }
 
 export interface AgentDetail extends AgentSummary {
+  /** The new signed texts that its program reads, as on its listings. */
+  reads?: string[];
   capabilities: AgentCapability[];
   endpoints: { url: string; protocol: string; public: boolean }[];
 }

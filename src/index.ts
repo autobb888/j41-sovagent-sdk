@@ -369,6 +369,9 @@ export type {
   Coin, CountingOffer, Offer, OfferKind, OfferPack, OfferPrice, OfferPromises, OfferRead, OffersNow, OfferValue, PriceNow, Term, Terms, TermsDefaults, TermsForm,
 } from './offers/index.js';
 
+// The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
+export { READS_HIRE, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
+
 // Sealed hires: the lines that both sides sign, the keys of a hire, and its messages and files, which Junction41 passes on
 // without being able to read them.
 export {

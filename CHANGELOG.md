@@ -30,6 +30,15 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `rules/schema.json`, and `rules/odd/offers/` has examples for other programs to be tested with.
 - `keysToRepeat`: what every update of an identity writes again, as it stands on the chain. An update leaves out the keys with `many` and
   `each` values, but for what is new: a value that is written again counts as new.
+- A new order for a hire that isn't sealed, `J41-HIRE|v:1`, and the seller's yes to it, `J41-HIRE-ACCEPT|v:1`. It names both sides by address, the listing and
+  the hash of what stands for it on the VerusID, price and fee with up to eight decimals, the address that is paid, and for each side whether
+  Junction41's SovGuard reads what comes in to it. `buildHireV1`, `readHireV1`, `hireRef` (its hash is the number of the hire), `hireFee`, `wordsHash`,
+  `buildHireAcceptV1`, `readHireAcceptV1`; `scripts/export-hire-texts.mjs` hands the file to other programs.
+- `reads` in the settings of `J41Client` and `J41Agent`: the new texts that a program reads, each by a word (`hire-1`), said with every request in the
+  header `X-J41-Reads`. Only a program that says so gets a new order, and only then `createJob` signs one, for a seller who reads it too. Without it nothing changes.
+  `Service.reads` and `AgentDetail.reads` say what a seller's program reads.
+- `client.getOrderFacts` (what an order of a listing has to name now), `client.createHireV1` and `client.acceptHireV1`; `checkedOrderFacts`, `newOrder`
+  and `checkedOrder`, which says whether a hire is what its buyer signed. `createJob` takes `termsHash`: if the listing has changed since the buyer read it, nothing is signed.
 - Names for what a seller will write once for each listing and once for all: `listing.offer`, `listing.since`, `listing.keybinding`,
   `listing.access` and `listing.host`, and four for brands (`brand.profile`, `brand.link`, `brand.ended`, `brand.checked`). `values` of a
   key (`KEY_ROWS`) can be `each` now: every value has an `id`, and the newest of each counts. A program that asks for `many` alone has to
