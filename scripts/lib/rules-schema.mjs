@@ -100,7 +100,7 @@ const OFFER = {
   sovguard: f('none, junction41 or own', 'Who checks what comes to the seller. Nothing there: none.'),
   'terms.refundPercent': f('0 to 100', 'The least that comes back when the buyer is right or when nothing is delivered. 0: nothing, in both cases. Nothing there: nothing is promised. The buyer is right when the seller agrees.'),
   'terms.refundHours': f('72 to 168', 'How long the seller has to pay a refund. Nothing there: `refundHours` of the edition.'),
-  'terms.complainHours': f('24 to 168', 'How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; for a rented computer as long as the rented time runs. For data it is `complainHoursData` and not the seller\'s to change.'),
+  'terms.complainHours': f('24 to 168', 'How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; For a rented computer it is as long as the rented time runs, and for data `complainHoursData`: neither is the seller\'s to change.'),
   'terms.rework': f('0 to 10', 'How often the work can be sent back without paying more, both ways together. Nothing there: `rework` of the edition. Not for data.'),
   'terms.away': f('nothing or time', 'time: time that the seller was away is added at the end, by hand. Junction41 does not measure it. Nothing there: nothing.'),
   'terms.stopped': f('nothing or unused', "unused: when a pack ends halfway, the share for what wasn't used comes back. Nothing there: nothing."),

@@ -72,6 +72,8 @@ test('writeOffer writes nothing that a reader would refuse, and names the field'
   refused({ ...PAGE, terms: { away: 'money' } }, 'terms.away');
   refused({ ...PAGE, price: [{ currency: 'VRSCTEST', amount: 0.5 }] }, 'price[0].amount');
   refused({ ...PAGE, agent: undefined }, 'kind');
+  // A rented computer can be complained about as long as the time runs, whatever else is written.
+  refused({ v: 1, id: 'gpu', name: 'A computer', status: 'active', compute: { length: '60m' }, terms: { complainHours: 48 } }, 'terms.complainHours');
   refused({ ...PAGE, data: { catalog: 'ab'.repeat(32) } }, 'data');
   refused(null, 'form');
   const fits = { ...PAGE, notes: '' };

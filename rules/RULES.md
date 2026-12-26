@@ -122,6 +122,10 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **7.9** After a breakdown the seller's program can propose a refund to the seller. It is sent only with the seller's own yes, and Junction41 names no share.
 
+**7.10** Junction41 shows a warning beside a seller for what its programs saw, or for the seller's own silence: buyers paid and no work was delivered; buyers complained and got no answer; data failed its check; money that was promised back didn't come. It says how many buyers and when the last time was, and never who or what about. It decides nothing: it stops no hire, moves nobody down a list and changes no rating.
+
+**7.11** A warning goes when the seller delivers after all, answers, or pays back what their terms say (the whole price, if they name nothing), when the buyer says that the matter is settled, and in any case 90 days after the last one of its kind. The seller reads which hire it is about, and can put one sentence of up to 280 characters beside it. Hires between accounts of one owner make none, nor do buyers who always complain and are hardly ever right. Nothing from before the day on which this rule went live counts.
+
 ## 8. Where the seller says nothing
 
 **8.1** A seller who names no share promises no money back, also when nothing is delivered. What comes back is what both agree on. The buyer should read that before they pay.
