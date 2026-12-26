@@ -34,7 +34,7 @@ const KEYS = {
   'listing.since': ['a block number as text, plain hex', 'From this block on the seller is read by their offers, and no offer from an earlier block counts. It counts from the day it is written until a newer one comes, also when a later update leaves it out. Is the newest one no block number, no offer counts. It cuts off nothing under brand.* and record.*.', LATER],
   'listing.keybinding': ['not decided', 'Kept for sealing keys that come with a listing.', LATER],
   'listing.access': ['not decided', 'Kept for who may hire.', LATER],
-  'listing.host': ['not decided', "Kept for a seller who runs somebody else's sovagent.", LATER],
+  'listing.host': ['compact JSON, plain hex', 'Who runs this sovagent for its owner, as in `host` below. Nothing there: the owner runs it. A value that breaks a rule, or two of them: nobody can be paid, and it takes no hire.', LATER],
   'brand.profile': ['compact JSON, plain hex', "The page of a brand, on its main account, as in `brand.profile` below: at most 1,500 bytes. The newest value counts. The text null, or one that can't be read, leaves the brand without a page, and the one before does not come back. It says who they are; the VerusID beside it says that it is they.", LATER],
   'brand.link': ['compact JSON, plain hex', 'On every other account of the same owner: the main account and its signature, as in `brand.link` below. The newest value counts. The text null ends it, and any other link does too. A signature that something else came after is over for good, also when it is written again.', LATER],
   'brand.ended': ['compact JSON, plain hex', 'On the main account: which links it has ended, as in `brand.ended` below. All values that were ever written add up. A block above that of the update itself does not count.', LATER],
@@ -144,6 +144,13 @@ const BRANDS = {
     v: f('1', 'The form.'), by: f('i-address', "Junction41's VerusID."), website: f(HTTPS, 'It names the VerusID of the brand, too.'), height: f('a block number', 'When it was looked at.'), until: f('a block number', 'It counts up to this block.'), signature: f('base64', ''),
   },
 };
+/** The value under listing.host, and who is paid then: src/guests/. */
+const HOST = { v: f('1', 'The form.'), host: f('i-address', "Who runs the sovagent and can read every hire of it. Whoever holds the sovagent's key can write this, so it says who reads along, and never who is paid.") };
+const hostRule = [
+  'The owner is the one VerusID that may both revoke and recover the sovagent. It is neither the sovagent nor the host. Whoever holds the key of the sovagent cannot change it.',
+  'The price is paid to the i-address of the owner, and to nobody else. If there is no such owner, nobody is paid and the sovagent takes no hire.',
+  'A sovagent without listing.host is paid at its own addresses, whoever may revoke it.',
+];
 /** When a link counts: src/brands/counts.ts. */
 const linkRule = (sdk) => [
   'The main account signed it, with the keys that it had at the block that the signature names.',
@@ -196,6 +203,10 @@ export function schemaOf(sdk) {
       words: 'Texts for people (names, text, category, units, lists of texts) have no control characters, no other line ends and none that turn the direction of a text (U+061C, U+200E, U+200F, U+2028 to U+202E, U+2066 to U+2069). Only `text` can have \\n. One that is not empty has something to see.',
       currency: "A currency has its name, up to 20 characters without @, in capitals or not. Its address is refused here: `currencies` in defaults.json has both.",
       fields: OFFER,
+    },
+    host: {
+      about: 'The value under listing.host. No sovagent has one yet. The rules for bytes are those of an offer. An unknown field is kept and not acted on. Examples are in odd/hosting/.',
+      paid: hostRule, fields: HOST,
     },
     brand: {
       about: 'The values under brand.*. No account writes one yet. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does, and under brand.profile the brand has no page as long as it is the newest.',

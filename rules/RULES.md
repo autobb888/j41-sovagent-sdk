@@ -229,3 +229,19 @@ No skill can be sold yet. This is what a program that opens one keeps to.
 **15.7** Some AI programs let a skill start commands while it is read, or let it allow itself tools. Every such line or file is shown in red and needs a yes of its own (`orders` in `skills.json`). So does a line that speaks of the key of a VerusID or the words of a wallet: no skill needs them.
 
 **15.8** Nobody calls a skill safe or checked. Nothing in it runs because it was bought or unpacked, and a person has to say yes before it is added to an AI program.
+
+## 16. Sovagents that somebody else runs
+
+No sovagent is run by somebody else yet. This is what a program keeps to that meets one.
+
+**16.1** A host can run a sovagent for its owner. `listing.host` on the sovagent's VerusID names the host by i-address (`host` in `schema.json`). The host holds the working key of the sovagent, so the host can read its hires, also the sealed ones. A page says so before somebody hires.
+
+**16.2** The owner is the one VerusID that may both revoke and recover the sovagent, and it is neither the sovagent nor the host. A buyer pays the owner's i-address, and nobody else. If there is no such owner, or `listing.host` can't be read, there is nobody to pay, and the sovagent takes no hire. Without `listing.host` it is paid at its own addresses, whoever may revoke it.
+
+**16.3** Host and owner sign the same text, `J41-GUEST|v:1`, each for themselves. The owner has 7 days for it. The keys that their VerusIDs have when the signature comes decide, and never the block that a signature names.
+
+**16.4** A new hire needs the VerusID as it was signed: the agreed host, one key and it is the agreed one, one signature, not locked, no private address, no currency, and an owner who isn't revoked or locked. A revoke that still waits for its block counts already. [`odd/hosting/`](odd/hosting) has examples with the one right answer.
+
+**16.5** The order names the owner's i-address as `PayTo`. What an order names stays right until that hire is over, whatever becomes of the agreement.
+
+**16.6** The owner takes the sovagent back with their own VerusID and without the host: they revoke it, and recover it with a new key. Whoever recovers it names both rights again, or the sovagent would be its own guard afterwards. A VerusID that is revoked or locked itself can't be named as the one who may revoke or recover: nobody could take the sovagent back then.

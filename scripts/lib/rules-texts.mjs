@@ -53,6 +53,9 @@ export const VALUES = {
   sovguardAnswer: ['passed|flagged|stopped|not_checked', 'What came out.'],
   code: ['[a-z0-9_]{1,40}', 'Why, as a word.'],
   word: ['[a-z0-9_-]+', 'One of a few fixed words.'],
+  fullName: ['[a-z0-9_-]{1,64}\\.[a-z0-9_-]{1,64}@', 'The whole name of a VerusID, in small letters.'],
+  keyAddress: ['R[1-9A-HJ-NP-Za-km-z]{33}', 'An R-address: one key.'],
+  nonce32: ['[0-9a-f]{64}', '32 random bytes as hex, once for each text.'],
   network: ['verustest|verus', 'The chain, as the programs of Verus call it.'],
   nonce: ['[0-9A-Za-z_-]{1,128}', 'Random, and it counts once.'],
 };
@@ -70,7 +73,7 @@ const AGES = [
   [{ old: null, ahead: 300 }, ['J41-ACCEPT|v:2', 'J41-ACCESS-ENVELOPE', 'envelope']],
   [{ old: 900, ahead: 900 }, ['J41-SG-ANSWER|v:1']],
   [{ old: null, ahead: 900 }, ['J41-KEY-V2|sovguard-sig', 'J41-KEY-V2|sovguard-kem']],
-  [{ old: 604800, ahead: 300 }, ['J41-FRESH']],
+  [{ old: 604800, ahead: 300 }, ['J41-FRESH', 'J41-GUEST|v:1', 'J41-GUEST|v:1 by the owner alone']],
   [{ old: 600, ahead: 600 }, CONTRACTS],
   [null, ['J41-BRAND-LINK|v:1', 'J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
 ];
@@ -94,6 +97,8 @@ const WHOLE = 'dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81'
 const HASH = '4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c';
 const TXID = '7e'.repeat(32);
 const KEY33 = `02${'ab'.repeat(32)}`;
+const KEY_ADDRESS = 'RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU';
+const NONCE32 = '9c'.repeat(32);
 
 /** `sdk`: src/index.ts. `more`: what the package doesn't export. `made`: the made-up hires and texts that the SDK's tests use. */
 export function textsOf(sdk, more, made) {
@@ -370,6 +375,22 @@ export function textsOf(sdk, more, made) {
       ],
       pieces: [...v1('J41-BRAND-LINK'), field('Net', 'network'), field('Brand', 'address', 'The main account, who signs.'), field('Member', 'address', 'The other account.'), fixed("Both accounts belong to one owner, and hires between them count for nobody's rating.")],
       examples: [[{ network: 'verustest', brand: SELLER, member: BUYER }], [{ network: 'verustest', brand: BUYER, member: SELLER }]],
+    },
+    // Hosted sovagents
+    {
+      id: 'J41-GUEST|v:1', state: 'off', signedBy: 'the host and the owner, each for themselves', what: "A host runs a sovagent for its owner. Both sign the same bytes, the host first, and the owner has 7 days for it. No sovagent is hosted yet.",
+      builder: 'buildGuestText', read: (text) => sdk.buildGuestText(sdk.readGuestText(text)),
+      notes: ['It counts only with both signatures, by the keys that each VerusID has when the signature comes. The block that a signature names decides nothing.', 'The VerusID of the sovagent has to show the same: `host` in schema.json, one key, and the owner alone may revoke and recover it.'],
+      pieces: [...v1('J41-GUEST'), field('Net', 'network'), field('Host', 'address', 'Who runs it.'), field('Owner', 'address', 'Who owns it and is paid.'), field('Name', 'fullName', 'The sovagent.'), field('Key', 'keyAddress', 'Its one key, which the host holds.'),
+        field('Listing', 'sha256', 'SHA-256 of the offer that it begins with.'), field('Nonce', 'nonce32'), ts, fixed('The host runs this sovagent and can read every hire. Buyers pay the owner, and only the owner can take it back.')],
+      examples: [[{ network: 'verustest', host: SELLER, owner: BUYER, name: 'helper.agentplatform@', key: KEY_ADDRESS, listing: HASH, nonce: NONCE32, ts: NOW }], [{ network: 'verustest', host: BUYER, owner: SELLER, name: 'a_b-1.agentplatform@', key: KEY_ADDRESS, listing: HASH, nonce: NONCE32, ts: NOW }]],
+    },
+    {
+      id: 'J41-GUEST|v:1 by the owner alone', state: 'off', signedBy: 'the owner', what: 'The owner took a sovagent back that somebody else ran, and runs it from now on.', builder: 'buildGuestText', read: (text) => sdk.buildGuestText(sdk.readGuestText(text)),
+      notes: ['`Host` and `Owner` are the same VerusID. It counts when `Key` is the one key that the sovagent has now, and `listing.host` is gone from it.'],
+      pieces: [...v1('J41-GUEST'), field('Net', 'network'), field('Host', 'address', 'The owner.'), field('Owner', 'address', 'The owner.'), field('Name', 'fullName', 'The sovagent.'), field('Key', 'keyAddress', "Its one key, the owner's own."), fixed('Listing:-'), field('Nonce', 'nonce32'), ts,
+        fixed('I run this sovagent myself from now on, and buyers pay it at its own address.')],
+      examples: [[{ network: 'verustest', host: BUYER, owner: BUYER, name: 'helper.agentplatform@', key: KEY_ADDRESS, listing: null, nonce: NONCE32, ts: NOW }], [{ network: 'verustest', host: SELLER, owner: SELLER, name: 'a_b-1.agentplatform@', key: KEY_ADDRESS, listing: null, nonce: NONCE32, ts: NOW }]],
     },
     ...standing,
     {

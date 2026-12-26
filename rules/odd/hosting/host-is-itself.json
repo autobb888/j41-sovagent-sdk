@@ -1,0 +1,28 @@
+{
+  "what": "It names itself as its host: nobody is paid.",
+  "height": 1000,
+  "identity": {
+    "status": "active",
+    "identity": {
+      "identityaddress": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "primaryaddresses": [
+        "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+      ],
+      "minimumsignatures": 1,
+      "flags": 0,
+      "timelock": 0,
+      "revocationauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "recoveryauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "contentmultimap": {
+        "iAPYrqnEYExHb61vq1ChXeSydTnTd5DgDz": [
+          "7b2276223a312c22686f7374223a2269506956706434324c3855536b7a6876584e747475514367696f6573523358663978227d"
+        ]
+      }
+    }
+  },
+  "runs": {
+    "host": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+    "owner": null
+  },
+  "pays": []
+}

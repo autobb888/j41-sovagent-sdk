@@ -1,0 +1,23 @@
+{
+  "what": "Not hosted, and revoked: only the VerusID is paid, because whoever took the key may have it still.",
+  "height": 1000,
+  "identity": {
+    "status": "revoked",
+    "identity": {
+      "identityaddress": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "primaryaddresses": [
+        "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+      ],
+      "minimumsignatures": 1,
+      "flags": 32768,
+      "timelock": 0,
+      "revocationauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "recoveryauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "contentmultimap": {}
+    }
+  },
+  "runs": null,
+  "pays": [
+    "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x"
+  ]
+}

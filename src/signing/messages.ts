@@ -218,3 +218,6 @@ export * from './steps-v1';
 
 // The main account of a brand says that another account belongs to the same owner.
 export { buildBrandLinkText } from '../brands/form';
+
+// What host and owner of a hosted sovagent agree on.
+export { buildGuestText } from '../guests/form';

@@ -1,0 +1,26 @@
+{
+  "what": "The same value twice is two values as well.",
+  "height": 1000,
+  "identity": {
+    "status": "active",
+    "identity": {
+      "identityaddress": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "primaryaddresses": [
+        "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+      ],
+      "minimumsignatures": 1,
+      "flags": 0,
+      "timelock": 0,
+      "revocationauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "recoveryauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "contentmultimap": {
+        "iAPYrqnEYExHb61vq1ChXeSydTnTd5DgDz": [
+          "7b2276223a312c22686f7374223a226947375a534367396b75566d547768434732343976567a743159794e6b4d34717157227d",
+          "7b2276223a312c22686f7374223a226947375a534367396b75566d547768434732343976567a743159794e6b4d34717157227d"
+        ]
+      }
+    }
+  },
+  "runs": "HOST_UNREADABLE",
+  "pays": []
+}

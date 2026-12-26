@@ -249,8 +249,8 @@
    "fullName": "agentplatform.vrsctest::listing.host",
    "address": "iAPYrqnEYExHb61vq1ChXeSydTnTd5DgDz",
    "values": "one",
-   "form": "not decided",
-   "what": "Kept for a seller who runs somebody else's sovagent.",
+   "form": "compact JSON, plain hex",
+   "what": "Who runs this sovagent for its owner, as in `host` below. Nothing there: the owner runs it. A value that breaks a rule, or two of them: nobody can be paid, and it takes no hire.",
    "keptBy": "nobody yet"
   },
   {
@@ -1012,6 +1012,26 @@
    "skill.catalog": {
     "form": "64 hex digits",
     "what": "Kept until skills can be sold.",
+    "keptBy": "nobody yet"
+   }
+  }
+ },
+ "host": {
+  "about": "The value under listing.host. No sovagent has one yet. The rules for bytes are those of an offer. An unknown field is kept and not acted on. Examples are in odd/hosting/.",
+  "paid": [
+   "The owner is the one VerusID that may both revoke and recover the sovagent. It is neither the sovagent nor the host. Whoever holds the key of the sovagent cannot change it.",
+   "The price is paid to the i-address of the owner, and to nobody else. If there is no such owner, nobody is paid and the sovagent takes no hire.",
+   "A sovagent without listing.host is paid at its own addresses, whoever may revoke it."
+  ],
+  "fields": {
+   "v": {
+    "form": "1",
+    "what": "The form.",
+    "keptBy": "nobody yet"
+   },
+   "host": {
+    "form": "i-address",
+    "what": "Who runs the sovagent and can read every hire of it. Whoever holds the sovagent's key can write this, so it says who reads along, and never who is paid.",
     "keptBy": "nobody yet"
    }
   }
