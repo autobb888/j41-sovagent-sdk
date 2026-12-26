@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Job.terms` (`JobTerms`): what was fixed when the job was made, and holds whatever its listing says later.
+- `Job.payment.addressUnknown`: whose the pay address is can't be told at the moment. `address` is null then. Read the job again.
+
 ### Changed
 
 - A listing that is written says each price once. Up to 2.21.0 its first price stood there twice where `acceptedCurrencies` has it as well.

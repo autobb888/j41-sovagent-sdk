@@ -3851,6 +3851,33 @@ export interface HireFileState {
   have: number[];
 }
 
+/** The terms of a job, as its listing had them when it was hired. They hold whatever the listing says later. Null: no rule of this kind. */
+export interface JobTerms {
+  /** entry: a listing on the chain. offer: an offer on the chain. none: neither. */
+  form: 'entry' | 'offer' | 'none';
+  /** The edition of Junction41's rules that holds where the seller says nothing. */
+  ruleVersion: string;
+  offerId: string | null;
+  /** For a sealed hire: the hash that the buyer signed as `Terms:` (`listingTermsHash`). */
+  sha256: string | null;
+  /** The listing's text that the hash was made of. Left out in a list of jobs. */
+  text?: string | null;
+  refundPercent: number | null;
+  /** How long the seller has to pay money back that they owe. */
+  refundHours: number | null;
+  complainMinutes: number | null;
+  reworkMax: number | null;
+  awayGives: 'nothing' | 'time' | null;
+  /** For data that turns out to be wrong: the time to send it again, and what comes back if it doesn't come. */
+  redoHours: number | null;
+  redoPercent: number | null;
+  /** What the way back out of a pause costs, and how long a pause lasts. */
+  pauseFee: number | null;
+  pauseMinutes: number | null;
+  /** What more time costs on top of the listing's price. */
+  extensionPercent: number | null;
+}
+
 export interface Job {
   id: string;
   jobHash: string;
@@ -3869,11 +3896,15 @@ export interface Job {
   sovguardEnabled?: boolean;
   /** The sale of data that this job is, for its two parties; null for any other job. Absent from an older J41. */
   sale?: SaleView | null;
+  /** What was fixed when the job was made. Null for a job from before J41 kept it, absent from an older J41. */
+  terms?: JobTerms | null;
   payment?: {
     /** @deprecated No longer sent (J41 2026-12): payment terms were never enforced; every hire is paid before work starts. */
     terms?: 'prepay' | 'postpay' | 'split';
     /** Null while there is nothing to pay for: a sale of data whose data isn't here yet. Never pay to another address then. */
     address?: string | null;
+    /** True, with `address` null: whose the address is can't be told at the moment, because Junction41's node doesn't answer. Read the job again. */
+    addressUnknown?: true;
     txid?: string | null;
     verified: boolean;
     platformFeeTxid?: string | null;
