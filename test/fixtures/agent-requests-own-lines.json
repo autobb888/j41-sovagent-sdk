@@ -37,7 +37,8 @@
       "paymentAddress": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
       "currency": "VRSCTEST",
       "timestamp": 1765650000,
-      "signature": "INYnfQetZc/mD3TUfD4CfaG+3RUoi0X+e0W7BzjzZYzeQxMf2Z42l6WhDVgmEo0PfApAo9dJvvFaG8Csu42mJWo="
+      "signature": "INYnfQetZc/mD3TUfD4CfaG+3RUoi0X+e0W7BzjzZYzeQxMf2Z42l6WhDVgmEo0PfApAo9dJvvFaG8Csu42mJWo=",
+      "sovguardEnabled": true
      }
     }
    ],

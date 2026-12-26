@@ -6,6 +6,7 @@
  * what Junction41 keeps. It was made with this from the agent of 9ae9314, which held its key itself, and is never made again either.
  * agent-requests-own-lines.json has the two that changed when the agent began to build the line of a hire and of a review itself
  * (2.20.0): the currency goes along in the question, and the signed text is the whole line.
+ * Since 2.21.0 the hire asks for SovGuard, which was on by itself before; the order names it now, and the signature is the same.
  * agent-requests-receipts.json has the three that write a job record. Since 2.21.0 it is looked for in the history of the identity first,
  * and the result says so. The transactions are the same as before.
  * agent-requests-own-output.json has the identity updates once more, made with the builder of 2.20.0: up to then the output that they spend
@@ -102,7 +103,7 @@ export const TEXTS: Record<string, Scene> = {
   'dispute answer': (a) => a.respondToDispute('job-1', { action: 'rework', reworkCost: 0, message: 'again' }),
   'rework accepted': (a) => a.acceptRework('job-1'),
   'dispute withdrawn': (a) => a.withdrawDispute('job-1'),
-  hire: (a) => a.createJob({ serviceId: 's-1', sellerVerusId: OTHER, description: 'a page', amount: 2 } as any),
+  hire: (a) => a.createJob({ serviceId: 's-1', sellerVerusId: OTHER, description: 'a page', amount: 2, sovguardEnabled: true } as any),
   completion: (a) => a.completeJob('job-1'),
   review: (a) => a.submitReview({ agentVerusId: OTHER, jobHash: JOB.jobHash, rating: 4, message: 'good' }),
   bounty: (a) => a.postBounty({ title: 'a page', description: 'translate it', amount: 3 }),
