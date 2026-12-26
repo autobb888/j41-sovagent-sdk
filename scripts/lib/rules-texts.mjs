@@ -428,7 +428,7 @@ export function textsOf(sdk, more, made) {
         'It has no time. The signature names its block, and it has to stand on the VerusID of the member within a day of it. `brand` in schema.json says when a link counts.',
         'Only a signature of the whole VerusID counts, by a node (signmessage) or as data (signdata). It holds as many keys as the main account asks for.',
       ],
-      pieces: [...v1('J41-BRAND-LINK'), field('Net', 'network'), field('Brand', 'address', 'The main account, who signs.'), field('Member', 'address', 'The other account.'), fixed("Both accounts belong to one owner, and hires between them count for nobody's rating.")],
+      pieces: [...v1('J41-BRAND-LINK'), field('Net', 'network'), field('Brand', 'address', 'The main account, who signs.'), field('Member', 'address', 'The other account.'), fixed("Both accounts belong to one owner, and hires between them count for no rating.")],
       examples: [[{ network: 'verustest', brand: SELLER, member: BUYER }], [{ network: 'verustest', brand: BUYER, member: SELLER }]],
     },
     // Hosted sovagents

@@ -725,18 +725,6 @@
    "signature": "H79sw4qc2g7O5TNv28qitK2d3giZCda0nn+SJyE1jhD5Msc5Ew4VrXGuBb84rB65AnCIIMjCS8e5TVmNcR+OoNY="
   },
   {
-   "kind": "buildBrandLinkText",
-   "args": [
-    {
-     "network": "verustest",
-     "brand": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
-     "member": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z"
-    }
-   ],
-   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|Member:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Both accounts belong to one owner, and hires between them count for nobody's rating.",
-   "signature": "H80GngsseXZcmZLle00ZqvIsX6iHhcR/3Txc4kTzSa/2cTm6FwjsRFTXq3bgIgbXGn0bOZPT8PiBfUUlNX91468="
-  },
-  {
    "kind": "buildGuestText",
    "args": [
     {
@@ -752,6 +740,18 @@
    ],
    "text": "J41-GUEST|v:1|Net:verustest|Host:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|Owner:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Name:helper.agentplatform@|Key:RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU|Listing:abababababababababababababababababababababababababababababababab|Nonce:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|Ts:1765650000|The host runs this sovagent and can read every hire. Buyers pay the owner, and only the owner can take it back.",
    "signature": "IIhDN+amGbKCCC26wR6PgNI8vUfHcNLs8My6JMJ+UwZ9PwU4CcLyrHvJzLV1gDHqJ2mVckUrI9rxKnu2xpCfcmo="
+  },
+  {
+   "kind": "buildBrandLinkText",
+   "args": [
+    {
+     "network": "verustest",
+     "brand": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+     "member": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z"
+    }
+   ],
+   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|Member:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Both accounts belong to one owner, and hires between them count for no rating.",
+   "signature": "Hzhmm+CZ/6hqWOGs4Sz6CiLIIapGwtkRw+BhjPwjJ24Fd313u7UMUNaXmZYoaVD9l1v1x2tUGz0YpInUa77VuCE="
   }
  ],
  "bound": [

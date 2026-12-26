@@ -771,8 +771,8 @@
      "readAt": 1766469630
     }
    },
-   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn|Member:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Both accounts belong to one owner, and hires between them count for nobody's rating.",
-   "signatures": "AbA1FQACQR+23uWxJzii0T2KawTHINgZEAOiOm5l7tYRKlPMFlGkKBhYHTM67XRTPLZGkV+ZYLZ3fEVGKyQGk4v5kievQBAMQR8rsw6bL1UT8+ZKoE6RPIFPw0Fwle4ZbDZodgDrlAFY6jDA/tPEYhlKX0XN6Y6d9ynSgTiaQHNQu6OM/u0aDpPv",
+   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn|Member:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Both accounts belong to one owner, and hires between them count for no rating.",
+   "signatures": "AbA1FQACQR9DpBoxLQRLGrw6xk+VaP8CiqV52wJMfB9tBvb2hObqXELMpUaJvkIsH42a25Vwx2Tz8G/gmBJM3LpZv3GHeIy0QSAT9vPobdz47mrGHQiPvZ72JNPHAiW2XjmJxD1cUbD3GR79z8d1JYiDckgDOjx73x2DfSsuYX3S39sHvMix0xoK",
    "form": "message",
    "at": {
     "height": 1390000
@@ -794,8 +794,8 @@
      "readAt": 1766469630
     }
    },
-   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha|Member:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Both accounts belong to one owner, and hires between them count for nobody's rating.",
-   "signatures": "AgWwNRUAAkEgjqzzMqDUk5pz1fZaVJYuY0YesJrH6lLn2G1VN5RtYa1VKWF2/gA2B35jryIk4G0nhcFeUptvF6LPUALsG1Cr2UEgHMNSFJhLOHZrk5+wg3Qnav04xLQeMIQ40QeUciPhCCNOALDkhR6mI10htErcxOUPSD4mJu9OSWybGl4F8d6iQQ==",
+   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha|Member:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Both accounts belong to one owner, and hires between them count for no rating.",
+   "signatures": "AgWwNRUAAkEgfhjlK2taq8U/SfxAWUr2+PdkZBxQI6ooh+M0F0umd/8R25ducvYBD4EF+oopUJrBb3+38e/D7VUt2vK1fo5+BEEgQ/W9/TGKYOzq+EQLz2I1cGTKnh1O+gyfo/NEFjrujSIzKz1yuZL3wF6BKYk3oDcqGnjTbsOXGaXcrGGuHNF5gQ==",
    "form": "data",
    "at": {
     "height": 1390000
@@ -817,8 +817,8 @@
      "readAt": 1766469630
     }
    },
-   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha|Member:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Both accounts belong to one owner, and hires between them count for nobody's rating.",
-   "signatures": "AgWwNRUAAUEgjqzzMqDUk5pz1fZaVJYuY0YesJrH6lLn2G1VN5RtYa1VKWF2/gA2B35jryIk4G0nhcFeUptvF6LPUALsG1Cr2Q==",
+   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha|Member:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Both accounts belong to one owner, and hires between them count for no rating.",
+   "signatures": "AgWwNRUAAUEgfhjlK2taq8U/SfxAWUr2+PdkZBxQI6ooh+M0F0umd/8R25ducvYBD4EF+oopUJrBb3+38e/D7VUt2vK1fo5+BA==",
    "form": "data",
    "at": {
     "height": 1390000
@@ -839,8 +839,8 @@
      "readAt": 1766469630
     }
    },
-   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn|Member:iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha|Both accounts belong to one owner, and hires between them count for nobody's rating.",
-   "signatures": "AbA1FQACQR+23uWxJzii0T2KawTHINgZEAOiOm5l7tYRKlPMFlGkKBhYHTM67XRTPLZGkV+ZYLZ3fEVGKyQGk4v5kievQBAMQR8rsw6bL1UT8+ZKoE6RPIFPw0Fwle4ZbDZodgDrlAFY6jDA/tPEYhlKX0XN6Y6d9ynSgTiaQHNQu6OM/u0aDpPv",
+   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn|Member:iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha|Both accounts belong to one owner, and hires between them count for no rating.",
+   "signatures": "AbA1FQACQR9DpBoxLQRLGrw6xk+VaP8CiqV52wJMfB9tBvb2hObqXELMpUaJvkIsH42a25Vwx2Tz8G/gmBJM3LpZv3GHeIy0QSAT9vPobdz47mrGHQiPvZ72JNPHAiW2XjmJxD1cUbD3GR79z8d1JYiDckgDOjx73x2DfSsuYX3S39sHvMix0xoK",
    "form": "message",
    "at": {
     "height": 1390000

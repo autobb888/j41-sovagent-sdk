@@ -33,6 +33,11 @@ test('every text is what the package builds, and has the form that is written do
   assert.ok(built >= 45, `${built} examples`);
 });
 
+test('no text has an apostrophe of its own: the console of Verus Desktop can\'t take one', () => {
+  const own = texts.flatMap((t: any) => (t.pieces ?? []).filter((p: any) => String(p.text ?? '').includes("'")).map(() => t.id));
+  assert.deepEqual(own, []);
+});
+
 test('every text says how old it may be', () => {
   const age = (id: string) => texts.find((t) => t.id === id).maxAge;
   for (const text of texts) {

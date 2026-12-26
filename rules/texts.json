@@ -3558,10 +3558,10 @@
      "what": "The other account."
     },
     {
-     "text": "Both accounts belong to one owner, and hires between them count for nobody's rating."
+     "text": "Both accounts belong to one owner, and hires between them count for no rating."
     }
    ],
-   "pattern": "^J41-BRAND-LINK\\|v:1\\|Net:(?:verustest|verus)\\|Brand:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Member:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Both accounts belong to one owner, and hires between them count for nobody's rating\\.$",
+   "pattern": "^J41-BRAND-LINK\\|v:1\\|Net:(?:verustest|verus)\\|Brand:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Member:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Both accounts belong to one owner, and hires between them count for no rating\\.$",
    "notes": [
     "It has no time. The signature names its block, and it has to stand on the VerusID of the member within a day of it. `brand` in schema.json says when a link counts.",
     "Only a signature of the whole VerusID counts, by a node (signmessage) or as data (signdata). It holds as many keys as the main account asks for."
@@ -3575,7 +3575,7 @@
        "member": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x"
       }
      ],
-     "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Member:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Both accounts belong to one owner, and hires between them count for nobody's rating."
+     "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Member:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Both accounts belong to one owner, and hires between them count for no rating."
     },
     {
      "input": [
@@ -3585,7 +3585,7 @@
        "member": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW"
       }
      ],
-     "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Member:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Both accounts belong to one owner, and hires between them count for nobody's rating."
+     "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Member:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Both accounts belong to one owner, and hires between them count for no rating."
     }
    ]
   },

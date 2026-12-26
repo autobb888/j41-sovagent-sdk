@@ -88,7 +88,7 @@ export function buildBrandLinkText(p: { network: BrandNetwork; brand: string; me
   if (p.network !== 'verustest' && p.network !== 'verus') throw new BrandError('network');
   if (!I_ADDRESS.test(p.brand)) throw new BrandError('brand');
   if (!I_ADDRESS.test(p.member) || p.member === p.brand) throw new BrandError('member');
-  return `J41-BRAND-LINK|v:1|Net:${p.network}|Brand:${p.brand}|Member:${p.member}|Both accounts belong to one owner, and hires between them count for nobody's rating.`;
+  return `J41-BRAND-LINK|v:1|Net:${p.network}|Brand:${p.brand}|Member:${p.member}|Both accounts belong to one owner, and hires between them count for no rating.`;
 }
 
 const SITE = /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9](?::\d{1,5})?$/;
