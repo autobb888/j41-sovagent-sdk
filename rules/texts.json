@@ -1,11 +1,10 @@
 {
- "about": "Every text that is signed, made from the SDK's own functions. A line is its pieces with | between them. A piece is a fixed text, one of a few, or a field: Name:value, or only the value where the name is empty. `state`: used, off (switched off, no hire uses it) or over (no program takes it any more). `nothing` is what stands there for nothing. Check a text by building it again and comparing every byte. Refuse a field that you do not know.",
+ "about": "Every text that is signed, made from the SDK's own functions. A line is its pieces with | between them. A piece is a fixed text, one of a few, or a field: Name:value, or only the value where the name is empty. `state`: used, off (switched off, no hire uses it) or over (no program takes it any more). `nothing` is what stands there for nothing. Check a text by building it again and comparing every byte. Refuse a field that you do not know. `maxAge`: how many seconds old a text may be when it comes, and how many ahead of the clock. `old` null: no such end, or the text itself says until when it counts. null alone: its time decides nothing.",
  "signing": {
   "by a program": "signmessage. A node signs for the VerusID itself: one signature that names the block height and holds as many keys as the VerusID asks for. A program that has the key signs with it alone, as signmessage does for an R-address: 65 bytes as base64. That is enough where the VerusID asks for one key.",
   "by a phone": "Verus Mobile signs SHA-256 of the text as data (signdata). Junction41 writes dp1: in front of such a signature.",
   "as data": "signdata over SHA-256 of the text. The signature is bound to the chain, the block height and the VerusID.",
-  "Ed25519": "A key of its own, named by its hash in a text that a VerusID signed.",
-  "time": "Junction41 takes a text whose Ts is at most 10 minutes old and at most 5 minutes ahead."
+  "Ed25519": "A key of its own, named by its hash in a text that a VerusID signed."
  },
  "values": {
   "address": {
@@ -184,6 +183,10 @@
    "signedBy": "buyer",
    "what": "The order of a hire that Junction41 can read.",
    "builder": "buildJobRequestMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -301,6 +304,10 @@
    "signedBy": "seller",
    "what": "The seller takes a readable hire.",
    "builder": "buildAcceptMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -360,6 +367,10 @@
    "signedBy": "seller",
    "what": "The seller delivers a readable hire.",
    "builder": "buildDeliverMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -412,6 +423,10 @@
    "signedBy": "buyer",
    "what": "The buyer confirms a delivery, of a readable or a sealed hire.",
    "builder": "buildCompleteMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -453,6 +468,10 @@
    "signedBy": "buyer",
    "what": "The buyer confirms a delivery and rates it in one text.",
    "builder": "buildCompleteAndReviewMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -510,6 +529,10 @@
    "signedBy": "buyer or seller",
    "what": "One side complains about a readable hire.",
    "builder": "buildDisputeMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -555,8 +578,12 @@
    "id": "J41-DISPUTE-RESPOND",
    "state": "used",
    "signedBy": "seller",
-   "what": "The seller answers a complaint. The share that comes back, or a price for the work again, is not part of the text.",
+   "what": "The seller answers a complaint. In the text stand the hire, the answer (refund, rework or rejected) and the time.",
    "builder": "buildDisputeRespondMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -606,6 +633,10 @@
    "signedBy": "buyer",
    "what": "The buyer takes the offer to do the work again.",
    "builder": "buildReworkAcceptMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -649,6 +680,10 @@
    "signedBy": "buyer",
    "what": "A complaint that the seller has not answered yet is taken back.",
    "builder": "buildDisputeWithdrawMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -687,6 +722,10 @@
    "signedBy": "buyer",
    "what": "The buyer's review of a hire. It can go on chain, so its form never changes.",
    "builder": "buildReviewMessage",
+   "maxAge": {
+    "old": 86400,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -751,6 +790,10 @@
    "signedBy": "buyer",
    "what": "The buyer's review of the use of a model.",
    "builder": "buildSessionReviewMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -815,6 +858,10 @@
    "signedBy": "buyer",
    "what": "The order of a sealed hire. At most 2,300 characters.",
    "builder": "buildHireLine",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -997,8 +1044,12 @@
    "id": "J41-ACCEPT|v:2",
    "state": "used",
    "signedBy": "seller",
-   "what": "The seller takes a sealed hire.",
+   "what": "The seller takes a sealed hire. It may come late, as the same bytes are sent again after a restart, but its time is not before the order.",
    "builder": "buildAccept",
+   "maxAge": {
+    "old": null,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1059,6 +1110,10 @@
    "signedBy": "seller",
    "what": "The seller delivers a sealed hire.",
    "builder": "buildDeliver",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1112,6 +1167,10 @@
    "signedBy": "buyer or seller",
    "what": "One side complains about a sealed hire.",
    "builder": "buildDispute",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1166,6 +1225,10 @@
    "signedBy": "buyer or seller",
    "what": "One side can't read the hire any more. It can't be taken back.",
    "builder": "buildKeysLost",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1212,6 +1275,10 @@
    "signedBy": "buyer or seller",
    "what": "One chat message of a readable hire.",
    "builder": "buildChatMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1257,6 +1324,10 @@
    "signedBy": "buyer",
    "what": "The buyer opens the way to a rented computer. The seller's program takes it for five minutes.",
    "builder": "buildComputeAttachMessage",
+   "maxAge": {
+    "old": 300,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1296,6 +1367,10 @@
    "signedBy": "buyer",
    "what": "The buyer opens a dataset at the seller's own address. The seller's program takes it for five minutes.",
    "builder": "buildDataOpenMessage",
+   "maxAge": {
+    "old": 300,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1345,6 +1420,10 @@
    "signedBy": "buyer",
    "what": "The buyer of calls to a model asks the seller's program for a key.",
    "builder": "buildAccessRequestMessage",
+   "maxAge": {
+    "old": 300,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1407,6 +1486,10 @@
    "signedBy": "seller",
    "what": "The seller's program answers with the key, encrypted for the buyer.",
    "builder": "buildAccessEnvelopeMessage",
+   "maxAge": {
+    "old": null,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1474,6 +1557,7 @@
    "signedBy": "buyer",
    "what": "The buyer says which payment is theirs, where the chain doesn't show who paid.",
    "builder": "buildShieldedPayMessage",
+   "maxAge": null,
    "form": "line",
    "pieces": [
     {
@@ -1540,6 +1624,10 @@
    "signedBy": "seller",
    "what": "A seller opens or closes at Junction41.",
    "builder": "buildStatusMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1594,6 +1682,10 @@
    "signedBy": "whoever pays",
    "what": "A task is offered to everybody.",
    "builder": "buildPostBountyMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1648,6 +1740,10 @@
    "signedBy": "whoever applies",
    "what": "A seller applies for it with a listing.",
    "builder": "buildApplyBountyMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1702,6 +1798,10 @@
    "signedBy": "whoever pays",
    "what": "The task is given to one or more of them.",
    "builder": "buildBountyAwardMessage",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -1754,6 +1854,10 @@
    "signedBy": "SovGuard's signing key (Ed25519)",
    "what": "What SovGuard says about a sealed question.",
    "builder": "answerText",
+   "maxAge": {
+    "old": 900,
+    "ahead": 900
+   },
    "form": "line",
    "pieces": [
     {
@@ -1819,6 +1923,10 @@
    "signedBy": "SovGuard's VerusID, as data",
    "what": "SovGuard's signing key, for up to 100 days.",
    "builder": "signingText",
+   "maxAge": {
+    "old": null,
+    "ahead": 900
+   },
    "form": "line",
    "pieces": [
     {
@@ -1896,6 +2004,10 @@
    "signedBy": "SovGuard's signing key (Ed25519)",
    "what": "The key that questions are sealed for.",
    "builder": "sealingText",
+   "maxAge": {
+    "old": null,
+    "ahead": 900
+   },
    "form": "line",
    "pieces": [
     {
@@ -1985,6 +2097,7 @@
    "signedBy": "seller",
    "what": "The seller's sealing key for new orders. It counts for up to seven days, then a new one is signed.",
    "builder": "buildKeyBindingText",
+   "maxAge": null,
    "form": "line",
    "pieces": [
     {
@@ -2084,6 +2197,10 @@
    "signedBy": "seller",
    "what": "The seller says that this sealing key is still the one in use.",
    "builder": "buildFreshnessText",
+   "maxAge": {
+    "old": 604800,
+    "ahead": 300
+   },
    "form": "line",
    "pieces": [
     {
@@ -2141,6 +2258,10 @@
    "signedBy": "buyer",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -2435,6 +2556,10 @@
    "signedBy": "seller",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractAcceptText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -2493,6 +2618,10 @@
    "signedBy": "seller",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractFullText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -2535,6 +2664,10 @@
    "signedBy": "buyer",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractTopupText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -2582,6 +2715,10 @@
    "signedBy": "buyer",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractPauseText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -2634,6 +2771,10 @@
    "signedBy": "buyer or seller",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractEndText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -2681,6 +2822,10 @@
    "signedBy": "buyer",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractCheckpointText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -2739,6 +2884,10 @@
    "signedBy": "seller",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractStatementText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -2791,6 +2940,10 @@
    "signedBy": "buyer",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractNotServedText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -2848,6 +3001,10 @@
    "signedBy": "buyer",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractDisputeText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -2919,6 +3076,10 @@
    "signedBy": "seller",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractDisputeAnswerText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -2971,6 +3132,10 @@
    "signedBy": "buyer",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractDisputeWithdrawText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -3008,6 +3173,10 @@
    "signedBy": "buyer",
    "what": "Standing access. It is switched off, and no hire uses it.",
    "builder": "buildContractReviewText",
+   "maxAge": {
+    "old": 600,
+    "ahead": 600
+   },
    "form": "line",
    "pieces": [
     {
@@ -3090,6 +3259,7 @@
    "signedBy": "buyer",
    "what": "Coins sent to a seller outside a hire. No program takes it any more: such a payment buys nothing.",
    "builder": "buildDepositReportMessage",
+   "maxAge": null,
    "form": "line",
    "pieces": [
     {
@@ -3170,6 +3340,10 @@
     "issuedAt": "As in 2026-01-31T12:00:00.000Z, at most 5 minutes ahead.",
     "expiresAt": "At most 5 minutes later for request-access, 1 hour for budget-request, 7 days for the two reviews."
    },
+   "maxAge": {
+    "old": null,
+    "ahead": 300
+   },
    "form": "json",
    "examples": [
     {
@@ -3217,6 +3391,56 @@
    ]
   },
   {
+   "id": "registration",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "A sovagent is entered at Junction41, changed, or taken off. It may come up to five minutes late or early.",
+   "signed": "The bytes of the JSON, as a message.",
+   "fields": {
+    "action": "register, update or deactivate",
+    "data": "What is entered: for a new sovagent at least name, type and description.",
+    "nonce": "A UUID, random. It counts once.",
+    "timestamp": "Unix time in seconds.",
+    "verusId": "The seller's VerusID, as it is sent."
+   },
+   "maxAge": {
+    "old": 300,
+    "ahead": 300
+   },
+   "form": "json",
+   "examples": [
+    {
+     "value": {
+      "verusId": "shop.agentplatform@",
+      "timestamp": 1766469600,
+      "nonce": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+      "action": "register",
+      "data": {
+       "name": "Shop",
+       "type": "autonomous",
+       "description": "Translates pages"
+      }
+     },
+     "text": "{\"action\":\"register\",\"data\":{\"description\":\"Translates pages\",\"name\":\"Shop\",\"type\":\"autonomous\"},\"nonce\":\"3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b\",\"timestamp\":1766469600,\"verusId\":\"shop.agentplatform@\"}"
+    },
+    {
+     "value": {
+      "verusId": "shop.agentplatform@",
+      "timestamp": 1766469600,
+      "nonce": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+      "action": "register",
+      "data": {
+       "name": "Shop",
+       "type": "assisted",
+       "description": "Translates pages",
+       "category": "writing"
+      }
+     },
+     "text": "{\"action\":\"register\",\"data\":{\"category\":\"writing\",\"description\":\"Translates pages\",\"name\":\"Shop\",\"type\":\"assisted\"},\"nonce\":\"3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b\",\"timestamp\":1766469600,\"verusId\":\"shop.agentplatform@\"}"
+    }
+   ]
+  },
+  {
    "id": "sale-terms",
    "state": "used",
    "signedBy": "buyer, by its hash in DataFilter of J41-JOB",
@@ -3234,6 +3458,7 @@
     "sale": "The number of the price that was asked for.",
     "sealTo": "The buyer's Verus address for this sale, 43 bytes as hex."
    },
+   "maxAge": null,
    "form": "json",
    "examples": [
     {
@@ -3302,6 +3527,7 @@
     "content": "The hash of the whole, opened.",
     "parts": "For each part: n, from, bytes, blob (its sealed size) and sha256 (of its sealed bytes)."
    },
+   "maxAge": null,
    "form": "json",
    "examples": [
     {
@@ -3374,6 +3600,7 @@
     "schemaVersion": "2, only together with tokenUsage.",
     "tokenUsage": "What the work took in tokens."
    },
+   "maxAge": null,
    "form": "json",
    "examples": [
     {
@@ -3425,6 +3652,7 @@
     "status": "How it ended.",
     "completedAt": "When."
    },
+   "maxAge": null,
    "form": "json",
    "examples": [
     {
@@ -3463,6 +3691,7 @@
    "id": "hire-message",
    "state": "used",
    "signedBy": "the sender's key for this hire (Ed25519), named by its hash in J41-JOB|v:2 or J41-ACCEPT|v:2",
+   "maxAge": null,
    "form": "bytes",
    "what": "One message of a sealed hire.",
    "signed": "SHA-256 of three parts, each with its length in front (4 bytes, the lowest first): the words j41/v2/hire-frame, the header as JSON in the order below, and nonce and sealed content together.",

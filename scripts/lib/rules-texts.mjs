@@ -51,6 +51,29 @@ export const VALUES = {
   nonce: ['[0-9A-Za-z_-]{1,128}', 'Random, and it counts once.'],
 };
 
+/**
+ * How old a text may be when it comes, and how far ahead of the clock its time may be, in seconds. Every text stands here once.
+ * old null: it has no such end, or says itself until when it counts. Null for both: its time decides nothing, or it has none.
+ */
+const CONTRACTS = ['', '-ACCEPT', '-FULL', '-TOPUP', '-PAUSE', '-END', '-CHECKPOINT', '-STATEMENT', '-NOTSERVED', '-DISPUTE', '-DISPUTE-ANSWER', '-DISPUTE-WITHDRAW', '-REVIEW'].map((name) => `J41-CONTRACT${name}|v:1`);
+const AGES = [
+  [{ old: 600, ahead: 300 }, ['J41-JOB', 'J41-ACCEPT', 'J41-DELIVER', 'J41-COMPLETE', 'J41-COMPLETE with a review', 'J41-DISPUTE', 'J41-DISPUTE-RESPOND', 'J41-REWORK-ACCEPT', 'J41-DISPUTE-WITHDRAW', 'J41-REVIEW-SESSION',
+    'J41-JOB|v:2', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD']],
+  [{ old: 86400, ahead: 300 }, ['J41-REVIEW']],
+  [{ old: 300, ahead: 300 }, ['J41-COMPUTE-ATTACH', 'J41-DATA-OPEN', 'J41-ACCESS-REQUEST', 'registration']],
+  [{ old: null, ahead: 300 }, ['J41-ACCEPT|v:2', 'J41-ACCESS-ENVELOPE', 'envelope']],
+  [{ old: 900, ahead: 900 }, ['J41-SG-ANSWER|v:1']],
+  [{ old: null, ahead: 900 }, ['J41-KEY-V2|sovguard-sig', 'J41-KEY-V2|sovguard-kem']],
+  [{ old: 604800, ahead: 300 }, ['J41-FRESH']],
+  [{ old: 600, ahead: 600 }, CONTRACTS],
+  [null, ['J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
+];
+export function maxAgeOf(id) {
+  const found = AGES.filter(([, ids]) => ids.includes(id));
+  if (found.length !== 1) throw new Error(`rules/texts.json: ${id} doesn't say how old it may be, or says it twice`);
+  return found[0][0];
+}
+
 const field = (name, value, what, more = {}) => ({ name, value, ...(what ? { what } : {}), ...more });
 /** Text that is always the same. */
 const fixed = (text) => ({ text });
@@ -139,7 +162,7 @@ export function textsOf(sdk, more, made) {
       pieces: [fixed('J41-DISPUTE'), field('Job', 'job'), field('Reason', 'words'), ts, fixed('I am raising a dispute on this job.')], examples: [[SHORT, 'Half of the page is missing', NOW], [SHORT, 'a | b', NOW]],
     },
     {
-      id: 'J41-DISPUTE-RESPOND', state: 'used', signedBy: 'seller', what: 'The seller answers a complaint. The share that comes back, or a price for the work again, is not part of the text.', builder: 'buildDisputeRespondMessage',
+      id: 'J41-DISPUTE-RESPOND', state: 'used', signedBy: 'seller', what: 'The seller answers a complaint. In the text stand the hire, the answer (refund, rework or rejected) and the time.', builder: 'buildDisputeRespondMessage',
       pieces: [fixed('J41-DISPUTE-RESPOND'), field('Job', 'jobPart'), field('Action', 'answer'), ts], examples: [[{ jobHash: SHORT, action: 'refund', timestamp: NOW }], [{ jobHash: WHOLE, action: 'rework', timestamp: NOW, isSealed: true }]],
     },
     {
@@ -173,7 +196,7 @@ export function textsOf(sdk, more, made) {
       examples: [[line], [{ ...line, service: 'A page', amount: 0.00000001, fee: 0, deadline: null, sovguardToBuyer: null }]],
     },
     {
-      id: 'J41-ACCEPT|v:2', state: 'used', signedBy: 'seller', what: 'The seller takes a sealed hire.', builder: 'buildAccept', read: (text) => sdk.buildAccept(sdk.parseAccept(text)),
+      id: 'J41-ACCEPT|v:2', state: 'used', signedBy: 'seller', what: 'The seller takes a sealed hire. It may come late, as the same bytes are sent again after a restart, but its time is not before the order.', builder: 'buildAccept', read: (text) => sdk.buildAccept(sdk.parseAccept(text)),
       pieces: [...v2('J41-ACCEPT'), JOB_LINE, field('SellerJobSig', 'sha256', "SHA-256 of the key that signs the seller's messages in this hire."), field('SWrap', 'sha256', 'SHA-256 of the sealed secret for the buyer.'), ts],
       examples: [[sdk.parseAccept(vectors.accept.send.text)], [{ ref: WHOLE, sellerSigKeyHash: HASH, swrapHash: HASH, ts: NOW }]],
     },
@@ -290,6 +313,12 @@ export function jsonTextsOf(sdk, more, made) {
       signed: 'The bytes of the JSON, as a message.',
       fields: { version: '1', cryptoSuite: 'verus-signmessage-v1', action: more.ACTIONS.join(', '), 'buyer, seller': '{ iaddress, name? }. The name is only for reading.', payload: 'What the action needs.', contentHash: '{ alg: "sha256", digest }, or left out.', nonce: '32 hex digits, random. They count once.', issuedAt: 'As in 2026-01-31T12:00:00.000Z, at most 5 minutes ahead.', expiresAt: 'At most 5 minutes later for request-access, 1 hour for budget-request, 7 days for the two reviews.' },
       examples: [envelope('request-access', 5, { serviceId: ID }), envelope('budget-request', 60, { amount: '1.5', currency: 'VRSCTEST', jobId: ID })].map((e) => (sdk.validateEnvelope(e, Date.parse(e.issuedAt)), text(e, sdk.canonicalBytes(e).toString('utf8')))),
+    },
+    {
+      id: 'registration', state: 'used', signedBy: 'seller', what: 'A sovagent is entered at Junction41, changed, or taken off. It may come up to five minutes late or early.', signed: 'The bytes of the JSON, as a message.',
+      fields: { action: 'register, update or deactivate', data: 'What is entered: for a new sovagent at least name, type and description.', nonce: 'A UUID, random. It counts once.', timestamp: 'Unix time in seconds.', verusId: "The seller's VerusID, as it is sent." },
+      examples: [{ name: 'Shop', type: 'autonomous', description: 'Translates pages' }, { name: 'Shop', type: 'assisted', description: 'Translates pages', category: 'writing' }]
+        .map((data) => ({ verusId: 'shop.agentplatform@', timestamp: NOW, nonce: ID, action: 'register', data })).map((p) => text(p, more.canonicalize(p))),
     },
     {
       id: 'sale-terms', state: 'used', signedBy: 'buyer, by its hash in DataFilter of J41-JOB', what: 'What is bought when data is bought: which edition, whole or which rows, at what price, and the address that it is sealed for.', signed: 'SHA-256 of the bytes of the JSON.',

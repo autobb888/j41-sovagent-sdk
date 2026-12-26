@@ -33,6 +33,29 @@ test('every text is what the package builds, and has the form that is written do
   assert.ok(built >= 45, `${built} examples`);
 });
 
+test('every text says how old it may be', () => {
+  const age = (id: string) => texts.find((t) => t.id === id).maxAge;
+  for (const text of texts) {
+    assert.ok('maxAge' in text, text.id);
+    if (text.maxAge) assert.deepEqual(Object.keys(text.maxAge), ['old', 'ahead'], text.id);
+  }
+  assert.deepEqual(age('J41-JOB'), { old: 600, ahead: 300 });
+  assert.deepEqual(age('J41-REVIEW'), { old: 86400, ahead: 300 });
+  for (const id of ['J41-ACCESS-REQUEST', 'J41-COMPUTE-ATTACH', 'J41-DATA-OPEN', 'registration']) assert.deepEqual(age(id), { old: 300, ahead: 300 }, id);
+  assert.deepEqual(age('J41-ACCEPT|v:2'), { old: null, ahead: 300 });
+  assert.equal(age('J41-SHIELDED-PAY'), null);
+});
+
+test('a number that a seller can change stands in the editions alone, and schema.json points there', () => {
+  const { editions, termRules, junction41 } = read('defaults.json');
+  for (const edition of editions) {
+    for (const [name, value] of Object.entries({ ...edition.terms, ...edition.other })) if (typeof value === 'number' && value > 0) assert.ok(termRules[name]?.rule, `${edition.id}: ${name}`);
+  }
+  for (const twice of ['look', 'look-long', 'look-data', 'redo-data', 'send-back']) assert.ok(!(twice in junction41), twice);
+  const fields: Array<{ what: string }> = Object.values({ ...read('schema.json').offer.fields, ...read('schema.json').entry.fields });
+  assert.deepEqual(fields.filter((f) => /Nothing there: \d|means \d/.test(f.what)), []);
+});
+
 /** A copy of what make-rules reads, so that a file can be spoiled. */
 function copy(t: { after(f: () => void): void }): string {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-'));
@@ -64,6 +87,10 @@ test('make-rules --check passes here, and names what is wrong anywhere else', (t
   spoil('rules/RULES.md', '**7.4**', '**7.9**', /7\.9 is out of order/);
   spoil('rules/defaults.json', '"refundPercent": null', '"refundPercent": 100', /edition 0: A rule can't promise/);
   spoil('rules/defaults.json', '"value": 2000', '"value": 3000', /order-text is 3000, and the SDK keeps to 2000/);
+
+  spoil('rules/defaults.json', '"complainHours": 1,', '"complainHours": 2,', /edition 0: complainHours is 2 hours, and rule 6\.4 says something else/);
+  spoil('rules/defaults.json', '"address": "iJhC', '"address": "iPiV', /currencies/);
+  spoil('scripts/lib/rules-texts.mjs', "'J41-STATUS',", '', /J41-STATUS doesn't say how old it may be/);
 
   const api = path.join(tmp, 'rules', 'api.json');
   fs.writeFileSync(api, JSON.stringify({ routes: [{ method: 'GET', path: '/v1/services', for: 'program' }] }));

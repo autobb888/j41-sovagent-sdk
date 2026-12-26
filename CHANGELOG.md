@@ -12,15 +12,15 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 ### Added
 
 - `rules/`, the rules of Junction41 for whoever writes a program: `RULES.md` in words, `texts.json` with every signed text (its fields, the
-  pattern of each value, examples), `schema.json` with the keys on a VerusID and who keeps to each value, `defaults.json` with what holds
+  pattern of each value, how old it may be, examples), `schema.json` with the keys on a VerusID and who keeps to each value, `defaults.json` with what holds
   where a seller says nothing and with Junction41's own numbers. They come with the package (`@junction41/sovagent-sdk/rules/texts.json`).
   `node scripts/make-rules.mjs --check` holds them against the code. They say what counts today and change nothing.
 - Builders for the texts that only the programs themselves had: `buildChatMessage`, `buildComputeAttachMessage`, `buildDataOpenMessage`,
   `buildShieldedPayMessage`, `buildStatusMessage`, `buildCompleteAndReviewMessage`, `buildAccessRequestMessage`, `buildAccessEnvelopeMessage`.
 - `identitySigned`, one answer to "has this VerusID signed this text?": the right VerusID, as many of its keys as it asks for, not revoked,
   and keys that were looked up in the last ten minutes, or for what stands on the chain the keys at that block. It takes one signature of the
-  whole VerusID (by a node, or `dp1:` with a phone), or a list of single keys where the text allows one. `keysOfAnswer` makes its keys out of
-  the answer of `getIdentityKeys`. `rules/signatures.json` has examples with their one right answer, for other programs to be tested with.
+  whole VerusID (by a node, or `dp1:` with a phone), or a list of single keys where the text allows one. Only an i-address says who it is: with a name it
+  answers `WRONG_IDENTITY`. `keysOfAnswer` makes its keys out of the answer of `getIdentityKeys`. `rules/signatures.json` has examples with their one right answer, for other programs to be tested with.
 - `src/offers`, the form in which a seller will write one listing on chain (`listing.offer`), and what they promise in it: how much money
   comes back, how long a buyer can complain, how often the work can be sent back. `readOffer` and `writeOffer` (what isn't understood is
   refused, with the name of the field; an unknown field is kept), `offerHash` for what a buyer signs, `addUp` for what of all their values

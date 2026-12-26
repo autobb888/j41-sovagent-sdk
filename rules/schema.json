@@ -786,7 +786,7 @@
    },
    "turnaround": {
     "form": "text, up to 50",
-    "what": "How long a hire is, as 45m, 4h or 2d. What cannot be read means 60 minutes.",
+    "what": "How long a hire is, as 45m, 4h or 2d. What cannot be read means `minutes` of the edition in defaults.json, and that a computer is not hired.",
     "keptBy": "Junction41 and the seller's program"
    },
    "status": {
@@ -847,7 +847,7 @@
   }
  },
  "offer": {
-  "about": "One value of listing.offer. No seller writes one yet, and Junction41 does not read one yet. Exactly one of agent, compute, data, model and skill is there. An unknown field is kept and not acted on. An unknown value in a known field closes the listing. So does a value that breaks the rule of the bytes, if it is JSON and has a text as id; without one nobody knows which listing was meant. Examples, right and wrong, are in odd/offers/.",
+  "about": "One value of listing.offer. No seller writes one yet, and Junction41 does not read one yet. Exactly one of agent, compute, data, model and skill is there. Where a seller says nothing, the edition in defaults.json counts that was in force when the hire was made. An unknown field is kept and not acted on. An unknown value in a known field closes the listing. So does a value that breaks the rule of the bytes, if it is JSON and has a text as id; without one nobody knows which listing was meant. Examples, right and wrong, are in odd/offers/.",
   "bytes": [
    "The value is what JSON.stringify of JavaScript writes, in UTF-8, and nothing else. Read it, build it again, and compare every byte.",
    "No spaces and no line ends between the parts. Each name stands once in its object.",
@@ -906,17 +906,17 @@
    },
    "terms.refundHours": {
     "form": "72 to 168",
-    "what": "How long the seller has to pay a refund. Nothing there: 72.",
+    "what": "How long the seller has to pay a refund. Nothing there: `refundHours` of the edition.",
     "keptBy": "nobody yet"
    },
    "terms.complainHours": {
     "form": "24 to 168",
-    "what": "How long a buyer can complain after a delivery. Nothing there: 24; for a rented computer as long as the rented time runs. For data it is 7 days and not the seller's to change.",
+    "what": "How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; for a rented computer as long as the rented time runs. For data it is `complainHoursData` and not the seller's to change.",
     "keptBy": "nobody yet"
    },
    "terms.rework": {
     "form": "0 to 10",
-    "what": "How often the work can be sent back without paying more, both ways together. Nothing there: 3. Not for data.",
+    "what": "How often the work can be sent back without paying more, both ways together. Nothing there: `rework` of the edition. Not for data.",
     "keptBy": "nobody yet"
    },
    "terms.away": {
@@ -966,7 +966,7 @@
    },
    "agent.extensionPercent": {
     "form": "0 to 50",
-    "what": "What more time costs on top of the price. Nothing there: 0.",
+    "what": "What more time costs on top of the price. Nothing there: `extensionPercent` of the edition.",
     "keptBy": "nobody yet"
    },
    "compute.length": {
@@ -991,7 +991,7 @@
    },
    "data.redo": {
     "form": "{ hours }, 1 to 72",
-    "what": "How long the seller has for a second try when the data fails its check. Nothing there: 24. After it the whole price comes back.",
+    "what": "How long the seller has for a second try when the data fails its check. Nothing there: `redoHours` of the edition. After it the whole price comes back.",
     "keptBy": "nobody yet"
    },
    "model.models": {

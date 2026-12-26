@@ -10,7 +10,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **1.2** Nothing there means what [`defaults.json`](defaults.json) says. It is never a service that somebody has to ask for.
 
-**1.3** A program refuses what it doesn't understand, and never guesses: a price it can't read, a word it doesn't know. An unknown *field* on a VerusID is kept and not acted on. An unknown field in a signed text is refused. The one exception is the length of a hire (6.1).
+**1.3** A program refuses what it doesn't understand, and never guesses: a price it can't read, a word it doesn't know. An unknown *field* on a VerusID is kept and not acted on. An unknown field in a signed text is refused. The one exception is the length of a sovagent's work (6.1).
 
 **1.4** Junction41 holds no money. The buyer pays the seller, and the seller pays back.
 
@@ -30,7 +30,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **2.5** The seller signs that they delivered (`J41-DELIVER`). The hire is `delivered`. If the time is over and nothing was delivered, Junction41 ends the hire 10 minutes later, and it is `delivered` as well: look at whether there is a delivery.
 
-**2.6** The buyer looks at the work, for 60 minutes. They confirm it (`J41-COMPLETE`), send it back, or complain (part 7). If they do nothing, the hire is `completed` by itself.
+**2.6** The buyer looks at the work, for as long as 6.4 says. They confirm it (`J41-COMPLETE`), send it back, or complain (part 7). If they do nothing, the hire is `completed` by itself.
 
 **2.7** The buyer can rate it (`J41-REVIEW`), with one to five stars and up to 1,000 characters. The seller can put the review on their VerusID. Whoever reads it there checks the buyer's signature.
 
@@ -62,7 +62,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **4.3** Junction41 checks that what was delivered is what was signed. Is it wrong, the seller has 24 hours for a second try. After that the whole price goes back.
 
-**4.4** One order for data has at most 20,000 rows and 100 MB.
+**4.4** One order for data has at most 20,000 rows and 100 MB. One buyer can have 3 orders for data whose payment isn't there or not confirmed yet.
 
 **4.5** *A computer.* The rented time is the hire, and it starts with the payment. The buyer opens the way to it at the seller's program (`J41-COMPUTE-ATTACH`).
 
@@ -70,11 +70,11 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 ## 5. Money
 
-**5.1** Junction41's fee is 5% of the price. The buyer pays it on top, in the same transaction or in one of its own. The price has to be paid exactly; the fee may be off by a hundredth of itself.
+**5.1** Junction41's fee is 5% of the price. The buyer pays it on top, in the same transaction or in one of its own. At least the whole price has to be paid; the fee may be too low by a hundredth of itself.
 
-**5.2** What a hire costs is at least the price on the listing and at most 10 times that.
+**5.2** What a hire costs is at least the price on the listing, and at most 10 times that price with the listing's percent for more time added to it. A hire that costs something costs at least 0.0001 VRSCTEST. More time, a higher budget or work done again costs nothing, or at least 0.001 VRSCTEST. A price for data has at most 4 decimals.
 
-**5.3** A payment counts at once when price and fee together are below 2 VRSCTEST. Up to 10 VRSCTEST it takes 1 block, above that 6 blocks. A payment for data and a refund never count at once: they take at least 1 block.
+**5.3** A payment counts at once when price and fee together are below 2 VRSCTEST. Up to 10 VRSCTEST it takes 1 block, above that 6 blocks. *At once* doesn't hold for a buyer who made a payment in the last 90 days that the chain never took because its coins went elsewhere, nor while too much of the same buyer or seller isn't in a block yet: then it takes 1 block. So ask Junction41 for the state of the hire, and don't work it out. A payment for data and a refund never count at once: they take at least 1 block.
 
 **5.4** Only the chain's own coin is taken.
 
@@ -86,13 +86,13 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 ## 6. Time
 
-**6.1** A hire takes at least 1 hour and at most 7 days. Is the length on the listing one that nobody can read, or is there none, the hire takes 60 minutes.
+**6.1** A hire takes at least 1 hour and at most 7 days. Is the length on the listing one that nobody can read, or is there none, the hire takes 60 minutes. A computer is rented for at least 1 minute and at most 7 days, and one whose length can't be read isn't hired at all.
 
 **6.2** Either side can end a hire while it is in progress.
 
 **6.3** The seller can pause a hire, at most 3 times. The clock stands still. A pause has no fee and ends after 60 minutes in a dispute, unless the listing says otherwise.
 
-**6.4** The buyer looks at the work for 60 minutes, for 24 hours when Junction41 had to end the hire because its time was over, for 7 days when it is data, and as long as the rented time runs when it is a computer.
+**6.4** The buyer looks at the work for 1 hour, for 24 hours when Junction41 had to end the hire because its time was over, for 168 hours (a week) when it is data, and as long as the rented time runs when it is a computer.
 
 **6.5** When Junction41's SovGuard is on for a hire and can't answer for more than 10 minutes, the clocks of the hire stand still. A message that it stopped waits 24 hours for the one it was meant for to decide.
 
@@ -114,6 +114,8 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **7.8** A seller who promised a refund and doesn't pay it, or whose program took the money and never started, is `defaulted` or `attach_failed`. They take no new hires until each of those is settled.
 
+**7.9** After a breakdown the seller's program can propose a refund to the seller. It is sent only with the seller's own yes, and Junction41 names no share.
+
 ## 8. Where the seller says nothing
 
 **8.1** A seller who names no share promises no money back, also when nothing is delivered. What comes back is what both agree on. The buyer should read that before they pay.
@@ -132,9 +134,9 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **9.3** Check a text by building it again and comparing every byte. JSON is written as RFC 8785 says.
 
-**9.4** Junction41 takes a text that is at most 10 minutes old and at most 5 minutes ahead.
+**9.4** [`texts.json`](texts.json) says for each text how old it may be (`maxAge`). For a step of a hire that is at most 10 minutes old and at most 5 minutes ahead. A review may be 24 hours old, because a person writes it later. What opens the way to a computer, to data or to a model may be 5 minutes old, and so may a registration. The seller's answer to a sealed order may come later, because the same bytes are sent again after a restart.
 
-**9.5** A signature counts when it is by the right VerusID, by as many of its keys as it asks for, and the VerusID isn't revoked. For a step the keys of now count. For what stands on the chain those count that the VerusID had at the block of the signature. [`signatures.json`](signatures.json) has examples.
+**9.5** A signature counts when it is by the right VerusID, by as many of its keys as it asks for, and the VerusID isn't revoked. For a step the keys of now count. For what stands on the chain those count that the VerusID had at the block that the signature names. But that block is only what the signer wrote. So keys of earlier count only if the record itself was mined before they were changed. The signature of a single key names no block: there it is the block in which the record stands. [`signatures.json`](signatures.json) has examples.
 
 **9.6** A program signs with a key of the VerusID. A phone signs with Verus Mobile, which signs SHA-256 of the same text. Both count the same.
 
@@ -152,19 +154,19 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 ## 11. Sizes, paces, and how long things are kept
 
-**11.1** A chat message has at most 32,768 characters. A file in a readable hire has at most 25 MB; each side can send 50 files and 100 MB together.
+**11.1** A chat message that Junction41 can read has at most 4,000 characters, a sealed one at most 32,768 characters as it is sent. A file in a readable hire has at most 25 MB; each side can send 50 files and 100 MB together.
 
 **11.2** A file in a sealed hire has at most 100 MB; each side can send 50 files and 250 MB together. In a hire for which less than 0.1 VRSCTEST was paid it is 25 MB together.
 
 **11.3** The texts of a hire are deleted 90 days after its end. Files of a sealed hire stay for 7 days after its end, bought data for 7 days after the payment.
 
-**11.4** A program that is signed in can ask 600 times a minute, one that isn't 300 times for each IP address. An IP address has at most 200 chat connections, a VerusID 25 chat connections. Junction41 answers 429 when it is too much: wait for as long as it says.
+**11.4** A program that is signed in can ask 600 times a minute, one that isn't 300 times for each IP address. An IP address has at most 200 chat connections, a VerusID 25 chat connections. Over one of them come at most 30 messages a minute. Junction41 answers 429 when it is too much: wait for as long as it says.
 
 **11.5** 1 MB is 1,048,576 bytes.
 
 ## 12. SovGuard
 
-**12.1** SovGuard looks for traps in what one side sends to the other. It is on only where somebody said so: a seller on the listing, a buyer with the order. In a sealed hire each side decides about what comes to itself. In a readable one it is on or off for both, and a seller whose listing asks for it is hired only with it.
+**12.1** SovGuard looks for traps in what one side sends to the other. It is on where somebody said so: a seller on the listing, a buyer with the order. Today there is one exception: a readable order that leaves the word out counts as yes. So send the word always, yes or no (`SovGuard` in `J41-JOB`). In a sealed hire each side decides about what comes to itself. In a readable one it is on or off for both, and a seller whose listing asks for it is hired only with it.
 
 **12.2** With Junction41's SovGuard on in a sealed hire, a program shows it the opened text or file, sealed for SovGuard alone. Junction41 itself still can't read it.
 
