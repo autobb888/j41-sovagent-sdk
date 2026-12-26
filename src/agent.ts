@@ -19,8 +19,10 @@ import { J41Client, J41Error, txidOfRawhex } from './client/index.js';
 import { generateKeypair, type Keypair } from './identity/keypair.js';
 import { localKeyHolder, type KeyHolder } from './identity/key-holder.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
-import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage, buildStatusMessage, buildHireAcceptV1, isHireV1, readHireAcceptV1 } from './signing/messages.js';
+import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage, buildStatusMessage, buildHireAcceptV1, hireFee, isHireV1, readHireAcceptV1 } from './signing/messages.js';
 import { checkedOrder, checkedOrderFacts, newOrder, READS_HIRE } from './hires/order.js';
+import { checkedAnswer, checkedMore, stepWords } from './hires/steps.js';
+import { buildDisputeAnswerV1, buildMoreV1, buildMoreYesV1, buildReworkYesV1, refundOf } from './signing/steps-v1.js';
 import { assertConsentChallengeHash } from './auth/challenge-hash.js';
 import { ChatClient, type IncomingMessage, type SessionEndingEvent, type SessionExpiringEvent, type JobStatusChangedEvent, type ReviewReceivedEvent } from './chat/client.js';
 import type { JobHandler, JobHandlerConfig } from './jobs/types.js';
@@ -380,6 +382,10 @@ export class J41Agent extends EventEmitter {
       case 'dispute_respond': {
         if (!job?.jobHash) throw new Error('_signBrokeredLocally(dispute_respond) requires job.jobHash');
         message = buildDisputeRespondMessage({ jobHash: job.jobHash, action: req.action, timestamp, isSealed: job.isSealed });
+        break;
+      }
+      case 'step': {
+        message = req.text;
         break;
       }
       default: {
@@ -1921,7 +1927,7 @@ export class J41Agent extends EventEmitter {
    * Respond to a dispute (seller side). Auto-signs the response.
    *
    * In a sealed hire the words go as a sealed message (`respond_message`) before this, and there is no `message` here: with one, nothing
-   * is signed or sent (`SEALED_HIRE_REQUIRED`).
+   * is signed or sent (`SEALED_HIRE_REQUIRED`). In a sealed hire with signed steps `wordsCommit`, the `commit` of that message, names them.
    */
   async respondToDispute(jobId: string, options: {
     action: 'refund' | 'rework' | 'rejected';
@@ -1929,6 +1935,7 @@ export class J41Agent extends EventEmitter {
     reworkCost?: number;
     /** Every hire that isn't sealed needs it. */
     message?: string;
+    wordsCommit?: string;
   }): Promise<{ status: string; dispute: object }> {
     if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     if (!this.iAddress) throw new Error('Agent not initialized with i-address');
@@ -1939,13 +1946,26 @@ export class J41Agent extends EventEmitter {
       throw new J41Error('This hire is sealed, and Junction41 could read these words. Nothing was signed or sent. Send them as a sealed message, and then this answer without them.', 'SEALED_HIRE_REQUIRED', 409);
     }
 
+    if (job.signedSteps) {
+      const { action, refundPercent, reworkCost, message, wordsCommit } = options;
+      const step = await this.signStep(jobId, buildDisputeAnswerV1({
+        ref: job.jobHash, action, percent: action === 'refund' ? (refundPercent as number) : null, currency: action === 'rejected' ? '' : job.currency,
+        amount: action === 'refund' ? refundOf(job.amount, refundPercent as number) : action === 'rework' ? reworkCost ?? 0 : null,
+        wordsHash: job.sealed ? wordsCommit ?? null : stepWords(job, message), ts: Math.floor(Date.now() / 1000),
+      }));
+      const answered = await this._client.answerDisputeV1(jobId, { ...step, ...(message ? { message } : {}) });
+      this.emit('dispute:responded', { jobId, action });
+      return answered;
+    }
+
     const brokered = await this._signBrokered(
       { type: 'dispute_respond', jobId, action: options.action },
       { jobHash: job.jobHash, isSealed: !!job.sealed },
     );
 
+    const { wordsCommit: _unused, ...said } = options;
     const result = await this._client.respondToDispute(jobId, {
-      ...options,
+      ...said,
       timestamp: brokered.timestamp,
       signature: brokered.signature,
     });
@@ -1957,15 +1977,30 @@ export class J41Agent extends EventEmitter {
   /**
    * Accept a rework offer (buyer side). Auto-signs the acceptance.
    * @throws J41Error 409 `HIRE_PAYMENT_UNSETTLED` when the job's original (hire) payment hasn't
-   *   settled; accept again once it settles.
+   *   settled; accept again once it settles. In a hire with signed steps the yes names the seller's signed answer and its price: with
+   *   `maxCost` nothing is signed when it costs more (`REWORK_COSTS_MORE`).
    */
-  async acceptRework(jobId: string): Promise<{ status: string }> {
+  async acceptRework(jobId: string, { maxCost }: { maxCost?: number } = {}): Promise<{ status: string }> {
     if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
 
     const job = await this._client.getJob(jobId);
     if (!job.jobHash) throw new Error(`Job ${jobId} is missing jobHash — cannot sign rework acceptance`);
     const jobHash = job.jobHash;
     const timestamp = Math.floor(Date.now() / 1000);
+
+    const dispute: any = job.signedSteps || maxCost !== undefined ? await this._client.getDispute(jobId) : null;
+    if (maxCost !== undefined && Number(dispute.rework_cost) > maxCost) {
+      throw new J41Error(`The work again costs ${dispute.rework_cost} ${job.currency}, which is more than ${maxCost}. Nothing was signed.`, 'REWORK_COSTS_MORE', 409);
+    }
+    // An answer by phone has no text of the new form: then the yes has none either.
+    if (dispute?.answer_text) {
+      const answer = await checkedAnswer(job, { signed: { text: dispute.answer_text, signature: dispute.response_signature }, message: dispute.response }, (id) => this._client.getIdentityKeys(id));
+      if (answer.action !== 'rework' || Number(answer.amount) !== Number(dispute.rework_cost)) throw new J41Error('The seller signed another answer than this offer. Nothing was signed.', 'STEP_NOT_SIGNED', 409);
+      const step = await this.signStep(jobId, buildReworkYesV1({ ref: jobHash, line: answer.line, amount: answer.amount!, currency: answer.currency, ts: timestamp }));
+      const taken = await this._client.acceptReworkV1(jobId, step);
+      this.emit('rework:accepted', { jobId });
+      return taken;
+    }
 
     // Rework-accept is not in the broker's gated set today; it's a buyer-side
     // action and the message is rebuildable from public job state. Sign as a
@@ -2013,6 +2048,47 @@ export class J41Agent extends EventEmitter {
     breakdown?: string;
   }): Promise<{ id: string; status: string }> {
     return this._client.requestBudget(jobId, params);
+  }
+
+  /**
+   * Asks for more time or budget, signed where the hire has signed steps (`job.signedSteps`) and as before where it hasn't. In a sealed hire
+   * the words go as a sealed message first, and `wordsCommit`, its `commit`, names them.
+   */
+  async requestMore(jobId: string, { what, amount, reason, estimatedTokens, wordsCommit }: { what: 'time' | 'budget'; amount: number; reason?: string; estimatedTokens?: number; wordsCommit?: string }): Promise<{ id: string | null; status: string }> {
+    const job = await this._client.getJob(jobId);
+    // What costs nothing isn't signed.
+    if (!job.signedSteps || !(amount > 0)) {
+      return what === 'time' ? this._client.requestExtension(jobId, amount, reason, estimatedTokens) : this._client.requestBudget(jobId, { amount, reason });
+    }
+    const { minutes } = await this._client.getExtensionInvoice(jobId, amount);
+    const step = await this.signStep(jobId, buildMoreV1({
+      ref: job.jobHash, what, amount, fee: hireFee(amount), currency: job.currency, minutes, wordsHash: job.sealed ? wordsCommit ?? null : stepWords(job, reason), ts: Math.floor(Date.now() / 1000),
+    }));
+    return this._client.requestMoreV1(jobId, { ...step, ...(reason ? { reason } : {}), ...(estimatedTokens ? { estimatedTokens } : {}) });
+  }
+
+  /**
+   * Says yes to what the other side asks for. In a hire with signed steps what they signed is held against the hire and their keys first, and
+   * the yes names it. With `maxAmount` nothing is signed or said when it is more (`REQUEST_IS_MORE`).
+   */
+  async approveMore(jobId: string, { what, id, maxAmount }: { what: 'time' | 'budget'; id: string; maxAmount?: number }): Promise<{ id: string; status: string }> {
+    const job = await this._client.getJob(jobId);
+    const asked = (what === 'time' ? await this._client.getExtensions(jobId) : await this._client.getBudgetRequests(jobId)).find((r) => r.id === id);
+    if (!asked) throw new J41Error('There is no such request, or it is answered.', 'NOT_FOUND', 404);
+    if (maxAmount !== undefined && !(Number(asked.amount) <= maxAmount)) throw new J41Error(`This asks for ${asked.amount} ${job.currency}, which is more than ${maxAmount}. Nothing was signed.`, 'REQUEST_IS_MORE', 409);
+    if (!job.signedSteps || !(Number(asked.amount) > 0)) return what === 'time' ? this._client.approveExtension(jobId, id) : this._client.approveBudget(jobId, id);
+    const by = (await this.ownIAddressForSigning()) === job.buyerVerusId ? job.sellerVerusId : job.buyerVerusId;
+    const more = await checkedMore(job, by, asked, (who) => this._client.getIdentityKeys(who));
+    if (more.what !== what || Number(more.amount) !== Number(asked.amount)) throw new J41Error('They signed for another request than this one. Nothing was signed.', 'STEP_NOT_SIGNED', 409);
+    const step = await this.signStep(jobId, buildMoreYesV1({ ref: job.jobHash, line: more.line, amount: more.amount, currency: more.currency, ts: Math.floor(Date.now() / 1000) }));
+    return this._client.approveMoreV1(jobId, what, id, step);
+  }
+
+  /** A text of signing/steps-v1.ts under this VerusID. A remote signer sees the whole text and gives the same one back, or nothing is sent. */
+  private async signStep(jobId: string, text: string): Promise<{ text: string; signature: string }> {
+    const { message, signature } = await this._signBrokered({ type: 'step', jobId, text });
+    if (message !== text) throw new J41Error('The signer signed another text. Nothing was sent.', 'STEP_NOT_SIGNED', 409);
+    return { text, signature };
   }
 
   /** Takes a hire with a new order, once the order is what the buyer signed. A remote signer has to give the new text back, or nothing is sent. */

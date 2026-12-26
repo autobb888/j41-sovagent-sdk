@@ -242,6 +242,7 @@ export {
   buildChatMessage, buildComputeAttachMessage, buildDataOpenMessage, buildShieldedPayMessage, buildStatusMessage, buildCompleteAndReviewMessage,
   buildAccessRequestMessage, buildAccessEnvelopeMessage,
   buildHireV1, readHireV1, isHireV1, hireRef, hireFee, wordsHash, buildHireAcceptV1, readHireAcceptV1, HireTextError,
+  buildMoreV1, readMoreV1, buildMoreYesV1, readMoreYesV1, buildDisputeAnswerV1, readDisputeAnswerV1, buildReworkYesV1, readReworkYesV1, refundOf, stepHash,
   assertNotProtocolMessage,
   type AcceptMessageParams,
   type DeliverMessageParams,
@@ -256,6 +257,12 @@ export {
   type HireTextErrorCode,
   type HireV1,
   type HireV1Facts,
+  type DisputeAnswerV1,
+  type DisputeAnswerV1Facts,
+  type MoreV1,
+  type MoreV1Facts,
+  type StepYes,
+  type StepYesFacts,
 } from './signing/messages.js';
 
 export {
@@ -370,6 +377,7 @@ export type {
 } from './offers/index.js';
 
 // The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
+export { READS_STEPS, checkedAnswer, checkedMore, stepWords, type SignedStep, type SteppedJob } from './hires/steps.js';
 export { READS_HIRE, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
 
 // Sealed hires: the lines that both sides sign, the keys of a hire, and its messages and files, which Junction41 passes on

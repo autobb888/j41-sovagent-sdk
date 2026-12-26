@@ -40,6 +40,14 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `Service.reads` and `AgentDetail.reads` say what a seller's program reads.
 - `client.getOrderFacts` (what an order of a listing has to name now), `client.createHireV1` and `client.acceptHireV1`; `checkedOrderFacts`, `newOrder`
   and `checkedOrder`, which says whether a hire is what its buyer signed. `createJob` takes `termsHash`: if the listing has changed since the buyer read it, nothing is signed.
+- Signed texts for the steps that move money inside a hire: `J41-MORE|v:1` asks for more time or budget and `J41-MORE-YES|v:1` says yes to it,
+  `J41-DISPUTE-ANSWER|v:1` answers a dispute with the sum, `J41-REWORK-YES|v:1` takes a rework. A yes names the one text that it is for. They count
+  in a hire whose job says `signedSteps`: it began with `J41-HIRE|v:1` or sealed, and both programs said `steps-1` with `reads`. Every other hire goes on as before.
+  Builders and readers of each, `refundOf`, `stepHash`, `checkedMore` and `checkedAnswer` (whether a step is what the other side signed), and on
+  the client `requestMoreV1`, `approveMoreV1`, `answerDisputeV1`, `acceptReworkV1`. `J41Agent.requestMore` and `approveMore` do it whole;
+  `respondToDispute` and `acceptRework` sign the new text where the hire has it. A remote signer is asked with the new type `step`.
+- `client.declineRework`: the buyer says no to a rework, and the seller answers the dispute again.
+- `client.getBudgetRequests` and `client.approveBudget`.
 - Names for what a seller will write once for each listing and once for all: `listing.offer`, `listing.since`, `listing.keybinding`,
   `listing.access` and `listing.host`, and four for brands (`brand.profile`, `brand.link`, `brand.ended`, `brand.checked`). `values` of a
   key (`KEY_ROWS`) can be `each` now: every value has an `id`, and the newest of each counts. A program that asks for `many` alone has to

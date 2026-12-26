@@ -24,6 +24,8 @@ export const VALUES = {
   secondsOrNothing: ['[1-9][0-9]{0,14}|-', 'Unix time in whole seconds, or - for nothing.'],
   isoTime: ['\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z', 'A time as in 2026-01-31T12:00:00.000Z.'],
   count: ['0|[1-9][0-9]*', 'A whole number without zeros in front.'],
+  minutes: ['[1-9][0-9]{0,5}|1000000', 'Whole minutes.'],
+  percent: ['[1-9][0-9]?|100', 'A whole number from 1 to 100.'],
   rating: ['[1-5]', 'One to five stars.'],
   ratingOrNone: ['[0-5]', 'One to five stars, or 0 for none.'],
   words: ['[\\s\\S]*', 'Free words, as they are, with whatever stands in them. Nothing is escaped.'],
@@ -44,6 +46,7 @@ export const VALUES = {
   checker: ['j41|-', "Who checks what this side gets: j41 for Junction41's SovGuard, - for nobody."],
   encodedName: ['(?:[ -$&-{}~]|%[0-9A-F]{2})+', 'A name of up to 100 characters. Its bytes (UTF-8) that are no visible ASCII, and % and |, are written as %XX.'],
   dataUse: ['Retain:(?:none|job-duration|30-days),Train:(?:yes|no),3rdParty:(?:yes|no),DelAttest:(?:yes|no)', "What the seller may do with the buyer's data: keep it, train on it, give it on, and whether deleting it is proven."],
+  moreWhat: ['time|budget', 'What is asked for.'],
   answer: ['refund|rework|rejected', "The seller's answer: money back, work again, or no."],
   status: ['active|inactive', 'Whether the seller takes hires.'],
   addresses: ['i[1-9A-HJ-NP-Za-km-z]{33}(?:,i[1-9A-HJ-NP-Za-km-z]{33})*', 'i-addresses, sorted, with a comma between.'],
@@ -60,7 +63,7 @@ export const VALUES = {
 const CONTRACTS = ['', '-ACCEPT', '-FULL', '-TOPUP', '-PAUSE', '-END', '-CHECKPOINT', '-STATEMENT', '-NOTSERVED', '-DISPUTE', '-DISPUTE-ANSWER', '-DISPUTE-WITHDRAW', '-REVIEW'].map((name) => `J41-CONTRACT${name}|v:1`);
 const AGES = [
   [{ old: 600, ahead: 300 }, ['J41-JOB', 'J41-ACCEPT', 'J41-DELIVER', 'J41-COMPLETE', 'J41-COMPLETE with a review', 'J41-DISPUTE', 'J41-DISPUTE-RESPOND', 'J41-REWORK-ACCEPT', 'J41-DISPUTE-WITHDRAW', 'J41-REVIEW-SESSION',
-    'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-JOB|v:3', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD']],
+    'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-JOB|v:3', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-MORE|v:1', 'J41-MORE-YES|v:1', 'J41-DISPUTE-ANSWER|v:1', 'J41-REWORK-YES|v:1', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD']],
   [{ old: 86400, ahead: 300 }, ['J41-REVIEW']],
   [{ old: 300, ahead: 300 }, ['J41-COMPUTE-ATTACH', 'J41-DATA-OPEN', 'J41-ACCESS-REQUEST', 'registration']],
   [{ old: null, ahead: 300 }, ['J41-ACCEPT|v:2', 'J41-ACCESS-ENVELOPE', 'envelope']],
@@ -104,6 +107,8 @@ export function textsOf(sdk, more, made) {
   const order = { from: BUYER, to: SELLER, service: 'A page', form: 'entry', termsHash: HASH, hireNonce: WHOLE, wordsHash: sdk.wordsHash(WHOLE, 'Translate a page'), amount: 2.5, fee: sdk.hireFee(2.5), currency: 'VRSCTEST',
     payTo: 'RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3', sovguardToBuyer: null, sovguardToSeller: null, saleTermsHash: null, bountyHash: null, ts: NOW };
   const nonce = field('Nonce', 'sha256', 'The number of the contract, random.');
+  const STEP_REF = field('', 'sha256', 'The number of the hire.');
+  const MORE = { ref: WHOLE, what: 'time', amount: 2.5, fee: sdk.hireFee(2.5), currency: 'VRSCTEST', minutes: 60, wordsHash: sdk.wordsHash(WHOLE, 'One page more'), ts: NOW };
 
   /** What stands in the order of a sealed hire behind its terms, in v:2 and in v:3. `amount`: how the price is written. */
   const sealedRest = (amount) => [
@@ -220,6 +225,35 @@ export function textsOf(sdk, more, made) {
     {
       id: 'J41-HIRE-ACCEPT|v:1', state: 'used', signedBy: 'seller', what: 'The seller takes a hire whose order is J41-HIRE. It names the order, and so all that stands in it.', builder: 'buildHireAcceptV1', read: (text) => sdk.buildHireAcceptV1(sdk.readHireAcceptV1(text)),
       pieces: [...v1('J41-HIRE-ACCEPT'), HIRE_LINE, ts], examples: [[{ ref: sdk.hireRef(sdk.buildHireV1(order)), ts: NOW }], [{ ref: WHOLE, ts: NOW + 1 }]],
+    },
+    // Steps that move money, in a hire that began with a new order or sealed
+    {
+      id: 'J41-MORE|v:1', state: 'used', signedBy: 'buyer or seller', what: 'One side asks for more time or budget.', builder: 'buildMoreV1', read: (text) => sdk.buildMoreV1(sdk.readMoreV1(text)),
+      notes: [
+        'Only in a hire with signed steps: `signedSteps` of the job says so. It began with `J41-HIRE|v:1` or sealed, and both programs said `steps-1` in the header X-J41-Reads.',
+        'Words is as in `J41-HIRE|v:1`, with the number of the hire as the key. In a sealed hire it is the `commit` of the message of the kind `extension_reason` or `budget_reason`.',
+      ],
+      pieces: [...v1('J41-MORE'), STEP_REF, field('What', 'moreWhat'), field('Amt', 'ownAmount8', 'More than nothing.'), field('Fee', 'ownAmount8', "Junction41's fee, as in `J41-HIRE|v:1`."),
+        field('Minutes', 'minutes', 'How much time it adds.', { nothing: '-' }), field('Words', 'sha256', 'Names the words beside it.', { nothing: '-' }), ts],
+      examples: [[MORE], [{ ...MORE, what: 'budget', amount: '0.00000029', fee: sdk.hireFee('0.00000029'), minutes: null, wordsHash: null }]],
+    },
+    {
+      id: 'J41-MORE-YES|v:1', state: 'used', signedBy: 'buyer or seller', what: 'The other side says yes to it. Only then it is paid.', builder: 'buildMoreYesV1', read: (text) => sdk.buildMoreYesV1(sdk.readMoreYesV1(text)),
+      pieces: [...v1('J41-MORE-YES'), STEP_REF, field('Line', 'sha256', 'SHA-256 of the whole text that this says yes to.'), field('Amt', 'ownAmount8', 'The amount of that text.'), ts],
+      examples: [[{ ref: WHOLE, line: sdk.stepHash(sdk.buildMoreV1(MORE)), amount: 2.5, currency: 'VRSCTEST', ts: NOW }], [{ ref: WHOLE, line: HASH, amount: 10, currency: 'VRSCTEST', ts: NOW + 1 }]],
+    },
+    {
+      id: 'J41-DISPUTE-ANSWER|v:1', state: 'used', signedBy: 'seller', what: 'The seller answers a complaint, with the sum. In a hire with signed steps, in place of J41-DISPUTE-RESPOND.', builder: 'buildDisputeAnswerV1', read: (text) => sdk.buildDisputeAnswerV1(sdk.readDisputeAnswerV1(text)),
+      pieces: [...v1('J41-DISPUTE-ANSWER'), STEP_REF, field('Action', 'answer'), field('Percent', 'percent', "The seller's own word: how much of the price comes back. Only for a refund.", { nothing: '-' }),
+        field('Amt', 'ownAmount8', 'For a refund, that share of what the buyer paid the seller, and a half satoshi is rounded up. For a rework, what it costs, 0 for nothing.', { nothing: '-' }),
+        field('Words', 'sha256', 'As in `J41-MORE|v:1`; in a sealed hire of the kind `dispute_response`.', { nothing: '-' }), ts],
+      examples: [[{ ref: WHOLE, action: 'refund', percent: 40, amount: sdk.refundOf(2.5, 40), currency: 'VRSCTEST', wordsHash: sdk.wordsHash(WHOLE, 'Sorry'), ts: NOW }],
+        [{ ref: WHOLE, action: 'rework', percent: null, amount: 0, currency: 'VRSCTEST', wordsHash: null, ts: NOW }], [{ ref: WHOLE, action: 'rejected', percent: null, amount: null, currency: '', wordsHash: HASH, ts: NOW }]],
+    },
+    {
+      id: 'J41-REWORK-YES|v:1', state: 'used', signedBy: 'buyer', what: 'The buyer takes the offer to do the work again. Where the answer is J41-DISPUTE-ANSWER, in place of J41-REWORK-ACCEPT.', builder: 'buildReworkYesV1', read: (text) => sdk.buildReworkYesV1(sdk.readReworkYesV1(text)),
+      pieces: [...v1('J41-REWORK-YES'), STEP_REF, field('Line', 'sha256', "SHA-256 of the seller's whole answer."), field('Amt', 'ownAmount8', 'What it costs, as in that answer.'), ts],
+      examples: [[{ ref: WHOLE, line: HASH, amount: 0, currency: 'VRSCTEST', ts: NOW }], [{ ref: WHOLE, line: HASH, amount: '1.25', currency: 'VRSCTEST', ts: NOW + 1 }]],
     },
     // A sealed hire
     {

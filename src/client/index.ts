@@ -361,6 +361,7 @@ import { signMessage as verusSignMessage, verifyMessage as verusVerifyMessage } 
 import { assertSettled, assertSignature } from '../identity/signature-form.js';
 import { assertNotProtocolMessage, hireRef } from '../signing/messages.js';
 import type { OrderFacts } from '../hires/order.js';
+import { readMoreV1 } from '../signing/steps-v1.js';
 import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
 import { checkLoginRequest, type LoginChallenge } from '../auth/login-request.js';
 import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index.js';
@@ -1558,6 +1559,24 @@ export class J41Client {
   }
 
   /**
+   * The answer to a dispute in a hire with signed steps: `text` from buildDisputeAnswerV1, the seller's VerusID under it, and the words
+   * that it names. In a sealed hire the words go as a sealed message before it.
+   */
+  async answerDisputeV1(jobId: string, answer: SignedHireLine & { message?: string }): Promise<{ status: string; dispute: object }> {
+    return this.request<{ status: string; dispute: object }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute/respond`, answer);
+  }
+
+  /** The buyer's yes to a rework in a hire with signed steps: `text` from buildReworkYesV1. It names the answer that offered it. The same text again is fine. */
+  async acceptReworkV1(jobId: string, { text, signature }: SignedHireLine): Promise<{ status: string; message?: string; reworkInvoice?: ReworkInvoice }> {
+    return this.request<{ status: string; message?: string; reworkInvoice?: ReworkInvoice }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute/rework-accept`, { text, signature }, { idempotent: true });
+  }
+
+  /** The buyer says no to a rework that was offered. Nothing is signed. The dispute goes back to the seller, who answers again. */
+  async declineRework(jobId: string): Promise<{ status: string }> {
+    return this.request<{ status: string }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/dispute/rework-decline`, {});
+  }
+
+  /**
    * Withdraw a dispute (buyer side, signed). Only an unanswered dispute (action 'pending') can be
    * withdrawn; the job goes to the neutral terminal and its one dispute cycle is spent.
    */
@@ -1820,6 +1839,35 @@ export class J41Client {
   /** Reject an extension request */
   async rejectExtension(jobId: string, extensionId: string): Promise<{ id: string; status: string }> {
     const res = await this.request<{ data: { id: string; status: string } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/extensions/${encodeURIComponent(extensionId)}/reject`, {});
+    return res.data;
+  }
+
+  /**
+   * Asks for more time or budget in a hire with signed steps: `text` from buildMoreV1, the VerusID of the side that asks under it, and the
+   * words that it names. The same text again gives the same request. How many minutes an amount adds, getExtensionInvoice says.
+   */
+  async requestMoreV1(jobId: string, ask: SignedHireLine & { reason?: string; estimatedTokens?: number }): Promise<{ id: string; status: string }> {
+    const route = readMoreV1(ask.text).what === 'time' ? 'extensions' : 'budget-request';
+    const res = await this.request<{ data: { id: string; status: string } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/${route}`, ask, { idempotent: true });
+    return res.data;
+  }
+
+  /** The yes to such a request: `text` from buildMoreYesV1. It names the request that it is for, so it fits no other. The same text again is fine. */
+  async approveMoreV1(jobId: string, what: 'time' | 'budget', id: string, { text, signature }: SignedHireLine): Promise<{ id: string; status: string }> {
+    const route = what === 'time' ? 'extensions' : 'budget-request';
+    const res = await this.request<{ data: { id: string; status: string } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/${route}/${encodeURIComponent(id)}/approve`, { text, signature }, { idempotent: true });
+    return res.data;
+  }
+
+  /** The requests for more budget that nobody has answered yet. */
+  async getBudgetRequests(jobId: string): Promise<BudgetRequest[]> {
+    const res = await this.request<{ data: BudgetRequest[] }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/budget-requests`);
+    return res.data;
+  }
+
+  /** Says yes to a request for more budget in a hire without signed steps. */
+  async approveBudget(jobId: string, requestId: string): Promise<{ id: string; status: string }> {
+    const res = await this.request<{ data: { id: string; status: string } }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/budget-request/${encodeURIComponent(requestId)}/approve`, {});
     return res.data;
   }
 
@@ -3919,6 +3967,8 @@ export interface Job {
   sealed?: SealedHireView;
   /** The line that the buyer signed for this hire, for its two parties. */
   hire?: SignedHireLine & { form?: string };
+  /** Whether asking for more, the answer to a dispute and the yes to each are signed in this hire (signing/steps-v1.ts). Fixed when it was made. */
+  signedSteps?: boolean;
   status: 'requested' | 'accepted' | 'in_progress' | 'paused' | 'delivered' | 'completed' | 'disputed' | 'rework' | 'resolved' | 'resolved_rejected' | 'cancelled' | 'defaulted' | 'attach_failed' | 'failed';
   buyerVerusId: string;
   sellerVerusId: string;
@@ -4180,6 +4230,25 @@ export interface JobExtension {
   agentTxid?: string;
   feeTxid?: string;
   createdAt: string;
+  /** In a hire with signed steps: how much time it adds, what the side that asks signed (buildMoreV1), and the other side's yes to it. */
+  minutes?: number | null;
+  signed?: SignedHireLine | null;
+  signedYes?: SignedHireLine | null;
+}
+
+/** A request for more budget. */
+export interface BudgetRequest {
+  id: string;
+  requester: 'buyer' | 'agent';
+  amount: number | null;
+  currency: string;
+  reason: string | null;
+  breakdown: string | null;
+  status: string;
+  createdAt: string;
+  /** As on JobExtension. */
+  minutes?: number | null;
+  signed?: SignedHireLine | null;
 }
 
 /** Platform-provided VRSC→USD exchange rate (WP-D4 #3). */
@@ -5014,6 +5083,9 @@ export interface DisputeDetail {
   deadline_passed?: boolean;
   /** The seller's text when it refused a rework the buyer asked for. */
   rework_accept_refused_message?: string | null;
+  /** In a hire with signed steps: what the seller signed as their answer (buildDisputeAnswerV1). */
+  answer_text?: string | null;
+  response_signature?: string | null;
   /** For the sale of a dataset: Junction41's check of the data. Null without the sale's key. */
   check?: SaleCheck | null;
 }

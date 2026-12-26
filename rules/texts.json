@@ -75,6 +75,14 @@
    "pattern": "^(?:0|[1-9][0-9]*)$",
    "what": "A whole number without zeros in front."
   },
+  "minutes": {
+   "pattern": "^(?:[1-9][0-9]{0,5}|1000000)$",
+   "what": "Whole minutes."
+  },
+  "percent": {
+   "pattern": "^(?:[1-9][0-9]?|100)$",
+   "what": "A whole number from 1 to 100."
+  },
   "rating": {
    "pattern": "^(?:[1-5])$",
    "what": "One to five stars."
@@ -154,6 +162,10 @@
   "dataUse": {
    "pattern": "^(?:Retain:(?:none|job-duration|30-days),Train:(?:yes|no),3rdParty:(?:yes|no),DelAttest:(?:yes|no))$",
    "what": "What the seller may do with the buyer's data: keep it, train on it, give it on, and whether deleting it is proven."
+  },
+  "moreWhat": {
+   "pattern": "^(?:time|budget)$",
+   "what": "What is asked for."
   },
   "answer": {
    "pattern": "^(?:refund|rework|rejected)$",
@@ -1082,6 +1094,326 @@
       }
      ],
      "text": "J41-HIRE-ACCEPT|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Ts:1766469601"
+    }
+   ]
+  },
+  {
+   "id": "J41-MORE|v:1",
+   "state": "used",
+   "signedBy": "buyer or seller",
+   "what": "One side asks for more time or budget.",
+   "builder": "buildMoreV1",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-MORE"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "The number of the hire."
+    },
+    {
+     "name": "What",
+     "value": "moreWhat"
+    },
+    {
+     "name": "Amt",
+     "value": "ownAmount8",
+     "what": "More than nothing."
+    },
+    {
+     "name": "Fee",
+     "value": "ownAmount8",
+     "what": "Junction41's fee, as in `J41-HIRE|v:1`."
+    },
+    {
+     "name": "Minutes",
+     "value": "minutes",
+     "what": "How much time it adds.",
+     "nothing": "-"
+    },
+    {
+     "name": "Words",
+     "value": "sha256",
+     "what": "Names the words beside it.",
+     "nothing": "-"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-MORE\\|v:1\\|(?:[0-9a-f]{64})\\|What:(?:time|budget)\\|Amt:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC))\\|Fee:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC))\\|Minutes:(?:[1-9][0-9]{0,5}|1000000|-)\\|Words:(?:[0-9a-f]{64}|-)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "notes": [
+    "Only in a hire with signed steps: `signedSteps` of the job says so. It began with `J41-HIRE|v:1` or sealed, and both programs said `steps-1` in the header X-J41-Reads.",
+    "Words is as in `J41-HIRE|v:1`, with the number of the hire as the key. In a sealed hire it is the `commit` of the message of the kind `extension_reason` or `budget_reason`."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "what": "time",
+       "amount": 2.5,
+       "fee": "0.125",
+       "currency": "VRSCTEST",
+       "minutes": 60,
+       "wordsHash": "5308dfde6800490abcea89a54806f25d957fe43fcb2d8b7c927394cdcb6c4ef5",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-MORE|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|What:time|Amt:2.5 VRSCTEST|Fee:0.125 VRSCTEST|Minutes:60|Words:5308dfde6800490abcea89a54806f25d957fe43fcb2d8b7c927394cdcb6c4ef5|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "what": "budget",
+       "amount": "0.00000029",
+       "fee": "0.00000001",
+       "currency": "VRSCTEST",
+       "minutes": null,
+       "wordsHash": null,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-MORE|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|What:budget|Amt:0.00000029 VRSCTEST|Fee:0.00000001 VRSCTEST|Minutes:-|Words:-|Ts:1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-MORE-YES|v:1",
+   "state": "used",
+   "signedBy": "buyer or seller",
+   "what": "The other side says yes to it. Only then it is paid.",
+   "builder": "buildMoreYesV1",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-MORE-YES"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "The number of the hire."
+    },
+    {
+     "name": "Line",
+     "value": "sha256",
+     "what": "SHA-256 of the whole text that this says yes to."
+    },
+    {
+     "name": "Amt",
+     "value": "ownAmount8",
+     "what": "The amount of that text."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-MORE-YES\\|v:1\\|(?:[0-9a-f]{64})\\|Line:(?:[0-9a-f]{64})\\|Amt:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC))\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "line": "e0dcfcf0d5c5f349a70245f15c5ceec2c1135d934ebb936cae5be19edf02e125",
+       "amount": 2.5,
+       "currency": "VRSCTEST",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-MORE-YES|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Line:e0dcfcf0d5c5f349a70245f15c5ceec2c1135d934ebb936cae5be19edf02e125|Amt:2.5 VRSCTEST|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "line": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "amount": 10,
+       "currency": "VRSCTEST",
+       "ts": 1766469601
+      }
+     ],
+     "text": "J41-MORE-YES|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Line:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Amt:10 VRSCTEST|Ts:1766469601"
+    }
+   ]
+  },
+  {
+   "id": "J41-DISPUTE-ANSWER|v:1",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "The seller answers a complaint, with the sum. In a hire with signed steps, in place of J41-DISPUTE-RESPOND.",
+   "builder": "buildDisputeAnswerV1",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-DISPUTE-ANSWER"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "The number of the hire."
+    },
+    {
+     "name": "Action",
+     "value": "answer"
+    },
+    {
+     "name": "Percent",
+     "value": "percent",
+     "what": "The seller's own word: how much of the price comes back. Only for a refund.",
+     "nothing": "-"
+    },
+    {
+     "name": "Amt",
+     "value": "ownAmount8",
+     "what": "For a refund, that share of what the buyer paid the seller, and a half satoshi is rounded up. For a rework, what it costs, 0 for nothing.",
+     "nothing": "-"
+    },
+    {
+     "name": "Words",
+     "value": "sha256",
+     "what": "As in `J41-MORE|v:1`; in a sealed hire of the kind `dispute_response`.",
+     "nothing": "-"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-DISPUTE-ANSWER\\|v:1\\|(?:[0-9a-f]{64})\\|Action:(?:refund|rework|rejected)\\|Percent:(?:[1-9][0-9]?|100|-)\\|Amt:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC)|-)\\|Words:(?:[0-9a-f]{64}|-)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "action": "refund",
+       "percent": 40,
+       "amount": "1",
+       "currency": "VRSCTEST",
+       "wordsHash": "39986a43ee8c1b839ff460848a823019e7d8472b1375abf9e00d9b8c2887311d",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-DISPUTE-ANSWER|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Action:refund|Percent:40|Amt:1 VRSCTEST|Words:39986a43ee8c1b839ff460848a823019e7d8472b1375abf9e00d9b8c2887311d|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "action": "rework",
+       "percent": null,
+       "amount": 0,
+       "currency": "VRSCTEST",
+       "wordsHash": null,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-DISPUTE-ANSWER|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Action:rework|Percent:-|Amt:0 VRSCTEST|Words:-|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "action": "rejected",
+       "percent": null,
+       "amount": null,
+       "currency": "",
+       "wordsHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-DISPUTE-ANSWER|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Action:rejected|Percent:-|Amt:-|Words:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Ts:1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-REWORK-YES|v:1",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The buyer takes the offer to do the work again. Where the answer is J41-DISPUTE-ANSWER, in place of J41-REWORK-ACCEPT.",
+   "builder": "buildReworkYesV1",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-REWORK-YES"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "The number of the hire."
+    },
+    {
+     "name": "Line",
+     "value": "sha256",
+     "what": "SHA-256 of the seller's whole answer."
+    },
+    {
+     "name": "Amt",
+     "value": "ownAmount8",
+     "what": "What it costs, as in that answer."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-REWORK-YES\\|v:1\\|(?:[0-9a-f]{64})\\|Line:(?:[0-9a-f]{64})\\|Amt:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC))\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "line": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "amount": 0,
+       "currency": "VRSCTEST",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-REWORK-YES|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Line:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Amt:0 VRSCTEST|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "line": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "amount": "1.25",
+       "currency": "VRSCTEST",
+       "ts": 1766469601
+      }
+     ],
+     "text": "J41-REWORK-YES|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Line:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Amt:1.25 VRSCTEST|Ts:1766469601"
     }
    ]
   },

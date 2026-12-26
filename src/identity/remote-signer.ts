@@ -69,6 +69,14 @@ export type BrokerSignRequest =
       type: 'dispute_respond';
       jobId: string;
       action: 'refund' | 'rework' | 'rejected';
+    }
+  | {
+      /** A step in a hire with signed steps (signing/steps-v1.ts): the whole text. */
+      type: 'step';
+      jobId: string;
+      /** The broker reads it (readMoreV1, readMoreYesV1, readDisputeAnswerV1, readReworkYesV1), holds each value against its own
+       *  record of the job, decides, and signs exactly this text or refuses. */
+      text: string;
     };
 
 /**
@@ -188,6 +196,10 @@ export function createLocalSigner(wif: string, network: 'verus' | 'verustest' = 
             action: req.action,
             timestamp,
           });
+          break;
+        }
+        case 'step': {
+          message = req.text;
           break;
         }
         default: {

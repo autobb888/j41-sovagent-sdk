@@ -111,7 +111,7 @@ test('in v:3 only an order for something that is on no chain has no terms, an of
   assert.throws(() => buildHireLine({ ...NEW, termsHash: null }), refused('HIRE_VALUE', 'Terms'));
   assert.throws(() => buildHireLine({ ...NEW, form: 'none' }), refused('HIRE_VALUE', 'Terms'));
   assert.throws(() => buildHireLine({ ...NEW, form: 'offer' }), refused('HIRE_VALUE', 'Svc'));
-  assert.throws(() => buildHireLine({ ...NEW, currency: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq' }), refused('HIRE_VALUE', 'Amt'));
+  for (const currency of ['iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', 'BTC', 'VRSCTEST@']) assert.throws(() => buildHireLine({ ...NEW, currency }), refused('HIRE_VALUE', 'Amt'));
   assert.throws(() => buildHireLine({ ...FACTS, termsHash: null }), refused('HIRE_VALUE', 'Terms'));
   assert.throws(() => parseHireLine(LINE3.replace(h64('1a'), '-')), refused('HIRE_LINE', 'Terms'));
   assert.throws(() => parseHireLine(LINE3.replace('Form:entry', 'Form:other')), refused('HIRE_LINE', 'Form'));
