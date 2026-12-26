@@ -169,6 +169,9 @@ const OFFER = shaped({
 
 const twice = (values: unknown[]): number => values.findIndex((v, i) => values.indexOf(v) !== i);
 
+/** Data and skills: the seller's catalog has what is sold and its prices. */
+export const isCatalogKind = (kind: OfferKind): boolean => kind === 'data' || kind === 'skill';
+
 /** What the fields don't show one by one. */
 function together(o: any): string | null {
   const [kind, second] = OFFER_KINDS.filter((k) => Object.hasOwn(o, k));
@@ -184,9 +187,9 @@ function together(o: any): string | null {
   if (pack >= 0) return `packs[${pack}].id`;
   const model = twice((o.model?.models ?? []).map((m: { model: string }) => m.model));
   if (model >= 0) return `model.models[${model}].model`;
-  // Data has its own times, which are no seller's to change, and wrong data is sent again, not worked on.
+  // Data and skills have their own times, which are no seller's to change, and what is wrong is sent again, not worked on.
   // Who rents a computer can complain as long as the time runs.
-  for (const field of kind === 'data' ? ['complainHours', 'rework'] : kind === 'compute' ? ['complainHours'] : []) if (o.terms && Object.hasOwn(o.terms, field)) return `terms.${field}`;
+  for (const field of isCatalogKind(kind) ? ['complainHours', 'rework'] : kind === 'compute' ? ['complainHours'] : []) if (o.terms && Object.hasOwn(o.terms, field)) return `terms.${field}`;
   return null;
 }
 
@@ -262,13 +265,12 @@ export function offerMinutes(offer: Offer): number | null {
 
 /** The coin that hires are paid in: an entry of `currencies` in rules/defaults.json. `also`: what else older listings call it. */
 export interface Coin { name: string; also?: readonly string[] }
-/** `least`: the least that one hire costs. null: the offer doesn't say it; data has its prices in the catalog, and for a model it is the least amount of any hire. */
+/** `least`: the least that one hire costs. null: the offer doesn't say it; data and skills have their prices in the catalog, and for a model it is the least amount of any hire. */
 export type PriceNow = { isForHire: true; least: string | null } | { isForHire: false; field: string };
 
 /** What of an offer's prices counts: the one in the chain's own coin. Without exactly one it isn't for hire; tell its seller which `field`. */
 export function priceNow(offer: Offer, coin: Coin): PriceNow {
-  if (offer.skill) return { isForHire: false, field: 'skill' }; // nobody can sell one yet
-  if (offer.data) return { isForHire: true, least: null };
+  if (offer.data || offer.skill) return { isForHire: true, least: null };
   const names = [coin.name, ...(coin.also ?? [])].map((name) => name.toLowerCase());
   const isOwn = (currency: string) => names.includes(currency.toLowerCase());
   if (offer.model && !isOwn(offer.model.currency)) return { isForHire: false, field: 'model.currency' };

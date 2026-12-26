@@ -8,7 +8,8 @@
  *
  * What it finds shows a careless seller, not a clever one. Nothing here may be described to users as "safe" or "checked".
  */
-export { EVERYDAY, LIMITS, NEEDS, ORDERS, REFUSALS, SAYS, type Need, type Needs, type OrderCode, type Refusal, type RefusalCode } from './words.js';
+export { EVERYDAY, LIMITS, NEEDS, ORDERS, REFUSALS, RESULTS, RESULT_REASONS, SAYS, WITHDRAWN_REASONS, type Need, type Needs, type OrderCode, type Refusal, type RefusalCode } from './words.js';
 export * from './package.js';
 export { checkNeeds, compareNeeds, type Finding, type NeedsVerdict } from './needs.js';
 export { ordersIn, type Order } from './orders.js';
+export * from './signed.js';

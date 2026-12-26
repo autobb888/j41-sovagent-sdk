@@ -10,11 +10,12 @@ import {
 import { J41Client } from '../src/client/index.js';
 
 describe('parseListingKind', () => {
-  it('accepts agent, compute, data, model', () => {
+  it('accepts agent, compute, data, model, skill', () => {
     assert.equal(parseListingKind('agent'), 'agent');
     assert.equal(parseListingKind('compute'), 'compute');
     assert.equal(parseListingKind('data'), 'data');
     assert.equal(parseListingKind('model'), 'model');
+    assert.equal(parseListingKind('skill'), 'skill');
   });
 
   it('rejects missing and lookalikes', () => {
@@ -31,6 +32,7 @@ describe('advertisedIdentity', () => {
     assert.equal(advertisedIdentity('gpu1', 'compute'), 'gpu1.agentplatform@');
     assert.equal(advertisedIdentity('corpus', 'data'), 'corpus.agentplatform@');
     assert.equal(advertisedIdentity('kimi', 'model'), 'kimi.agentplatform@');
+    assert.equal(advertisedIdentity('weather', 'skill'), 'weather.agentplatform@');
   });
 
   it('passes through an already-qualified name', () => {
@@ -82,7 +84,7 @@ describe('J41Client.onboard sends kind', () => {
 });
 
 describe('LISTING_KINDS', () => {
-  it('includes model as a first-class listing kind', () => {
-    assert.deepEqual([...LISTING_KINDS], ['agent', 'compute', 'data', 'model']);
+  it('has the five kinds that Junction41 has', () => {
+    assert.deepEqual([...LISTING_KINDS], ['agent', 'compute', 'data', 'model', 'skill']);
   });
 });

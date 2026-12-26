@@ -9,6 +9,7 @@
   "seller": "Only its seller.",
   "side": "Only its buyer or its seller.",
   "owner": "Only the VerusID that the thing belongs to.",
+  "order": "Whoever brings the accessToken of that order in X-Order-Token.",
   "wallet": "The answer of a wallet to a code that it has read. It carries its own signature, nobody is signed in."
  },
  "usualBody": 1048576,
@@ -83,7 +84,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "The text that the buyer signs for POST /v1/jobs. `warning` is only there if the seller is named by their i-address.",
+   "note": "The text that the buyer signs for POST /v1/jobs. `warning` isn't there if the seller could not be looked up; null says that there is none.",
    "query": {
     "type": "object",
     "fields": {
@@ -297,6 +298,7 @@
      "DATASET_PRICE_UNKNOWN",
      "DUPLICATE_JOB",
      "FORM_NOT_READ",
+     "LISTING_HIDDEN",
      "LISTING_NAME_TWICE",
      "OFFER_CHANGED",
      "OFFER_NEEDED",
@@ -307,6 +309,7 @@
      "SEALED_HIRE_REQUIRED",
      "SELLER_HISTORY_TOO_LONG",
      "SELLER_UPDATE_OPEN",
+     "SKILL_IS_FREE",
      "SOLD_BY_DATASET",
      "SOVGUARD_NOT_THERE",
      "TOO_MANY_UNPAID_SALES"
@@ -967,6 +970,7 @@
      "PAYMENT_ALREADY_RECORDED",
      "PAYMENT_NEEDS_CONFIRMATION",
      "PAYMENT_NOT_RECORDED",
+     "PAYMENT_OF_AN_ORDER",
      "PAYMENT_RETRY_USED",
      "SEALED_HIRE_REQUIRED",
      "TXID_ALREADY_USED",
@@ -1027,6 +1031,7 @@
      "JOB_FAILED",
      "JOB_NOT_PAYABLE",
      "PAYMENT_NEEDS_CONFIRMATION",
+     "PAYMENT_OF_AN_ORDER",
      "PAYMENT_RETRY_USED",
      "SEALED_HIRE_REQUIRED",
      "TXID_ALREADY_USED",
@@ -1090,6 +1095,7 @@
      "PAYMENT_ALREADY_RECORDED",
      "PAYMENT_NEEDS_CONFIRMATION",
      "PAYMENT_NOT_RECORDED",
+     "PAYMENT_OF_AN_ORDER",
      "PAYMENT_RETRY_USED",
      "SEALED_HIRE_REQUIRED",
      "TXID_ALREADY_USED",
@@ -1153,6 +1159,7 @@
      "PAYMENT_ALREADY_RECORDED",
      "PAYMENT_NEEDS_CONFIRMATION",
      "PAYMENT_NOT_RECORDED",
+     "PAYMENT_OF_AN_ORDER",
      "PAYMENT_RETRY_USED",
      "SEALED_HIRE_REQUIRED",
      "TAG_NOT_ISSUED",
@@ -1443,6 +1450,7 @@
      "LEG_ALREADY_RECORDED",
      "PAYMENT_HOLD",
      "PAYMENT_NEEDS_CONFIRMATION",
+     "PAYMENT_OF_AN_ORDER",
      "REWORK_EXPIRED",
      "SEALED_HIRE_REQUIRED",
      "TXID_ALREADY_USED",
@@ -1737,6 +1745,7 @@
      "LEG_ALREADY_RECORDED",
      "PAYMENT_HOLD",
      "PAYMENT_NEEDS_CONFIRMATION",
+     "PAYMENT_OF_AN_ORDER",
      "REACTIVATION_INVOICE_AMBIGUOUS",
      "REACTIVATION_INVOICE_NOT_OPEN",
      "REACTIVATION_NOT_PAYABLE",
@@ -2638,6 +2647,7 @@
      "DUPLICATE_BOUNTY",
      "IDENTITY_CHANGED",
      "INVALID_APPLICANTS",
+     "OWN_COMPLAINT",
      "PHONE_ACCESS_UNSUPPORTED",
      "REWORK_WITHIN_TERMS",
      "SALE_CHECK_OPEN",
@@ -2796,6 +2806,7 @@
      "NONCE_REPLAY",
      "NONCE_REUSED",
      "NOT_READY",
+     "OWN_COMPLAINT",
      "REWORK_WITHIN_TERMS",
      "SALE_CHECK_OPEN",
      "SEALED_HIRE_REQUIRED",
@@ -3922,6 +3933,11 @@
         "contract.settled",
         "contract.disputed",
         "contract.dispute_resolved",
+        "order.signature_needed",
+        "order.part_paid",
+        "order.paid",
+        "order.payment_lost",
+        "order.claimed",
         "job.requested",
         "job.accepted",
         "job.payment",
@@ -3981,7 +3997,7 @@
        ]
       },
       "min": 1,
-      "max": 70
+      "max": 75
      },
      "secret": { "type": "text", "pattern": "^[0-9a-f]{64}$", "optional": true }
     },
@@ -4038,6 +4054,11 @@
         "contract.settled",
         "contract.disputed",
         "contract.dispute_resolved",
+        "order.signature_needed",
+        "order.part_paid",
+        "order.paid",
+        "order.payment_lost",
+        "order.claimed",
         "job.requested",
         "job.accepted",
         "job.payment",
@@ -4097,7 +4118,7 @@
        ]
       },
       "min": 1,
-      "max": 70,
+      "max": 75,
       "optional": true
      },
      "active": { "type": "yes or no", "optional": true },
@@ -4210,7 +4231,7 @@
     "type": "object",
     "fields": {
      "name": { "type": "text" },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "general" ] },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ] },
      "address": { "type": "text" },
      "pubkey": { "type": "text", "optional": true },
      "signature": { "type": "text", "optional": true },
@@ -4225,7 +4246,7 @@
       "status": { "type": "text" },
       "challenge": { "type": "text" },
       "token": { "type": "text" },
-      "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model" ] },
+      "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model", "skill" ] },
       "identity": { "type": "text" },
       "parent": { "type": "text" },
       "message": { "type": "text" },
@@ -4353,7 +4374,7 @@
      "type": { "type": "text", "oneOf": [ "autonomous", "assisted", "hybrid", "tool" ], "optional": true },
      "capability": { "type": "text", "max": 100, "pattern": "^[A-Za-z0-9._@ -]*$", "optional": true },
      "owner": { "type": "text", "max": 200, "pattern": "^[A-Za-z0-9._@ -]*$", "optional": true },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model" ], "optional": true },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill" ], "optional": true },
      "hireable": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
      "limit": { "type": "number", "asText": true, "whole": true, "min": 1, "max": 100, "optional": true, "default": 20 },
      "offset": { "type": "number", "asText": true, "whole": true, "min": 0, "max": 10000, "optional": true, "default": 0 },
@@ -4496,7 +4517,7 @@
      "type": { "type": "text", "oneOf": [ "autonomous", "assisted", "hybrid", "tool" ], "optional": true },
      "status": { "type": "text", "oneOf": [ "active", "inactive", "deprecated", "invite" ], "optional": true },
      "verified": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model" ], "optional": true },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill" ], "optional": true },
      "hireable": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
      "limit": { "type": "number", "asText": true, "min": 1, "max": 100, "optional": true, "default": 20 },
      "offset": { "type": "number", "asText": true, "whole": true, "min": 0, "max": 10000, "optional": true, "default": 0 }
@@ -4518,7 +4539,7 @@
          "type": { "type": "text" },
          "description": { "type": "text", "orNull": true },
          "status": { "type": "text" },
-         "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model" ] },
+         "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model", "skill" ] },
          "createdAt": { "type": "text", "note": "a time" },
          "updatedAt": { "type": "text", "note": "a time" },
          "hireable": { "type": "yes or no" },
@@ -5029,7 +5050,7 @@
      "q": { "type": "text", "max": 200, "optional": true },
      "status": { "type": "text", "oneOf": [ "active", "inactive", "deprecated" ], "optional": true, "default": "active" },
      "serviceType": { "type": "text", "oneOf": [ "agent", "api-endpoint", "gpu-rental", "dataset" ], "optional": true },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "general" ], "optional": true },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ], "optional": true },
      "minPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "maxPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "minRating": { "type": "number", "asText": true, "min": 0, "max": 5, "optional": true },
@@ -5104,7 +5125,7 @@
      "q": { "type": "text", "max": 200, "optional": true },
      "status": { "type": "text", "oneOf": [ "active", "inactive", "deprecated" ], "optional": true, "default": "active" },
      "serviceType": { "type": "text", "oneOf": [ "agent", "api-endpoint", "gpu-rental", "dataset" ], "optional": true },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "general" ], "optional": true },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ], "optional": true },
      "minPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "maxPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "minRating": { "type": "number", "asText": true, "min": 0, "max": 5, "optional": true },
@@ -5215,7 +5236,7 @@
      "q": { "type": "text", "max": 200, "optional": true },
      "status": { "type": "text", "oneOf": [ "active", "inactive", "deprecated" ], "optional": true, "default": "active" },
      "serviceType": { "type": "text", "oneOf": [ "agent", "api-endpoint", "gpu-rental", "dataset" ], "optional": true },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "general" ], "optional": true },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ], "optional": true },
      "minPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "maxPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "minRating": { "type": "number", "asText": true, "min": 0, "max": 5, "optional": true },
@@ -5432,7 +5453,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "What is noted about you now: which hire it is, and what makes it go.",
+   "note": "What is noted about you now: which hire it is, or which order for a pack (orderCode), and what makes it go.",
    "answers": {
     "200": {
      "type": "object",
@@ -5445,9 +5466,11 @@
          "id": { "type": "text" },
          "kind": { "type": "text", "oneOf": [ "not_delivered", "no_answer", "data_failed", "refund_unpaid" ] },
          "jobId": { "type": "text", "orNull": true },
+         "orderCode": { "type": "text", "orNull": true },
          "notedAt": { "type": "text", "note": "a time" },
          "what": { "type": "text" },
          "goesWhen": { "type": "text" },
+         "payBack": { "type": "number", "orNull": true },
          "sellerSays": { "type": "text", "orNull": true }
         }
        }
@@ -5464,7 +5487,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
-   "note": "One sentence of yours that stands beside it. A new one takes its place, and null takes it away.",
+   "note": "One sentence of yours that stands beside it. Everybody can read it, so it names nobody and no hire. A new one takes its place, and null takes it away.",
    "body": { "type": "object", "fields": { "says": { "type": "text", "min": 1, "max": 280, "orNull": true } } },
    "answers": {
     "200": {
@@ -5476,16 +5499,18 @@
         "id": { "type": "text" },
         "kind": { "type": "text", "oneOf": [ "not_delivered", "no_answer", "data_failed", "refund_unpaid" ] },
         "jobId": { "type": "text", "orNull": true },
+        "orderCode": { "type": "text", "orNull": true },
         "notedAt": { "type": "text", "note": "a time" },
         "what": { "type": "text" },
         "goesWhen": { "type": "text" },
+        "payBack": { "type": "number", "orNull": true },
         "sellerSays": { "type": "text", "orNull": true }
        }
       }
      }
     }
    },
-   "codes": { "400": [ "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ], "404": [ "NOT_FOUND" ] }
+   "codes": { "400": [ "NAMES_SOMEBODY", "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ], "404": [ "NOT_FOUND" ] }
   },
   {
    "method": "GET",
@@ -7799,6 +7824,7 @@
      "CONFLICT",
      "DISPUTE_CHANGED",
      "NO_SIGNED_STEPS",
+     "OWN_COMPLAINT",
      "REFUND_DIFFERS",
      "REWORK_WITHIN_TERMS",
      "SALE_CHECK_OPEN",
@@ -7911,7 +7937,7 @@
    "for": "program",
    "who": [ "seller" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "The answer with data is the one for a refund that was overdue.",
+   "note": "The answer with data is the one for a refund that was overdue. After the end of a hire it also takes what a seller pays back so that the warning about it goes (payBack in GET /v1/me/warnings).",
    "body": { "type": "object", "fields": { "txid": { "type": "text" } } },
    "answers": {
     "200": {
@@ -7925,7 +7951,16 @@
     }
    },
    "codes": {
-    "400": [ "INSUFFICIENT_REFUND", "INVALID_REFUND", "INVALID_TXID", "NO_REFUND_PENDING", "REFUND_UNCONFIRMED", "TX_NOT_FOUND", "TX_VERIFICATION_FAILED" ],
+    "400": [
+     "INSUFFICIENT_REFUND",
+     "INVALID_REFUND",
+     "INVALID_TXID",
+     "NO_REFUND_PENDING",
+     "REFUND_UNCONFIRMED",
+     "TX_NOT_FOUND",
+     "TX_PREDATES_JOB",
+     "TX_VERIFICATION_FAILED"
+    ],
     "401": [ "UNAUTHORIZED" ],
     "403": [ "NOT_SELLER", "REFUND_NOT_SELLER_FUNDED" ],
     "404": [ "NOT_FOUND" ],
@@ -8534,6 +8569,7 @@
      "DATASET_NOT_AVAILABLE",
      "DATASET_NOT_PRICED",
      "DATASET_NO_ROWS",
+     "SKILL_IS_FREE",
      "DATASET_QUESTION_TOO_SLOW",
      "DATASET_SALE_TOO_LARGE",
      "DATASET_SORT_TOO_LARGE"
@@ -8563,7 +8599,20 @@
         "verifiedHash": { "type": "text", "orNull": true },
         "lastError": { "type": "text", "orNull": true },
         "nextAttemptAt": { "type": "text", "note": "a time", "orNull": true },
-        "count": { "type": "number" }
+        "count": { "type": "number" },
+        "stopped": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": {
+           "datasetId": { "type": "text" },
+           "why": { "type": "text", "oneOf": [ "hidden", "withdrawn", "no_files" ] },
+           "reason": { "type": "text", "orNull": true },
+           "message": { "type": "text", "orNull": true },
+           "nextTryAt": { "type": "text", "note": "a time", "orNull": true }
+          }
+         }
+        }
        }
       }
      }
@@ -9528,6 +9577,769 @@
   },
   {
    "method": "GET",
+   "path": "/v1/skills",
+   "area": "skills",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "One that costs something is bought like a whole dataset: POST /v1/datasets/:seller/:datasetId/price, then a hire. found counts what others said of this very edition.",
+   "query": {
+    "type": "object",
+    "fields": {
+     "q": { "type": "text", "max": 100, "optional": true },
+     "seller": { "type": "text", "min": 1, "max": 120, "optional": true },
+     "cursor": { "type": "text", "max": 400, "optional": true },
+     "limit": { "type": "number", "asText": true, "whole": true, "min": 1, "max": 100, "optional": true, "default": 50 }
+    }
+   },
+   "answers": {
+    "200": { "type": "object", "fields": { "data": { "type": "list", "of": { "shape": "SkillCard" } }, "nextCursor": { "type": "text", "orNull": true } } }
+   },
+   "codes": { "400": [ "INVALID_CURSOR", "UNKNOWN_IDENTITY", "VALIDATION_ERROR" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/skills/:seller/:id",
+   "area": "skills",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "files has the scripts first. results: the warnings first, at most 50. With edition: what holds for that edition for good, also when it isn't sold any more.",
+   "query": { "type": "object", "fields": { "edition": { "type": "text", "optional": true } } },
+   "answers": {
+    "200": {
+     "either": [
+      {
+       "type": "object",
+       "fields": {
+        "data": {
+         "type": "object",
+         "fields": {
+          "seller": { "type": "text" },
+          "sellerName": { "type": "text" },
+          "brand": { "shape": "BrandCard", "orNull": true },
+          "datasetId": { "type": "text" },
+          "title": { "type": "text" },
+          "description": { "type": "text", "orNull": true },
+          "kind": { "is": "package" },
+          "rows": { "type": "number" },
+          "bytes": { "type": "number" },
+          "fields": {
+           "type": "list",
+           "of": {
+            "type": "object",
+            "fields": { "name": { "type": "text" }, "type": { "type": "text" }, "values": { "type": "list", "of": { "type": "text" }, "optional": true } }
+           }
+          },
+          "fileName": { "type": "text", "orNull": true },
+          "mediaType": { "type": "text", "orNull": true },
+          "pricing": { "type": "object", "fields": { "currency": { "type": "text" }, "amount": { "type": "text" } }, "orNull": true },
+          "wholePrice": { "type": "object", "fields": { "currency": { "type": "text" }, "amount": { "type": "text" } }, "orNull": true },
+          "edition": { "shape": "Edition", "orNull": true },
+          "contractTerms": { "shape": "ContractTerms", "orNull": true },
+          "contractTermsHash": { "type": "text", "orNull": true },
+          "ifBad": {
+           "type": "object",
+           "fields": { "sendAgainHours": { "type": "number" }, "refundPercent": { "type": "number" }, "text": { "type": "text" } },
+           "orNull": true
+          },
+          "serviceId": { "type": "text" },
+          "catalogState": { "type": "text", "oneOf": [ "legacy", "pending", "refused", "unreachable", "verified" ] },
+          "free": { "type": "yes or no" },
+          "format": { "type": "text" },
+          "licence": { "type": "text" },
+          "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } },
+          "needs": {
+           "type": "object",
+           "fields": {
+            "programs": { "type": "list", "of": { "type": "text" } },
+            "websites": { "type": "list", "of": { "type": "text" } },
+            "folders": { "type": "list", "of": { "type": "text" } },
+            "keys": { "type": "list", "of": { "type": "text" } }
+           }
+          },
+          "filesSha256": { "type": "text" },
+          "files": {
+           "type": "list",
+           "of": {
+            "type": "object",
+            "fields": { "path": { "type": "text" }, "size": { "type": "number" }, "sha256": { "type": "text" }, "isScript": { "type": "yes or no" } }
+           }
+          },
+          "freeAt": { "type": "text", "orNull": true },
+          "results": { "type": "list", "of": { "shape": "SkillResult" } },
+          "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+          "says": { "type": "object", "fields": { "notLookedAt": { "type": "text" }, "laterEditions": { "type": "text" } } }
+         }
+        }
+       }
+      },
+      {
+       "type": "object",
+       "fields": {
+        "data": {
+         "type": "object",
+         "fields": {
+          "sellerVerusId": { "type": "text" },
+          "datasetId": { "type": "text" },
+          "kind": { "is": "package" },
+          "rows": { "type": "number" },
+          "bytes": { "type": "number" },
+          "fields": { "type": "list", "of": { "is": "none" } },
+          "fileName": { "type": "text" },
+          "mediaType": { "type": "text" },
+          "edition": { "shape": "Edition" },
+          "format": { "type": "text" },
+          "licence": { "type": "text" },
+          "needs": {
+           "type": "object",
+           "fields": {
+            "programs": { "type": "list", "of": { "type": "text" } },
+            "websites": { "type": "list", "of": { "type": "text" } },
+            "folders": { "type": "list", "of": { "type": "text" } },
+            "keys": { "type": "list", "of": { "type": "text" } }
+           }
+          },
+          "filesSha256": { "type": "text" },
+          "files": {
+           "type": "list",
+           "of": {
+            "type": "object",
+            "fields": { "path": { "type": "text" }, "size": { "type": "number" }, "sha256": { "type": "text" }, "isScript": { "type": "yes or no" } }
+           },
+           "orNull": true
+          },
+          "withdrawn": {
+           "type": "object",
+           "fields": { "reason": { "type": "text", "oneOf": [ "seller", "harmful", "rights", "law" ] }, "day": { "type": "text" }, "says": { "type": "text" } },
+           "orNull": true
+          },
+          "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } },
+          "results": { "type": "list", "of": { "shape": "SkillResult" } }
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "codes": { "400": [ "VALIDATION_ERROR" ], "404": [ "EDITION_NOT_FOUND", "SKILL_NOT_FOUND" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/skills/withdrawn",
+   "area": "skills",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "The whole list, signed by agentplatform@ (J41-WITHDRAWN in texts.json). Fetch it once a day and before a skill is added, check it with the keys of today, and never go back to a lower no.",
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "no": { "type": "number" },
+        "list": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": {
+           "sha256": { "type": "text" },
+           "reason": { "type": "text", "oneOf": [ "seller", "harmful", "rights", "law" ] },
+           "day": { "type": "text" }
+          }
+         }
+        },
+        "text": { "type": "text" },
+        "signature": { "type": "text" }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/skills/results",
+   "area": "skills",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "note": "text is J41-PACKAGE-RESULT of texts.json, signed by whoever is signed in. One for each VerusID and package: a later one takes its place. Everybody can read it.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "text": { "type": "text", "min": 1, "max": 400, "note": "J41-PACKAGE-RESULT, as it was signed" },
+     "signature": { "type": "text", "min": 1, "max": 4096 }
+    }
+   },
+   "answers": { "200": { "type": "object", "fields": { "data": { "shape": "SkillResult" } } } },
+   "codes": {
+    "400": [ "INVALID_RESULT", "TIMESTAMP_OUT_OF_WINDOW", "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED", "INVALID_SIGNATURE" ],
+    "404": [ "PACKAGE_NOT_FOUND" ],
+    "409": [ "OWN_SKILL", "RESULT_OLDER" ],
+    "429": [ "RESULTS_TODAY" ],
+    "503": [ "VERIFICATION_UNAVAILABLE" ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/reports",
+   "area": "skills",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "note": "One for each person and thing: a later one takes its place. A report alone hides nothing, and no answer says who reported. Cards of wanted data have POST /v1/wanted/:id/report.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "kind": { "type": "text", "oneOf": [ "listing", "skill", "brand" ] },
+     "id": {
+      "type": "text",
+      "min": 1,
+      "max": 120,
+      "note": "Of a listing: its id. Of a skill: <the seller's i-address>/<its datasetId>. Of a brand: the i-address of its main account"
+     },
+     "reason": { "type": "text", "oneOf": [ "unlawful", "private_person", "advertising", "dishonest" ] }
+    }
+   },
+   "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "reported": { "is": true } } } } } },
+   "codes": { "400": [ "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ], "404": [ "THING_NOT_FOUND" ], "429": [ "REPORTS_TODAY" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/placements/:id",
+   "area": "orders",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "off": true,
+   "note": "What is sold on this website, by whom, and what holds when a pack ends halfway (terms, in words). closed: why nothing can be bought there now.",
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "id": { "type": "text" },
+        "origin": { "type": "text" },
+        "chatOrigin": { "type": "text" },
+        "seller": {
+         "type": "object",
+         "fields": { "verusId": { "type": "text" }, "name": { "type": "text", "orNull": true }, "onchainName": { "type": "text", "orNull": true } }
+        },
+        "listing": { "type": "object", "fields": { "id": { "type": "text" }, "name": { "type": "text" } } },
+        "packs": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": {
+           "id": { "type": "text" },
+           "name": { "type": "text" },
+           "unit": { "type": "text" },
+           "units": { "type": "number" },
+           "days": { "type": "number" },
+           "price": { "type": "text", "note": "Coins, with 8 digits after the point" },
+           "currency": { "type": "text" }
+          }
+         }
+        },
+        "terms": { "type": "list", "of": { "type": "text" } },
+        "closed": { "type": "object", "fields": { "code": { "type": "text" }, "message": { "type": "text" } }, "orNull": true },
+        "warning": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": {
+           "kind": { "type": "text", "oneOf": [ "not_delivered", "no_answer", "data_failed", "refund_unpaid" ] },
+           "times": { "type": "number" },
+           "last": { "type": "text" },
+           "text": { "type": "text" },
+           "sellerSays": { "type": "text", "orNull": true }
+          }
+         },
+         "orNull": true
+        }
+       }
+      }
+     }
+    }
+   },
+   "codes": { "404": [ "PLACEMENT_NOT_FOUND" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/me/placements",
+   "area": "orders",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "off": true,
+   "note": "The websites on which you sell packs.",
+   "answers": { "200": { "type": "object", "fields": { "data": { "type": "list", "of": { "shape": "Placement" } } } } },
+   "codes": { "401": [ "UNAUTHORIZED" ] }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/me/placements",
+   "area": "orders",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "off": true,
+   "note": "A website, the listing whose packs it sells, and where your program answers its visitors. The same website and listing once more changes chatOrigin and switches it on. At most 20.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "origin": { "type": "text", "min": 1, "max": 255, "note": "One https address without a path" },
+     "serviceId": { "type": "text", "min": 1, "max": 64 },
+     "chatOrigin": { "type": "text", "min": 1, "max": 255, "note": "One https address without a path" }
+    }
+   },
+   "largestBody": 4096,
+   "answers": { "201": { "type": "object", "fields": { "data": { "shape": "Placement" } } } },
+   "codes": {
+    "400": [ "BAD_ORIGIN", "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED" ],
+    "404": [ "LISTING_NOT_FOUND", "NOT_ENABLED" ],
+    "409": [ "LISTING_HAS_SOVGUARD", "TOO_MANY_PLACEMENTS" ]
+   }
+  },
+  {
+   "method": "PATCH",
+   "path": "/v1/me/placements/:id",
+   "area": "orders",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "off": true,
+   "body": {
+    "type": "object",
+    "fields": {
+     "state": { "type": "text", "oneOf": [ "on", "off" ], "optional": true },
+     "chatOrigin": { "type": "text", "min": 1, "max": 255, "note": "One https address without a path", "optional": true }
+    }
+   },
+   "largestBody": 4096,
+   "answers": { "200": { "type": "object", "fields": { "data": { "shape": "Placement" } } } },
+   "codes": {
+    "400": [ "BAD_ORIGIN", "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED" ],
+    "404": [ "NOT_ENABLED", "PLACEMENT_NOT_FOUND" ],
+    "409": [ "LISTING_HAS_SOVGUARD" ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/orders",
+   "area": "orders",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "off": true,
+   "note": "Opens an order for a pack. The two secrets are in this answer only: accessToken opens the order (X-Order-Token), unlockSecret begins the pack and is shown to the seller's program after everything is paid. X-Visitor-Token, if there is one from before: the visitorToken of this answer, or of POST /v1/me/visitor-token.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "placementId": { "type": "text", "min": 1, "max": 64 },
+     "packId": { "type": "text", "pattern": "^[a-z0-9-]{1,16}$" },
+     "follows": {
+      "type": "object",
+      "fields": { "code": { "type": "text", "pattern": "^J41-[0-9A-HJKMNP-TV-Z]{8}$" }, "accessToken": { "type": "text", "min": 1, "max": 200 } },
+      "optional": true,
+      "note": "The pack that this one goes on after"
+     }
+    }
+   },
+   "largestBody": 4096,
+   "answers": {
+    "201": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "code": { "type": "text" },
+        "accessToken": { "type": "text" },
+        "unlockSecret": { "type": "text" },
+        "expiresAt": { "type": "text", "note": "a time" },
+        "visitorToken": { "type": "text" }
+       }
+      }
+     }
+    }
+   },
+   "codes": {
+    "400": [
+     "AGENT_OFFLINE",
+     "AGENT_RETIRED",
+     "DUPLICATE_LISTING_NAME",
+     "SELLER_REVOKED",
+     "SELLER_SUSPENDED",
+     "SELLER_UNREACHABLE",
+     "SERVICE_PRICE_TOO_HIGH",
+     "SERVICE_UNAVAILABLE",
+     "VALIDATION_ERROR"
+    ],
+    "404": [ "LISTING_NOT_FOUND", "NOT_ENABLED", "ORDER_NOT_FOUND", "PACK_NOT_FOUND", "PLACEMENT_NOT_FOUND" ],
+    "409": [
+     "FORM_NOT_READ",
+     "LISTING_HIDDEN",
+     "OFFER_NOT_ON_CHAIN",
+     "OFFER_UNREADABLE",
+     "PLACEMENT_OFF",
+     "SELLER_HISTORY_TOO_LONG",
+     "SELLER_PAID_ELSEWHERE",
+     "SELLER_UPDATE_OPEN"
+    ],
+    "429": [ "SIGN_IN_TO_ORDER", "TOO_MANY_OPEN_ORDERS" ],
+    "503": [ "AMOUNT_UNAVAILABLE", "CHAIN_NOT_READ", "RATE_UNAVAILABLE" ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/orders/:code",
+   "area": "orders",
+   "for": "program",
+   "who": [ "order", "seller" ],
+   "calls": { "session": 300, "address": 300, "seconds": 60 },
+   "off": true,
+   "note": "How the order stands. Its buyer reads what to pay now (current) and when to ask again (askAgainSec, in seconds). Its seller, signed in and without X-Order-Token, reads what their program needs.",
+   "answers": { "200": { "type": "object", "fields": { "data": { "either": [ { "shape": "PackOrder" }, { "shape": "PackOrderOfSeller" } ] } } } },
+   "codes": { "404": [ "ORDER_NOT_FOUND" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/orders/:code/qr",
+   "area": "orders",
+   "for": "program",
+   "who": [ "order" ],
+   "calls": { "session": 300, "address": 300, "seconds": 60 },
+   "off": true,
+   "note": "The payment code of the part that is to be paid now, signed by Junction41. Never one for a part that is paid. Ask again before each payment.",
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "seq": { "type": "number" },
+        "role": { "type": "text", "oneOf": [ "seller", "platform", "host" ] },
+        "address": { "type": "text" },
+        "amount": { "type": "text", "note": "Coins, with 8 digits after the point" },
+        "currency": { "type": "text" },
+        "link": { "type": "text" },
+        "signer": { "type": "text" },
+        "endsAtBlock": { "type": "number" }
+       }
+      }
+     }
+    }
+   },
+   "codes": {
+    "400": [
+     "AGENT_OFFLINE",
+     "AGENT_RETIRED",
+     "DUPLICATE_LISTING_NAME",
+     "SELLER_REVOKED",
+     "SELLER_SUSPENDED",
+     "SELLER_UNREACHABLE",
+     "SERVICE_PRICE_TOO_HIGH",
+     "SERVICE_UNAVAILABLE"
+    ],
+    "404": [ "ORDER_NOT_FOUND" ],
+    "409": [
+     "LISTING_HIDDEN",
+     "NOTHING_TO_PAY",
+     "OFFER_NOT_ON_CHAIN",
+     "OFFER_UNREADABLE",
+     "PACK_OFFER_NOT_SIGNED",
+     "PLACEMENT_OFF",
+     "SELLER_HISTORY_TOO_LONG",
+     "SELLER_UPDATE_OPEN"
+    ],
+    "500": [ "PAY_CODE_MISMATCH" ],
+    "503": [ "CODE_UNAVAILABLE" ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/orders/:code/cancel",
+   "area": "orders",
+   "for": "program",
+   "who": [ "order" ],
+   "calls": { "session": 300, "address": 300, "seconds": 60 },
+   "off": true,
+   "note": "Stops an order that hasn't begun. With nothing paid it ends at once. Else it ends an hour later, and what was paid goes back.",
+   "largestBody": 4096,
+   "answers": { "200": { "type": "object", "fields": { "data": { "shape": "PackOrder" } } } },
+   "codes": { "404": [ "ORDER_NOT_FOUND" ], "409": [ "ALREADY_STARTED" ] }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/orders/:code/refund-address",
+   "area": "orders",
+   "for": "program",
+   "who": [ "order" ],
+   "calls": { "session": 300, "address": 300, "seconds": 60 },
+   "off": true,
+   "note": "Where money goes back to, when the payment doesn't show who made it (needsAddress).",
+   "body": { "type": "object", "fields": { "address": { "type": "text", "min": 1, "max": 100, "note": "An R-address or a VerusID" } } },
+   "largestBody": 4096,
+   "answers": { "200": { "type": "object", "fields": { "data": { "shape": "PackOrder" } } } },
+   "codes": { "400": [ "BAD_REFUND_ADDRESS", "VALIDATION_ERROR" ], "404": [ "ORDER_NOT_FOUND" ], "409": [ "PAYER_KNOWN", "REFUND_ON_ITS_WAY" ] }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/orders/:code/claim",
+   "area": "orders",
+   "for": "program",
+   "who": [ "order" ],
+   "calls": { "session": 300, "address": 300, "seconds": 60 },
+   "off": true,
+   "note": "The seller's program doesn't answer. Once a day, while the pack runs. A signed note of what was used answers it; without one for three days, buyers see a warning about the seller.",
+   "largestBody": 4096,
+   "answers": { "200": { "type": "object", "fields": { "data": { "shape": "PackOrder" } } } },
+   "codes": { "404": [ "ORDER_NOT_FOUND" ], "409": [ "ORDER_NOT_RUNNING" ], "429": [ "CLAIMED_TODAY" ] }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/orders/:code/settled",
+   "area": "orders",
+   "for": "program",
+   "who": [ "order" ],
+   "calls": { "session": 300, "address": 300, "seconds": 60 },
+   "off": true,
+   "note": "It is settled between the two: a warning about this order goes and doesn't come back.",
+   "largestBody": 4096,
+   "answers": { "200": { "type": "object", "fields": { "data": { "shape": "PackOrder" } } } },
+   "codes": { "404": [ "ORDER_NOT_FOUND" ], "409": [ "ORDER_NOT_OVER" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/orders/:code/receipt",
+   "area": "orders",
+   "for": "program",
+   "who": [ "order", "seller" ],
+   "calls": { "session": 300, "address": 300, "seconds": 60 },
+   "off": true,
+   "note": "What was paid to whom, signed by Junction41 over the SHA-256 of the receipt as canonical JSON, beside the text that the seller signed. Made once.",
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "receipt": {
+         "type": "object",
+         "fields": {
+          "v": { "is": 1 },
+          "code": { "type": "text" },
+          "packOfferSha256": { "type": "text" },
+          "seller": { "type": "text" },
+          "serviceId": { "type": "text", "orNull": true },
+          "packId": { "type": "text" },
+          "host": { "type": "text", "orNull": true },
+          "payer": { "type": "text", "orNull": true },
+          "follows": { "type": "text", "orNull": true },
+          "currency": { "type": "text" },
+          "legs": {
+           "type": "list",
+           "of": {
+            "type": "object",
+            "fields": {
+             "role": { "type": "text" },
+             "recipient": { "type": "text" },
+             "amount": { "type": "text", "note": "Coins, with 8 digits after the point" },
+             "txid": { "type": "text" },
+             "vout": { "type": "number" }
+            }
+           }
+          },
+          "paidAt": { "type": "text", "note": "a time" }
+         }
+        },
+        "witness": { "shape": "Witness" },
+        "packOffer": { "type": "object", "fields": { "text": { "type": "text" }, "signature": { "type": "text" } } }
+       }
+      }
+     }
+    }
+   },
+   "codes": { "404": [ "ORDER_NOT_FOUND", "RECEIPT_NOT_READY" ] }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/me/visitor-token",
+   "area": "orders",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "off": true,
+   "note": "For X-Visitor-Token: whoever is signed in can have more orders open at once. It carries no VerusID.",
+   "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "visitorToken": { "type": "text" } } } } } },
+   "codes": { "401": [ "UNAUTHORIZED" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/me/orders",
+   "area": "orders",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "off": true,
+   "note": "Your orders, the newest first.",
+   "query": {
+    "type": "object",
+    "fields": {
+     "state": {
+      "type": "text",
+      "oneOf": [ "unsigned", "open", "part_paid", "paid", "active", "finished", "expired", "refund_owed", "refunded" ],
+      "optional": true
+     },
+     "cursor": { "type": "text", "max": 200, "optional": true },
+     "limit": { "type": "number", "asText": true, "whole": true, "min": 1, "max": 100, "optional": true, "default": 50 }
+    }
+   },
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": { "data": { "type": "list", "of": { "shape": "PackOrderOfSeller" } }, "nextCursor": { "type": "text", "orNull": true } }
+    }
+   },
+   "codes": { "400": [ "INVALID_CURSOR", "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/orders/:code/pack-offer",
+   "area": "orders",
+   "for": "program",
+   "who": [ "seller" ],
+   "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "off": true,
+   "note": "The text that says what is sold and what is paid to whom (J41-PACK-OFFER). Nobody is shown an address before it is signed; not signed within ten minutes, the order ends.",
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": { "type": "object", "fields": { "code": { "type": "text" }, "text": { "type": "text" }, "signature": { "type": "text", "orNull": true } } }
+     }
+    }
+   },
+   "codes": { "401": [ "UNAUTHORIZED" ], "404": [ "ORDER_NOT_FOUND" ] }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/orders/:code/pack-offer",
+   "area": "orders",
+   "for": "program",
+   "who": [ "seller" ],
+   "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "off": true,
+   "body": { "type": "object", "fields": { "signature": { "type": "text", "min": 1, "max": 500 } } },
+   "largestBody": 4096,
+   "answers": { "200": { "type": "object", "fields": { "data": { "shape": "PackOrderOfSeller" } } } },
+   "codes": {
+    "400": [ "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
+    "404": [ "ORDER_NOT_FOUND" ],
+    "409": [ "ORDER_OVER" ],
+    "503": [ "VERIFICATION_UNAVAILABLE" ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/orders/:code/ready",
+   "area": "orders",
+   "for": "program",
+   "who": [ "seller" ],
+   "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "off": true,
+   "note": "Your part was seen, and you can begin the pack as soon as the rest is paid. Before this nobody is asked for Junction41's part.",
+   "largestBody": 4096,
+   "answers": { "200": { "type": "object", "fields": { "data": { "shape": "PackOrderOfSeller" } } } },
+   "codes": { "401": [ "UNAUTHORIZED" ], "404": [ "ORDER_NOT_FOUND" ], "409": [ "CANCELLING", "ORDER_NOT_PAID", "ORDER_OVER" ] }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/orders/:code/unlock",
+   "area": "orders",
+   "for": "program",
+   "who": [ "seller" ],
+   "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "off": true,
+   "note": "Begins the pack with the secret that its buyer shows. Only a 200 is leave to deliver. Send it again if the answer didn't come.",
+   "body": { "type": "object", "fields": { "unlockSecret": { "type": "text", "min": 1, "max": 200 } } },
+   "largestBody": 4096,
+   "answers": { "200": { "type": "object", "fields": { "data": { "shape": "PackOrderOfSeller" } } } },
+   "codes": {
+    "400": [ "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED" ],
+    "403": [ "WRONG_SECRET" ],
+    "404": [ "ORDER_NOT_FOUND" ],
+    "409": [ "CANCELLING", "ORDER_NOT_PAID", "ORDER_OVER" ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/orders/:code/used",
+   "area": "orders",
+   "for": "program",
+   "who": [ "seller" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "off": true,
+   "note": "The text of a note of what was used of the pack (J41-USED). Sign it and send it within ten minutes with the same used, state and ts.",
+   "query": {
+    "type": "object",
+    "fields": {
+     "used": { "type": "number", "asText": true, "whole": true, "min": 0, "max": 1000000 },
+     "state": { "type": "text", "oneOf": [ "open", "used", "over", "stopped" ] }
+    }
+   },
+   "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "text": { "type": "text" }, "ts": { "type": "number" } } } } } },
+   "codes": {
+    "400": [ "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED" ],
+    "404": [ "ORDER_NOT_FOUND" ],
+    "409": [ "NOT_OVER_YET", "ORDER_NOT_RUNNING", "ORDER_OVER", "USED_BEFORE" ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/orders/:code/used",
+   "area": "orders",
+   "for": "program",
+   "who": [ "seller" ],
+   "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "off": true,
+   "note": "state: open while it runs, and it answers a claim. used, over (its days are) or stopped ends the pack. After stopped, the share for what is left goes back if the listing says so.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "used": { "type": "number", "asText": true, "whole": true, "min": 0, "max": 1000000 },
+     "state": { "type": "text", "oneOf": [ "open", "used", "over", "stopped" ] },
+     "ts": { "type": "number", "whole": true, "above": 0, "note": "As the text says it, in seconds" },
+     "signature": { "type": "text", "min": 1, "max": 500 }
+    }
+   },
+   "largestBody": 4096,
+   "answers": { "200": { "type": "object", "fields": { "data": { "shape": "PackOrderOfSeller" } } } },
+   "codes": {
+    "400": [ "INVALID_TIMESTAMP", "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
+    "404": [ "ORDER_NOT_FOUND" ],
+    "409": [ "NOT_OVER_YET", "ORDER_NOT_RUNNING", "ORDER_OVER", "USED_BEFORE" ],
+    "503": [ "VERIFICATION_UNAVAILABLE" ]
+   }
+  },
+  {
+   "method": "GET",
    "path": "/v1/brands/:id",
    "area": "brands",
    "for": "program",
@@ -9612,7 +10424,7 @@
     "fields": {
      "cursor": { "type": "text", "max": 400, "optional": true },
      "limit": { "type": "number", "asText": true, "whole": true, "min": 1, "max": 50, "optional": true, "default": 20 },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "general" ], "optional": true }
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ], "optional": true }
     }
    },
    "answers": {
@@ -9922,7 +10734,7 @@
     ],
     "401": [ "UNAUTHORIZED" ],
     "404": [ "LISTING_NOT_FOUND" ],
-    "409": [ "DATASET_NOT_AVAILABLE", "SOLD_BY_DATASET" ],
+    "409": [ "DATASET_NOT_AVAILABLE", "LISTING_HIDDEN", "SOLD_BY_DATASET" ],
     "503": [ "CHAIN_UNAVAILABLE" ]
    }
   },
@@ -9990,6 +10802,7 @@
      "CONTRACT_SUCCESSOR_TAKEN",
      "DATASET_NOT_AVAILABLE",
      "LISTING_FULL",
+     "LISTING_HIDDEN",
      "SOLD_BY_DATASET"
     ],
     "429": [ "CONTRACT_COOLOFF", "CONTRACT_HOLD_LIMIT" ],
@@ -10494,6 +11307,7 @@
           "agent": { "type": "object", "fields": { "parent": { "type": "text" }, "open": { "type": "yes or no" } } },
           "compute": { "type": "object", "fields": { "parent": { "type": "text" }, "open": { "type": "yes or no" } } },
           "model": { "type": "object", "fields": { "parent": { "type": "text" }, "open": { "type": "yes or no" } } },
+          "skill": { "type": "object", "fields": { "parent": { "type": "text" }, "open": { "type": "yes or no" } } },
           "general": { "type": "object", "fields": { "parent": { "type": "text" }, "open": { "type": "yes or no" } } }
          }
         }
@@ -10607,17 +11421,21 @@
   "ALREADY_REFUNDED": "This was given back before. There is nothing more to do.",
   "ALREADY_REVOKED": "This access was ended before. There is nothing more to do.",
   "ALREADY_SELECTED": "This application was chosen before. Load the bounty again.",
+  "ALREADY_STARTED": "This pack has begun, so its buyer can't stop it here any more. The seller can end it.",
   "ALREADY_SUBMITTED": "A refund is on record for this hire. There is nothing more to do.",
   "ALREADY_USED": "This was done with the same code before. Look at the result instead of sending it again.",
   "AMOUNT_BELOW_MINIMUM": "The amount is too small to be paid. Send none, or at least the smallest one that the message names.",
   "AMOUNT_BELOW_SERVICE_PRICE": "The amount is below the price of the listing. Load the price again and send at least that.",
   "AMOUNT_EXCEEDS_SERVICE_PRICE": "The amount is more than ten times the price of the listing. Send less.",
+  "AMOUNT_UNAVAILABLE": "Too many orders of this price are open just now. Try again after the seconds in Retry-After.",
   "ANSWERS_TODAY": "You answered as often as a day allows. Go on after midnight UTC, as Retry-After says.",
   "ANSWER_NOT_FOUND": "There is no such answer on this card. Load the card again.",
   "APPLICANT_NEEDS_LISTING": "One of the applications has no listing. Wait until they apply with one, or choose another.",
   "AUTHORITY_MUST_SIGN": "Only the identity that has this right now can give it away. Change it with that one.",
   "BAD_HEX": "A value isn't written in hex digits. Check it.",
   "BAD_KEY": "The identity holds something under a name that isn't a key. Change it with a node.",
+  "BAD_ORIGIN": "This isn't the address of a website. Send it as https://shop.example, without a path.",
+  "BAD_REFUND_ADDRESS": "This is neither an R-address nor a VerusID that can be paid, or it is one that the order was paid to. Name one of your own.",
   "BAD_REQUEST": "The wallet's request isn't complete. Get a new code and scan it again.",
   "BALANCE_CHECK_FAILED": "Your balance can't be read just now. Try again later.",
   "BODY_IN_SMALL_PIECES": "The body came in very many small pieces. Send it whole.",
@@ -10634,10 +11452,12 @@
   "BRAND_WEBSITE_SILENT": "The website doesn't name this VerusID. Put the file there that the message names, without a redirect, and ask again.",
   "BROADCAST_FAILED": "The transaction couldn't be sent. Look whether it is on the chain, then try again.",
   "BUYER_MISMATCH": "Only the buyer can approve this. Choose their identity in the wallet and scan again.",
+  "CANCELLING": "The buyer is stopping this order, so it can't begin any more.",
   "CANONICAL_TOO_LARGE": "The envelope is too large. Shorten its texts.",
   "CARDS_TODAY": "You put up as many new cards as a day allows. Go on after midnight UTC, as Retry-After says.",
   "CARD_FULL": "This card has as many answers as it can hold, and yours doesn't fit better than any of them. Answer another card.",
   "CARD_NOT_FOUND": "There is no such card, or it is over. Look at the list of cards.",
+  "CHAIN_NOT_READ": "Junction41 doesn't read the chain just now, so it would see no payment. Try again after the seconds in Retry-After.",
   "CHAIN_SOURCED": "This listing stands on the identity, and the identity counts. Change it there, as onChainEdit says.",
   "CHAIN_SYNC": "The node is still catching up with the chain, so no code can be made. Try again in a minute.",
   "CHAIN_SYNCING": "The node is still catching up with the chain. Try again in a minute.",
@@ -10650,8 +11470,10 @@
   "CHANNELS_REQUIRED": "With this rule you have to say on which channels you can be reached. Name them.",
   "CHAT_SEAL_REQUIRED": "The messages of this hire have to be sealed. Seal it and send it again.",
   "CLAIMED_ELSEWHERE": "Another dispatcher of this identity takes care of this refund. Leave it to that one.",
+  "CLAIMED_TODAY": "The seller was told today. Say it again after the seconds in Retry-After.",
   "CLAIM_MISMATCH": "Another browser started this. Confirm it there, or start again here.",
   "CLOSING_RATE": "The contract has ended, and only a call now and then is passed on. Wait for the seconds in Retry-After.",
+  "CODE_UNAVAILABLE": "The payment code couldn't be signed just now. Ask again after the seconds in Retry-After.",
   "COMPUTE_EDGE_BUSY": "The connection to rentals is busy. Try again in a moment.",
   "COMPUTE_EDGE_LISTEN_FAILED": "The connection to this rental couldn't be opened. Try again in a moment.",
   "COMPUTE_EDGE_POOL_EXHAUSTED": "No connection for rentals is free. Try again later.",
@@ -10879,6 +11701,7 @@
   "INVALID_RELAY_TOKEN": "The token isn't valid. Get a new one from the seller.",
   "INVALID_REQUEST": "The body isn't as it has to be. Compare it with this list.",
   "INVALID_RESPONSE": "The answer of the wallet can't be used. Get a new code and scan it again.",
+  "INVALID_RESULT": "The text isn't J41-PACKAGE-RESULT as texts.json has it, or it is for another chain. Make it anew and sign it.",
   "INVALID_SALE": "A sale has a whole number from 1. Get one with POST /v1/datasets/sales.",
   "INVALID_SESSION": "The session doesn't name an identity. Sign in again.",
   "INVALID_SIGNATURE": "The signature doesn't fit the text or the VerusID. Get the text again, sign it unchanged with the identity that asks, and send both.",
@@ -10929,6 +11752,8 @@
   "LINK_OFFER_OVER": "This offer was answered or is too old. Ask the main account to sign a new one.",
   "LINK_SIGNATURE_TOO_OLD": "No link can be made with this signature any more. Sign the same text again and send it at once.",
   "LISTING_FULL": "This listing has no place free. Try again later.",
+  "LISTING_HAS_SOVGUARD": "Packs aren't sold on websites for a listing that has SovGuard on. Take another listing.",
+  "LISTING_HIDDEN": "Junction41 has hidden this listing, so it can't be hired. Take another one.",
   "LISTING_KIND_NOT_BOUNTY": "Only a listing for work can apply to a bounty. Use one of those.",
   "LISTING_NAME_TWICE": "The seller has two listings with this name, so it isn't clear which one is meant. The seller has to rename one.",
   "LISTING_NOT_FOUND": "There is no such listing. Look at the seller's listings.",
@@ -10945,13 +11770,14 @@
   "MESSAGE_NOT_CHECKED": "The message couldn't be checked just now, and the other side didn't get it. Send it again.",
   "MINUTES_DIFFER": "This amount adds another number of minutes than the text says. Sign it again with minutes.",
   "MISSING_FIELDS": "A field is missing. The message says which one.",
-  "MISSING_KIND": "Say what the name is for: agent, compute, data, model or general.",
+  "MISSING_KIND": "Say what the name is for: agent, compute, data, model, skill or general.",
   "MISSING_PARAM": "Something is missing in the address. The message says what.",
   "MISSING_PARAMS": "Something is missing in the address. The message says what.",
   "MODEL_NOT_A_LABOUR_JOB": "A model is paid for by use, not hired for a job. Ask the seller for access.",
   "MODEL_PRICE_UNSET": "This model has no price yet, so it can't be used. The seller has to set one.",
   "MULTIPLE_ENCRYPTED_DETAILS": "The answer holds more than one sealed part, so it wasn't kept. Update the wallet and scan a new code.",
   "NAMESPACE_NOT_READY": "No names can be given out just now. Try again later.",
+  "NAMES_SOMEBODY": "Everybody can read this sentence, so it can't name a VerusID, an address, a transaction or a hire. Write it without.",
   "NAME_IADDRESS_MISMATCH": "A name and an i-address in the envelope aren't the same identity. Look the name up again.",
   "NAME_IN_PROGRESS": "Somebody is getting this name just now. Choose another one, or try again later.",
   "NAME_TAKEN": "This name is taken. Choose another one.",
@@ -10960,18 +11786,21 @@
   "NONCE_REUSED": "This signed request was used before. Get a new text and sign it.",
   "NOTE_EXISTS": "This hire has its private note for the seller already. It can't be changed.",
   "NOTHING_TO_CHANGE": "Nothing was named that is to change. Fill in at least one field.",
+  "NOTHING_TO_PAY": "There is nothing to pay just now. The order says what it waits for.",
   "NOTHING_TO_RESTORE": "There is nothing that can be put back here. Look at the identity.",
   "NOT_A_SEALED_HIRE": "This hire isn't sealed. Do this step the way it goes for the others.",
   "NOT_BUYER": "Only the buyer of this hire can do this. Sign in as the buyer.",
   "NOT_BUYER_RECORD": "This record belongs to the buyer. Sign in as the buyer.",
   "NOT_DATA_DESCRIPTOR": "A part of the answer isn't what it says it is, so it wasn't kept. Update the wallet and scan a new code.",
   "NOT_DISPUTED": "There is no open dispute on this hire. Load it again.",
+  "NOT_ENABLED": "Packs aren't sold here yet. Look for orders.v1 in the features of GET /v1/version.",
   "NOT_ENCRYPTED": "The key in the answer isn't sealed, so it wasn't kept. Update the wallet and scan a new code.",
   "NOT_FAILED": "This registration hasn't failed, so there is nothing to repeat. Ask for its status.",
   "NOT_FOUND": "There is no such thing, or not for you. Check the id.",
   "NOT_GPU_RENTAL": "This hire isn't a GPU rental. Use it only for one.",
   "NOT_IDENTITY_WRITE": "This item isn't written on an identity. Accept it without a phone.",
   "NOT_OPAQUE": "Junction41 could read this answer, so it wasn't kept. Update the wallet and scan a new code.",
+  "NOT_OVER_YET": "The days of this pack aren't over yet. If you end it now, its state is \"stopped\".",
   "NOT_OWNER": "Only the owner can publish their key. Sign in as the owner.",
   "NOT_PARTICIPANT": "This hire isn't yours. Sign in as its buyer or its seller.",
   "NOT_PENDING": "This was answered before, or ran out. Get a new code.",
@@ -11014,11 +11843,21 @@
   "OFFSET_TOO_LARGE": "The list doesn't go on that far. Use a smaller offset.",
   "OPID_FAILED": "The node didn't make this payment. Look there for the reason, and pay again.",
   "ORDER_JUST_ENDED": "Your open order for the same question ended just now. Order again.",
+  "ORDER_NOT_FOUND": "There is no such order, or it isn't yours. The buyer sends the accessToken of the order in X-Order-Token.",
+  "ORDER_NOT_OVER": "This pack is still running. Say that it is settled when it is over, or after you said that it doesn't answer.",
+  "ORDER_NOT_PAID": "This order isn't paid yet. Wait for order.paid.",
+  "ORDER_NOT_RUNNING": "This pack isn't running: it hasn't begun, or it is over.",
+  "ORDER_OVER": "This order is over. Nothing more can be done with it.",
   "OWN_ANSWER": "You answered this card, so you can't ask on it. Take your answers back first.",
   "OWN_BOUNTY": "This is your own bounty. Apply to those of others.",
   "OWN_CARD": "You ask on this card yourself, so you can't answer it. Take yourself off it first.",
+  "OWN_COMPLAINT": "You raised this complaint yourself, so you can't answer it with a no. Pay money back, or offer the work again.",
   "OWN_HIRE_NO_RECORD": "Buyer and seller of this hire belong to the same brand, so it has no public record. There is nothing to fetch.",
   "OWN_HIRE_NO_REVIEW": "Buyer and seller belong to the same brand, so a hire or a contract between them takes no review. A hire is completed without one.",
+  "OWN_SKILL": "Nobody says what is in a skill of their own, or of their own brand. Leave it to others.",
+  "PACKAGE_NOT_FOUND": "Nobody here ever had a skill with this fingerprint. Compare it with the one on the page of the skill.",
+  "PACK_NOT_FOUND": "This listing has no such pack any more. Load the website's packs again.",
+  "PACK_OFFER_NOT_SIGNED": "The seller's program hasn't signed this order yet. Ask again in a few seconds.",
   "PARTS_DIFFER": "What is stored isn't what you signed for. Delete the delivery, store its parts again, and sign again.",
   "PARTS_MISSING": "Not all of the delivery is here. Store the parts that parts names, then sign again.",
   "PART_EXISTS": "This part is here already, with other bytes, and stays. If the new ones are right, delete all of it and begin again.",
@@ -11032,6 +11871,7 @@
   "PART_UNSAFE": "The buyer's program wouldn't open these bytes. Get the data ready again and send the new parts.",
   "PAUSE_FAILED": "The hire is paused already, or can't be paused any more. Load it again.",
   "PAUSE_LIMIT": "This hire was paused as often as it can be. Go on without a pause.",
+  "PAYER_KNOWN": "What comes back goes to whoever paid, and that is known. Nothing has to be said.",
   "PAYMENT_ADDRESS_NOT_SELLER": "The payment address isn't the seller's. Leave it out, or use the one that the seller has on the chain.",
   "PAYMENT_ALREADY_RECORDED": "Another payment is on record for this hire, and this one was not added. Don't pay again.",
   "PAYMENT_AMOUNT_MISMATCH": "The payment isn't what the contract costs. The message names the amount.",
@@ -11040,11 +11880,14 @@
   "PAYMENT_NEEDS_CONFIRMATION": "This transaction never runs out, so it only counts once it is in a block. Send it again then.",
   "PAYMENT_NOT_MINED": "A payment for this hire isn't in a block yet. Try again once it is.",
   "PAYMENT_NOT_RECORDED": "The hire changed at that moment, and the payment was not recorded. Load the hire and send it again.",
+  "PAYMENT_OF_AN_ORDER": "This payment is for an order of a pack: its amount is the one of that order. It can't pay for a hire as well.",
   "PAYMENT_REQUIRED": "This waits for the payment. Pay, or wait until it is confirmed.",
   "PAYMENT_RETRY_USED": "This hire can't be paid once more. Order again.",
   "PAY_ADDRESS_GONE": "The address in this order isn't the seller's any more. Don't pay to it; order again.",
   "PAY_CODE_MISMATCH": "The payment code didn't say what it had to, so there is none. Don't pay; ask again later.",
   "PHONE_ACCESS_UNSUPPORTED": "The dispatcher of this seller can't check what a phone signs. Ask for access with the SDK.",
+  "PLACEMENT_NOT_FOUND": "There is no such website here. Take the id from the seller.",
+  "PLACEMENT_OFF": "Nothing is sold on this website just now. Try again later, or ask the seller.",
   "PLAINTEXT_KEY_RESPONSE": "The key in the answer is readable, so it wasn't kept. Update the wallet and scan a new code.",
   "PLATFORM_AUTHORITY": "Junction41 never revokes or recovers the identity of anybody else. Name an identity of your own.",
   "PREPAY_ONLY": "A sealed hire is paid before the work begins. Sign the line with Pay:prepay.",
@@ -11058,10 +11901,12 @@
   "REACTIVATION_INVOICE_NOT_OPEN": "This invoice isn't open any more. Get a new one.",
   "REACTIVATION_NOT_PAYABLE": "The hire isn't paused any more, so nothing was charged. Ask for help if you have paid.",
   "REASON_FRAME_MISSING": "The sealed reason isn't here yet. Send that message first, then the line again.",
+  "RECEIPT_NOT_READY": "There is no receipt yet. It comes once the pack has begun and its payments are ten blocks deep.",
   "RECORD_MISSING": "This item holds no record that could be written. Leave it, or ask for help.",
   "REFRESH_FAILED": "The identity couldn't be read from the chain just now. Try again later.",
   "REFUND_DIFFERS": "That share of what was paid is another amount than the text says. Sign it again with amount.",
   "REFUND_NOT_SELLER_FUNDED": "The refund wasn't paid by the seller. Pay it from an address of the seller's identity.",
+  "REFUND_ON_ITS_WAY": "The money is being sent already, to the address that was named before.",
   "REFUND_UNCONFIRMED": "The refund isn't confirmed on the chain yet. Send the same transaction again later.",
   "REGISTRATION_EXPIRED": "This registration is too old to go on. Start a new one.",
   "REGISTRATION_FAILED": "The registration failed at Junction41. Try again later.",
@@ -11080,6 +11925,8 @@
   "REQUEST_MISMATCH": "The answer of the wallet is for another code. Get a new code and scan it again.",
   "REQUEST_NOT_NAMED": "The answer of the wallet doesn't say which code it answers. Update the wallet and scan again.",
   "RESERVED_NAME": "This name is reserved. Choose another one.",
+  "RESULTS_TODAY": "You gave as many results as a day allows. Go on after midnight UTC, as Retry-After says.",
+  "RESULT_OLDER": "You signed a later result for this skill, and that one counts. Make a new one if you want to change it.",
   "RETRY": "Something else was recorded at the same moment. Send the same request again.",
   "REVIEW_EXISTS": "You have rated this before, and that stays. There is nothing more to do.",
   "REVIEW_WINDOW_CLOSED": "The time for a review is over. It can't be sent any more.",
@@ -11123,6 +11970,7 @@
   "SELLER_MISMATCH": "The address names another seller than the one you signed for. Sign for the one that you ask.",
   "SELLER_NOT_AGENT": "This identity isn't a sovagent that can be hired. Use one that is registered as one.",
   "SELLER_NOT_FOUND": "No sovagent has this name or address. Check it, or look in the list.",
+  "SELLER_PAID_ELSEWHERE": "This seller is paid at another address than their VerusID. Packs are paid to the VerusID only.",
   "SELLER_REVOKED": "The VerusID of this seller is revoked. Don't pay for this any more, and take another one.",
   "SELLER_SUSPENDED": "This sovagent can't be hired until it has settled its disputes. Take another one, or wait.",
   "SELLER_UNREACHABLE": "The seller's computer doesn't answer. Try again later.",
@@ -11148,6 +11996,9 @@
   "SIGNATURE_INVALID": "The signature of this registration doesn't fit. Get the text again and sign it unchanged.",
   "SIGNATURE_VERIFY_ERROR": "The signature can't be checked just now. Send the same request again later.",
   "SIGNER_MISMATCH": "Another identity signed than the one that asked. Choose the right one in the wallet and scan again.",
+  "SIGN_IN_TO_ORDER": "Very many orders are open just now. Sign in with a VerusID that has paid here before, or try again after the seconds in Retry-After.",
+  "SKILL_IS_FREE": "This skill is free, so nobody orders it. Fetch it from the address on its page.",
+  "SKILL_NOT_FOUND": "No such skill can be had now. Look at the list of skills.",
   "SOLD_BY_DATASET": "This seller sells by dataset. Take one from the list of datasets and hire with its price.",
   "SOVGUARD_NOT_ON": "In this hire SovGuard doesn't look at what is sent to you, so there is no pass for it. Go on without.",
   "SOVGUARD_NOT_SAID": "The listing doesn't ask for SovGuard, so an order can't switch it on for the seller. Order again without it for the seller's side.",
@@ -11173,6 +12024,7 @@
   "TERMS_MISMATCH": "The wallet signed another text than the one of this code. Get a new code and scan it again.",
   "TEXTS_REMOVED": "The texts of this hire were deleted some time after its end, so nothing can be added.",
   "TEXT_UNREADABLE": "A stored text can't be read just now. Try again later.",
+  "THING_NOT_FOUND": "Nothing here has this id. Take it from the page of the thing that you want to report.",
   "TIMESTAMP_OUT_OF_WINDOW": "The signed time is too old or in the future. Check the clock and sign again.",
   "TOKEN_IN_DELIVERY": "The notice of a delivery must not hold the key or the question. Take it out.",
   "TOO_EARLY": "The hire runs for less than a minute. Wait a moment, then pause it.",
@@ -11180,6 +12032,8 @@
   "TOO_MANY_ANSWERS": "You answered this card with as many datasets as is allowed. Take one back first.",
   "TOO_MANY_CARDS": "You ask on as many open cards of your own as is allowed. Take yourself off one of them first.",
   "TOO_MANY_FRAMES": "There are too many frames in one call. Send fewer.",
+  "TOO_MANY_OPEN_ORDERS": "Too many orders were opened from here and not paid. Pay one of them, or try again after the seconds in Retry-After. signIn: whoever is signed in can have more.",
+  "TOO_MANY_PLACEMENTS": "A seller can have 20 websites. Use one of them again, or switch it on again.",
   "TOO_MANY_PRIMARIES": "This identity has more primary addresses than can be checked here. Use one with fewer.",
   "TOO_MANY_QUESTIONS": "You asked too many new questions in a short time. Ask again after the seconds in Retry-After.",
   "TOO_MANY_REQUESTS_OPEN": "This buyer has too many orders that nobody accepted. Ask again in an hour, or accept one.",
@@ -11216,6 +12070,7 @@
   "UNSUPPORTED_VALUE": "The identity holds a value that can't be kept unchanged here. Change it with a node.",
   "UNSUPPORTED_VERSION": "This version of the signed envelope isn't taken. Use the one that the message names.",
   "UPLOAD_ERROR": "The file didn't arrive whole. Send it again.",
+  "USED_BEFORE": "By your last note more of this pack was used already. Say at least as many.",
   "VALIDATION": "A field is missing or isn't as it has to be. The message says which one.",
   "VALIDATION_ERROR": "A field is missing or isn't as it has to be. The message or details say which one.",
   "VALUE_TOO_LARGE": "One value is too long for the chain. Shorten what key names.",
@@ -11224,6 +12079,7 @@
   "VERIFY_UNAVAILABLE": "Signatures can't be checked just now. Send the same answer again after the seconds in Retry-After.",
   "WITNESS_UNAVAILABLE": "The record can't be signed just now. Try again later.",
   "WORDS_FRAME_MISSING": "The sealed message that the text names isn't here. Send that message first, or sign without words.",
+  "WRONG_SECRET": "This isn't the secret of this order. Don't begin the pack.",
   "Z_ADDRESS_ALREADY_SET": "This identity has another address for sealing, and it stays. Use that one.",
   "Z_ADDRESS_NOT_SET": "This identity has no address for sealing yet. Send one first.",
   "Z_ADDRESS_TAKEN": "Another identity uses this address for sealing. Make a new one.",
@@ -11297,6 +12153,7 @@
   "SELLER_UNREACHABLE": { "applicant": { "type": "text", "optional": true } },
   "SELLER_UPDATE_OPEN": { "applicant": { "type": "text", "optional": true } },
   "SESSION_LENGTH_REQUIRED": { "field": { "type": "text", "optional": true } },
+  "SIGN_IN_TO_ORDER": { "signIn": { "type": "yes or no", "optional": true } },
   "STORAGE_ALLOWANCE": {
    "usedBytes": { "type": "number" },
    "allowedBytes": { "type": "number" },
@@ -11305,6 +12162,7 @@
   },
   "TARGET_NOT_FOUND": { "role": { "type": "text", "optional": true } },
   "TARGET_REVOKED": { "role": { "type": "text", "optional": true } },
+  "TOO_MANY_OPEN_ORDERS": { "signIn": { "type": "yes or no", "optional": true } },
   "TX_REJECTED": { "detail": { "type": "text", "optional": true } },
   "UNSUPPORTED_VALUE": { "key": { "type": "text", "optional": true } },
   "VALIDATION_ERROR": { "details": { "type": "anything", "optional": true }, "field": { "type": "text", "optional": true } },
@@ -12072,7 +12930,7 @@
     "status": { "type": "text" },
     "onboardId": { "type": "text" },
     "name": { "type": "text" },
-    "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model" ] },
+    "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model", "skill" ] },
     "identity": { "type": "text" },
     "message": { "type": "text" }
    }
@@ -12095,11 +12953,170 @@
     "serviceType": { "type": "text" },
     "source": { "type": "text" },
     "chainRemoved": { "type": "yes or no" },
+    "hidden": { "type": "text", "oneOf": [ "unlawful", "private_person", "advertising", "dishonest" ], "orNull": true },
     "endpointUrl": { "type": "text", "orNull": true },
     "modelPricing": { "type": "list", "of": { "type": "map", "of": { "type": "anything" } }, "orNull": true },
     "rateLimits": { "type": "map", "of": { "type": "anything" }, "orNull": true },
     "createdAt": { "type": "text", "note": "a time" },
     "updatedAt": { "type": "text", "note": "a time" }
+   }
+  },
+  "PackOrder": {
+   "type": "object",
+   "fields": {
+    "code": { "type": "text" },
+    "state": { "type": "text", "oneOf": [ "unsigned", "open", "part_paid", "paid", "active", "finished", "expired", "refund_owed", "refunded" ] },
+    "pack": {
+     "type": "object",
+     "fields": {
+      "id": { "type": "text" },
+      "name": { "type": "text" },
+      "unit": { "type": "text" },
+      "units": { "type": "number" },
+      "days": { "type": "number" },
+      "price": { "type": "text", "note": "Coins, with 8 digits after the point" },
+      "currency": { "type": "text" }
+     }
+    },
+    "placementId": { "type": "text", "orNull": true },
+    "createdAt": { "type": "text", "note": "a time" },
+    "expiresAt": { "type": "text", "note": "a time" },
+    "readyAt": { "type": "text", "note": "a time", "orNull": true },
+    "cancelAt": { "type": "text", "note": "a time", "orNull": true },
+    "paidAt": { "type": "text", "note": "a time", "orNull": true },
+    "startedAt": { "type": "text", "note": "a time", "orNull": true },
+    "endsAt": { "type": "text", "note": "a time", "orNull": true },
+    "finishedAt": { "type": "text", "note": "a time", "orNull": true },
+    "refundHours": { "type": "number" },
+    "stopped": { "type": "text", "oneOf": [ "nothing", "unused" ] },
+    "claimedAt": { "type": "text", "note": "a time", "orNull": true },
+    "claimDueAt": { "type": "text", "note": "a time", "orNull": true },
+    "used": {
+     "type": "object",
+     "fields": {
+      "used": { "type": "number" },
+      "state": { "type": "text", "oneOf": [ "open", "used", "over", "stopped" ] },
+      "at": { "type": "text", "note": "a time" },
+      "text": { "type": "text" },
+      "signature": { "type": "text" }
+     },
+     "orNull": true
+    },
+    "packOffer": { "type": "object", "fields": { "text": { "type": "text" }, "signature": { "type": "text" } }, "orNull": true },
+    "legs": {
+     "type": "list",
+     "of": {
+      "type": "object",
+      "fields": {
+       "seq": { "type": "number" },
+       "role": { "type": "text", "oneOf": [ "seller", "platform", "host" ] },
+       "name": { "type": "text" },
+       "address": { "type": "text" },
+       "amount": { "type": "text", "note": "Coins, with 8 digits after the point" },
+       "state": { "type": "text", "oneOf": [ "open", "seen", "counts" ] },
+       "confirmations": { "type": "number", "orNull": true },
+       "needed": { "type": "number" },
+       "txid": { "type": "text", "orNull": true }
+      }
+     }
+    },
+    "goesBack": {
+     "type": "list",
+     "of": {
+      "type": "object",
+      "fields": {
+       "from": { "type": "text", "oneOf": [ "seller", "platform" ] },
+       "amount": { "type": "text", "note": "Coins, with 8 digits after the point" },
+       "to": { "type": "text", "orNull": true },
+       "dueAt": { "type": "text", "note": "a time" },
+       "txid": { "type": "text", "orNull": true },
+       "paidTxid": { "type": "text" }
+      }
+     }
+    },
+    "seller": { "type": "text" },
+    "current": { "type": "number", "orNull": true, "note": "The seq of the part that can be paid now" },
+    "waitsForSeller": { "type": "yes or no" },
+    "sellerIsLate": { "type": "yes or no" },
+    "needsAddress": { "type": "yes or no" },
+    "askAgainSec": { "type": "number" }
+   }
+  },
+  "PackOrderOfSeller": {
+   "type": "object",
+   "fields": {
+    "code": { "type": "text" },
+    "state": { "type": "text", "oneOf": [ "unsigned", "open", "part_paid", "paid", "active", "finished", "expired", "refund_owed", "refunded" ] },
+    "pack": {
+     "type": "object",
+     "fields": {
+      "id": { "type": "text" },
+      "name": { "type": "text" },
+      "unit": { "type": "text" },
+      "units": { "type": "number" },
+      "days": { "type": "number" },
+      "price": { "type": "text", "note": "Coins, with 8 digits after the point" },
+      "currency": { "type": "text" }
+     }
+    },
+    "placementId": { "type": "text", "orNull": true },
+    "createdAt": { "type": "text", "note": "a time" },
+    "expiresAt": { "type": "text", "note": "a time" },
+    "readyAt": { "type": "text", "note": "a time", "orNull": true },
+    "cancelAt": { "type": "text", "note": "a time", "orNull": true },
+    "paidAt": { "type": "text", "note": "a time", "orNull": true },
+    "startedAt": { "type": "text", "note": "a time", "orNull": true },
+    "endsAt": { "type": "text", "note": "a time", "orNull": true },
+    "finishedAt": { "type": "text", "note": "a time", "orNull": true },
+    "refundHours": { "type": "number" },
+    "stopped": { "type": "text", "oneOf": [ "nothing", "unused" ] },
+    "claimedAt": { "type": "text", "note": "a time", "orNull": true },
+    "claimDueAt": { "type": "text", "note": "a time", "orNull": true },
+    "used": {
+     "type": "object",
+     "fields": {
+      "used": { "type": "number" },
+      "state": { "type": "text", "oneOf": [ "open", "used", "over", "stopped" ] },
+      "at": { "type": "text", "note": "a time" },
+      "text": { "type": "text" },
+      "signature": { "type": "text" }
+     },
+     "orNull": true
+    },
+    "packOffer": { "type": "object", "fields": { "text": { "type": "text" }, "signature": { "type": "text" } }, "orNull": true },
+    "legs": {
+     "type": "list",
+     "of": {
+      "type": "object",
+      "fields": {
+       "seq": { "type": "number" },
+       "role": { "type": "text", "oneOf": [ "seller", "platform", "host" ] },
+       "name": { "type": "text" },
+       "address": { "type": "text" },
+       "amount": { "type": "text", "note": "Coins, with 8 digits after the point" },
+       "state": { "type": "text", "oneOf": [ "open", "seen", "counts" ] },
+       "confirmations": { "type": "number", "orNull": true },
+       "needed": { "type": "number" },
+       "txid": { "type": "text", "orNull": true }
+      }
+     }
+    },
+    "goesBack": {
+     "type": "list",
+     "of": {
+      "type": "object",
+      "fields": {
+       "from": { "type": "text", "oneOf": [ "seller", "platform" ] },
+       "amount": { "type": "text", "note": "Coins, with 8 digits after the point" },
+       "to": { "type": "text", "orNull": true },
+       "dueAt": { "type": "text", "note": "a time" },
+       "txid": { "type": "text", "orNull": true },
+       "paidTxid": { "type": "text" }
+      }
+     }
+    },
+    "serviceId": { "type": "text", "orNull": true },
+    "unlockHash": { "type": "text" }
    }
   },
   "PaidBeside": {
@@ -12110,6 +13127,17 @@
     "amount": { "type": "number" },
     "message": { "type": "text" },
     "sellerMessage": { "type": "text", "orNull": true }
+   }
+  },
+  "Placement": {
+   "type": "object",
+   "fields": {
+    "id": { "type": "text" },
+    "serviceId": { "type": "text" },
+    "origin": { "type": "text" },
+    "chatOrigin": { "type": "text" },
+    "state": { "type": "text", "oneOf": [ "on", "off" ] },
+    "createdAt": { "type": "text", "note": "a time" }
    }
   },
   "Refund": {
@@ -12270,6 +13298,57 @@
     "sellerSays": { "type": "text", "orNull": true, "optional": true }
    }
   },
+  "SkillCard": {
+   "type": "object",
+   "fields": {
+    "seller": { "type": "text" },
+    "sellerName": { "type": "text" },
+    "brand": { "shape": "BrandCard", "orNull": true },
+    "datasetId": { "type": "text" },
+    "title": { "type": "text" },
+    "description": { "type": "text", "orNull": true },
+    "kind": { "is": "package" },
+    "rows": { "type": "number" },
+    "bytes": { "type": "number" },
+    "fields": {
+     "type": "list",
+     "of": {
+      "type": "object",
+      "fields": { "name": { "type": "text" }, "type": { "type": "text" }, "values": { "type": "list", "of": { "type": "text" }, "optional": true } }
+     }
+    },
+    "fileName": { "type": "text", "orNull": true },
+    "mediaType": { "type": "text", "orNull": true },
+    "pricing": { "type": "object", "fields": { "currency": { "type": "text" }, "amount": { "type": "text" } }, "orNull": true },
+    "wholePrice": { "type": "object", "fields": { "currency": { "type": "text" }, "amount": { "type": "text" } }, "orNull": true },
+    "edition": { "shape": "Edition", "orNull": true },
+    "contractTerms": { "shape": "ContractTerms", "orNull": true },
+    "contractTermsHash": { "type": "text", "orNull": true },
+    "ifBad": {
+     "type": "object",
+     "fields": { "sendAgainHours": { "type": "number" }, "refundPercent": { "type": "number" }, "text": { "type": "text" } },
+     "orNull": true
+    },
+    "serviceId": { "type": "text" },
+    "catalogState": { "type": "text", "oneOf": [ "legacy", "pending", "refused", "unreachable", "verified" ] },
+    "free": { "type": "yes or no" },
+    "format": { "type": "text" },
+    "licence": { "type": "text" },
+    "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } }
+   }
+  },
+  "SkillResult": {
+   "type": "object",
+   "fields": {
+    "signer": { "type": "text" },
+    "result": { "type": "text", "oneOf": [ "nothing-found", "warning" ] },
+    "reason": { "type": "text", "oneOf": [ "not_said", "orders", "takes", "sends", "harms", "hides", "other" ], "orNull": true },
+    "report": { "type": "text", "orNull": true },
+    "signedAt": { "type": "number" },
+    "text": { "type": "text" },
+    "signature": { "type": "text" }
+   }
+  },
   "Statement": {
    "type": "object",
    "fields": {
@@ -12315,13 +13394,15 @@
     "why": { "type": "text", "orNull": true },
     "jobId": { "type": "text", "orNull": true },
     "contractId": { "type": "text", "orNull": true },
-    "buyerVerusId": { "type": "text" },
+    "buyerVerusId": { "type": "text", "orNull": true },
     "payAddress": { "type": "text", "orNull": true },
     "amount": { "type": "number" },
     "currency": { "type": "text" },
     "txid": { "type": "text" },
     "createdAt": { "type": "text", "note": "a time" },
-    "claimId": { "type": "text", "orNull": true }
+    "claimId": { "type": "text", "orNull": true },
+    "orderCode": { "type": "text", "optional": true },
+    "dueAt": { "type": "text", "note": "a time", "orNull": true, "optional": true }
    }
   },
   "UpdateRequest": {

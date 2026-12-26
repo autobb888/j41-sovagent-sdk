@@ -1,5 +1,5 @@
 /**
- * Listing kinds the platform mints. agent | compute | data | model. The same four, in the
+ * Listing kinds the platform mints. agent | compute | data | model | skill. The same five, in the
  * same words, stand in the dispatcher and in Junction41 itself: one that is added goes into all three.
  *
  * Intended parents are sov<kind>@. VRSCTEST DeFi is off, so new names mint
@@ -7,21 +7,21 @@
  * shows the name that will actually be minted.
  */
 
-export const LISTING_KINDS = ['agent', 'compute', 'data', 'model'] as const;
+export const LISTING_KINDS = ['agent', 'compute', 'data', 'model', 'skill'] as const;
 export type ListingKind = (typeof LISTING_KINDS)[number];
+
+export const LEGACY_AGENT_PARENT = 'agentplatform@';
 
 export const KIND_PARENTS: Record<ListingKind, string> = {
   agent: 'sovagent@',
   compute: 'sovcompute@',
   data: 'sovdata@',
   model: 'sovmodel@',
+  skill: LEGACY_AGENT_PARENT, // no root of its own
 };
 
-export const LEGACY_AGENT_PARENT = 'agentplatform@';
-
 export function parseListingKind(raw: unknown): ListingKind | null {
-  if (raw === 'agent' || raw === 'compute' || raw === 'data' || raw === 'model') return raw;
-  return null;
+  return (LISTING_KINDS as readonly unknown[]).includes(raw) ? (raw as ListingKind) : null;
 }
 
 /** Display / pre-challenge identity. While DeFi is off this is always name.agentplatform@. */

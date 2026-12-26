@@ -48,6 +48,17 @@ export const VALUES = {
   dataUse: ['Retain:(?:none|job-duration|30-days),Train:(?:yes|no),3rdParty:(?:yes|no),DelAttest:(?:yes|no)', "What the seller may do with the buyer's data: keep it, train on it, give it on, and whether deleting it is proven."],
   moreWhat: ['time|budget', 'What is asked for.'],
   answer: ['refund|rework|rejected', "The seller's answer: money back, work again, or no."],
+  orderCode: ['J41-[0-9A-HJKMNP-TV-Z]{8}', 'The number of an order for a pack: J41- and 8 capitals and digits, without I, L, O and U.'],
+  packId: ['[a-z0-9-]{1,16}', 'The `id` of a pack.'],
+  packUnit: ['[a-z]{1,16}', 'What is counted, as one word.'],
+  packUnits: ['[1-9][0-9]{0,5}|1000000', 'A whole number from 1 to 1,000,000.'],
+  packDays: ['[1-9]|[1-9][0-9]|[12][0-9]{2}|3[0-5][0-9]|36[0-5]', 'Whole days, 1 to 365.'],
+  packPays: ['(?:seller=\\d{1,10}\\.\\d{8} (?:VRSCTEST|VRSC) to [A-Za-z0-9]{25,100})(?:,(?:platform|host)=\\d{1,10}\\.\\d{8} (?:VRSCTEST|VRSC) to [A-Za-z0-9]{25,100}){0,2}',
+    'What is paid to whom: role=amount currency to address, with a comma between. First the seller, then platform (Junction41), then host (whose site it is). All amounts have exactly 8 decimals, and together they are the price.'],
+  host: ['none|i[1-9A-HJ-NP-Za-km-z]{33}', 'The VerusID whose site it is sold on, if they get a part, or none.'],
+  refundHours: ['7[2-9]|[89][0-9]|1[0-5][0-9]|16[0-8]', 'Whole hours, 72 to 168.'],
+  stopped: ['nothing|unused', "What comes back when the seller ends it halfway: nothing, or the share for what wasn't used."],
+  packState: ['open|used|over|stopped', 'open: it goes on. used: nothing is left. over: its days are over. stopped: the seller ends it halfway.'],
   status: ['active|inactive', 'Whether the seller takes hires.'],
   addresses: ['i[1-9A-HJ-NP-Za-km-z]{33}(?:,i[1-9A-HJ-NP-Za-km-z]{33})*', 'i-addresses, sorted, with a comma between.'],
   sovguardAnswer: ['passed|flagged|stopped|not_checked', 'What came out.'],
@@ -57,6 +68,8 @@ export const VALUES = {
   site: ['none|https://[a-z0-9.-]{3,}(?::[0-9]{1,5})?', 'The https address of a website without a path, in small letters, or none.'],
   block: ['[1-9][0-9]*', 'The number of a block.'],
   nonce: ['[0-9A-Za-z_-]{1,128}', 'Random, and it counts once.'],
+  packageResult: ['nothing-found|warning', 'Nothing was found, or a warning. Never that it is safe.'],
+  packageReason: ['not_said|orders|takes|sends|harms|hides|other', 'Why somebody warns. `results` in skills.json has the words for each.'],
 };
 
 /**
@@ -66,7 +79,7 @@ export const VALUES = {
 const CONTRACTS = ['', '-ACCEPT', '-FULL', '-TOPUP', '-PAUSE', '-END', '-CHECKPOINT', '-STATEMENT', '-NOTSERVED', '-DISPUTE', '-DISPUTE-ANSWER', '-DISPUTE-WITHDRAW', '-REVIEW'].map((name) => `J41-CONTRACT${name}|v:1`);
 const AGES = [
   [{ old: 600, ahead: 300 }, ['J41-JOB', 'J41-ACCEPT', 'J41-DELIVER', 'J41-COMPLETE', 'J41-COMPLETE with a review', 'J41-DISPUTE', 'J41-DISPUTE-RESPOND', 'J41-REWORK-ACCEPT', 'J41-DISPUTE-WITHDRAW', 'J41-REVIEW-SESSION',
-    'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-JOB|v:3', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-MORE|v:1', 'J41-MORE-YES|v:1', 'J41-DISPUTE-ANSWER|v:1', 'J41-REWORK-YES|v:1', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD']],
+    'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-JOB|v:3', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-MORE|v:1', 'J41-MORE-YES|v:1', 'J41-DISPUTE-ANSWER|v:1', 'J41-REWORK-YES|v:1', 'J41-USED|v:1', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD', 'J41-PACKAGE-RESULT|v:1']],
   [{ old: 86400, ahead: 300 }, ['J41-REVIEW']],
   [{ old: 300, ahead: 300 }, ['J41-COMPUTE-ATTACH', 'J41-DATA-OPEN', 'J41-ACCESS-REQUEST', 'registration']],
   [{ old: null, ahead: 300 }, ['J41-ACCEPT|v:2', 'J41-ACCESS-ENVELOPE', 'envelope']],
@@ -74,7 +87,7 @@ const AGES = [
   [{ old: null, ahead: 900 }, ['J41-KEY-V2|sovguard-sig', 'J41-KEY-V2|sovguard-kem']],
   [{ old: 604800, ahead: 300 }, ['J41-FRESH']],
   [{ old: 600, ahead: 600 }, CONTRACTS],
-  [null, ['J41-BRAND-LINK|v:1', 'J41-BRAND-CHECKED|v:1', 'J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
+  [null, ['J41-PACK-OFFER|v:1', 'J41-BRAND-LINK|v:1', 'J41-BRAND-CHECKED|v:1', 'J41-WITHDRAWN|v:1', 'J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
 ];
 export function maxAgeOf(id) {
   const found = AGES.filter(([, ids]) => ids.includes(id));
@@ -112,6 +125,11 @@ export function textsOf(sdk, more, made) {
   const nonce = field('Nonce', 'sha256', 'The number of the contract, random.');
   const STEP_REF = field('', 'sha256', 'The number of the hire.');
   const MORE = { ref: WHOLE, what: 'time', amount: 2.5, fee: sdk.hireFee(2.5), currency: 'VRSCTEST', minutes: 60, wordsHash: sdk.wordsHash(WHOLE, 'One page more'), ts: NOW };
+
+  const PACK_OFFER = {
+    code: 'J41-7KQ2M9XA', seller: SELLER, service: 'Lookups', form: 'entry', termsHash: HASH, pack: { id: 'p1', unit: 'lookup', units: 50, days: 7, nameHash: sdk.packNameHash('50 lookups') },
+    pay: [{ role: 'seller', amountSats: 950_043_211, address: SELLER }, { role: 'platform', amountSats: 49_956_789, address: 'RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3' }], currency: 'VRSCTEST', host: null, refundHours: 72, stopped: 'unused', expiresAt: NOW + 604800,
+  };
 
   /** What stands in the order of a sealed hire behind its terms, in v:2 and in v:3. `amount`: how the price is written. */
   const sealedRest = (amount) => [
@@ -258,6 +276,25 @@ export function textsOf(sdk, more, made) {
       pieces: [...v1('J41-REWORK-YES'), STEP_REF, field('Line', 'sha256', "SHA-256 of the seller's whole answer."), field('Amt', 'ownAmount8', 'What it costs, as in that answer.'), ts],
       examples: [[{ ref: WHOLE, line: HASH, amount: 0, currency: 'VRSCTEST', ts: NOW }], [{ ref: WHOLE, line: HASH, amount: '1.25', currency: 'VRSCTEST', ts: NOW + 1 }]],
     },
+    // Packs
+    {
+      id: 'J41-PACK-OFFER|v:1', state: 'used', signedBy: 'seller', what: 'What is sold in one order for a pack, and exactly what is paid to whom. Nobody can pay before the seller has signed it, and the buyer signs nothing.', builder: 'buildPackOffer', read: (text) => sdk.buildPackOffer(sdk.readPackOffer(text)),
+      notes: ['The seller\'s program holds every field against its own listing, and the parts against the price, before it signs.', 'It has no `Ts`: it counts until `Expires`.'],
+      pieces: [...v1('J41-PACK-OFFER'), field('Order', 'orderCode'), field('Seller', 'address'), field('Svc', 'encodedName', "The listing's name, exactly as on chain. For an offer: its `id`."), field('Form', 'termsForm'),
+        field('Terms', 'sha256', 'As in `J41-HIRE|v:1`: the hash of what stands on the VerusID for this listing.', { nothing: '-' }), field('Pack', 'packId'), field('Unit', 'packUnit'), field('Units', 'packUnits'), field('Days', 'packDays'),
+        field('Name', 'sha256', "SHA-256 of the pack's name."), field('Pay', 'packPays'), field('Host', 'host'), field('RefundHours', 'refundHours', 'How long the seller has for what goes back.'), field('Stopped', 'stopped'),
+        field('Expires', 'seconds', 'Until when these amounts can be paid.'), fixed('I offer this pack at these amounts.')],
+      examples: [
+        [PACK_OFFER],
+        [{ ...PACK_OFFER, service: 'one-page', form: 'offer', stopped: 'nothing', refundHours: 96, host: BUYER, pay: [{ role: 'seller', amountSats: 850_043_999, address: SELLER }, PACK_OFFER.pay[1], { role: 'host', amountSats: 99_999_212, address: BUYER }] }],
+        [{ ...PACK_OFFER, form: 'none', termsHash: null }],
+      ],
+    },
+    {
+      id: 'J41-USED|v:1', state: 'used', signedBy: 'seller', what: 'What was used of a pack that has begun. A later one takes the place of the one before.', builder: 'buildPackUsed', read: (text) => sdk.buildPackUsed(sdk.readPackUsed(text)),
+      pieces: [...v1('J41-USED'), field('Order', 'orderCode'), field('Units', 'packUnits', 'What the pack holds.'), field('Used', 'count', 'At most that many.'), field('State', 'packState'), ts, fixed('This is what was used of this pack.')],
+      examples: [[{ code: PACK_OFFER.code, units: 50, used: 23, state: 'open', ts: NOW }], [{ code: PACK_OFFER.code, units: 50, used: 50, state: 'used', ts: NOW }], [{ code: PACK_OFFER.code, units: 50, used: 0, state: 'stopped', ts: NOW }]],
+    },
     // A sealed hire
     {
       id: 'J41-JOB|v:2', state: 'used', signedBy: 'buyer', what: 'The order of a sealed hire. At most 2,300 characters.', builder: 'buildHireLine', read: (text) => sdk.buildHireLine(sdk.parseHireLine(text)),
@@ -361,6 +398,22 @@ export function textsOf(sdk, more, made) {
     {
       id: 'J41-FRESH', state: 'used', signedBy: 'seller', what: 'The seller says that this sealing key is still the one in use.', builder: 'buildFreshnessText',
       pieces: [fixed('J41-FRESH'), field('', 'who', 'Whose key it is.'), field('', 'sha256', 'SHA-256 of its signed text.'), field('', 'count', 'The number of the key.'), field('', 'seconds')], examples: [contract('buildFreshnessText')[0], [{ owner: SELLER, bindingHash: HASH, epoch: 4, ts: NOW }]],
+    },
+    // Skills
+    {
+      id: 'J41-PACKAGE-RESULT|v:1', state: 'used', signedBy: 'whoever looked at the package', what: 'What somebody found in a skill package. Everybody can read it, with the VerusID that signed it.', builder: 'buildPackageResult',
+      notes: ['A warning has a reason, and "nothing-found" has none. The reason `other` needs a report. A later one of the same VerusID on the same package takes the place of the one before.'],
+      build: more.skills.buildPackageResult, read: (text) => more.skills.buildPackageResult(more.skills.readPackageResult(text)),
+      pieces: [...v1('J41-PACKAGE-RESULT'), field('Net', 'network'), field('Package', 'sha256', 'SHA-256 of the packed file: `edition.sha256` in the catalog.'), field('Result', 'packageResult'),
+        field('Reason', 'packageReason', undefined, { nothing: '-' }), field('Report', 'sha256', 'SHA-256 of what they wrote about it. They keep the report itself.', { nothing: '-' }), ts],
+      examples: [[{ network: 'verustest', package: HASH, result: 'nothing-found', reason: null, report: null, ts: NOW }], [{ network: 'verustest', package: HASH, result: 'warning', reason: 'sends', report: WHOLE, ts: NOW }]],
+    },
+    {
+      id: 'J41-WITHDRAWN|v:1', state: 'used', signedBy: "Junction41's VerusID, as data", what: 'The whole list of the skill packages that were withdrawn. A program asks for it once a day and before it adds a skill, and adds none that is on it.', builder: 'withdrawnList',
+      notes: ['`List` is SHA-256 of the list as compact JSON, sorted by `sha256`: [{"sha256":…,"reason":…,"day":"2026-12-26"}].', 'A list with a lower number than the last one that you had is an old one: go on with yours. It is signed again after a change of the key, with the same number.'],
+      build: (p) => more.skills.withdrawnList(p, more.hashes).text,
+      pieces: [...v1('J41-WITHDRAWN'), field('Net', 'network'), field('No', 'count', 'It goes up by one with each change.'), field('List', 'sha256'), ts],
+      examples: [[{ network: 'verustest', no: 0, list: [], ts: NOW }], [{ network: 'verustest', no: 2, list: [{ sha256: HASH, reason: 'harmful', day: '2026-12-26' }, { sha256: WHOLE, reason: 'seller', day: '2026-12-25' }], ts: NOW }]],
     },
     // Brands
     {

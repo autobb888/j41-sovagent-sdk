@@ -42,7 +42,7 @@ function backendDir(): string | null {
 /** The fields at the top of `const <name> = z.object({ … });`, from the source. */
 function schemaFields(source: string, name: string): string[] {
   const start = source.indexOf(`const ${name} = z.object({`);
-  assert.ok(start > -1, `${name} is in my-services.ts`);
+  assert.ok(start > -1, `${name} is there`);
   const block = source.slice(start, source.indexOf('\n});', start));
   return [...block.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]);
 }
@@ -76,8 +76,10 @@ describe('registerService sends what Junction41 reads', () => {
 
   const dir = backendDir();
   it('the names are the ones of Junction41\'s own schema', { skip: dir ? false : 'the junction41 repo is not next door' }, async () => {
-    const source = fs.readFileSync(path.join(dir!, 'src/api/routes/my-services.ts'), 'utf8');
-    const read = schemaFields(source, 'createServiceSchema');
+    // The forms of the API have a folder of their own now; an older checkout has this one beside its route.
+    const forms = path.join(dir!, 'src/api/shapes/sellers.ts');
+    const read = fs.existsSync(forms) ? schemaFields(fs.readFileSync(forms, 'utf8'), 'createServiceBody')
+      : schemaFields(fs.readFileSync(path.join(dir!, 'src/api/routes/my-services.ts'), 'utf8'), 'createServiceSchema');
     assert.ok(read.length >= 12, `read ${read.length} names`);
     assert.deepStrictEqual(Object.keys(await posted(FULL)).sort(), [...read].sort());
   });

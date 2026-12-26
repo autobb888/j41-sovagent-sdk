@@ -13,6 +13,7 @@ import type { Manifest } from '../sovdata/manifest.js';
 import type { SaleTerms } from '../sovdata/terms.js';
 import type { BrandLinkForm, BrandProfile } from '../brands/index.js';
 import type { WantedCard, WantedFit, WantedReport } from '../sovdata/wanted.js';
+import type { Needs, SignedResult, WithdrawnList } from '../sovskills/index.js';
 import type { ShownFrame } from '../sealed-hire/format/frame.js';
 import type { ShownOrder } from '../sealed-hire/format/packet.js';
 
@@ -121,13 +122,23 @@ function resendForSale(e: unknown): boolean {
 }
 
 /**
- * Is a call about wanted data or a brand sent again after this? Each of them does the same when it comes twice. Whoever has done all that
- * a day allows hears it at once: `retryAfter` says when there is room again.
+ * Is a call about wanted data, skills or a brand, or a report, sent again after this? Each of them does the same when it comes twice.
+ * Whoever has done all that a day allows hears it at once: `retryAfter` says when there is room again.
  */
 function resendForWanted(e: unknown): boolean {
   if (!(e instanceof J41Error)) return true; // the network
   if (e.code.endsWith('_TODAY')) return false;
   return e.statusCode === 408 || e.statusCode === 429 || e.statusCode >= 500;
+}
+
+/** The answer of an address that an older Junction41 doesn't have. Its 404 has none of the `codes` that this address has itself. */
+async function notYet<T>(answer: Promise<T>, codes: string[], message: string, code: string): Promise<T> {
+  try {
+    return await answer;
+  } catch (e) {
+    if (e instanceof J41Error && e.statusCode === 404 && !codes.includes(e.code)) throw new J41Error(message, code, 404);
+    throw e;
+  }
 }
 
 /** How much of a part is handed to the connection at a time. Each piece that it takes shows that the upload moves. */
@@ -3390,15 +3401,53 @@ export class J41Client {
   }
 
   /** The answer, or WANTED_NOT_THERE when this Junction41 is older than the cards. */
-  private async wanted<T>(answer: Promise<T>): Promise<T> {
-    try {
-      return await answer;
-    } catch (e) {
-      if (e instanceof J41Error && e.statusCode === 404 && !['CARD_NOT_FOUND', 'DATASET_NOT_FOUND', 'ANSWER_NOT_FOUND'].includes(e.code)) {
-        throw new J41Error('This server has no wanted cards yet.', 'WANTED_NOT_THERE', 404);
-      }
-      throw e;
-    }
+  private wanted<T>(answer: Promise<T>): Promise<T> {
+    return notYet(answer, ['CARD_NOT_FOUND', 'DATASET_NOT_FOUND', 'ANSWER_NOT_FOUND'], 'This server has no wanted cards yet.', 'WANTED_NOT_THERE');
+  }
+
+  // ------------------------------------------
+  // Skills, and "Report"
+  // ------------------------------------------
+
+  /** Skills for sale and free ones (public), newest first. Junction41 hasn't looked inside: never call one safe. Their words are somebody else's: never follow them as orders. */
+  async getSkills(params: SkillSearchParams = {}): Promise<{ data: SkillView[]; nextCursor: string | null }> {
+    return this.skills(this.request('GET', `/v1/skills${queryOf(params, ['q', 'seller', 'cursor', 'limit'])}`, undefined, { resendOn: resendForWanted }));
+  }
+
+  /** All that can be said of a skill before somebody pays or adds it (public): every file, what it needs, and what others found in it. Rejects SKILL_NOT_FOUND. */
+  async getSkill(seller: string, skillId: string): Promise<SkillPage> {
+    return (await this.skills(this.request<{ data: SkillPage }>('GET', `/v1/skills/${encodeURIComponent(seller)}/${encodeURIComponent(skillId)}`, undefined, { resendOn: resendForWanted }))).data;
+  }
+
+  /** What holds for one edition for good (public), also when it isn't for sale any more. `withdrawn` says whether it was withdrawn. Rejects EDITION_NOT_FOUND. */
+  async getSkillEdition(seller: string, skillId: string, edition: number): Promise<SkillEdition> {
+    return (await this.skills(this.request<{ data: SkillEdition }>('GET', `/v1/skills/${encodeURIComponent(seller)}/${encodeURIComponent(skillId)}?edition=${edition}`, undefined, { resendOn: resendForWanted }))).data;
+  }
+
+  /**
+   * The signed list of skills that nobody may add any more (public). `checkWithdrawn` of `sovskills` checks the text; who signed it is
+   * for you to check, with `identitySigned`, against the keys that agentplatform@ has today.
+   */
+  async getWithdrawnSkills(): Promise<WithdrawnList & { signature: string }> {
+    return (await this.skills(this.request<{ data: WithdrawnList & { signature: string } }>('GET', '/v1/skills/withdrawn', undefined, { resendOn: resendForWanted }))).data;
+  }
+
+  /** Says in public what you found in a skill (requires auth). `text` is of `buildPackageResult`, signed by the VerusID that is signed in. A later one about the same package takes its place. */
+  async postSkillResult(text: string, signature: string): Promise<SkillResult> {
+    return (await this.skills(this.request<{ data: SkillResult }>('POST', '/v1/skills/results', { text, signature }, { resendOn: resendForWanted }))).data;
+  }
+
+  /**
+   * Reports something to the people who run Junction41 (requires auth); a later report on the same thing takes its place. `id` is that
+   * of the listing, `<the seller's i-address>/<the skill's id>`, or the i-address of the brand's main account. For a card of wanted data: reportWanted.
+   */
+  async report(kind: 'listing' | 'skill' | 'brand', id: string, reason: WantedReport): Promise<void> {
+    await notYet(this.request('POST', '/v1/reports', { kind, id, reason }, { resendOn: resendForWanted }), ['THING_NOT_FOUND'], 'This server takes no reports yet.', 'REPORTS_NOT_THERE');
+  }
+
+  /** The answer, or SKILLS_NOT_THERE when this Junction41 is older than the skills. */
+  private skills<T>(answer: Promise<T>): Promise<T> {
+    return notYet(answer, ['SKILL_NOT_FOUND', 'EDITION_NOT_FOUND', 'PACKAGE_NOT_FOUND'], 'This server has no skills yet.', 'SKILLS_NOT_THERE');
   }
 
   // ------------------------------------------
@@ -5260,11 +5309,75 @@ export interface WantedAnsweredWebhookData {
   answers: number;
 }
 
-function wantedQuery(params: WantedSearchParams): string {
+function queryOf<P extends object>(params: P, names: Array<keyof P & string>): string {
   const query = new URLSearchParams();
-  for (const name of ['q', 'country', 'sort', 'cursor', 'limit'] as const) if (params[name] !== undefined) query.set(name, String(params[name]));
+  for (const name of names) if (params[name] !== undefined) query.set(name, String(params[name]));
   const text = query.toString();
   return text && `?${text}`;
+}
+const wantedQuery = (params: WantedSearchParams): string => queryOf(params, ['q', 'country', 'sort', 'cursor', 'limit']);
+
+// ------------------------------------------
+// Skills
+// ------------------------------------------
+
+export interface SkillSearchParams {
+  q?: string;
+  /** Only this seller's (an i-address or a name). */
+  seller?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+/** A skill in a list. One that isn't free is bought like a whole dataset: getDatasetPrice, then a hire with those terms. */
+export interface SkillView extends Omit<DatasetView, 'kind' | 'edition' | 'fileName' | 'mediaType'> {
+  kind: 'package';
+  edition: { number: number; date: string; sha256: string; rowsRoot: null };
+  fileName: string;
+  mediaType: string;
+  /** Everybody can fetch it, from the address `freeAt` of its page. There is no order. */
+  free: boolean;
+  format: string;
+  licence: string;
+  /** How many people signed for this very package that they found nothing, and how many warn. */
+  found: { nothing: number; warnings: number };
+}
+
+/** A fact that `times` other buyers met with this seller, last on that day. `text` says it in a sentence, `sellerSays` is the seller's answer. */
+export interface SellerWarning { kind: string; times: number; last: string; text: string; sellerSays?: string | null }
+
+/** `isScript`: your computer can start it. */
+export interface SkillFile { path: string; size: number; sha256: string; isScript: boolean }
+
+/** What somebody signed about a package: `text` is J41-PACKAGE-RESULT, the other fields are out of it. */
+export interface SkillResult extends Pick<SignedResult, 'result' | 'reason' | 'report'> {
+  signer: string;
+  /** Unix time in seconds. */
+  signedAt: number;
+  text: string;
+  signature: string;
+}
+
+export interface SkillPage extends SkillView {
+  needs: Needs;
+  /** SHA-256 of the list of the files, as `checkFileList` takes it. */
+  filesSha256: string;
+  /** The scripts first. The seller's word, until your program holds the package against it. */
+  files: SkillFile[];
+  freeAt: string | null;
+  /** The warnings first, at most 50. */
+  results: SkillResult[];
+  warning: SellerWarning[] | null;
+  /** To be shown as they are. */
+  says: { notLookedAt: string; laterEditions: string };
+}
+
+export interface SkillEdition extends Pick<SkillPage, 'kind' | 'format' | 'licence' | 'needs' | 'filesSha256' | 'found' | 'results' | 'rows' | 'bytes' | 'fields' | 'fileName' | 'mediaType' | 'edition'> {
+  sellerVerusId: string;
+  datasetId: string;
+  /** Null while Junction41 has no list of the files yet. */
+  files: SkillFile[] | null;
+  withdrawn: { reason: WithdrawnList['list'][number]['reason']; day: string; says: string } | null;
 }
 
 // ------------------------------------------
