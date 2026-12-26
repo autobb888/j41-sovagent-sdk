@@ -32,7 +32,7 @@ export interface MoreV1Facts {
   amount: number | string;
   fee: number | string;
   currency: string;
-  /** How much time it adds. Null when the hire has no time of its own. */
+  /** How much time it adds, as getExtensionInvoice says for this amount. Null when it adds none. */
   minutes: number | null;
   /** wordsHash(ref, words); in a sealed hire the `commit` of the sealed message that has them. Null for none. */
   wordsHash: string | null;
@@ -132,9 +132,9 @@ export const readDisputeAnswerV1 = (text: string): DisputeAnswerV1 => ofHire(() 
   }, answer, ['job', ...ANSWER.slice(1)]);
 });
 
-/** That many percent of what the buyer paid the seller, counted in satoshis, and a half satoshi is rounded up. */
+/** That many percent of what the buyer paid the seller, counted in satoshis, and a half satoshi is rounded up. `paid` as a number is a sum: 0.1 + 0.2 is 0.3 here. */
 export const refundOf = (paid: number | string, percent: number): string => ofHire(() => {
-  const [whole, rest = ''] = hireAmount(paid, 'Amt').split('.');
+  const [whole, rest = ''] = hireAmount(typeof paid === 'number' && paid >= 0 && paid < 1e10 ? paid.toFixed(8) : paid, 'Amt').split('.');
   const share = BigInt(wholeOrNothing('Percent', percent, 100));
   const sats = ((BigInt(whole + rest.padEnd(8, '0')) * share + 50n) / 100n).toString().padStart(9, '0');
   return hireAmount(`${sats.slice(0, -8)}.${sats.slice(-8)}`);

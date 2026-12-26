@@ -89,8 +89,9 @@ test('each field in its place: none missing, none twice, none unknown, no other 
 });
 
 test('what comes back is counted in satoshis, and a half satoshi is rounded up', () => {
-  for (const [paid, percent, back] of [[2.5, 40, '1'], ['0.00000001', 50, '0.00000001'], ['0.00000001', 49, '0'], ['1.23456789', 33, '0.4074074'], ['0.07', 7, '0.0049'], ['9999999999.12345678', 100, '9999999999.12345678'], [0, 100, '0']] as const) {
+  for (const [paid, percent, back] of [[2.5, 40, '1'], ['0.00000001', 50, '0.00000001'], ['0.00000001', 49, '0'], ['1.23456789', 33, '0.4074074'], ['0.07', 7, '0.0049'], ['9999999999.12345678', 100, '9999999999.12345678'], [0, 100, '0'], [0.1 + 0.2, 100, '0.3']] as const) {
     assert.equal(refundOf(paid, percent), back, `${paid} ${percent}`);
   }
+  for (const paid of [-1, NaN, 1e10, '1.123456789']) assert.throws(() => refundOf(paid, 50), refused('HIRE_VALUE', 'Amt'));
   for (const percent of [0, 101, 1.5]) assert.throws(() => refundOf(1, percent), refused('HIRE_VALUE', 'Percent'));
 });
