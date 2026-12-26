@@ -34,6 +34,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   the hash of what stands for it on the VerusID, price and fee with up to eight decimals, the address that is paid, and for each side whether
   Junction41's SovGuard reads what comes in to it. `buildHireV1`, `readHireV1`, `hireRef` (its hash is the number of the hire), `hireFee`, `wordsHash`,
   `buildHireAcceptV1`, `readHireAcceptV1`; `scripts/export-hire-texts.mjs` hands the file to other programs.
+- The order of a sealed hire says what its terms are made of with `form` in `buildHireLine`: `J41-JOB|v:3`. Without `form` it is `v:2`, byte for byte as before.
 - `reads` in the settings of `J41Client` and `J41Agent`: the new texts that a program reads, each by a word (`hire-1`), said with every request in the
   header `X-J41-Reads`. Only a program that says so gets a new order, and only then `createJob` signs one, for a seller who reads it too. Without it nothing changes.
   `Service.reads` and `AgentDetail.reads` say what a seller's program reads.

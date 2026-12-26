@@ -90,7 +90,35 @@ test('each field in its place: none missing, none twice, none unknown, no other 
 test('the line of a readable hire is told apart, and so is another version', () => {
   const readable = buildJobRequestMessage({ sellerVerusId: SELLER, description: 'x', amount: 1, currency: 'VRSCTEST', timestamp: 1 });
   assert.throws(() => parseHireLine(readable), refused('HIRE_LINE_READABLE'));
-  assert.throws(() => parseHireLine(LINE.replace('|v:2|', '|v:3|')), refused('HIRE_LINE_VERSION'));
+  assert.throws(() => parseHireLine(LINE.replace('|v:2|', '|v:4|')), refused('HIRE_LINE_VERSION'));
+});
+
+const NEW = { ...FACTS, form: 'entry' as const };
+const LINE3 = LINE.replace('|v:2|', '|v:3|').replace('|Svc:Code review|Terms:', '|Svc:Code review|Form:entry|Terms:');
+test('v:3 says what its terms are made of, in the same three fields as J41-HIRE; the rest is as in v:2', () => {
+  assert.equal(buildHireLine(NEW), LINE3);
+  assert.deepEqual(parseHireLine(LINE3), { ...parseHireLine(LINE), form: 'entry' });
+  assert.equal('form' in parseHireLine(LINE), false);
+  const offer = { ...NEW, form: 'offer' as const, service: 'code-review' };
+  assert.equal(buildHireLine(offer), LINE3.replace('Svc:Code review|Form:entry', 'Svc:code-review|Form:offer'));
+  assert.deepEqual([parseHireLine(buildHireLine(offer)).form, parseHireLine(buildHireLine(offer)).service], ['offer', 'code-review']);
+  const none = { ...NEW, form: 'none' as const, termsHash: null };
+  assert.equal(parseHireLine(buildHireLine(none)).termsHash, null);
+  assert.equal(jobRef(LINE3), createHash('sha256').update('j41/v2/job-ref').update(LINE3).digest('hex'));
+});
+
+test('in v:3 only an order for something that is on no chain has no terms, an offer is named by its id, and the coin by its name', () => {
+  assert.throws(() => buildHireLine({ ...NEW, termsHash: null }), refused('HIRE_VALUE', 'Terms'));
+  assert.throws(() => buildHireLine({ ...NEW, form: 'none' }), refused('HIRE_VALUE', 'Terms'));
+  assert.throws(() => buildHireLine({ ...NEW, form: 'offer' }), refused('HIRE_VALUE', 'Svc'));
+  assert.throws(() => buildHireLine({ ...NEW, currency: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq' }), refused('HIRE_VALUE', 'Amt'));
+  assert.throws(() => buildHireLine({ ...FACTS, termsHash: null }), refused('HIRE_VALUE', 'Terms'));
+  assert.throws(() => parseHireLine(LINE3.replace(h64('1a'), '-')), refused('HIRE_LINE', 'Terms'));
+  assert.throws(() => parseHireLine(LINE3.replace('Form:entry', 'Form:other')), refused('HIRE_LINE', 'Form'));
+  assert.throws(() => parseHireLine(LINE3.replace('|v:3|', '|v:2|')), refused('HIRE_LINE'));
+  assert.throws(() => parseHireLine(LINE.replace('|v:2|', '|v:3|')), refused('HIRE_LINE'));
+  const parts = LINE3.split('|');
+  for (let i = 0; i < parts.length; i++) assert.throws(() => parseHireLine(parts.filter((_, j) => j !== i).join('|')), refused('HIRE_LINE'), `without ${parts[i]}`);
 });
 
 const WRONG: Array<[string, string, string]> = [
