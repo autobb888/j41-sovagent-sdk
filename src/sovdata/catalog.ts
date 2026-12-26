@@ -5,8 +5,12 @@
  *   {"v":1,"datasets":[{datasetId, title, description, kind, rows, bytes, fields, pricing?, wholePrice?, edition,
  *                       contractTerms?, fileName?, mediaType?, status}]}
  *
- * One bad record refuses the whole catalog. So does a key that nobody knows, because a program that passed over it would
- * read another catalog than one that didn't.
+ * One bad record refuses the whole catalog. In version 1 so does a key that nobody knows, because a program that passed over
+ * it would read another catalog than one that didn't.
+ *
+ * Version 2 lists skill packages too: {… kind:"package", rows:0, fields:[], wholePrice or free:true, format, licence, needs,
+ * filesSha256}. The catalog can grow without another version: a reader passes over a kind and over a key of an entry that it
+ * doesn't know, says which (`passedOver`), and acts on neither. Who writes one looks there for a key with a mistake in it.
  */
 import { toHex } from './bytes.js';
 import type { Hashes } from './hashes.js';
@@ -35,13 +39,13 @@ export interface Edition {
   rowsRoot?: string;
 }
 
-/** A dataset has a price for a row, a price for the whole, or both. A file is only sold whole. */
+/** A dataset has a price for a row, a price for the whole, or both. A file and a package are only sold whole. */
 export interface CatalogDataset {
   datasetId: string;
   title: string;
   description: string;
-  kind: 'rows' | 'file';
-  /** 0 for a file. */
+  kind: 'rows' | 'file' | 'package';
+  /** 0 for a file and a package. */
   rows: number;
   /** What a whole purchase delivers. */
   bytes: number;
@@ -52,19 +56,34 @@ export interface CatalogDataset {
   edition: Edition;
   /** As written in the file. They parse as the contract terms of data. */
   contractTerms?: unknown;
-  /** Only a file has these two, and it always has them. */
+  /** Only a file and a package have these two, and they always have them. */
   fileName?: string;
   mediaType?: string;
   status: 'active' | 'retired';
+  /** The rest only a package has. A free one has this and no wholePrice: everybody can fetch it from the seller. */
+  free?: true;
+  /** What kind of package it is, such as `skill-md`. */
+  format?: string;
+  /** What the seller allows whoever gets it. */
+  licence?: string;
+  /** What it needs, in the four lists of src/sovskills. */
+  needs?: Record<'programs' | 'websites' | 'folders' | 'keys', string[]>;
+  /** SHA-256 of the list of its files, which stands beside the catalog as a file of its own (src/sovskills, fileList). */
+  filesSha256?: string;
 }
 
 export type CatalogResult =
-  | { ok: true; hash: string; datasets: CatalogDataset[] }
+  /** `passedOver`: in version 2, what this program didn't know and left out. Not there: nothing. */
+  | { ok: true; hash: string; datasets: CatalogDataset[]; passedOver?: string[] }
   | { ok: false; code: CatalogRefusal; detail: string };
 
-/** `parseContractTerms` is the SDK's, from src/contracts/terms.ts: null if they don't parse. It must not throw. */
+/**
+ * `parseContractTerms` is the SDK's, from src/contracts/terms.ts: null if they don't parse. `checkNeeds` is the one of
+ * src/sovskills; without it a catalog with a package is refused. Neither may throw.
+ */
 export interface CatalogDeps extends Pick<Hashes, 'sha256'> {
   parseContractTerms(raw: unknown, kind: 'data'): unknown;
+  checkNeeds?(raw: unknown): { ok: true } | { ok: false; message: string };
 }
 
 export const CATALOG_MAX_BYTES = 1048576;
@@ -80,6 +99,15 @@ const ENDINGS: ReadonlyMap<string, readonly string[]> = new Map([
   ['application/json', ['json']],
 ]);
 export const MEDIA_TYPES: readonly string[] = [...ENDINGS.keys()];
+const PACKAGE_ENDINGS: ReadonlyMap<string, readonly string[]> = new Map([['application/zip', ['zip']]]);
+
+/** A package has at most this much, packed: LIMITS.packedBytes of src/sovskills. */
+export const PACKAGE_MAX_BYTES = 20971520;
+export const LICENCE_MAX = 200;
+/** A format of a package, and a kind that this program doesn't know. */
+const WORD = /^[a-z0-9][a-z0-9-]{0,31}$/;
+/** So many things that were passed over are named one by one. */
+const NAMED = 50;
 
 /** The format itself needs 6. More can only be in contract terms, in keys that nobody reads. */
 const MAX_DEPTH = 32;
@@ -101,6 +129,7 @@ const UNSAFE_NAME = /^\.|[/\\:*?"<>|]/;
 const MAX_NAME_BYTES = 240;
 
 const RECORD_KEYS = ['datasetId', 'title', 'description', 'kind', 'rows', 'bytes', 'fields', 'pricing', 'wholePrice', 'edition', 'contractTerms', 'fileName', 'mediaType', 'status'];
+const PACKAGE_KEYS = ['free', 'format', 'licence', 'needs', 'filesSha256'];
 const FIELD_TYPES: readonly unknown[] = ['string', 'number', 'boolean', 'enum'] satisfies Field['type'][];
 
 type JsonObject = Record<string, unknown>;
@@ -196,27 +225,48 @@ function checkRows(d: JsonObject, at: string): string | null {
   return null;
 }
 
-function checkFile(d: JsonObject, at: string): string | null {
-  const has = `${at} is a file, and a file`;
+/** What a file and a package have alike: one lump of bytes with a name, bought as it is. */
+function checkLump(d: JsonObject, at: string, endings: ReadonlyMap<string, readonly string[]>): string | null {
+  const has = `${at} is a ${d.kind}, and a ${d.kind}`;
   if (d.pricing !== undefined) return `${has} has no pricing`;
   if (d.contractTerms !== undefined) return `${has} has no contractTerms`;
   if ((d.edition as Edition).rowsRoot !== undefined) return `${has} has no rowsRoot`;
-  if (d.wholePrice === undefined) return `${has} needs a wholePrice`;
   if (d.rows !== 0 || (d.fields as Field[]).length > 0) return `${has} has 0 rows and no fields`;
   if (!isText(d.fileName, 1, 120)) return `${at} fileName must be 1 to 120 characters`;
   if (new TextEncoder().encode(d.fileName).length > MAX_NAME_BYTES) return `${at} fileName must be at most ${MAX_NAME_BYTES} bytes in UTF-8`;
   if (UNSAFE_NAME.test(d.fileName) || !isClear(d.fileName)) return `${at} fileName must not start with a dot, hold one of / \\ : * ? " < > |, or have ${UNCLEAR}`;
-  const endings = ENDINGS.get(d.mediaType as string);
-  if (!endings) return `${at} mediaType must be one of ${MEDIA_TYPES.join(', ')}`;
+  const ends = endings.get(d.mediaType as string);
+  if (!ends) return `${at} mediaType must be ${endings.size > 1 ? 'one of ' : ''}${[...endings.keys()].join(', ')}`;
   // Without `u`, only ASCII letters are the same in both cases. With it, the Kelvin sign would be a k.
-  const named = new RegExp(`\\.(${endings.join('|')})$`, 'i').test(d.fileName);
-  return named ? null : `${at} fileName must end in .${endings.join(' or .')}`;
+  const named = new RegExp(`\\.(${ends.join('|')})$`, 'i').test(d.fileName);
+  return named ? null : `${at} fileName must end in .${ends.join(' or .')}`;
 }
 
-function checkRecord(d: unknown, at: string, deps: CatalogDeps): string | null {
-  if (!isObject(d)) return `${at} is not an object`;
-  const unknown = checkKeys(d, RECORD_KEYS, at);
-  if (unknown) return unknown;
+function checkFile(d: JsonObject, at: string): string | null {
+  return d.wholePrice === undefined ? `${at} is a file, and a file needs a wholePrice` : checkLump(d, at, ENDINGS);
+}
+
+function checkPackage(d: JsonObject, at: string, deps: CatalogDeps): string | null {
+  const has = `${at} is a package, and a package`;
+  if (!deps.checkNeeds) return `${at} is a package, and this program doesn't read packages`;
+  if (d.free !== undefined && d.free !== true) return `${at} free is true, or isn't there`;
+  if ((d.free === undefined) === (d.wholePrice === undefined)) return `${has} has a wholePrice or "free": true, one of the two`;
+  if (!isCount(d.bytes, PACKAGE_MAX_BYTES)) return `${has} has 1 to ${PACKAGE_MAX_BYTES} bytes`;
+  if (typeof d.format !== 'string' || !WORD.test(d.format)) return `${at} format must be one word of small letters, digits and hyphens, at most 32`;
+  if (!isText(d.licence, 1, LICENCE_MAX)) return `${at} licence must be 1 to ${LICENCE_MAX} characters`;
+  if (!isClear(d.licence)) return `${at} licence must not have ${UNCLEAR}`;
+  if (!isHex(d.filesSha256, 64)) return `${at} filesSha256 must be 64 lower-case hex digits`;
+  const needs = deps.checkNeeds(d.needs);
+  return needs.ok ? checkLump(d, at, PACKAGE_ENDINGS) : `${at} needs: ${needs.message}`;
+}
+
+/** The keys of an entry that its kind doesn't have. */
+const unknownKeys = (d: JsonObject): string[] => {
+  const known = d.kind === 'package' ? [...RECORD_KEYS, ...PACKAGE_KEYS] : RECORD_KEYS;
+  return Object.keys(d).filter((k) => !known.includes(k));
+};
+
+function checkRecord(d: JsonObject, at: string, deps: CatalogDeps): string | null {
   if (typeof d.datasetId !== 'string' || !DATASET_ID.test(d.datasetId)) return `${at} datasetId must match ${DATASET_ID}`;
   if (d.datasetId === RESERVED_ID) return `${at} datasetId "${RESERVED_ID}" is reserved for a listing without a catalog`;
   if (!isText(d.title, 1, 80)) return `${at} title must be 1 to 80 characters`;
@@ -224,7 +274,6 @@ function checkRecord(d: unknown, at: string, deps: CatalogDeps): string | null {
   if (!isText(d.description, 0, 1000)) return `${at} description must be 0 to 1000 characters`;
   // A description may have several lines.
   if (UNSAFE_TEXT.test(d.description.replace(/[\t\n\r]/g, ' '))) return `${at} description has an unsafe character`;
-  if (d.kind !== 'rows' && d.kind !== 'file') return `${at} kind must be rows or file`;
   for (const key of ['rows', 'bytes']) {
     if (!Number.isSafeInteger(d[key]) || (d[key] as number) < 0) return `${at} ${key} must be an integer of 0 or more`;
   }
@@ -233,7 +282,7 @@ function checkRecord(d: unknown, at: string, deps: CatalogDeps): string | null {
     ?? checkPrice(d, 'pricing', at)
     ?? checkPrice(d, 'wholePrice', at)
     ?? checkWhole(d, at)
-    ?? (d.kind === 'file' ? checkFile(d, at) : checkRows(d, at));
+    ?? (d.kind === 'package' ? checkPackage(d, at, deps) : d.kind === 'file' ? checkFile(d, at) : checkRows(d, at));
   if (wrong) return wrong;
   if (d.contractTerms !== undefined) {
     if (deps.parseContractTerms(d.contractTerms, 'data') === null) return `${at} contractTerms do not parse`;
@@ -281,18 +330,39 @@ export function validateCatalog(bytes: Uint8Array, deps: CatalogDeps): CatalogRe
   if (!isObject(doc)) return refuse('NOT_JSON', 'the catalog is not a JSON object');
   const broken = checkTree(doc);
   if (broken) return refuse('NOT_JSON', broken);
-  if (doc.v !== 1) return refuse('BAD_VERSION', 'the catalog version must be 1');
-  const unknown = checkKeys(doc, ['v', 'datasets'], 'the catalog');
+  if (doc.v !== 1 && doc.v !== 2) return refuse('BAD_VERSION', 'the catalog version must be 1 or 2');
+  const isFirst = doc.v === 1;
+  const passedOver: string[] = [];
+  let count = 0;
+  const pass = (what: string) => { if (++count <= NAMED) passedOver.push(what); };
+  const unknown = isFirst ? checkKeys(doc, ['v', 'datasets'], 'the catalog') : null;
   if (unknown) return refuse('BAD_RECORD', unknown);
+  for (const key of Object.keys(doc)) if (key !== 'v' && key !== 'datasets') pass(`${shownKey(key)} in the catalog`);
   const { datasets } = doc;
   if (!Array.isArray(datasets)) return refuse('BAD_RECORD', 'datasets must be a list');
   if (datasets.length > CATALOG_MAX_DATASETS) return refuse('TOO_MANY', `the catalog lists ${datasets.length} datasets; the limit is ${CATALOG_MAX_DATASETS}`);
   const ids = new Set<string>();
+  const read: CatalogDataset[] = [];
   for (const [i, d] of datasets.entries()) {
-    const wrong = checkRecord(d, `datasets[${i}]`, deps);
+    const at = `datasets[${i}]`;
+    if (!isObject(d)) return refuse('BAD_RECORD', `${at} is not an object`);
+    const isKnown = d.kind === 'rows' || d.kind === 'file' || (d.kind === 'package' && !isFirst);
+    const [more] = isFirst ? unknownKeys({ ...d, kind: null }) : [];
+    if (more !== undefined) return refuse('BAD_RECORD', `${at} has an unknown key ${shownKey(more)}`);
+    if (!isKnown && (isFirst || typeof d.kind !== 'string' || !WORD.test(d.kind))) return refuse('BAD_RECORD', `${at} kind must be ${isFirst ? 'rows or file' : 'one word'}`);
+    const wrong = isKnown ? checkRecord(d, at, deps) : null;
     if (wrong) return refuse('BAD_RECORD', wrong);
-    if (ids.has(d.datasetId)) return refuse('DUPLICATE_ID', `datasetId "${d.datasetId}" appears twice`);
-    ids.add(d.datasetId);
+    if (typeof d.datasetId === 'string') {
+      if (ids.has(d.datasetId)) return refuse('DUPLICATE_ID', `datasetId ${shownKey(d.datasetId)} appears twice`);
+      ids.add(d.datasetId);
+    }
+    if (!isKnown) {
+      pass(`${at}, a "${d.kind}"`);
+      continue;
+    }
+    for (const key of unknownKeys(d)) pass(`${shownKey(key)} in ${at}`);
+    read.push(d as unknown as CatalogDataset);
   }
-  return { ok: true, hash: toHex(deps.sha256(bytes)), datasets };
+  if (count > NAMED) passedOver.push(`and ${count - NAMED} more`);
+  return { ok: true, hash: toHex(deps.sha256(bytes)), datasets: read, ...(count > 0 ? { passedOver } : {}) };
 }

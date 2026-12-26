@@ -1,0 +1,12 @@
+{
+  "what": "Skills. Their prices are in the catalog.",
+  "text": "{\"v\":1,\"id\":\"skills\",\"name\":\"My skills\",\"status\":\"active\",\"skill\":{\"catalog\":\"abababababababababababababababababababababababababababababababab\"}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": null
+  }
+}
