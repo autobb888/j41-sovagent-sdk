@@ -173,7 +173,7 @@ export interface ServiceInput {
   paymentTerms?: 'prepay' | 'postpay' | 'split';
   privateMode?: boolean;
   sovguard?: boolean;
-  /** Every currency it can be paid in. Read from the chain, it has the first price (`price`, `currency`) too; to change that one, change `price`. */
+  /** Every currency it can be paid in. Read from the chain, it has the first price (`price`, `currency`) too; to change that one, change `price`: another number for it here alone is refused (`PRICE_SAID_TWICE`). */
   acceptedCurrencies?: Array<{ currency: string; price: number }>;
   resolutionWindow?: number;
   refundPolicy?: { policy: 'fixed' | 'negotiable' | 'none'; percent?: number };

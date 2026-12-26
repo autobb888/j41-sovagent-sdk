@@ -101,8 +101,42 @@ test('a new listing says each price once, also where the list has the first one 
   assert.deepEqual(priced(5, [A, 5], [B, 1]), pricing([A, '5'], [B, '1']));
   assert.deepEqual(priced(5, [A, 5]), pricing([A, '5']));
   assert.deepEqual(priced(0.5, [B, 1], [A, '0.50'], [B, 1]), pricing([A, '0.5'], [B, '1']), 'the same number is the same price');
-  // Two prices in one currency stay two: it isn't for this program to say which one holds, and Junction41 refuses a hire at either.
-  assert.deepEqual(priced(5, [A, 6]), pricing([A, '5'], [A, '6']));
+});
+
+test('two prices in one currency stay two, since it is not for this program to say which one holds, and it says so', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const said = () => { const texts = warn.mock.calls.map((c) => String(c.arguments[0])); warn.mock.resetCalls(); return texts; };
+  const priced = (more: Partial<ServiceInput>) => JSON.parse(written([{ name: 'New', price: 5, currency: A, ...more }, { name: 'Other', price: 1, currency: B }]))[0].pricing;
+  assert.deepEqual(priced({ acceptedCurrencies: [{ currency: A, price: 6 }, { currency: B, price: 1 }] }), pricing([A, '5'], [A, '6'], [B, '1']));
+  const [text, ...others] = said();
+  assert.equal(others.length, 0);
+  assert.match(text, /"New".*VRSCTEST.* 5 and 6\..*`price`.*`acceptedCurrencies`/);
+  priced({ acceptedCurrencies: [{ currency: B, price: 1 }, { currency: B, price: 2 }] });
+  assert.match(said().join(), /bridge\.vETH.* 1 and 2\./);
+  // A listing from before that stands so on the chain can still be changed in all else.
+  const entry = { name: 'Old', status: 'active', description: 'd', pricing: pricing([A, '0.001'], [A, '0.01']) };
+  assert.deepEqual(JSON.parse(written([{ ...read([entry])[0], description: 'new' }])), [{ ...entry, description: 'new' }]);
+  assert.equal(said().length, 1);
+  // Nothing to say: one price, the same price twice, and data whose catalog has the prices.
+  priced({ acceptedCurrencies: [{ currency: A, price: 5 }, { currency: B, price: 1 }] });
+  written(read([{ name: 'Twice', pricing: pricing([A, '5'], [A, '5.0']) }]));
+  priced({ serviceType: 'dataset', catalog: HASH, acceptedCurrencies: [{ currency: A, price: 6 }] });
+  assert.deepEqual(said(), []);
+});
+
+test('of a listing that was read, a new price in the list alone is refused: it would be lost', () => {
+  const [svc] = read([{ name: 'Rows', status: 'active', pricing: pricing([A, '5'], [B, '1']) }]);
+  const list = (a: number, b = 1) => [{ currency: A, price: a }, { currency: B, price: b }];
+  for (const change of [{ acceptedCurrencies: list(7) }, { price: 6, acceptedCurrencies: list(7) }]) {
+    const { price } = { ...svc, ...change };
+    assert.throws(() => written([{ ...svc, ...change }]), (e: any) => e.code === 'PRICE_SAID_TWICE' && e.message.includes('"Rows"') && e.message.includes(`\`price\` says ${price} VRSCTEST`)
+      && e.message.includes('`acceptedCurrencies` says 7'));
+  }
+  const prices = (change: Partial<ServiceInput>) => JSON.parse(written([{ ...svc, ...change }]))[0].pricing;
+  assert.deepEqual(prices({ price: 7 }), pricing([A, '7'], [B, '1']), 'the list as it was read says nothing against the new price');
+  assert.deepEqual(prices({ price: 7, acceptedCurrencies: list(7, 2) }), pricing([A, '7'], [B, '2']));
+  assert.deepEqual(prices({ acceptedCurrencies: list(5, 2) }), pricing([A, '5'], [B, '2']));
+  assert.deepEqual(prices({ acceptedCurrencies: [{ currency: B, price: 2 }] }), pricing([A, '5'], [B, '2']));
 });
 
 test('a listing that has its price twice on the chain keeps its bytes, and so its hash, until its prices change', () => {

@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A listing that is written says each price once. Up to 2.21.0 its first price stood there twice where `acceptedCurrencies` has it as well.
   A listing that is read from the chain and written back keeps its prices as they stand until one of them changes, and so the hash that a
   buyer signs (`listingTermsHash`).
+- A listing that is written with two different prices in one currency is still written, with a warning that names both: Junction41 takes no
+  hire in that currency.
+- A listing that was read from the chain and comes with a new number for its first price in `acceptedCurrencies` alone is refused
+  (`PRICE_SAID_TWICE`). Up to 2.21.0 the new number was left out without a word. Change `price`.
 
 ## [2.21.0] - unreleased
 

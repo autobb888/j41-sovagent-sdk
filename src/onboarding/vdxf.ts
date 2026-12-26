@@ -445,8 +445,29 @@ export function assertServiceWithinLimits(entry: Record<string, unknown>): void 
 
 function serializeServiceArray(services: ServiceInput[]): Record<string, unknown>[] {
   const built = services.map((svc) => (svc.chainEntry ? changedEntry(svc.chainEntry, svc) : serializeService(svc)));
-  for (const entry of built) assertServiceWithinLimits(entry);
+  for (const entry of built) {
+    assertServiceWithinLimits(entry);
+    warnOfTwoPrices(entry);
+  }
   return built;
+}
+
+/**
+ * Two different prices in one currency. It isn't refused: a listing from before may stand so on the chain or in a seller's file, and
+ * must stay changeable in all else. Data with a catalog has its prices there.
+ */
+function warnOfTwoPrices(entry: Record<string, unknown>): void {
+  if (entry.catalog) return;
+  const prices = new Map<string, number>();
+  for (const { currency, price } of parseServicePricing(entry.pricing, entry.serviceType)) {
+    const other = prices.get(currency) ?? price;
+    if (other !== price) {
+      console.warn(`[J41] Service "${String(entry.name)}" has two prices in ${currency}: ${other} and ${price}. Junction41 takes no hire in a currency that has two. `
+        + 'Give `price` and the same currency in `acceptedCurrencies` the same number.');
+      return;
+    }
+    prices.set(currency, price);
+  }
 }
 
 /** The entry as it was read, with what the program has changed since. All else stays as it stood, also what this version doesn't know. */
@@ -485,9 +506,19 @@ function serializeService(svc: ServiceInput): Record<string, unknown> {
     pricing.push({ currency: svc.currency, amount: String(svc.price) });
   }
   for (const ac of svc.acceptedCurrencies ?? []) {
-    // The list has the first price as well, and the same price twice is one. Of a listing that was read, `price` says the first, also a new one.
+    // The list has the first price as well, and the same price twice is one.
     if (pricing.some((p) => p.currency === ac.currency && Number(p.amount) === Number(ac.price))) continue;
-    if (svc.chainEntry && pricing.length > 0 && ac.currency === svc.currency) continue;
+    if (svc.chainEntry && pricing.length > 0 && ac.currency === svc.currency) {
+      // Of a listing that was read, `price` says the first, also a new one: the list still has the one that was read. Any other would be lost.
+      if (!decodeService(svc.chainEntry).acceptedCurrencies?.some((read) => read.currency === ac.currency && read.price === Number(ac.price))) {
+        throw Object.assign(
+          new Error(`PRICE_SAID_TWICE: service "${svc.name}": \`price\` says ${svc.price} ${svc.currency} and \`acceptedCurrencies\` says ${ac.price}. `
+            + 'Set `price` to the one that you want, and give the list the same number.'),
+          { code: 'PRICE_SAID_TWICE' },
+        );
+      }
+      continue;
+    }
     pricing.push({ currency: ac.currency, amount: String(ac.price) });
   }
   if (pricing.length) obj.pricing = pricing;
