@@ -128,7 +128,7 @@
     "SovGuard, if it is on for this hire. It looks for attacks, and gets the messages and the files.",
     "Cloudflare, which carries everything between you and Junction41. It gets the data sealed."
    ],
-   "kept": "Junction41 deletes the sealed data 7 days after the payment, and the words 90 days after the order is over."
+   "kept": "Junction41 deletes the sealed data 7 days after the payment, and the words 90 days after the order ends."
   },
   "computer": {
    "what": "Renting a computer",

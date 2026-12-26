@@ -119,7 +119,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     can: 'Who buys which data from whom, the question, the messages, and how much. With the key that the buyer hands over in a dispute, the data of that order',
     cannot: 'The data',
     others: ['The seller, who has the data and sees what you ask for.', GUARD, 'Cloudflare, which carries everything between you and Junction41. It gets the data sealed.'],
-    kept: 'Junction41 deletes the sealed data 7 days after the payment, and the words 90 days after the order is over.',
+    kept: 'Junction41 deletes the sealed data 7 days after the payment, and the words 90 days after the order ends.',
   },
   computer: {
     what: 'Renting a computer',
