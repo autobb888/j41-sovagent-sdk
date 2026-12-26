@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  buildAccessEnvelopeMessage, buildAccessRequestMessage, buildRequestAccessEnvelope, canonicalBytes, generateKeypair, identitySigned, signDatahashOffline, signMessage, verifyAccessEnvelope,
+  buildAccessEnvelopeMessage, buildAccessRequestMessage, buildRequestAccessEnvelope, canonicalBytes, generateKeypair, identitySigned, keysOfAnswer, signDatahashOffline, signMessage, verifyAccessEnvelope,
   verifyAccessRequest, verifyCanonicalSignatures,
 } from '../src/index.js';
 import { verifyIdentityMessageOffline, verifySigndataOffline } from '../src/identity/witness-verify.js';
@@ -98,6 +98,16 @@ test('an answer with a key counts when the whole VerusID signed it', async () =>
   assert.equal(await says(byPhone(text, ID, [NOBODY.wif, B.wif])), false);
 });
 
+test('the keys of an answer that names nobody are those of the i-address that was asked for, and of no name', () => {
+  const answer = { primaryAddresses: [A.address], minimumSignatures: 1 };
+  assert.equal(keysOfAnswer(answer, ID, 5).iaddress, ID);
+  assert.equal(keysOfAnswer(answer, 'two@', 5).iaddress, '');
+  assert.equal(keysOfAnswer({ ...answer, iaddress: OTHER_ID }, ID, 5).iaddress, OTHER_ID);
+  const asked = (iaddress: string) => identitySigned({ identity: { iaddress, keys: keysOfAnswer(answer, iaddress, 5) }, text: 'a', signatures: signMessage(A.wif, 'a'), form: 'step', at: { now: 5 } });
+  assert.deepEqual(asked(ID), { ok: true });
+  for (const name of ['two@', 'iname@', '', 'i']) assert.deepEqual(asked(name), { ok: false, why: 'WRONG_IDENTITY' }, name);
+});
+
 test('a canonical request is signed by a list of single keys, each counted once, with the keys of its buyer', async () => {
   const envelope = buildRequestAccessEnvelope({ buyerIAddress: ID, sellerIAddress: OTHER_ID, ephemeralPubKey: '02'.padEnd(66, 'a') });
   const text = canonicalBytes(envelope).toString('utf8');
@@ -105,6 +115,8 @@ test('a canonical request is signed by a list of single keys, each counted once,
   const says = (signatures: string[], more = {}) => verifyCanonicalSignatures(envelope, signatures, clientOf([A, B], 2, more), 'verustest');
   assert.equal(await says([a, b]), true);
   assert.equal(await says([a, a]), false);
+  assert.equal(await says([`${a}\n`, ` ${b}`]), true);
+  assert.equal(await says([a, `${a}\n`]), false, 'one key in two spellings is one key');
   assert.equal(await says([a, b], { iaddress: OTHER_ID }), false);
   assert.equal(await says([a, b], { cachedAt: new Date(Date.now() - 30_000).toISOString() }), true);
   assert.equal(await says([a, b], { cachedAt: new Date(Date.now() - 3_600_000).toISOString() }), false);

@@ -16,6 +16,7 @@ export const KEYS_MAX_AGE = 600;
 /** The clocks of two machines may differ by this much. */
 const CLOCK_AHEAD = 300;
 const SIGNATURES_MAX = 100;
+const I_ADDRESS = /^i[1-9A-HJ-NP-Za-km-z]{33}$/;
 
 export interface SignerKeys {
   /** Whose keys these are, as the answer itself says it. */
@@ -43,7 +44,12 @@ export interface IdentitySignedParams {
    */
   signatures: string | readonly string[];
   form: SignatureForm;
-  /** `now`, in Unix seconds, for a step. `height` for what stands on the chain: the block that the signature names. */
+  /**
+   * `now`, in Unix seconds, for a step. `height` for what stands on the chain: the block that the signature names, with the keys of then.
+   * That block is only what the signer wrote, and whoever still has an old key can write an old one. So the caller asks first whether the
+   * record itself was mined before those keys changed. The signature of a single key names no block: there `height` is the block in which
+   * the record stands.
+   */
   at: { now: number } | { height: number };
   network?: NetworkName;
 }
@@ -61,14 +67,14 @@ export type IdentitySignedResult = { ok: true } | { ok: false; why: NotSigned };
 
 /**
  * The keys as getIdentityKeys answers them. `cachedAt` is when Junction41 read them; an answer without it was read when it came.
- * `asked` is the VerusID that was asked for: an answer that doesn't name one is about that one. An answer that doesn't say how many keys
- * have to sign can't be used.
+ * `asked` is the VerusID that was asked for: an answer that doesn't name one is about that one, if it was asked for by its i-address. Of a
+ * name nobody knows then whose it is. An answer that doesn't say how many keys have to sign can't be used.
  */
 export function keysOfAnswer(
   answer: { iaddress?: string; primaryAddresses?: string[]; minimumSignatures?: number; cachedAt?: string }, asked: string, now: number,
 ): SignerKeys {
   return {
-    iaddress: answer.iaddress ?? asked, primaryAddresses: answer.primaryAddresses ?? [], minimumSignatures: answer.minimumSignatures ?? NaN,
+    iaddress: answer.iaddress ?? (I_ADDRESS.test(asked) ? asked : ''), primaryAddresses: answer.primaryAddresses ?? [], minimumSignatures: answer.minimumSignatures ?? NaN,
     readAt: answer.cachedAt === undefined ? now : Date.parse(answer.cachedAt) / 1000,
   };
 }
@@ -93,7 +99,7 @@ function covers(signature: string, isData: boolean, p: IdentitySignedParams): No
 
 export function identitySigned(p: IdentitySignedParams): IdentitySignedResult {
   const { iaddress, keys } = p.identity;
-  if (!keys || typeof iaddress !== 'string' || iaddress === '' || keys.iaddress !== iaddress) return no('WRONG_IDENTITY');
+  if (!keys || typeof iaddress !== 'string' || !I_ADDRESS.test(iaddress) || keys.iaddress !== iaddress) return no('WRONG_IDENTITY');
   if (keys.isRevoked) return no('REVOKED');
   const { primaryAddresses, minimumSignatures } = keys;
   if (!Array.isArray(primaryAddresses) || primaryAddresses.length === 0 || !Number.isInteger(minimumSignatures) || minimumSignatures < 1) return no('NO_KEYS');
@@ -106,8 +112,9 @@ export function identitySigned(p: IdentitySignedParams): IdentitySignedResult {
   if (!Array.isArray(given) || given.length === 0 || given.length > SIGNATURES_MAX || typeof p.text !== 'string' || p.text === '') return no('SIGNATURE_FORM');
   const signers = new Set<string>();
   let why: NotSigned | null = null;
-  for (const one of given) {
-    if (typeof one !== 'string') { why ??= 'SIGNATURE_FORM'; continue; }
+  for (const each of given) {
+    if (typeof each !== 'string') { why ??= 'SIGNATURE_FORM'; continue; }
+    const one = each.trim();
     const isPhone = one.startsWith(PHONE_MARK);
     if (isPhone && p.form === 'message') { why ??= 'SIGNATURE_FORM'; continue; }
     const isData = p.form === 'data' || isPhone;

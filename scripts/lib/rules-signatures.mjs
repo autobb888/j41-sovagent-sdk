@@ -44,13 +44,17 @@ export function signaturesOf({ sdk, utxolib, bs58check }) {
   const two = { iaddress: TWO, keys: keys(TWO, [A, B], 2) };
   const three = { iaddress: THREE, keys: keys(THREE, [A, B, C], 2) };
   const now = { now: NOW };
+  const inWebLetters = (signature) => {
+    if (!/[+/]/.test(signature)) throw new Error('rules/signatures.json: this signature has neither + nor /, so its example would show nothing');
+    return signature.replaceAll('+', '-').replaceAll('/', '_');
+  };
   const example = (what, identity, signatures, says, { form = 'step', at = now, text = TEXT } = {}) => ({ what, identity, text, signatures, form, at, says });
   const but = (identity, more) => ({ ...identity, keys: { ...identity.keys, ...more } });
 
   return {
     about: 'Has this VerusID signed this text? Each example has the one right answer: ok, or why not. `identity.keys` is what was looked up; `readAt` is when. '
       + '`form`: message (signmessage), data (signdata over SHA-256 of the text), or step (either; a phone writes dp1: in front). A single text in `signatures` is one signature, a list means that the text allows several. '
-      + '`at`: now for a step, height for what stands on the chain. The keys are made up and hold nothing.',
+      + '`at`: now for a step, height for what stands on the chain. There the block in the signature is only what its signer wrote, so ask first whether the record was mined before those keys changed. The keys are made up and hold nothing.',
     network: 'verustest',
     examples: [
       example('One key, signed by it alone.', one, single(A), 'ok'),
@@ -76,13 +80,18 @@ export function signaturesOf({ sdk, utxolib, bs58check }) {
       example('Nobody says when the keys were looked up.', { iaddress: ONE, keys: { ...one.keys, readAt: undefined } }, single(A), 'KEYS_OLD'),
       example('The keys of a namesake: another VerusID.', { iaddress: ONE, keys: keys(NAMESAKE, [A], 1) }, single(A), 'WRONG_IDENTITY'),
       example('Signed by a node for a namesake with the same key.', one, node(NAMESAKE, [A]), 'TOO_FEW_KEYS'),
+      example('Asked for by name, and the keys name nobody but that name. Only an i-address says who it is.', { iaddress: 'one@', keys: { ...one.keys, iaddress: 'one@' } }, single(A), 'WRONG_IDENTITY'),
       example('No keys were found.', but(one, { primaryAddresses: [] }), single(A), 'NO_KEYS'),
       example('It asks for no key at all: that cannot be.', but(one, { minimumSignatures: 0 }), single(A), 'NO_KEYS'),
+      example('A line end after it, as a program prints it.', one, `${single(A)}\n`, 'ok'),
+      example('The = at the end left out. A signature is written in the usual base64.', one, single(A).replace('=', ''), 'SIGNATURE_FORM'),
+      example('Written with - and _, as in addresses on the web.', one, inWebLetters(single(A)), 'SIGNATURE_FORM'),
       example('No signature.', one, '', 'SIGNATURE_FORM'),
       example('Words in place of a signature.', one, 'signed, honestly', 'SIGNATURE_FORM'),
       example("A phone's signature where only signmessage counts.", one, phone(ONE, [A]), 'SIGNATURE_FORM', { form: 'message' }),
       example("A single key's signature where only signdata counts.", one, single(A), 'SIGNATURE_FORM', { form: 'data' }),
       example('On the chain: the keys at the block that the signature names.', { iaddress: TWO, keys: { ...two.keys, readAt: undefined } }, data(TWO, [A, B]), 'ok', { form: 'data', at: { height: HEIGHT } }),
+      example('On the chain, by a single key: that signature names no block, so `height` is the block in which the record stands, and the keys are those of then.', { iaddress: ONE, keys: { ...one.keys, readAt: undefined } }, single(A), 'ok', { at: { height: HEIGHT + 20 } }),
       example('On the chain: the signature names another block.', two, data(TWO, [A, B], { height: HEIGHT + 1 }), 'WRONG_HEIGHT', { form: 'data', at: { height: HEIGHT } }),
     ],
   };

@@ -400,8 +400,6 @@ export async function verifyAccessEnvelope(
   // Reconstruct the canonical string that was signed
   const canonical = buildAccessEnvelopeMessage(envelope);
 
-  // Accept if signature verifies against ANY of the primary R-addresses
-  // (multi-sig identities can have multiple).
   for (const rAddress of primaryAddresses) {
     if (verifyVerusMessage(canonical, rAddress, envelope.dispatcherSignature)) return true;
   }

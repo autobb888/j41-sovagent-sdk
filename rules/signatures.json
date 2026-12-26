@@ -1,5 +1,5 @@
 {
- "about": "Has this VerusID signed this text? Each example has the one right answer: ok, or why not. `identity.keys` is what was looked up; `readAt` is when. `form`: message (signmessage), data (signdata over SHA-256 of the text), or step (either; a phone writes dp1: in front). A single text in `signatures` is one signature, a list means that the text allows several. `at`: now for a step, height for what stands on the chain. The keys are made up and hold nothing.",
+ "about": "Has this VerusID signed this text? Each example has the one right answer: ok, or why not. `identity.keys` is what was looked up; `readAt` is when. `form`: message (signmessage), data (signdata over SHA-256 of the text), or step (either; a phone writes dp1: in front). A single text in `signatures` is one signature, a list means that the text allows several. `at`: now for a step, height for what stands on the chain. There the block in the signature is only what its signer wrote, so ask first whether the record was mined before those keys changed. The keys are made up and hold nothing.",
  "network": "verustest",
  "examples": [
   {
@@ -509,6 +509,27 @@
    "says": "TOO_FEW_KEYS"
   },
   {
+   "what": "Asked for by name, and the keys name nobody but that name. Only an i-address says who it is.",
+   "identity": {
+    "iaddress": "one@",
+    "keys": {
+     "iaddress": "one@",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "WRONG_IDENTITY"
+  },
+  {
    "what": "No keys were found.",
    "identity": {
     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
@@ -547,6 +568,69 @@
     "now": 1766469660
    },
    "says": "NO_KEYS"
+  },
+  {
+   "what": "A line end after it, as a program prints it.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=\n",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "ok"
+  },
+  {
+   "what": "The = at the end left out. A signature is written in the usual base64.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "SIGNATURE_FORM"
+  },
+  {
+   "what": "Written with - and _, as in addresses on the web.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz_9mog4XDxygOditQ-tyBcjylYrwVtebKbnBXSrLcJfccU499uC-e_2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "SIGNATURE_FORM"
   },
   {
    "what": "No signature.",
@@ -650,6 +734,26 @@
    "form": "data",
    "at": {
     "height": 1390000
+   },
+   "says": "ok"
+  },
+  {
+   "what": "On the chain, by a single key: that signature names no block, so `height` is the block in which the record stands, and the keys are those of then.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "height": 1390020
    },
    "says": "ok"
   },
