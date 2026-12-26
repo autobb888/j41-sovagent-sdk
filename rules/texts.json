@@ -171,6 +171,46 @@
    "pattern": "^(?:refund|rework|rejected)$",
    "what": "The seller's answer: money back, work again, or no."
   },
+  "orderCode": {
+   "pattern": "^(?:J41-[0-9A-HJKMNP-TV-Z]{8})$",
+   "what": "The number of an order for a pack: J41- and 8 capitals and digits, without I, L, O and U."
+  },
+  "packId": {
+   "pattern": "^(?:[a-z0-9-]{1,16})$",
+   "what": "The `id` of a pack."
+  },
+  "packUnit": {
+   "pattern": "^(?:[a-z]{1,16})$",
+   "what": "What is counted, as one word."
+  },
+  "packUnits": {
+   "pattern": "^(?:[1-9][0-9]{0,5}|1000000)$",
+   "what": "A whole number from 1 to 1,000,000."
+  },
+  "packDays": {
+   "pattern": "^(?:[1-9]|[1-9][0-9]|[12][0-9]{2}|3[0-5][0-9]|36[0-5])$",
+   "what": "Whole days, 1 to 365."
+  },
+  "packPays": {
+   "pattern": "^(?:(?:seller=\\d{1,10}\\.\\d{8} (?:VRSCTEST|VRSC) to [A-Za-z0-9]{25,100})(?:,(?:platform|host)=\\d{1,10}\\.\\d{8} (?:VRSCTEST|VRSC) to [A-Za-z0-9]{25,100}){0,2})$",
+   "what": "What is paid to whom: role=amount currency to address, with a comma between. First the seller, then platform (Junction41), then host (whose site it is). All amounts have exactly 8 decimals, and together they are the price."
+  },
+  "host": {
+   "pattern": "^(?:none|i[1-9A-HJ-NP-Za-km-z]{33})$",
+   "what": "The VerusID whose site it is sold on, if they get a part, or none."
+  },
+  "refundHours": {
+   "pattern": "^(?:7[2-9]|[89][0-9]|1[0-5][0-9]|16[0-8])$",
+   "what": "Whole hours, 72 to 168."
+  },
+  "stopped": {
+   "pattern": "^(?:nothing|unused)$",
+   "what": "What comes back when the seller ends it halfway: nothing, or the share for what wasn't used."
+  },
+  "packState": {
+   "pattern": "^(?:open|used|over|stopped)$",
+   "what": "open: it goes on. used: nothing is left. over: its days are over. stopped: the seller ends it halfway."
+  },
   "status": {
    "pattern": "^(?:active|inactive)$",
    "what": "Whether the seller takes hires."
@@ -1414,6 +1454,296 @@
       }
      ],
      "text": "J41-REWORK-YES|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Line:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Amt:1.25 VRSCTEST|Ts:1766469601"
+    }
+   ]
+  },
+  {
+   "id": "J41-PACK-OFFER|v:1",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "What is sold in one order for a pack, and exactly what is paid to whom. Nobody can pay before the seller has signed it, and the buyer signs nothing.",
+   "builder": "buildPackOffer",
+   "maxAge": null,
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-PACK-OFFER"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Order",
+     "value": "orderCode"
+    },
+    {
+     "name": "Seller",
+     "value": "address"
+    },
+    {
+     "name": "Svc",
+     "value": "encodedName",
+     "what": "The listing's name, exactly as on chain. For an offer: its `id`."
+    },
+    {
+     "name": "Form",
+     "value": "termsForm"
+    },
+    {
+     "name": "Terms",
+     "value": "sha256",
+     "what": "As in `J41-HIRE|v:1`: the hash of what stands on the VerusID for this listing.",
+     "nothing": "-"
+    },
+    {
+     "name": "Pack",
+     "value": "packId"
+    },
+    {
+     "name": "Unit",
+     "value": "packUnit"
+    },
+    {
+     "name": "Units",
+     "value": "packUnits"
+    },
+    {
+     "name": "Days",
+     "value": "packDays"
+    },
+    {
+     "name": "Name",
+     "value": "sha256",
+     "what": "SHA-256 of the pack's name."
+    },
+    {
+     "name": "Pay",
+     "value": "packPays"
+    },
+    {
+     "name": "Host",
+     "value": "host"
+    },
+    {
+     "name": "RefundHours",
+     "value": "refundHours",
+     "what": "How long the seller has for what goes back."
+    },
+    {
+     "name": "Stopped",
+     "value": "stopped"
+    },
+    {
+     "name": "Expires",
+     "value": "seconds",
+     "what": "Until when these amounts can be paid."
+    },
+    {
+     "text": "I offer this pack at these amounts."
+    }
+   ],
+   "pattern": "^J41-PACK-OFFER\\|v:1\\|Order:(?:J41-[0-9A-HJKMNP-TV-Z]{8})\\|Seller:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Svc:(?:(?:[ -$&-{}~]|%[0-9A-F]{2})+)\\|Form:(?:entry|offer|none)\\|Terms:(?:[0-9a-f]{64}|-)\\|Pack:(?:[a-z0-9-]{1,16})\\|Unit:(?:[a-z]{1,16})\\|Units:(?:[1-9][0-9]{0,5}|1000000)\\|Days:(?:[1-9]|[1-9][0-9]|[12][0-9]{2}|3[0-5][0-9]|36[0-5])\\|Name:(?:[0-9a-f]{64})\\|Pay:(?:(?:seller=\\d{1,10}\\.\\d{8} (?:VRSCTEST|VRSC) to [A-Za-z0-9]{25,100})(?:,(?:platform|host)=\\d{1,10}\\.\\d{8} (?:VRSCTEST|VRSC) to [A-Za-z0-9]{25,100}){0,2})\\|Host:(?:none|i[1-9A-HJ-NP-Za-km-z]{33})\\|RefundHours:(?:7[2-9]|[89][0-9]|1[0-5][0-9]|16[0-8])\\|Stopped:(?:nothing|unused)\\|Expires:(?:0|[1-9][0-9]{0,14})\\|I offer this pack at these amounts\\.$",
+   "notes": [
+    "The seller's program holds every field against its own listing, and the parts against the price, before it signs.",
+    "It has no `Ts`: it counts until `Expires`."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "code": "J41-7KQ2M9XA",
+       "seller": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "service": "Lookups",
+       "form": "entry",
+       "termsHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "pack": {
+        "id": "p1",
+        "unit": "lookup",
+        "units": 50,
+        "days": 7,
+        "nameHash": "3ed12b48396ab3af9f5971492144c07fa191f850c116a6e798a048140fbe44ee"
+       },
+       "pay": [
+        {
+         "role": "seller",
+         "amountSats": 950043211,
+         "address": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW"
+        },
+        {
+         "role": "platform",
+         "amountSats": 49956789,
+         "address": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3"
+        }
+       ],
+       "currency": "VRSCTEST",
+       "host": null,
+       "refundHours": 72,
+       "stopped": "unused",
+       "expiresAt": 1767074400
+      }
+     ],
+     "text": "J41-PACK-OFFER|v:1|Order:J41-7KQ2M9XA|Seller:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:Lookups|Form:entry|Terms:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Pack:p1|Unit:lookup|Units:50|Days:7|Name:3ed12b48396ab3af9f5971492144c07fa191f850c116a6e798a048140fbe44ee|Pay:seller=9.50043211 VRSCTEST to iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW,platform=0.49956789 VRSCTEST to RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|Host:none|RefundHours:72|Stopped:unused|Expires:1767074400|I offer this pack at these amounts."
+    },
+    {
+     "input": [
+      {
+       "code": "J41-7KQ2M9XA",
+       "seller": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "service": "one-page",
+       "form": "offer",
+       "termsHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "pack": {
+        "id": "p1",
+        "unit": "lookup",
+        "units": 50,
+        "days": 7,
+        "nameHash": "3ed12b48396ab3af9f5971492144c07fa191f850c116a6e798a048140fbe44ee"
+       },
+       "pay": [
+        {
+         "role": "seller",
+         "amountSats": 850043999,
+         "address": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW"
+        },
+        {
+         "role": "platform",
+         "amountSats": 49956789,
+         "address": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3"
+        },
+        {
+         "role": "host",
+         "amountSats": 99999212,
+         "address": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x"
+        }
+       ],
+       "currency": "VRSCTEST",
+       "host": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "refundHours": 96,
+       "stopped": "nothing",
+       "expiresAt": 1767074400
+      }
+     ],
+     "text": "J41-PACK-OFFER|v:1|Order:J41-7KQ2M9XA|Seller:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:one-page|Form:offer|Terms:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Pack:p1|Unit:lookup|Units:50|Days:7|Name:3ed12b48396ab3af9f5971492144c07fa191f850c116a6e798a048140fbe44ee|Pay:seller=8.50043999 VRSCTEST to iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW,platform=0.49956789 VRSCTEST to RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3,host=0.99999212 VRSCTEST to iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Host:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|RefundHours:96|Stopped:nothing|Expires:1767074400|I offer this pack at these amounts."
+    },
+    {
+     "input": [
+      {
+       "code": "J41-7KQ2M9XA",
+       "seller": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "service": "Lookups",
+       "form": "none",
+       "termsHash": null,
+       "pack": {
+        "id": "p1",
+        "unit": "lookup",
+        "units": 50,
+        "days": 7,
+        "nameHash": "3ed12b48396ab3af9f5971492144c07fa191f850c116a6e798a048140fbe44ee"
+       },
+       "pay": [
+        {
+         "role": "seller",
+         "amountSats": 950043211,
+         "address": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW"
+        },
+        {
+         "role": "platform",
+         "amountSats": 49956789,
+         "address": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3"
+        }
+       ],
+       "currency": "VRSCTEST",
+       "host": null,
+       "refundHours": 72,
+       "stopped": "unused",
+       "expiresAt": 1767074400
+      }
+     ],
+     "text": "J41-PACK-OFFER|v:1|Order:J41-7KQ2M9XA|Seller:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:Lookups|Form:none|Terms:-|Pack:p1|Unit:lookup|Units:50|Days:7|Name:3ed12b48396ab3af9f5971492144c07fa191f850c116a6e798a048140fbe44ee|Pay:seller=9.50043211 VRSCTEST to iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW,platform=0.49956789 VRSCTEST to RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|Host:none|RefundHours:72|Stopped:unused|Expires:1767074400|I offer this pack at these amounts."
+    }
+   ]
+  },
+  {
+   "id": "J41-USED|v:1",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "What was used of a pack that has begun. A later one takes the place of the one before.",
+   "builder": "buildPackUsed",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-USED"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Order",
+     "value": "orderCode"
+    },
+    {
+     "name": "Units",
+     "value": "packUnits",
+     "what": "What the pack holds."
+    },
+    {
+     "name": "Used",
+     "value": "count",
+     "what": "At most that many."
+    },
+    {
+     "name": "State",
+     "value": "packState"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "This is what was used of this pack."
+    }
+   ],
+   "pattern": "^J41-USED\\|v:1\\|Order:(?:J41-[0-9A-HJKMNP-TV-Z]{8})\\|Units:(?:[1-9][0-9]{0,5}|1000000)\\|Used:(?:0|[1-9][0-9]*)\\|State:(?:open|used|over|stopped)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|This is what was used of this pack\\.$",
+   "examples": [
+    {
+     "input": [
+      {
+       "code": "J41-7KQ2M9XA",
+       "units": 50,
+       "used": 23,
+       "state": "open",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-USED|v:1|Order:J41-7KQ2M9XA|Units:50|Used:23|State:open|Ts:1766469600|This is what was used of this pack."
+    },
+    {
+     "input": [
+      {
+       "code": "J41-7KQ2M9XA",
+       "units": 50,
+       "used": 50,
+       "state": "used",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-USED|v:1|Order:J41-7KQ2M9XA|Units:50|Used:50|State:used|Ts:1766469600|This is what was used of this pack."
+    },
+    {
+     "input": [
+      {
+       "code": "J41-7KQ2M9XA",
+       "units": 50,
+       "used": 0,
+       "state": "stopped",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-USED|v:1|Order:J41-7KQ2M9XA|Units:50|Used:0|State:stopped|Ts:1766469600|This is what was used of this pack."
     }
    ]
   },

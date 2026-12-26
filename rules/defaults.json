@@ -144,6 +144,19 @@
   "wanted-answers": { "value": 3, "unit": "answers", "rule": "14.8" },
   "wanted-answers-day": { "value": 20, "unit": "answers", "rule": "14.8" },
   "wanted-answers-all": { "value": 50, "unit": "answers", "rule": "14.8" },
-  "wanted-reports": { "value": 10, "unit": "reports", "rule": "14.9" }
+  "wanted-reports": { "value": 10, "unit": "reports", "rule": "14.9" },
+  "packs": { "value": 5, "unit": "packs", "rule": "15.1" },
+  "pack-most": { "value": 50, "unit": "VRSCTEST", "rule": "15.1" },
+  "pack-sign": { "value": 10, "unit": "minutes", "rule": "15.2" },
+  "pack-pay": { "value": 7, "unit": "days", "rule": "15.2" },
+  "pack-fee": { "value": 5, "unit": "%", "rule": "15.3" },
+  "pack-fee-first": { "value": 100, "unit": "dollars", "rule": "15.3" },
+  "pack-fee-then": { "value": 2, "unit": "%", "rule": "15.3" },
+  "pack-fee-most": { "value": 150, "unit": "dollars", "rule": "15.3" },
+  "pack-ready": { "value": 10, "unit": "minutes", "rule": "15.4" },
+  "pack-begin": { "value": 7, "unit": "days", "rule": "15.6" },
+  "pack-return": { "value": 3, "unit": "days", "rule": "15.6" },
+  "pack-note": { "value": 3, "unit": "days", "rule": "15.8" },
+  "pack-answer": { "value": 3, "unit": "days", "rule": "15.9" }
  }
 }
