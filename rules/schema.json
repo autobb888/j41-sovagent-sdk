@@ -259,7 +259,7 @@
    "address": "iHoczyL8u8veJy97WwVoN9FhCrztSGNmkd",
    "values": "many",
    "form": "compact JSON, plain hex",
-   "what": "The page of a brand, on its main account, as in `brand.profile` below: at most 1,500 bytes. The newest value counts. It says who they are; the VerusID beside it says that it is they.",
+   "what": "The page of a brand, on its main account, as in `brand.profile` below: at most 1,500 bytes. The newest value counts. The text null, or one that can't be read, leaves the brand without a page, and the one before does not come back. It says who they are; the VerusID beside it says that it is they.",
    "keptBy": "nobody yet"
   },
   {
@@ -1017,7 +1017,7 @@
   }
  },
  "brand": {
-  "about": "The values under brand.*. No account writes one yet. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does.",
+  "about": "The values under brand.*. No account writes one yet. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does, and under brand.profile the brand has no page as long as it is the newest.",
   "linkCounts": [
    "The main account signed it, with the keys that it had at the block that the signature names.",
    "The member's VerusID held it first in that block or up to 1,440 blocks later. Before that block it is worth nothing.",

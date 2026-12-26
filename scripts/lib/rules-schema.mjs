@@ -35,7 +35,7 @@ const KEYS = {
   'listing.keybinding': ['not decided', 'Kept for sealing keys that come with a listing.', LATER],
   'listing.access': ['not decided', 'Kept for who may hire.', LATER],
   'listing.host': ['not decided', "Kept for a seller who runs somebody else's sovagent.", LATER],
-  'brand.profile': ['compact JSON, plain hex', "The page of a brand, on its main account, as in `brand.profile` below: at most 1,500 bytes. The newest value counts. It says who they are; the VerusID beside it says that it is they.", LATER],
+  'brand.profile': ['compact JSON, plain hex', "The page of a brand, on its main account, as in `brand.profile` below: at most 1,500 bytes. The newest value counts. The text null, or one that can't be read, leaves the brand without a page, and the one before does not come back. It says who they are; the VerusID beside it says that it is they.", LATER],
   'brand.link': ['compact JSON, plain hex', 'On every other account of the same owner: the main account and its signature, as in `brand.link` below. The newest value counts. The text null ends it, and any other link does too. A signature that something else came after is over for good, also when it is written again.', LATER],
   'brand.ended': ['compact JSON, plain hex', 'On the main account: which links it has ended, as in `brand.ended` below. All values that were ever written add up. A block above that of the update itself does not count.', LATER],
   'brand.checked': ['compact JSON, plain hex', "On the main account: what Junction41 looked at, with the signature of its VerusID, as in `brand.checked` below. It says nothing of quality.", LATER],
@@ -198,7 +198,7 @@ export function schemaOf(sdk) {
       fields: OFFER,
     },
     brand: {
-      about: 'The values under brand.*. No account writes one yet. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does.',
+      about: 'The values under brand.*. No account writes one yet. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does, and under brand.profile the brand has no page as long as it is the newest.',
       linkCounts: linkRule(sdk), values: BRANDS,
     },
   };
