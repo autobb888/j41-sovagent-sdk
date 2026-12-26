@@ -15,6 +15,7 @@ import { sha256 } from '@noble/hashes/sha256';
 import bs58check from 'bs58check';
 import { signMessage } from '../identity/signer.js';
 import { verifyVerusMessage } from '../identity/verus-message.js';
+import { buildAccessEnvelopeMessage, buildAccessRequestMessage } from '../signing/program-messages.js';
 import { wifToAddress } from '../tx/payment.js';
 import type { AccessRequest, AccessEnvelope, AccessPayload } from './types.js';
 
@@ -107,7 +108,7 @@ export function buildAccessRequest(
   const nonce = bytesToHex(new Uint8Array(randomBytes(16)));
   const timestamp = Math.floor(Date.now() / 1000);
 
-  const canonical = `J41-ACCESS-REQUEST|Buyer:${buyerVerusId}|Seller:${sellerVerusId}|EphPub:${ephPubHex}|Nonce:${nonce}|Ts:${timestamp}`;
+  const canonical = buildAccessRequestMessage({ buyerVerusId, sellerVerusId, ephemeralPubKey: ephPubHex, nonce, timestamp });
   const buyerSignature = signMessage(buyerWif, canonical, network);
 
   return {
@@ -162,7 +163,9 @@ export function mintAccessEnvelope(
   const ciphertextB64 = encrypted.toString('base64');
   const ivHex = bytesToHex(iv);
   const authTagHex = bytesToHex(authTag);
-  const canonical = `J41-ACCESS-ENVELOPE|Cipher:${ciphertextB64}|IV:${ivHex}|Tag:${authTagHex}|DispPub:${bytesToHex(dispPubKey)}|Ts:${timestamp}|Expires:${payload.expiresAt}`;
+  const canonical = buildAccessEnvelopeMessage({
+    ciphertext: ciphertextB64, iv: ivHex, authTag: authTagHex, dispatcherEphPub: bytesToHex(dispPubKey), timestamp, expiresAt: payload.expiresAt,
+  });
   const dispatcherSignature = signMessage(dispatcherWif, canonical, network);
 
   // Zero ALL sensitive material
@@ -385,7 +388,7 @@ export async function verifyAccessEnvelope(
   if (primaryAddresses.length === 0) throw new Error('Could not resolve seller primary R-addresses');
 
   // Reconstruct the canonical string that was signed
-  const canonical = `J41-ACCESS-ENVELOPE|Cipher:${envelope.ciphertext}|IV:${envelope.iv}|Tag:${envelope.authTag}|DispPub:${envelope.dispatcherEphPub}|Ts:${envelope.timestamp}|Expires:${envelope.expiresAt}`;
+  const canonical = buildAccessEnvelopeMessage(envelope);
 
   // Accept if signature verifies against ANY of the primary R-addresses
   // (multi-sig identities can have multiple).
@@ -455,7 +458,7 @@ export async function verifyAccessRequest(
     candidateAddresses = [request.buyerVerusId];
   }
 
-  const canonical = `J41-ACCESS-REQUEST|Buyer:${request.buyerVerusId}|Seller:${request.sellerVerusId}|EphPub:${request.ephemeralPubKey}|Nonce:${request.nonce}|Ts:${request.timestamp}`;
+  const canonical = buildAccessRequestMessage(request);
 
   let verified = false;
   for (const rAddress of candidateAddresses) {

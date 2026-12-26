@@ -1,0 +1,3493 @@
+{
+ "about": "Every text that is signed, made from the SDK's own functions. A line is its pieces with | between them. A piece is a fixed text, one of a few, or a field: Name:value, or only the value where the name is empty. `state`: used, off (switched off, no hire uses it) or over (no program takes it any more). `nothing` is what stands there for nothing. Check a text by building it again and comparing every byte. Refuse a field that you do not know.",
+ "signing": {
+  "by a program": "signmessage. A node signs for the VerusID itself: one signature that names the block height and holds as many keys as the VerusID asks for. A program that has the key signs with it alone, as signmessage does for an R-address: 65 bytes as base64. That is enough where the VerusID asks for one key.",
+  "by a phone": "Verus Mobile signs SHA-256 of the text as data (signdata). Junction41 writes dp1: in front of such a signature.",
+  "as data": "signdata over SHA-256 of the text. The signature is bound to the chain, the block height and the VerusID.",
+  "Ed25519": "A key of its own, named by its hash in a text that a VerusID signed.",
+  "time": "Junction41 takes a text whose Ts is at most 10 minutes old and at most 5 minutes ahead."
+ },
+ "values": {
+  "address": {
+   "pattern": "^(?:i[1-9A-HJ-NP-Za-km-z]{33})$",
+   "what": "The i-address of a VerusID. Its name can change, this can't."
+  },
+  "who": {
+   "pattern": "^(?:[^|]+)$",
+   "what": "A VerusID, by its i-address or its name with @, as it was asked for. Build it with the same one that you sent."
+  },
+  "key": {
+   "pattern": "^(?:[iR][1-9A-HJ-NP-Za-km-z]{33})$",
+   "what": "The i-address of a VerusID, or the R-address of a key."
+  },
+  "payTo": {
+   "pattern": "^(?:[A-Za-z0-9]{25,100})$",
+   "what": "The exact address that is paid."
+  },
+  "job": {
+   "pattern": "^(?:[0-9a-f]{32}|[0-9a-f]{64})$",
+   "what": "The number of the hire (`jobHash`): 32 digits in a readable hire, 64 in a sealed one."
+  },
+  "jobPart": {
+   "pattern": "^(?:[0-9a-f]{16}|[0-9a-f]{64})$",
+   "what": "The number of the hire: its first 16 digits in a readable hire, all 64 in a sealed one."
+  },
+  "id": {
+   "pattern": "^(?:[0-9a-fA-F-]{36})$",
+   "what": "An id that Junction41 gave, with its hyphens."
+  },
+  "name": {
+   "pattern": "^(?:[^|]+)$",
+   "what": "A name without |."
+  },
+  "sha256": {
+   "pattern": "^(?:[0-9a-f]{64})$",
+   "what": "SHA-256 as 64 small hex digits."
+  },
+  "sha256OrNothing": {
+   "pattern": "^(?:[0-9a-f]{64}|-)$",
+   "what": "SHA-256 as 64 small hex digits, or - for nothing."
+  },
+  "deliveryHash": {
+   "pattern": "^(?:[0-9a-fA-F]{16,128}|)$",
+   "what": "A hash of what was delivered, as hex. Our programs write SHA-256."
+  },
+  "hex": {
+   "pattern": "^(?:(?:[0-9a-f]{2})+)$",
+   "what": "Bytes as small hex digits."
+  },
+  "base64": {
+   "pattern": "^(?:[A-Za-z0-9+/]+={0,2})$",
+   "what": "Bytes as base64."
+  },
+  "seconds": {
+   "pattern": "^(?:0|[1-9][0-9]{0,14})$",
+   "what": "Unix time in whole seconds."
+  },
+  "secondsOrNothing": {
+   "pattern": "^(?:[1-9][0-9]{0,14}|-)$",
+   "what": "Unix time in whole seconds, or - for nothing."
+  },
+  "isoTime": {
+   "pattern": "^(?:\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z)$",
+   "what": "A time as in 2026-01-31T12:00:00.000Z."
+  },
+  "count": {
+   "pattern": "^(?:0|[1-9][0-9]*)$",
+   "what": "A whole number without zeros in front."
+  },
+  "rating": {
+   "pattern": "^(?:[1-5])$",
+   "what": "One to five stars."
+  },
+  "ratingOrNone": {
+   "pattern": "^(?:[0-5])$",
+   "what": "One to five stars, or 0 for none."
+  },
+  "words": {
+   "pattern": "^(?:[\\s\\S]*)$",
+   "what": "Free words, as they are, with whatever stands in them. Nothing is escaped."
+  },
+  "bareAmount": {
+   "pattern": "^(?:\\d+(?:\\.\\d+)?(?:e-\\d+)? [^|]+)$",
+   "what": "The amount as Junction41 gives it with the job, without zeros added, a space, and the currency."
+  },
+  "amount4": {
+   "pattern": "^(?:\\d+\\.\\d{4} [^|]+)$",
+   "what": "The amount with exactly four decimals, a space, and the currency."
+  },
+  "number4": {
+   "pattern": "^(?:\\d+\\.\\d{4})$",
+   "what": "The amount with exactly four decimals."
+  },
+  "amount8": {
+   "pattern": "^(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? [!-{}~]{1,20})$",
+   "what": "The exact amount with up to eight decimals and no zeros at the end, a space, and the currency. An amount with more decimals is refused, not rounded."
+  },
+  "number8": {
+   "pattern": "^(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])?)$",
+   "what": "The exact amount with up to eight decimals and no zeros at the end."
+  },
+  "anyNumber": {
+   "pattern": "^(?:[0-9.e-]+)$",
+   "what": "A number as it was written."
+  },
+  "satoshis": {
+   "pattern": "^(?:0|[1-9][0-9]*)$",
+   "what": "Whole satoshis: a coin has 100,000,000."
+  },
+  "yesNo": {
+   "pattern": "^(?:yes|no)$",
+   "what": "yes or no."
+  },
+  "onOff": {
+   "pattern": "^(?:on|off)$",
+   "what": "on or off."
+  },
+  "onOffEpoch": {
+   "pattern": "^(?:(?:on|off)@(?:0|[1-9][0-9]*))$",
+   "what": "on or off, @, and the number of the key."
+  },
+  "pay": {
+   "pattern": "^(?:prepay|postpay|split)$",
+   "what": "How it is paid. Junction41 starts a hire only when it is paid, so programs write prepay."
+  },
+  "retention": {
+   "pattern": "^(?:none|job-duration|30-days)$",
+   "what": "How long the seller may keep what the buyer sends."
+  },
+  "checker": {
+   "pattern": "^(?:j41|-)$",
+   "what": "Who checks what this side gets: j41 for Junction41's SovGuard, - for nobody."
+  },
+  "encodedName": {
+   "pattern": "^(?:(?:[ -$&-{}~]|%[0-9A-F]{2})+)$",
+   "what": "A name of up to 100 characters. Its bytes (UTF-8) that are no visible ASCII, and % and |, are written as %XX."
+  },
+  "dataUse": {
+   "pattern": "^(?:Retain:(?:none|job-duration|30-days),Train:(?:yes|no),3rdParty:(?:yes|no),DelAttest:(?:yes|no))$",
+   "what": "What the seller may do with the buyer's data: keep it, train on it, give it on, and whether deleting it is proven."
+  },
+  "answer": {
+   "pattern": "^(?:refund|rework|rejected)$",
+   "what": "The seller's answer: money back, work again, or no."
+  },
+  "status": {
+   "pattern": "^(?:active|inactive)$",
+   "what": "Whether the seller takes hires."
+  },
+  "addresses": {
+   "pattern": "^(?:i[1-9A-HJ-NP-Za-km-z]{33}(?:,i[1-9A-HJ-NP-Za-km-z]{33})*)$",
+   "what": "i-addresses, sorted, with a comma between."
+  },
+  "sovguardAnswer": {
+   "pattern": "^(?:passed|flagged|stopped|not_checked)$",
+   "what": "What came out."
+  },
+  "code": {
+   "pattern": "^(?:[a-z0-9_]{1,40})$",
+   "what": "Why, as a word."
+  },
+  "word": {
+   "pattern": "^(?:[a-z0-9_-]+)$",
+   "what": "One of a few fixed words."
+  },
+  "nonce": {
+   "pattern": "^(?:[0-9A-Za-z_-]{1,128})$",
+   "what": "Random, and it counts once."
+  }
+ },
+ "texts": [
+  {
+   "id": "J41-JOB",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The order of a hire that Junction41 can read.",
+   "builder": "buildJobRequestMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-JOB"
+    },
+    {
+     "name": "To",
+     "value": "who",
+     "what": "The seller."
+    },
+    {
+     "name": "Desc",
+     "value": "words",
+     "what": "What is ordered."
+    },
+    {
+     "name": "Amt",
+     "value": "amount4",
+     "what": "The price."
+    },
+    {
+     "name": "Fee",
+     "value": "amount4",
+     "what": "Junction41's fee."
+    },
+    {
+     "name": "Pay",
+     "value": "pay"
+    },
+    {
+     "name": "SovGuard",
+     "value": "yesNo",
+     "what": "Whether Junction41's SovGuard reads this hire. Say it: where a program leaves it out, the line says yes."
+    },
+    {
+     "name": "Retain",
+     "value": "retention"
+    },
+    {
+     "name": "Train",
+     "value": "yesNo"
+    },
+    {
+     "name": "3rdParty",
+     "value": "yesNo"
+    },
+    {
+     "name": "DelAttest",
+     "value": "yesNo"
+    },
+    {
+     "name": "DataFilter",
+     "value": "sha256",
+     "what": "Only when data is bought: the hash of the terms of the sale (`sale-terms`).",
+     "optional": true
+    },
+    {
+     "name": "Deadline",
+     "value": "words",
+     "what": "Up to 100 characters. Nobody keeps to it.",
+     "nothing": "None"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "oneOf": [
+      "I request this job and agree to pay upfront before work begins.",
+      "I request this job and agree to pay upon delivery.",
+      "I request this job and agree to split payment (50% upfront, 50% on delivery)."
+     ]
+    }
+   ],
+   "pattern": "^J41-JOB\\|To:(?:[^|]+)\\|Desc:(?:[\\s\\S]*)\\|Amt:(?:\\d+\\.\\d{4} [^|]+)\\|Fee:(?:\\d+\\.\\d{4} [^|]+)\\|Pay:(?:prepay|postpay|split)\\|SovGuard:(?:yes|no)\\|Retain:(?:none|job-duration|30-days)\\|Train:(?:yes|no)\\|3rdParty:(?:yes|no)\\|DelAttest:(?:yes|no)(?:\\|DataFilter:(?:[0-9a-f]{64}))?\\|Deadline:(?:[\\s\\S]*|None)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|(?:I request this job and agree to pay upfront before work begins\\.|I request this job and agree to pay upon delivery\\.|I request this job and agree to split payment \\(50% upfront, 50% on delivery\\)\\.)$",
+   "notes": [
+    "The fee is 5% of the price, and both are written with four decimals, rounded as JavaScript does it with toFixed(4). What is paid is the exact amount: `payment` in the answer of Junction41 says it.",
+    "Desc is the buyer's own words. If a second set of the fields after it stands in them, the line can be read in two ways: refuse it.",
+    "The number of the hire is not a hash of this line. Junction41 gives it back as `jobHash`."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "sellerVerusId": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "description": "Translate a page",
+       "amount": 2.5,
+       "currency": "VRSCTEST",
+       "timestamp": 1766469600,
+       "sovguardEnabled": false
+      }
+     ],
+     "text": "J41-JOB|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Desc:Translate a page|Amt:2.5000 VRSCTEST|Fee:0.1250 VRSCTEST|Pay:prepay|SovGuard:no|Retain:none|Train:no|3rdParty:no|DelAttest:yes|Deadline:None|Ts:1766469600|I request this job and agree to pay upfront before work begins."
+    },
+    {
+     "input": [
+      {
+       "sellerVerusId": "shop.agentplatform@",
+       "description": "One | two\nthree",
+       "amount": "0.00015",
+       "currency": "VRSCTEST",
+       "timestamp": 1766469600,
+       "sovguardEnabled": true,
+       "datasetTermsHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "deadline": "tomorrow"
+      }
+     ],
+     "text": "J41-JOB|To:shop.agentplatform@|Desc:One | two\nthree|Amt:0.0001 VRSCTEST|Fee:0.0000 VRSCTEST|Pay:prepay|SovGuard:yes|Retain:none|Train:no|3rdParty:no|DelAttest:yes|DataFilter:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Deadline:tomorrow|Ts:1766469600|I request this job and agree to pay upfront before work begins."
+    }
+   ]
+  },
+  {
+   "id": "J41-ACCEPT",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "The seller takes a readable hire.",
+   "builder": "buildAcceptMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-ACCEPT"
+    },
+    {
+     "name": "Job",
+     "value": "job"
+    },
+    {
+     "name": "Buyer",
+     "value": "who"
+    },
+    {
+     "name": "Amt",
+     "value": "bareAmount"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I accept this job and commit to delivering the work."
+    }
+   ],
+   "pattern": "^J41-ACCEPT\\|Job:(?:[0-9a-f]{32}|[0-9a-f]{64})\\|Buyer:(?:[^|]+)\\|Amt:(?:\\d+(?:\\.\\d+)?(?:e-\\d+)? [^|]+)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I accept this job and commit to delivering the work\\.$",
+   "examples": [
+    {
+     "input": [
+      {
+       "jobHash": "b94935ea07301b82e718cba854d2fe06",
+       "buyerVerusId": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "amount": 2.5,
+       "currency": "VRSCTEST",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work."
+    },
+    {
+     "input": [
+      {
+       "jobHash": "b94935ea07301b82e718cba854d2fe06",
+       "buyerVerusId": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "amount": 0,
+       "currency": "VRSCTEST",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:0 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work."
+    }
+   ]
+  },
+  {
+   "id": "J41-DELIVER",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "The seller delivers a readable hire.",
+   "builder": "buildDeliverMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-DELIVER"
+    },
+    {
+     "name": "Job",
+     "value": "job"
+    },
+    {
+     "name": "Delivery",
+     "value": "deliveryHash",
+     "what": "For data: the hash of the list of what was delivered (`delivery-manifest`)."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I have delivered the work for this job."
+    }
+   ],
+   "pattern": "^J41-DELIVER\\|Job:(?:[0-9a-f]{32}|[0-9a-f]{64})\\|Delivery:(?:[0-9a-fA-F]{16,128}|)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I have delivered the work for this job\\.$",
+   "examples": [
+    {
+     "input": [
+      {
+       "jobHash": "b94935ea07301b82e718cba854d2fe06",
+       "deliveryHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-DELIVER|Job:b94935ea07301b82e718cba854d2fe06|Delivery:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Ts:1766469600|I have delivered the work for this job."
+    },
+    {
+     "input": [
+      {
+       "jobHash": "b94935ea07301b82e718cba854d2fe06",
+       "deliveryHash": "",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-DELIVER|Job:b94935ea07301b82e718cba854d2fe06|Delivery:|Ts:1766469600|I have delivered the work for this job."
+    }
+   ]
+  },
+  {
+   "id": "J41-COMPLETE",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The buyer confirms a delivery, of a readable or a sealed hire.",
+   "builder": "buildCompleteMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-COMPLETE"
+    },
+    {
+     "name": "Job",
+     "value": "job"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I confirm the work has been delivered satisfactorily."
+    }
+   ],
+   "pattern": "^J41-COMPLETE\\|Job:(?:[0-9a-f]{32}|[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I confirm the work has been delivered satisfactorily\\.$",
+   "examples": [
+    {
+     "input": [
+      "b94935ea07301b82e718cba854d2fe06",
+      1766469600
+     ],
+     "text": "J41-COMPLETE|Job:b94935ea07301b82e718cba854d2fe06|Ts:1766469600|I confirm the work has been delivered satisfactorily."
+    },
+    {
+     "input": [
+      "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+      1766469600
+     ],
+     "text": "J41-COMPLETE|Job:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Ts:1766469600|I confirm the work has been delivered satisfactorily."
+    }
+   ]
+  },
+  {
+   "id": "J41-COMPLETE with a review",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The buyer confirms a delivery and rates it in one text.",
+   "builder": "buildCompleteAndReviewMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-COMPLETE"
+    },
+    {
+     "name": "Job",
+     "value": "job"
+    },
+    {
+     "name": "Rating",
+     "value": "rating"
+    },
+    {
+     "name": "Msg",
+     "value": "words",
+     "nothing": ""
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I confirm delivery and submit this review."
+    }
+   ],
+   "pattern": "^J41-COMPLETE\\|Job:(?:[0-9a-f]{32}|[0-9a-f]{64})\\|Rating:(?:[1-5])\\|Msg:(?:[\\s\\S]*|)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I confirm delivery and submit this review\\.$",
+   "examples": [
+    {
+     "input": [
+      {
+       "jobHash": "b94935ea07301b82e718cba854d2fe06",
+       "rating": 5,
+       "message": "Good work",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-COMPLETE|Job:b94935ea07301b82e718cba854d2fe06|Rating:5|Msg:Good work|Ts:1766469600|I confirm delivery and submit this review."
+    },
+    {
+     "input": [
+      {
+       "jobHash": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "rating": 4,
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-COMPLETE|Job:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Rating:4|Msg:|Ts:1766469600|I confirm delivery and submit this review."
+    }
+   ]
+  },
+  {
+   "id": "J41-DISPUTE",
+   "state": "used",
+   "signedBy": "buyer or seller",
+   "what": "One side complains about a readable hire.",
+   "builder": "buildDisputeMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-DISPUTE"
+    },
+    {
+     "name": "Job",
+     "value": "job"
+    },
+    {
+     "name": "Reason",
+     "value": "words"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I am raising a dispute on this job."
+    }
+   ],
+   "pattern": "^J41-DISPUTE\\|Job:(?:[0-9a-f]{32}|[0-9a-f]{64})\\|Reason:(?:[\\s\\S]*)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I am raising a dispute on this job\\.$",
+   "examples": [
+    {
+     "input": [
+      "b94935ea07301b82e718cba854d2fe06",
+      "Half of the page is missing",
+      1766469600
+     ],
+     "text": "J41-DISPUTE|Job:b94935ea07301b82e718cba854d2fe06|Reason:Half of the page is missing|Ts:1766469600|I am raising a dispute on this job."
+    },
+    {
+     "input": [
+      "b94935ea07301b82e718cba854d2fe06",
+      "a | b",
+      1766469600
+     ],
+     "text": "J41-DISPUTE|Job:b94935ea07301b82e718cba854d2fe06|Reason:a | b|Ts:1766469600|I am raising a dispute on this job."
+    }
+   ]
+  },
+  {
+   "id": "J41-DISPUTE-RESPOND",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "The seller answers a complaint. The share that comes back, or a price for the work again, is not part of the text.",
+   "builder": "buildDisputeRespondMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-DISPUTE-RESPOND"
+    },
+    {
+     "name": "Job",
+     "value": "jobPart"
+    },
+    {
+     "name": "Action",
+     "value": "answer"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-DISPUTE-RESPOND\\|Job:(?:[0-9a-f]{16}|[0-9a-f]{64})\\|Action:(?:refund|rework|rejected)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "jobHash": "b94935ea07301b82e718cba854d2fe06",
+       "action": "refund",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-DISPUTE-RESPOND|Job:b94935ea07301b82|Action:refund|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "jobHash": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "action": "rework",
+       "timestamp": 1766469600,
+       "isSealed": true
+      }
+     ],
+     "text": "J41-DISPUTE-RESPOND|Job:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Action:rework|Ts:1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-REWORK-ACCEPT",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The buyer takes the offer to do the work again.",
+   "builder": "buildReworkAcceptMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-REWORK-ACCEPT"
+    },
+    {
+     "name": "Job",
+     "value": "jobPart"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-REWORK-ACCEPT\\|Job:(?:[0-9a-f]{16}|[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "jobHash": "b94935ea07301b82e718cba854d2fe06",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-REWORK-ACCEPT|Job:b94935ea07301b82|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "jobHash": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "timestamp": 1766469600,
+       "isSealed": true
+      }
+     ],
+     "text": "J41-REWORK-ACCEPT|Job:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Ts:1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-DISPUTE-WITHDRAW",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "A complaint that the seller has not answered yet is taken back.",
+   "builder": "buildDisputeWithdrawMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-DISPUTE-WITHDRAW"
+    },
+    {
+     "name": "Job",
+     "value": "job"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-DISPUTE-WITHDRAW\\|Job:(?:[0-9a-f]{32}|[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      "b94935ea07301b82e718cba854d2fe06",
+      1766469600
+     ],
+     "text": "J41-DISPUTE-WITHDRAW|Job:b94935ea07301b82e718cba854d2fe06|Ts:1766469600"
+    },
+    {
+     "input": [
+      "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+      1766469600
+     ],
+     "text": "J41-DISPUTE-WITHDRAW|Job:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Ts:1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-REVIEW",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The buyer's review of a hire. It can go on chain, so its form never changes.",
+   "builder": "buildReviewMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-REVIEW"
+    },
+    {
+     "name": "Agent",
+     "value": "who",
+     "what": "The seller."
+    },
+    {
+     "name": "Job",
+     "value": "job"
+    },
+    {
+     "name": "Rating",
+     "value": "rating"
+    },
+    {
+     "name": "Msg",
+     "value": "words",
+     "nothing": ""
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I submit this review for a completed job."
+    }
+   ],
+   "pattern": "^J41-REVIEW\\|Agent:(?:[^|]+)\\|Job:(?:[0-9a-f]{32}|[0-9a-f]{64})\\|Rating:(?:[1-5])\\|Msg:(?:[\\s\\S]*|)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I submit this review for a completed job\\.$",
+   "examples": [
+    {
+     "input": [
+      {
+       "agentVerusId": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "jobHash": "b94935ea07301b82e718cba854d2fe06",
+       "rating": 5,
+       "message": "Good work",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-REVIEW|Agent:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Job:b94935ea07301b82e718cba854d2fe06|Rating:5|Msg:Good work|Ts:1766469600|I submit this review for a completed job."
+    },
+    {
+     "input": [
+      {
+       "agentVerusId": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "jobHash": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "rating": 3,
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-REVIEW|Agent:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Job:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Rating:3|Msg:|Ts:1766469600|I submit this review for a completed job."
+    }
+   ]
+  },
+  {
+   "id": "J41-REVIEW-SESSION",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The buyer's review of the use of a model.",
+   "builder": "buildSessionReviewMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-REVIEW-SESSION"
+    },
+    {
+     "name": "Agent",
+     "value": "who",
+     "what": "The seller."
+    },
+    {
+     "name": "Session",
+     "value": "name"
+    },
+    {
+     "name": "Rating",
+     "value": "rating"
+    },
+    {
+     "name": "Msg",
+     "value": "words",
+     "nothing": ""
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I submit this review for an API session."
+    }
+   ],
+   "pattern": "^J41-REVIEW-SESSION\\|Agent:(?:[^|]+)\\|Session:(?:[^|]+)\\|Rating:(?:[1-5])\\|Msg:(?:[\\s\\S]*|)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I submit this review for an API session\\.$",
+   "examples": [
+    {
+     "input": [
+      {
+       "agentVerusId": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "sessionId": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+       "rating": 5,
+       "message": "Fast",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-REVIEW-SESSION|Agent:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Session:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Rating:5|Msg:Fast|Ts:1766469600|I submit this review for an API session."
+    },
+    {
+     "input": [
+      {
+       "agentVerusId": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "sessionId": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+       "rating": 2,
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-REVIEW-SESSION|Agent:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Session:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Rating:2|Msg:|Ts:1766469600|I submit this review for an API session."
+    }
+   ]
+  },
+  {
+   "id": "J41-JOB|v:2",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The order of a sealed hire. At most 2,300 characters.",
+   "builder": "buildHireLine",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-JOB"
+    },
+    {
+     "text": "v:2"
+    },
+    {
+     "name": "From",
+     "value": "address",
+     "what": "The buyer."
+    },
+    {
+     "name": "To",
+     "value": "address",
+     "what": "The seller."
+    },
+    {
+     "name": "Svc",
+     "value": "encodedName",
+     "what": "The listing's name, exactly as on chain."
+    },
+    {
+     "name": "Terms",
+     "value": "sha256",
+     "what": "SHA-256 of the listing's entry on chain as canonical JSON (RFC 8785)."
+    },
+    {
+     "name": "HireNonce",
+     "value": "sha256",
+     "what": "32 random bytes, once for each hire."
+    },
+    {
+     "name": "DescCommit",
+     "value": "sha256",
+     "what": "A hash of what is ordered, with a secret that is sealed for the seller: nobody can guess short words from it."
+    },
+    {
+     "name": "Packet",
+     "value": "sha256",
+     "what": "SHA-256 of the sealed order."
+    },
+    {
+     "name": "Amt",
+     "value": "amount8",
+     "what": "The price."
+    },
+    {
+     "name": "Fee",
+     "value": "amount8",
+     "what": "Junction41's fee."
+    },
+    {
+     "name": "Pay",
+     "value": "pay"
+    },
+    {
+     "name": "PayTo",
+     "value": "payTo"
+    },
+    {
+     "name": "SG-ToBuyer",
+     "value": "checker"
+    },
+    {
+     "name": "SG-ToSeller",
+     "value": "checker"
+    },
+    {
+     "name": "JobSig",
+     "value": "sha256",
+     "what": "SHA-256 of the key that signs the buyer's messages in this hire."
+    },
+    {
+     "name": "BuyerJobKey",
+     "value": "sha256",
+     "what": "The id of the buyer's sealing key for this hire."
+    },
+    {
+     "name": "Wrap",
+     "value": "sha256",
+     "what": "SHA-256 of the sealed secret for the seller."
+    },
+    {
+     "name": "Data",
+     "value": "dataUse"
+    },
+    {
+     "name": "Deadline",
+     "value": "secondsOrNothing",
+     "what": "Nobody keeps to it.",
+     "nothing": "-"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "oneOf": [
+      "I request this job and agree to pay upfront before work begins.",
+      "I request this job and agree to pay upon delivery.",
+      "I request this job and agree to split payment (50% upfront, 50% on delivery)."
+     ]
+    }
+   ],
+   "pattern": "^J41-JOB\\|v:2\\|From:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|To:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Svc:(?:(?:[ -$&-{}~]|%[0-9A-F]{2})+)\\|Terms:(?:[0-9a-f]{64})\\|HireNonce:(?:[0-9a-f]{64})\\|DescCommit:(?:[0-9a-f]{64})\\|Packet:(?:[0-9a-f]{64})\\|Amt:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? [!-{}~]{1,20})\\|Fee:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? [!-{}~]{1,20})\\|Pay:(?:prepay|postpay|split)\\|PayTo:(?:[A-Za-z0-9]{25,100})\\|SG-ToBuyer:(?:j41|-)\\|SG-ToSeller:(?:j41|-)\\|JobSig:(?:[0-9a-f]{64})\\|BuyerJobKey:(?:[0-9a-f]{64})\\|Wrap:(?:[0-9a-f]{64})\\|Data:(?:Retain:(?:none|job-duration|30-days),Train:(?:yes|no),3rdParty:(?:yes|no),DelAttest:(?:yes|no))\\|Deadline:(?:[1-9][0-9]{0,14}|-|-)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|(?:I request this job and agree to pay upfront before work begins\\.|I request this job and agree to pay upon delivery\\.|I request this job and agree to split payment \\(50% upfront, 50% on delivery\\)\\.)$",
+   "notes": [
+    "SHA-256 of this whole line is the number of the hire. It stands in every later text of the hire.",
+    "The fee is 5% of the price, exact to the satoshi, and a half satoshi is rounded up."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "from": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW",
+       "to": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "service": "Café | Übersetzung",
+       "termsHash": "0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993",
+       "hireNonce": "9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260",
+       "descCommit": "a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e",
+       "packetHash": "992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70",
+       "buyerSigKeyHash": "1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94",
+       "buyerJobKeyId": "769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b",
+       "wrapHash": "5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a",
+       "amount": "12.5",
+       "fee": "0.625",
+       "currency": "VRSCTEST",
+       "payment": "prepay",
+       "payTo": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "sovguardToBuyer": "j41",
+       "sovguardToSeller": null,
+       "dataTerms": {
+        "retention": "none",
+        "allowTraining": false,
+        "allowThirdParty": false,
+        "requireDeletionAttestation": true
+       },
+       "deadline": 1766556000,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-JOB|v:2|From:i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:Caf%C3%A9 %7C %C3%9Cbersetzung|Terms:0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993|HireNonce:9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260|DescCommit:a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e|Packet:992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70|Amt:12.5 VRSCTEST|Fee:0.625 VRSCTEST|Pay:prepay|PayTo:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|SG-ToBuyer:j41|SG-ToSeller:-|JobSig:1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94|BuyerJobKey:769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b|Wrap:5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:1766556000|Ts:1766469600|I request this job and agree to pay upfront before work begins."
+    },
+    {
+     "input": [
+      {
+       "from": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW",
+       "to": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "service": "A page",
+       "termsHash": "0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993",
+       "hireNonce": "9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260",
+       "descCommit": "a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e",
+       "packetHash": "992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70",
+       "buyerSigKeyHash": "1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94",
+       "buyerJobKeyId": "769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b",
+       "wrapHash": "5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a",
+       "amount": 1e-8,
+       "fee": 0,
+       "currency": "VRSCTEST",
+       "payment": "prepay",
+       "payTo": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "sovguardToBuyer": null,
+       "sovguardToSeller": null,
+       "dataTerms": {
+        "retention": "none",
+        "allowTraining": false,
+        "allowThirdParty": false,
+        "requireDeletionAttestation": true
+       },
+       "deadline": null,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-JOB|v:2|From:i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:A page|Terms:0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993|HireNonce:9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260|DescCommit:a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e|Packet:992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70|Amt:0.00000001 VRSCTEST|Fee:0 VRSCTEST|Pay:prepay|PayTo:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|SG-ToBuyer:-|SG-ToSeller:-|JobSig:1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94|BuyerJobKey:769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b|Wrap:5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1766469600|I request this job and agree to pay upfront before work begins."
+    }
+   ]
+  },
+  {
+   "id": "J41-ACCEPT|v:2",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "The seller takes a sealed hire.",
+   "builder": "buildAccept",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-ACCEPT"
+    },
+    {
+     "text": "v:2"
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "SHA-256 of the buyer's whole signed line (`J41-JOB|v:2`): the number of a sealed hire."
+    },
+    {
+     "name": "SellerJobSig",
+     "value": "sha256",
+     "what": "SHA-256 of the key that signs the seller's messages in this hire."
+    },
+    {
+     "name": "SWrap",
+     "value": "sha256",
+     "what": "SHA-256 of the sealed secret for the buyer."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-ACCEPT\\|v:2\\|(?:[0-9a-f]{64})\\|SellerJobSig:(?:[0-9a-f]{64})\\|SWrap:(?:[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "sellerSigKeyHash": "9cecaf64f4ddd5ec46e7c0867cd7172d181c59cb8cccf972b629195870fe2e22",
+       "swrapHash": "94f9e3f40d0b6f5c9d74d38a93061cc40b891259ef71b1a21f9ad3975668b703",
+       "ts": 1766469700
+      }
+     ],
+     "text": "J41-ACCEPT|v:2|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|SellerJobSig:9cecaf64f4ddd5ec46e7c0867cd7172d181c59cb8cccf972b629195870fe2e22|SWrap:94f9e3f40d0b6f5c9d74d38a93061cc40b891259ef71b1a21f9ad3975668b703|Ts:1766469700"
+    },
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "sellerSigKeyHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "swrapHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-ACCEPT|v:2|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|SellerJobSig:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|SWrap:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Ts:1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-DELIVER|v:2",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "The seller delivers a sealed hire.",
+   "builder": "buildDeliver",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-DELIVER"
+    },
+    {
+     "text": "v:2"
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "SHA-256 of the buyer's whole signed line (`J41-JOB|v:2`): the number of a sealed hire."
+    },
+    {
+     "name": "Delivery",
+     "value": "sha256",
+     "what": "SHA-256 of the exact bytes of the message of the kind `delivery`."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-DELIVER\\|v:2\\|(?:[0-9a-f]{64})\\|Delivery:(?:[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "delivery": "4011c6ae4f234c1fa32f3c7101bb59d089f34d32b3bd4d4aad6e5410ee45c4df",
+       "ts": 1766469900
+      }
+     ],
+     "text": "J41-DELIVER|v:2|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Delivery:4011c6ae4f234c1fa32f3c7101bb59d089f34d32b3bd4d4aad6e5410ee45c4df|Ts:1766469900"
+    },
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "delivery": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-DELIVER|v:2|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Delivery:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Ts:1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-DISPUTE|v:2",
+   "state": "used",
+   "signedBy": "buyer or seller",
+   "what": "One side complains about a sealed hire.",
+   "builder": "buildDispute",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-DISPUTE"
+    },
+    {
+     "text": "v:2"
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "SHA-256 of the buyer's whole signed line (`J41-JOB|v:2`): the number of a sealed hire."
+    },
+    {
+     "name": "Reason",
+     "value": "sha256OrNothing",
+     "what": "SHA-256 of the exact bytes of the message of the kind `dispute_reason`.",
+     "nothing": "-"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-DISPUTE\\|v:2\\|(?:[0-9a-f]{64})\\|Reason:(?:[0-9a-f]{64}|-|-)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "reason": "dad34ab0a000493ea5ea6173ed600244f858c07c40d3f628d0a9e6517e187f97",
+       "ts": 1766470000
+      }
+     ],
+     "text": "J41-DISPUTE|v:2|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Reason:dad34ab0a000493ea5ea6173ed600244f858c07c40d3f628d0a9e6517e187f97|Ts:1766470000"
+    },
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "reason": null,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-DISPUTE|v:2|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Reason:-|Ts:1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-KEYS-LOST|v:2",
+   "state": "used",
+   "signedBy": "buyer or seller",
+   "what": "One side can't read the hire any more. It can't be taken back.",
+   "builder": "buildKeysLost",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-KEYS-LOST"
+    },
+    {
+     "text": "v:2"
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "SHA-256 of the buyer's whole signed line (`J41-JOB|v:2`): the number of a sealed hire."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-KEYS-LOST\\|v:2\\|(?:[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "ts": 1766470100
+      }
+     ],
+     "text": "J41-KEYS-LOST|v:2|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Ts:1766470100"
+    },
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "ts": 1766469601
+      }
+     ],
+     "text": "J41-KEYS-LOST|v:2|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Ts:1766469601"
+    }
+   ]
+  },
+  {
+   "id": "J41-CHAT",
+   "state": "used",
+   "signedBy": "buyer or seller",
+   "what": "One chat message of a readable hire.",
+   "builder": "buildChatMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CHAT"
+    },
+    {
+     "name": "Job",
+     "value": "job"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "SHA-256 of the message as it is sent, in UTF-8."
+    }
+   ],
+   "pattern": "^J41-CHAT\\|Job:(?:[0-9a-f]{32}|[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})\\|(?:[0-9a-f]{64})$",
+   "examples": [
+    {
+     "input": [
+      "b94935ea07301b82e718cba854d2fe06",
+      "Good morning",
+      1766469600
+     ],
+     "text": "J41-CHAT|Job:b94935ea07301b82e718cba854d2fe06|Ts:1766469600|90a90a48e23dcc51ad4a821a301e3440ffeb5e986bd69d7bf347a2ba2da23bd3"
+    },
+    {
+     "input": [
+      "b94935ea07301b82e718cba854d2fe06",
+      "Grüße 🌍",
+      1766469600
+     ],
+     "text": "J41-CHAT|Job:b94935ea07301b82e718cba854d2fe06|Ts:1766469600|8db31f8a6161989c85a6209bc474492b5431c306c9319dd648c1b8682ad5c880"
+    }
+   ]
+  },
+  {
+   "id": "J41-COMPUTE-ATTACH",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The buyer opens the way to a rented computer. The seller's program takes it for five minutes.",
+   "builder": "buildComputeAttachMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-COMPUTE-ATTACH"
+    },
+    {
+     "name": "Job",
+     "value": "id",
+     "what": "The id of the hire (`id`), not its number."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-COMPUTE-ATTACH\\|Job:(?:[0-9a-fA-F-]{36})\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+      1766469600
+     ],
+     "text": "J41-COMPUTE-ATTACH|Job:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Ts:1766469600"
+    },
+    {
+     "input": [
+      "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+      1766469660
+     ],
+     "text": "J41-COMPUTE-ATTACH|Job:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Ts:1766469660"
+    }
+   ]
+  },
+  {
+   "id": "J41-DATA-OPEN",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The buyer opens a dataset at the seller's own address. The seller's program takes it for five minutes.",
+   "builder": "buildDataOpenMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-DATA-OPEN"
+    },
+    {
+     "name": "Job",
+     "value": "id",
+     "what": "The id of the hire (`id`), not its number."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "name": "Buyer",
+     "value": "who"
+    }
+   ],
+   "pattern": "^J41-DATA-OPEN\\|Job:(?:[0-9a-fA-F-]{36})\\|Ts:(?:0|[1-9][0-9]{0,14})\\|Buyer:(?:[^|]+)$",
+   "examples": [
+    {
+     "input": [
+      {
+       "jobId": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+       "timestamp": 1766469600,
+       "buyer": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x"
+      }
+     ],
+     "text": "J41-DATA-OPEN|Job:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Ts:1766469600|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x"
+    },
+    {
+     "input": [
+      {
+       "jobId": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+       "timestamp": 1766469600,
+       "buyer": "ann@"
+      }
+     ],
+     "text": "J41-DATA-OPEN|Job:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Ts:1766469600|Buyer:ann@"
+    }
+   ]
+  },
+  {
+   "id": "J41-ACCESS-REQUEST",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The buyer of calls to a model asks the seller's program for a key.",
+   "builder": "buildAccessRequestMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-ACCESS-REQUEST"
+    },
+    {
+     "name": "Buyer",
+     "value": "key"
+    },
+    {
+     "name": "Seller",
+     "value": "who"
+    },
+    {
+     "name": "EphPub",
+     "value": "hex",
+     "what": "A key for this answer alone (secp256k1, 33 bytes)."
+    },
+    {
+     "name": "Nonce",
+     "value": "hex",
+     "what": "16 random bytes. They count once."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-ACCESS-REQUEST\\|Buyer:(?:[iR][1-9A-HJ-NP-Za-km-z]{33})\\|Seller:(?:[^|]+)\\|EphPub:(?:(?:[0-9a-f]{2})+)\\|Nonce:(?:(?:[0-9a-f]{2})+)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "buyerVerusId": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "sellerVerusId": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "ephemeralPubKey": "02abababababababababababababababababababababababababababababababab",
+       "nonce": "0123456789abcdef0123456789abcdef",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-ACCESS-REQUEST|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Seller:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|EphPub:02abababababababababababababababababababababababababababababababab|Nonce:0123456789abcdef0123456789abcdef|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "buyerVerusId": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+       "sellerVerusId": "shop.agentplatform@",
+       "ephemeralPubKey": "02abababababababababababababababababababababababababababababababab",
+       "nonce": "00000000000000000000000000000000",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-ACCESS-REQUEST|Buyer:RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|Seller:shop.agentplatform@|EphPub:02abababababababababababababababababababababababababababababababab|Nonce:00000000000000000000000000000000|Ts:1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-ACCESS-ENVELOPE",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "The seller's program answers with the key, encrypted for the buyer.",
+   "builder": "buildAccessEnvelopeMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-ACCESS-ENVELOPE"
+    },
+    {
+     "name": "Cipher",
+     "value": "base64"
+    },
+    {
+     "name": "IV",
+     "value": "hex"
+    },
+    {
+     "name": "Tag",
+     "value": "hex"
+    },
+    {
+     "name": "DispPub",
+     "value": "hex",
+     "what": "The seller's key for this answer (secp256k1, 33 bytes)."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "name": "Expires",
+     "value": "isoTime"
+    }
+   ],
+   "pattern": "^J41-ACCESS-ENVELOPE\\|Cipher:(?:[A-Za-z0-9+/]+={0,2})\\|IV:(?:(?:[0-9a-f]{2})+)\\|Tag:(?:(?:[0-9a-f]{2})+)\\|DispPub:(?:(?:[0-9a-f]{2})+)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|Expires:(?:\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z)$",
+   "examples": [
+    {
+     "input": [
+      {
+       "ciphertext": "AAECAwQF",
+       "iv": "0b0b0b0b0b0b0b0b0b0b0b0b",
+       "authTag": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+       "dispatcherEphPub": "02abababababababababababababababababababababababababababababababab",
+       "timestamp": 1766469600,
+       "expiresAt": "2026-12-24T12:00:00.000Z"
+      }
+     ],
+     "text": "J41-ACCESS-ENVELOPE|Cipher:AAECAwQF|IV:0b0b0b0b0b0b0b0b0b0b0b0b|Tag:0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c|DispPub:02abababababababababababababababababababababababababababababababab|Ts:1766469600|Expires:2026-12-24T12:00:00.000Z"
+    },
+    {
+     "input": [
+      {
+       "ciphertext": "AAECAwQF",
+       "iv": "0b0b0b0b0b0b0b0b0b0b0b0b",
+       "authTag": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+       "dispatcherEphPub": "02abababababababababababababababababababababababababababababababab",
+       "timestamp": 1766469600,
+       "expiresAt": "2027-01-02T00:00:00Z"
+      }
+     ],
+     "text": "J41-ACCESS-ENVELOPE|Cipher:AAECAwQF|IV:0b0b0b0b0b0b0b0b0b0b0b0b|Tag:0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c|DispPub:02abababababababababababababababababababababababababababababababab|Ts:1766469600|Expires:2027-01-02T00:00:00Z"
+    }
+   ]
+  },
+  {
+   "id": "J41-SHIELDED-PAY",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The buyer says which payment is theirs, where the chain doesn't show who paid.",
+   "builder": "buildShieldedPayMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-SHIELDED-PAY"
+    },
+    {
+     "name": "Job",
+     "value": "job"
+    },
+    {
+     "name": "Tx",
+     "value": "sha256",
+     "what": "The id of the transaction."
+    },
+    {
+     "name": "Seller",
+     "value": "address"
+    },
+    {
+     "name": "LabourSats",
+     "value": "satoshis",
+     "what": "The price."
+    },
+    {
+     "name": "FeeSats",
+     "value": "satoshis",
+     "what": "Junction41's fee."
+    },
+    {
+     "text": "I paid this job from a shielded note."
+    }
+   ],
+   "pattern": "^J41-SHIELDED-PAY\\|Job:(?:[0-9a-f]{32}|[0-9a-f]{64})\\|Tx:(?:[0-9a-f]{64})\\|Seller:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|LabourSats:(?:0|[1-9][0-9]*)\\|FeeSats:(?:0|[1-9][0-9]*)\\|I paid this job from a shielded note\\.$",
+   "examples": [
+    {
+     "input": [
+      {
+       "jobHash": "b94935ea07301b82e718cba854d2fe06",
+       "txid": "7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e",
+       "seller": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "labourSats": 250000000,
+       "feeSats": 12500000
+      }
+     ],
+     "text": "J41-SHIELDED-PAY|Job:b94935ea07301b82e718cba854d2fe06|Tx:7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e|Seller:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|LabourSats:250000000|FeeSats:12500000|I paid this job from a shielded note."
+    },
+    {
+     "input": [
+      {
+       "jobHash": "b94935ea07301b82e718cba854d2fe06",
+       "txid": "7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e",
+       "seller": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "labourSats": "1",
+       "feeSats": "0"
+      }
+     ],
+     "text": "J41-SHIELDED-PAY|Job:b94935ea07301b82e718cba854d2fe06|Tx:7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e|Seller:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|LabourSats:1|FeeSats:0|I paid this job from a shielded note."
+    }
+   ]
+  },
+  {
+   "id": "J41-STATUS",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "A seller opens or closes at Junction41.",
+   "builder": "buildStatusMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-STATUS"
+    },
+    {
+     "name": "Agent",
+     "value": "who"
+    },
+    {
+     "name": "Status",
+     "value": "status"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "name": "Nonce",
+     "value": "nonce"
+    }
+   ],
+   "pattern": "^J41-STATUS\\|Agent:(?:[^|]+)\\|Status:(?:active|inactive)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|Nonce:(?:[0-9A-Za-z_-]{1,128})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "agent": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "status": "inactive",
+       "timestamp": 1766469600,
+       "nonce": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b"
+      }
+     ],
+     "text": "J41-STATUS|Agent:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Status:inactive|Ts:1766469600|Nonce:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b"
+    },
+    {
+     "input": [
+      {
+       "agent": "shop.agentplatform@",
+       "status": "active",
+       "timestamp": 1766469600,
+       "nonce": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b"
+      }
+     ],
+     "text": "J41-STATUS|Agent:shop.agentplatform@|Status:active|Ts:1766469600|Nonce:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b"
+    }
+   ]
+  },
+  {
+   "id": "J41-BOUNTY",
+   "state": "used",
+   "signedBy": "whoever pays",
+   "what": "A task is offered to everybody.",
+   "builder": "buildPostBountyMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-BOUNTY"
+    },
+    {
+     "name": "Post",
+     "value": "words",
+     "what": "The title."
+    },
+    {
+     "name": "Amount",
+     "value": "number4"
+    },
+    {
+     "name": "Currency",
+     "value": "name"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I commit to funding this bounty."
+    }
+   ],
+   "pattern": "^J41-BOUNTY\\|Post:(?:[\\s\\S]*)\\|Amount:(?:\\d+\\.\\d{4})\\|Currency:(?:[^|]+)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I commit to funding this bounty\\.$",
+   "examples": [
+    {
+     "input": [
+      "A logo",
+      5,
+      "VRSCTEST",
+      1766469600
+     ],
+     "text": "J41-BOUNTY|Post:A logo|Amount:5.0000|Currency:VRSCTEST|Ts:1766469600|I commit to funding this bounty."
+    },
+    {
+     "input": [
+      "A | B",
+      "0.5",
+      "VRSCTEST",
+      1766469600
+     ],
+     "text": "J41-BOUNTY|Post:A | B|Amount:0.5000|Currency:VRSCTEST|Ts:1766469600|I commit to funding this bounty."
+    }
+   ]
+  },
+  {
+   "id": "J41-BOUNTY-APPLY",
+   "state": "used",
+   "signedBy": "whoever applies",
+   "what": "A seller applies for it with a listing.",
+   "builder": "buildApplyBountyMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-BOUNTY-APPLY"
+    },
+    {
+     "name": "Bounty",
+     "value": "id"
+    },
+    {
+     "name": "Service",
+     "value": "id",
+     "what": "The id of the listing."
+    },
+    {
+     "name": "Applicant",
+     "value": "address"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I apply to claim this bounty with this listing."
+    }
+   ],
+   "pattern": "^J41-BOUNTY-APPLY\\|Bounty:(?:[0-9a-fA-F-]{36})\\|Service:(?:[0-9a-fA-F-]{36})\\|Applicant:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I apply to claim this bounty with this listing\\.$",
+   "examples": [
+    {
+     "input": [
+      "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+      "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+      "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+      1766469600
+     ],
+     "text": "J41-BOUNTY-APPLY|Bounty:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Service:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Applicant:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Ts:1766469600|I apply to claim this bounty with this listing."
+    },
+    {
+     "input": [
+      "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+      "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+      "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      1766469600
+     ],
+     "text": "J41-BOUNTY-APPLY|Bounty:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Service:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Applicant:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Ts:1766469600|I apply to claim this bounty with this listing."
+    }
+   ]
+  },
+  {
+   "id": "J41-BOUNTY-AWARD",
+   "state": "used",
+   "signedBy": "whoever pays",
+   "what": "The task is given to one or more of them.",
+   "builder": "buildBountyAwardMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-BOUNTY-AWARD"
+    },
+    {
+     "name": "Bounty",
+     "value": "id"
+    },
+    {
+     "name": "Applicants",
+     "value": "addresses"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I award this bounty to the listed applicants."
+    }
+   ],
+   "pattern": "^J41-BOUNTY-AWARD\\|Bounty:(?:[0-9a-fA-F-]{36})\\|Applicants:(?:i[1-9A-HJ-NP-Za-km-z]{33}(?:,i[1-9A-HJ-NP-Za-km-z]{33})*)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I award this bounty to the listed applicants\\.$",
+   "examples": [
+    {
+     "input": [
+      "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+      [
+       "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW"
+      ],
+      1766469600
+     ],
+     "text": "J41-BOUNTY-AWARD|Bounty:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Applicants:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Ts:1766469600|I award this bounty to the listed applicants."
+    },
+    {
+     "input": [
+      "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+      [
+       "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW"
+      ],
+      1766469600
+     ],
+     "text": "J41-BOUNTY-AWARD|Bounty:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Applicants:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW,iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Ts:1766469600|I award this bounty to the listed applicants."
+    }
+   ]
+  },
+  {
+   "id": "J41-SG-ANSWER|v:1",
+   "state": "used",
+   "signedBy": "SovGuard's signing key (Ed25519)",
+   "what": "What SovGuard says about a sealed question.",
+   "builder": "answerText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-SG-ANSWER"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Question",
+     "value": "sha256",
+     "what": "SHA-256 of the sealed question."
+    },
+    {
+     "name": "Result",
+     "value": "sovguardAnswer"
+    },
+    {
+     "name": "Code",
+     "value": "code"
+    },
+    {
+     "name": "Rules",
+     "value": "sha256",
+     "what": "Which rules were used."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-SG-ANSWER\\|v:1\\|Question:(?:[0-9a-f]{64})\\|Result:(?:passed|flagged|stopped|not_checked)\\|Code:(?:[a-z0-9_]{1,40})\\|Rules:(?:[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "question": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "result": "passed",
+       "code": "checked",
+       "rules": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-SG-ANSWER|v:1|Question:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Result:passed|Code:checked|Rules:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "question": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "result": "flagged",
+       "code": "suspicious",
+       "rules": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-SG-ANSWER|v:1|Question:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Result:flagged|Code:suspicious|Rules:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Ts:1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-KEY-V2|sovguard-sig",
+   "state": "used",
+   "signedBy": "SovGuard's VerusID, as data",
+   "what": "SovGuard's signing key, for up to 100 days.",
+   "builder": "signingText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-KEY-V2"
+    },
+    {
+     "text": "sovguard-sig"
+    },
+    {
+     "text": "j41-seal-v2"
+    },
+    {
+     "name": "",
+     "value": "address",
+     "what": "Whose key it is."
+    },
+    {
+     "text": "-"
+    },
+    {
+     "name": "",
+     "value": "count",
+     "what": "A number that only goes up."
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "SHA-256 of the key."
+    },
+    {
+     "text": "sealed-check"
+    },
+    {
+     "name": "",
+     "value": "seconds",
+     "what": "Until when it counts."
+    },
+    {
+     "name": "",
+     "value": "seconds",
+     "what": "From when on."
+    }
+   ],
+   "pattern": "^J41-KEY-V2\\|sovguard-sig\\|j41-seal-v2\\|(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|-\\|(?:0|[1-9][0-9]*)\\|(?:[0-9a-f]{64})\\|sealed-check\\|(?:0|[1-9][0-9]{0,14})\\|(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "owner": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "epoch": 1766469600,
+       "keyHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "exp": 1774245600,
+       "from": 1766469600
+      }
+     ],
+     "text": "J41-KEY-V2|sovguard-sig|j41-seal-v2|iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|-|1766469600|4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|sealed-check|1774245600|1766469600"
+    },
+    {
+     "input": [
+      {
+       "owner": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "epoch": 1,
+       "keyHash": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "exp": 1766469600,
+       "from": 1
+      }
+     ],
+     "text": "J41-KEY-V2|sovguard-sig|j41-seal-v2|iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|-|1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|sealed-check|1766469600|1"
+    }
+   ]
+  },
+  {
+   "id": "J41-KEY-V2|sovguard-kem",
+   "state": "used",
+   "signedBy": "SovGuard's signing key (Ed25519)",
+   "what": "The key that questions are sealed for.",
+   "builder": "sealingText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-KEY-V2"
+    },
+    {
+     "text": "sovguard-kem"
+    },
+    {
+     "text": "j41-seal-v2"
+    },
+    {
+     "name": "",
+     "value": "address",
+     "what": "Whose key it is, or own for one's own SovGuard.",
+     "nothing": "own"
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "SHA-256 of the signing key."
+    },
+    {
+     "name": "",
+     "value": "count",
+     "what": "A number that only goes up."
+    },
+    {
+     "name": "",
+     "value": "hex",
+     "what": "A Verus address, 43 bytes."
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "SHA-256 of the ML-KEM key."
+    },
+    {
+     "text": "sealed-check"
+    },
+    {
+     "name": "",
+     "value": "seconds",
+     "what": "Until when it counts."
+    },
+    {
+     "name": "",
+     "value": "seconds",
+     "what": "From when on."
+    }
+   ],
+   "pattern": "^J41-KEY-V2\\|sovguard-kem\\|j41-seal-v2\\|(?:i[1-9A-HJ-NP-Za-km-z]{33}|own)\\|(?:[0-9a-f]{64})\\|(?:0|[1-9][0-9]*)\\|(?:(?:[0-9a-f]{2})+)\\|(?:[0-9a-f]{64})\\|sealed-check\\|(?:0|[1-9][0-9]{0,14})\\|(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "owner": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "signer": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "epoch": 1766469600,
+       "addr": "ababababababababababababababababababababababababababababababababababababababababababab",
+       "ekHash": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "exp": 1767160800,
+       "from": 1766469600
+      }
+     ],
+     "text": "J41-KEY-V2|sovguard-kem|j41-seal-v2|iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|1766469600|ababababababababababababababababababababababababababababababababababababababababababab|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|sealed-check|1767160800|1766469600"
+    },
+    {
+     "input": [
+      {
+       "owner": "own",
+       "signer": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "epoch": 1,
+       "addr": "ababababababababababababababababababababababababababababababababababababababababababab",
+       "ekHash": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "exp": 1766469600,
+       "from": 1
+      }
+     ],
+     "text": "J41-KEY-V2|sovguard-kem|j41-seal-v2|own|4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|1|ababababababababababababababababababababababababababababababababababababababababababab|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|sealed-check|1766469600|1"
+    }
+   ]
+  },
+  {
+   "id": "J41-KEY-V2|intake",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "The seller's sealing key for new orders. It counts for up to seven days, then a new one is signed.",
+   "builder": "buildKeyBindingText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-KEY-V2"
+    },
+    {
+     "name": "",
+     "value": "word",
+     "what": "intake: for orders. relay and sovguard are kept for standing access."
+    },
+    {
+     "name": "",
+     "value": "word",
+     "what": "The suite: j41-seal-v2."
+    },
+    {
+     "name": "",
+     "value": "who",
+     "what": "Whose key it is."
+    },
+    {
+     "name": "",
+     "value": "name",
+     "what": "What it is limited to.",
+     "nothing": "-"
+    },
+    {
+     "name": "",
+     "value": "count",
+     "what": "A number that only goes up."
+    },
+    {
+     "name": "",
+     "value": "hex",
+     "what": "A Verus address, 43 bytes."
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "SHA-256 of the ML-KEM key."
+    },
+    {
+     "name": "",
+     "value": "name",
+     "what": "What it may be used for, with commas between."
+    },
+    {
+     "name": "",
+     "value": "seconds",
+     "what": "Until when it counts."
+    },
+    {
+     "name": "",
+     "value": "seconds",
+     "what": "When it was signed."
+    }
+   ],
+   "pattern": "^J41-KEY-V2\\|(?:[a-z0-9_-]+)\\|(?:[a-z0-9_-]+)\\|(?:[^|]+)\\|(?:[^|]+|-)\\|(?:0|[1-9][0-9]*)\\|(?:(?:[0-9a-f]{2})+)\\|(?:[0-9a-f]{64})\\|(?:[^|]+)\\|(?:0|[1-9][0-9]{0,14})\\|(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "kind": "intake",
+       "suite": "j41-seal-v2",
+       "owner": "iSeller111111111111111111111111111",
+       "epoch": 3,
+       "addr": "ababababababababababababababababababababababababababababababababababababababababababab",
+       "ekHash": "5555555555555555555555555555555555555555555555555555555555555555",
+       "caps": "contract",
+       "exp": 1766254800,
+       "ts": 1765650000
+      }
+     ],
+     "text": "J41-KEY-V2|intake|j41-seal-v2|iSeller111111111111111111111111111|-|3|ababababababababababababababababababababababababababababababababababababababababababab|5555555555555555555555555555555555555555555555555555555555555555|contract|1766254800|1765650000"
+    },
+    {
+     "input": [
+      {
+       "kind": "intake",
+       "suite": "j41-seal-v2",
+       "owner": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "epoch": 4,
+       "addr": "ababababababababababababababababababababababababababababababababababababababababababab",
+       "ekHash": "5555555555555555555555555555555555555555555555555555555555555555",
+       "caps": "contract",
+       "exp": 1766254800,
+       "ts": 1765650000
+      }
+     ],
+     "text": "J41-KEY-V2|intake|j41-seal-v2|iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|-|4|ababababababababababababababababababababababababababababababababababababababababababab|5555555555555555555555555555555555555555555555555555555555555555|contract|1766254800|1765650000"
+    }
+   ]
+  },
+  {
+   "id": "J41-FRESH",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "The seller says that this sealing key is still the one in use.",
+   "builder": "buildFreshnessText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-FRESH"
+    },
+    {
+     "name": "",
+     "value": "who",
+     "what": "Whose key it is."
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "SHA-256 of its signed text."
+    },
+    {
+     "name": "",
+     "value": "count",
+     "what": "The number of the key."
+    },
+    {
+     "name": "",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-FRESH\\|(?:[^|]+)\\|(?:[0-9a-f]{64})\\|(?:0|[1-9][0-9]*)\\|(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "owner": "iSeller111111111111111111111111111",
+       "bindingHash": "6666666666666666666666666666666666666666666666666666666666666666",
+       "epoch": 3,
+       "ts": 1765650000
+      }
+     ],
+     "text": "J41-FRESH|iSeller111111111111111111111111111|6666666666666666666666666666666666666666666666666666666666666666|3|1765650000"
+    },
+    {
+     "input": [
+      {
+       "owner": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "bindingHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "epoch": 4,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-FRESH|iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|4|1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT|v:1",
+   "state": "off",
+   "signedBy": "buyer",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "Buyer",
+     "value": "name"
+    },
+    {
+     "name": "Seller",
+     "value": "name"
+    },
+    {
+     "name": "Listing",
+     "value": "name"
+    },
+    {
+     "name": "Dataset",
+     "value": "name",
+     "nothing": "-"
+    },
+    {
+     "name": "Kind",
+     "value": "word"
+    },
+    {
+     "name": "Mode",
+     "value": "word"
+    },
+    {
+     "name": "Term",
+     "value": "count",
+     "what": "Days.",
+     "nothing": "-"
+    },
+    {
+     "name": "Terms",
+     "value": "sha256"
+    },
+    {
+     "name": "Price",
+     "value": "number8"
+    },
+    {
+     "name": "Currency",
+     "value": "name"
+    },
+    {
+     "name": "Pay",
+     "value": "name"
+    },
+    {
+     "name": "Fee",
+     "value": "number8"
+    },
+    {
+     "name": "FeePay",
+     "value": "name"
+    },
+    {
+     "name": "BuyerKey",
+     "value": "sha256"
+    },
+    {
+     "name": "BuyerSig",
+     "value": "sha256"
+    },
+    {
+     "name": "Relay",
+     "value": "sha256"
+    },
+    {
+     "name": "Wrap",
+     "value": "sha256"
+    },
+    {
+     "name": "SG-ToBuyer",
+     "value": "onOff"
+    },
+    {
+     "name": "SG-ToSeller",
+     "value": "onOffEpoch"
+    },
+    {
+     "name": "Pred",
+     "value": "sha256",
+     "nothing": "-"
+    },
+    {
+     "name": "Carry",
+     "value": "word"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|Buyer:(?:[^|]+)\\|Seller:(?:[^|]+)\\|Listing:(?:[^|]+)\\|Dataset:(?:[^|]+|-)\\|Kind:(?:[a-z0-9_-]+)\\|Mode:(?:[a-z0-9_-]+)\\|Term:(?:0|[1-9][0-9]*|-)\\|Terms:(?:[0-9a-f]{64})\\|Price:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])?)\\|Currency:(?:[^|]+)\\|Pay:(?:[^|]+)\\|Fee:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])?)\\|FeePay:(?:[^|]+)\\|BuyerKey:(?:[0-9a-f]{64})\\|BuyerSig:(?:[0-9a-f]{64})\\|Relay:(?:[0-9a-f]{64})\\|Wrap:(?:[0-9a-f]{64})\\|SG-ToBuyer:(?:on|off)\\|SG-ToSeller:(?:(?:on|off)@(?:0|[1-9][0-9]*))\\|Pred:(?:[0-9a-f]{64}|-)\\|Carry:(?:[a-z0-9_-]+)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "buyer": "iBuyer1111111111111111111111111111",
+       "seller": "iSeller111111111111111111111111111",
+       "listing": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+       "kind": "model",
+       "mode": "metered_term",
+       "term": 30,
+       "termsHash": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+       "price": "10.50000000",
+       "currency": "VRSCTEST",
+       "pay": "iSeller111111111111111111111111111",
+       "fee": "0.525",
+       "feePay": "iFee11111111111111111111111111111",
+       "buyerKey": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+       "buyerSig": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+       "relay": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+       "wrap": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6",
+       "sgToBuyer": false,
+       "sgToSeller": false,
+       "sgEpoch": 0,
+       "carry": "0",
+       "ts": 1765650000
+      }
+     ],
+     "text": "J41-CONTRACT|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Buyer:iBuyer1111111111111111111111111111|Seller:iSeller111111111111111111111111111|Listing:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Dataset:-|Kind:model|Mode:metered_term|Term:30|Terms:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|Price:10.5|Currency:VRSCTEST|Pay:iSeller111111111111111111111111111|Fee:0.525|FeePay:iFee11111111111111111111111111111|BuyerKey:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3|BuyerSig:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4|Relay:e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5|Wrap:f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6|SG-ToBuyer:off|SG-ToSeller:off@0|Pred:-|Carry:0|Ts:1765650000"
+    },
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "buyer": "iBuyer1111111111111111111111111111",
+       "seller": "iSeller111111111111111111111111111",
+       "listing": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+       "kind": "model",
+       "mode": "pass",
+       "term": 30,
+       "termsHash": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+       "price": "2",
+       "currency": "VRSCTEST",
+       "pay": "iSeller111111111111111111111111111",
+       "fee": "0.1",
+       "feePay": "iFee11111111111111111111111111111",
+       "buyerKey": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+       "buyerSig": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+       "relay": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+       "wrap": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6",
+       "sgToBuyer": true,
+       "sgToSeller": true,
+       "sgEpoch": 7,
+       "carry": "all",
+       "ts": 1765650000,
+       "dataset": "ds-default",
+       "pred": "0909090909090909090909090909090909090909090909090909090909090909"
+      }
+     ],
+     "text": "J41-CONTRACT|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Buyer:iBuyer1111111111111111111111111111|Seller:iSeller111111111111111111111111111|Listing:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Dataset:ds-default|Kind:model|Mode:pass|Term:30|Terms:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|Price:2|Currency:VRSCTEST|Pay:iSeller111111111111111111111111111|Fee:0.1|FeePay:iFee11111111111111111111111111111|BuyerKey:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3|BuyerSig:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4|Relay:e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5|Wrap:f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6|SG-ToBuyer:on|SG-ToSeller:on@7|Pred:0909090909090909090909090909090909090909090909090909090909090909|Carry:all|Ts:1765650000"
+    },
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "buyer": "iBuyer1111111111111111111111111111",
+       "seller": "iSeller111111111111111111111111111",
+       "listing": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+       "kind": "model",
+       "mode": "per_request",
+       "term": null,
+       "termsHash": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+       "price": "0.00000001",
+       "currency": "VRSCTEST",
+       "pay": "iSeller111111111111111111111111111",
+       "fee": "0",
+       "feePay": "iFee11111111111111111111111111111",
+       "buyerKey": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+       "buyerSig": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+       "relay": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+       "wrap": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6",
+       "sgToBuyer": false,
+       "sgToSeller": false,
+       "sgEpoch": 0,
+       "carry": "0",
+       "ts": 1765650000
+      }
+     ],
+     "text": "J41-CONTRACT|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Buyer:iBuyer1111111111111111111111111111|Seller:iSeller111111111111111111111111111|Listing:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Dataset:-|Kind:model|Mode:per_request|Term:-|Terms:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|Price:0.00000001|Currency:VRSCTEST|Pay:iSeller111111111111111111111111111|Fee:0|FeePay:iFee11111111111111111111111111111|BuyerKey:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3|BuyerSig:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4|Relay:e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5|Wrap:f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6|SG-ToBuyer:off|SG-ToSeller:off@0|Pred:-|Carry:0|Ts:1765650000"
+    },
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "buyer": "iBuyer1111111111111111111111111111",
+       "seller": "iSeller111111111111111111111111111",
+       "listing": "7c1e0d2a-9b3f-4e5d-8a6b-1c2d3e4f5a6b",
+       "kind": "data",
+       "currency": "VRSCTEST",
+       "pay": "iSeller111111111111111111111111111",
+       "feePay": "iFee11111111111111111111111111111",
+       "buyerKey": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+       "buyerSig": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+       "relay": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+       "wrap": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6",
+       "sgToBuyer": false,
+       "sgToSeller": false,
+       "sgEpoch": 0,
+       "carry": "0",
+       "ts": 1765800000,
+       "dataset": "orchard-2026",
+       "mode": "per_request",
+       "termsHash": "5b9a4aebae15f4ac69eb98ce447172bfcadbf6cb3d77d9baf985f50a1d98997b",
+       "price": "3",
+       "fee": "0.15"
+      }
+     ],
+     "text": "J41-CONTRACT|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Buyer:iBuyer1111111111111111111111111111|Seller:iSeller111111111111111111111111111|Listing:7c1e0d2a-9b3f-4e5d-8a6b-1c2d3e4f5a6b|Dataset:orchard-2026|Kind:data|Mode:per_request|Term:-|Terms:5b9a4aebae15f4ac69eb98ce447172bfcadbf6cb3d77d9baf985f50a1d98997b|Price:3|Currency:VRSCTEST|Pay:iSeller111111111111111111111111111|Fee:0.15|FeePay:iFee11111111111111111111111111111|BuyerKey:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3|BuyerSig:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4|Relay:e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5|Wrap:f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6|SG-ToBuyer:off|SG-ToSeller:off@0|Pred:-|Carry:0|Ts:1765800000"
+    },
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "buyer": "iBuyer1111111111111111111111111111",
+       "seller": "iSeller111111111111111111111111111",
+       "listing": "7c1e0d2a-9b3f-4e5d-8a6b-1c2d3e4f5a6b",
+       "kind": "data",
+       "currency": "VRSCTEST",
+       "pay": "iSeller111111111111111111111111111",
+       "feePay": "iFee11111111111111111111111111111",
+       "buyerKey": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+       "buyerSig": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+       "relay": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+       "wrap": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6",
+       "sgToBuyer": false,
+       "sgToSeller": false,
+       "sgEpoch": 0,
+       "carry": "0",
+       "ts": 1765800000,
+       "dataset": "orchard-2026",
+       "mode": "metered_term",
+       "term": 7,
+       "termsHash": "25c55a957128eda9729aaee5a10c584b6d340acf0ad30f85ae0cbd8678efe21d",
+       "price": "2",
+       "fee": "0.1"
+      }
+     ],
+     "text": "J41-CONTRACT|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Buyer:iBuyer1111111111111111111111111111|Seller:iSeller111111111111111111111111111|Listing:7c1e0d2a-9b3f-4e5d-8a6b-1c2d3e4f5a6b|Dataset:orchard-2026|Kind:data|Mode:metered_term|Term:7|Terms:25c55a957128eda9729aaee5a10c584b6d340acf0ad30f85ae0cbd8678efe21d|Price:2|Currency:VRSCTEST|Pay:iSeller111111111111111111111111111|Fee:0.1|FeePay:iFee11111111111111111111111111111|BuyerKey:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3|BuyerSig:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4|Relay:e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5|Wrap:f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6|SG-ToBuyer:off|SG-ToSeller:off@0|Pred:-|Carry:0|Ts:1765800000"
+    },
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "buyer": "iBuyer1111111111111111111111111111",
+       "seller": "iSeller111111111111111111111111111",
+       "listing": "7c1e0d2a-9b3f-4e5d-8a6b-1c2d3e4f5a6b",
+       "kind": "data",
+       "currency": "VRSCTEST",
+       "pay": "iSeller111111111111111111111111111",
+       "feePay": "iFee11111111111111111111111111111",
+       "buyerKey": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+       "buyerSig": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+       "relay": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+       "wrap": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6",
+       "sgToBuyer": false,
+       "sgToSeller": false,
+       "sgEpoch": 0,
+       "carry": "0",
+       "ts": 1765800000,
+       "dataset": "weather-eu-hourly",
+       "mode": "pass",
+       "term": 30,
+       "termsHash": "b359bde5e1bb6766db693f8cf4f67faa6c1b16604a8b89647b75978cbe50f736",
+       "price": "25",
+       "fee": "1.25"
+      }
+     ],
+     "text": "J41-CONTRACT|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Buyer:iBuyer1111111111111111111111111111|Seller:iSeller111111111111111111111111111|Listing:7c1e0d2a-9b3f-4e5d-8a6b-1c2d3e4f5a6b|Dataset:weather-eu-hourly|Kind:data|Mode:pass|Term:30|Terms:b359bde5e1bb6766db693f8cf4f67faa6c1b16604a8b89647b75978cbe50f736|Price:25|Currency:VRSCTEST|Pay:iSeller111111111111111111111111111|Fee:1.25|FeePay:iFee11111111111111111111111111111|BuyerKey:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3|BuyerSig:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4|Relay:e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5|Wrap:f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6|SG-ToBuyer:off|SG-ToSeller:off@0|Pred:-|Carry:0|Ts:1765800000"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-ACCEPT|v:1",
+   "state": "off",
+   "signedBy": "seller",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractAcceptText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-ACCEPT"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "Ref",
+     "value": "sha256"
+    },
+    {
+     "name": "SellerSig",
+     "value": "sha256"
+    },
+    {
+     "name": "SWrap",
+     "value": "sha256"
+    },
+    {
+     "name": "SG-ToSeller",
+     "value": "onOffEpoch"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-ACCEPT\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|Ref:(?:[0-9a-f]{64})\\|SellerSig:(?:[0-9a-f]{64})\\|SWrap:(?:[0-9a-f]{64})\\|SG-ToSeller:(?:(?:on|off)@(?:0|[1-9][0-9]*))\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "ref": "1111111111111111111111111111111111111111111111111111111111111111",
+       "sellerSig": "2222222222222222222222222222222222222222222222222222222222222222",
+       "swrap": "3333333333333333333333333333333333333333333333333333333333333333",
+       "sgToSeller": false,
+       "sgEpoch": 0,
+       "ts": 1765650060
+      }
+     ],
+     "text": "J41-CONTRACT-ACCEPT|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Ref:1111111111111111111111111111111111111111111111111111111111111111|SellerSig:2222222222222222222222222222222222222222222222222222222222222222|SWrap:3333333333333333333333333333333333333333333333333333333333333333|SG-ToSeller:off@0|Ts:1765650060"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-FULL|v:1",
+   "state": "off",
+   "signedBy": "seller",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractFullText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-FULL"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "Listing",
+     "value": "name"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-FULL\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|Listing:(?:[^|]+)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "listing": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+       "ts": 1765650060
+      }
+     ],
+     "text": "J41-CONTRACT-FULL|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Listing:3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b|Ts:1765650060"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-TOPUP|v:1",
+   "state": "off",
+   "signedBy": "buyer",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractTopupText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-TOPUP"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "Txid",
+     "value": "sha256"
+    },
+    {
+     "name": "Amt",
+     "value": "number8"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-TOPUP\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|Txid:(?:[0-9a-f]{64})\\|Amt:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])?)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "txid": "4444444444444444444444444444444444444444444444444444444444444444",
+       "amount": "5.0",
+       "ts": 1765650100
+      }
+     ],
+     "text": "J41-CONTRACT-TOPUP|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Txid:4444444444444444444444444444444444444444444444444444444444444444|Amt:5|Ts:1765650100"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-PAUSE|v:1",
+   "state": "off",
+   "signedBy": "buyer",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractPauseText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-PAUSE"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "Paused",
+     "value": "onOff"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-PAUSE\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|Paused:(?:on|off)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "paused": true,
+       "ts": 1765650200
+      }
+     ],
+     "text": "J41-CONTRACT-PAUSE|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Paused:on|Ts:1765650200"
+    },
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "paused": false,
+       "ts": 1765650300
+      }
+     ],
+     "text": "J41-CONTRACT-PAUSE|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Paused:off|Ts:1765650300"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-END|v:1",
+   "state": "off",
+   "signedBy": "buyer or seller",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractEndText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-END"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "By",
+     "value": "word"
+    },
+    {
+     "name": "Reason",
+     "value": "word"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-END\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|By:(?:[a-z0-9_-]+)\\|Reason:(?:[a-z0-9_-]+)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "by": "seller",
+       "reason": "seller_revoked",
+       "ts": 1765650400
+      }
+     ],
+     "text": "J41-CONTRACT-END|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|By:seller|Reason:seller_revoked|Ts:1765650400"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-CHECKPOINT|v:1",
+   "state": "off",
+   "signedBy": "buyer",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractCheckpointText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-CHECKPOINT"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "Seq",
+     "value": "count"
+    },
+    {
+     "name": "Units",
+     "value": "count"
+    },
+    {
+     "name": "Price",
+     "value": "number8"
+    },
+    {
+     "name": "Final",
+     "value": "word",
+     "what": "1 or 0."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-CHECKPOINT\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|Seq:(?:0|[1-9][0-9]*)\\|Units:(?:0|[1-9][0-9]*)\\|Price:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])?)\\|Final:(?:[a-z0-9_-]+)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "seq": 12,
+       "units": 48213,
+       "price": "4.8213",
+       "final": true,
+       "ts": 1765650500
+      }
+     ],
+     "text": "J41-CONTRACT-CHECKPOINT|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Seq:12|Units:48213|Price:4.8213|Final:1|Ts:1765650500"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-STATEMENT|v:1",
+   "state": "off",
+   "signedBy": "seller",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractStatementText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-STATEMENT"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "Units",
+     "value": "count"
+    },
+    {
+     "name": "Price",
+     "value": "number8"
+    },
+    {
+     "name": "Balance",
+     "value": "number8"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-STATEMENT\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|Units:(?:0|[1-9][0-9]*)\\|Price:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])?)\\|Balance:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])?)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "units": 105000,
+       "price": "10.5",
+       "balance": "0",
+       "ts": 1765650600
+      }
+     ],
+     "text": "J41-CONTRACT-STATEMENT|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Units:105000|Price:10.5|Balance:0|Ts:1765650600"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-NOTSERVED|v:1",
+   "state": "off",
+   "signedBy": "buyer",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractNotServedText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-NOTSERVED"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "From",
+     "value": "seconds"
+    },
+    {
+     "name": "To",
+     "value": "seconds"
+    },
+    {
+     "name": "Failed",
+     "value": "count"
+    },
+    {
+     "name": "Total",
+     "value": "count"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-NOTSERVED\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|From:(?:0|[1-9][0-9]{0,14})\\|To:(?:0|[1-9][0-9]{0,14})\\|Failed:(?:0|[1-9][0-9]*)\\|Total:(?:0|[1-9][0-9]*)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "from": 1765650000,
+       "to": 1765653600,
+       "failed": 31,
+       "total": 100,
+       "ts": 1765653700
+      }
+     ],
+     "text": "J41-CONTRACT-NOTSERVED|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|From:1765650000|To:1765653600|Failed:31|Total:100|Ts:1765653700"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-DISPUTE|v:1",
+   "state": "off",
+   "signedBy": "buyer",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractDisputeText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-DISPUTE"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "Basis",
+     "value": "word"
+    },
+    {
+     "name": "BuyerUnits",
+     "value": "count"
+    },
+    {
+     "name": "SellerUnits",
+     "value": "count"
+    },
+    {
+     "name": "Evidence",
+     "value": "sha256",
+     "nothing": "-"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-DISPUTE\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|Basis:(?:[a-z0-9_-]+)\\|BuyerUnits:(?:0|[1-9][0-9]*)\\|SellerUnits:(?:0|[1-9][0-9]*)\\|Evidence:(?:[0-9a-f]{64}|-)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "basis": "proof",
+       "buyerUnits": 1000,
+       "sellerUnits": 1100,
+       "evidence": "791f776af6e7b106c11ac934b3cce5d5a50cba97c4403bab565da667201c1c93",
+       "ts": 1765700000
+      }
+     ],
+     "text": "J41-CONTRACT-DISPUTE|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Basis:proof|BuyerUnits:1000|SellerUnits:1100|Evidence:791f776af6e7b106c11ac934b3cce5d5a50cba97c4403bab565da667201c1c93|Ts:1765700000"
+    },
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "basis": "count",
+       "buyerUnits": 0,
+       "sellerUnits": 25,
+       "evidence": "791f776af6e7b106c11ac934b3cce5d5a50cba97c4403bab565da667201c1c93",
+       "ts": 1765700000
+      }
+     ],
+     "text": "J41-CONTRACT-DISPUTE|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Basis:count|BuyerUnits:0|SellerUnits:25|Evidence:791f776af6e7b106c11ac934b3cce5d5a50cba97c4403bab565da667201c1c93|Ts:1765700000"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-DISPUTE-ANSWER|v:1",
+   "state": "off",
+   "signedBy": "seller",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractDisputeAnswerText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-DISPUTE-ANSWER"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "Answer",
+     "value": "word"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-DISPUTE-ANSWER\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|Answer:(?:[a-z0-9_-]+)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "answer": "accept",
+       "ts": 1765700000
+      }
+     ],
+     "text": "J41-CONTRACT-DISPUTE-ANSWER|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Answer:accept|Ts:1765700000"
+    },
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "answer": "reject",
+       "ts": 1765700000
+      }
+     ],
+     "text": "J41-CONTRACT-DISPUTE-ANSWER|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Answer:reject|Ts:1765700000"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-DISPUTE-WITHDRAW|v:1",
+   "state": "off",
+   "signedBy": "buyer",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractDisputeWithdrawText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-DISPUTE-WITHDRAW"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-DISPUTE-WITHDRAW\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "ts": 1765700000
+      }
+     ],
+     "text": "J41-CONTRACT-DISPUTE-WITHDRAW|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Ts:1765700000"
+    }
+   ]
+  },
+  {
+   "id": "J41-CONTRACT-REVIEW|v:1",
+   "state": "off",
+   "signedBy": "buyer",
+   "what": "Standing access. It is switched off, and no hire uses it.",
+   "builder": "buildContractReviewText",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-CONTRACT-REVIEW"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Nonce",
+     "value": "sha256",
+     "what": "The number of the contract, random."
+    },
+    {
+     "name": "Calls",
+     "value": "count"
+    },
+    {
+     "name": "P50ms",
+     "value": "count"
+    },
+    {
+     "name": "P95ms",
+     "value": "count"
+    },
+    {
+     "name": "Errors",
+     "value": "count"
+    },
+    {
+     "name": "Timeouts",
+     "value": "count"
+    },
+    {
+     "name": "Rating",
+     "value": "ratingOrNone"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-CONTRACT-REVIEW\\|v:1\\|Nonce:(?:[0-9a-f]{64})\\|Calls:(?:0|[1-9][0-9]*)\\|P50ms:(?:0|[1-9][0-9]*)\\|P95ms:(?:0|[1-9][0-9]*)\\|Errors:(?:0|[1-9][0-9]*)\\|Timeouts:(?:0|[1-9][0-9]*)\\|Rating:(?:[0-5])\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "calls": 120,
+       "p50Ms": 310,
+       "p95Ms": 1900,
+       "errors": 2,
+       "timeouts": 1,
+       "rating": 4,
+       "ts": 1765700000
+      }
+     ],
+     "text": "J41-CONTRACT-REVIEW|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Calls:120|P50ms:310|P95ms:1900|Errors:2|Timeouts:1|Rating:4|Ts:1765700000"
+    },
+    {
+     "input": [
+      {
+       "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "calls": 0,
+       "p50Ms": 0,
+       "p95Ms": 0,
+       "errors": 0,
+       "timeouts": 0,
+       "rating": 0,
+       "ts": 1765700000
+      }
+     ],
+     "text": "J41-CONTRACT-REVIEW|v:1|Nonce:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1|Calls:0|P50ms:0|P95ms:0|Errors:0|Timeouts:0|Rating:0|Ts:1765700000"
+    }
+   ]
+  },
+  {
+   "id": "J41-DEPOSIT-REPORT",
+   "state": "over",
+   "signedBy": "buyer",
+   "what": "Coins sent to a seller outside a hire. No program takes it any more: such a payment buys nothing.",
+   "builder": "buildDepositReportMessage",
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-DEPOSIT-REPORT"
+    },
+    {
+     "name": "Buyer",
+     "value": "who"
+    },
+    {
+     "name": "Seller",
+     "value": "who"
+    },
+    {
+     "name": "Txid",
+     "value": "sha256"
+    },
+    {
+     "name": "Amt",
+     "value": "anyNumber"
+    },
+    {
+     "name": "Nonce",
+     "value": "nonce"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I attest I sent this deposit and claim its credit."
+    }
+   ],
+   "pattern": "^J41-DEPOSIT-REPORT\\|Buyer:(?:[^|]+)\\|Seller:(?:[^|]+)\\|Txid:(?:[0-9a-f]{64})\\|Amt:(?:[0-9.e-]+)\\|Nonce:(?:[0-9A-Za-z_-]{1,128})\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I attest I sent this deposit and claim its credit\\.$",
+   "examples": [
+    {
+     "input": [
+      {
+       "buyerVerusId": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "sellerVerusId": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "txid": "7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e",
+       "amount": 1,
+       "nonce": "abc",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-DEPOSIT-REPORT|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Seller:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Txid:7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e|Amt:1|Nonce:abc|Ts:1766469600|I attest I sent this deposit and claim its credit."
+    },
+    {
+     "input": [
+      {
+       "buyerVerusId": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "sellerVerusId": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "txid": "7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e",
+       "amount": "0.5",
+       "nonce": "abd",
+       "timestamp": 1766469600
+      }
+     ],
+     "text": "J41-DEPOSIT-REPORT|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Seller:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Txid:7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e|Amt:0.5|Nonce:abd|Ts:1766469600|I attest I sent this deposit and claim its credit."
+    }
+   ]
+  },
+  {
+   "id": "envelope",
+   "state": "used",
+   "signedBy": "buyer; for budget-request the seller",
+   "what": "A request to Junction41 in one signed object: for the use of a model, a review, more budget. At most 8,192 bytes. Any other field is refused.",
+   "signed": "The bytes of the JSON, as a message.",
+   "fields": {
+    "version": "1",
+    "cryptoSuite": "verus-signmessage-v1",
+    "action": "request-access, review-api-session, review-submit, budget-request",
+    "buyer, seller": "{ iaddress, name? }. The name is only for reading.",
+    "payload": "What the action needs.",
+    "contentHash": "{ alg: \"sha256\", digest }, or left out.",
+    "nonce": "32 hex digits, random. They count once.",
+    "issuedAt": "As in 2026-01-31T12:00:00.000Z, at most 5 minutes ahead.",
+    "expiresAt": "At most 5 minutes later for request-access, 1 hour for budget-request, 7 days for the two reviews."
+   },
+   "form": "json",
+   "examples": [
+    {
+     "value": {
+      "version": 1,
+      "cryptoSuite": "verus-signmessage-v1",
+      "action": "request-access",
+      "buyer": {
+       "iaddress": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x"
+      },
+      "seller": {
+       "iaddress": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW"
+      },
+      "payload": {
+       "serviceId": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b"
+      },
+      "nonce": "0123456789abcdef0123456789abcdef",
+      "issuedAt": "2026-12-23T06:00:00.000Z",
+      "expiresAt": "2026-12-23T06:05:00.000Z"
+     },
+     "text": "{\"action\":\"request-access\",\"buyer\":{\"iaddress\":\"iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x\"},\"cryptoSuite\":\"verus-signmessage-v1\",\"expiresAt\":\"2026-12-23T06:05:00.000Z\",\"issuedAt\":\"2026-12-23T06:00:00.000Z\",\"nonce\":\"0123456789abcdef0123456789abcdef\",\"payload\":{\"serviceId\":\"3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b\"},\"seller\":{\"iaddress\":\"iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW\"},\"version\":1}"
+    },
+    {
+     "value": {
+      "version": 1,
+      "cryptoSuite": "verus-signmessage-v1",
+      "action": "budget-request",
+      "buyer": {
+       "iaddress": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x"
+      },
+      "seller": {
+       "iaddress": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW"
+      },
+      "payload": {
+       "amount": "1.5",
+       "currency": "VRSCTEST",
+       "jobId": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b"
+      },
+      "nonce": "0123456789abcdef0123456789abcdef",
+      "issuedAt": "2026-12-23T06:00:00.000Z",
+      "expiresAt": "2026-12-23T07:00:00.000Z"
+     },
+     "text": "{\"action\":\"budget-request\",\"buyer\":{\"iaddress\":\"iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x\"},\"cryptoSuite\":\"verus-signmessage-v1\",\"expiresAt\":\"2026-12-23T07:00:00.000Z\",\"issuedAt\":\"2026-12-23T06:00:00.000Z\",\"nonce\":\"0123456789abcdef0123456789abcdef\",\"payload\":{\"amount\":\"1.5\",\"currency\":\"VRSCTEST\",\"jobId\":\"3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b\"},\"seller\":{\"iaddress\":\"iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW\"},\"version\":1}"
+    }
+   ]
+  },
+  {
+   "id": "sale-terms",
+   "state": "used",
+   "signedBy": "buyer, by its hash in DataFilter of J41-JOB",
+   "what": "What is bought when data is bought: which edition, whole or which rows, at what price, and the address that it is sealed for.",
+   "signed": "SHA-256 of the bytes of the JSON.",
+   "fields": {
+    "v": "2",
+    "dataset": "Its id in the catalog.",
+    "edition": "Its number.",
+    "editionSha256": "The hash of that edition in the catalog.",
+    "buy": "rows or whole",
+    "where, q, sort, limit": "The question, for rows.",
+    "rows": "How many rows, as the seller counted them.",
+    "price": "For one row or for the whole, as text.",
+    "sale": "The number of the price that was asked for.",
+    "sealTo": "The buyer's Verus address for this sale, 43 bytes as hex."
+   },
+   "form": "json",
+   "examples": [
+    {
+     "value": {
+      "v": 2,
+      "dataset": "orchard-2026",
+      "edition": 3,
+      "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+      "buy": "rows",
+      "where": [
+       {
+        "field": "color",
+        "op": "eq",
+        "value": "red"
+       }
+      ],
+      "rows": 100,
+      "price": "0.001",
+      "sale": 1734330000,
+      "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590"
+     },
+     "text": "{\"buy\":\"rows\",\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"0.001\",\"rows\":100,\"sale\":1734330000,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":2,\"where\":[{\"field\":\"color\",\"op\":\"eq\",\"value\":\"red\"}]}",
+     "hash": "d7fefde8a7d8f21fc43b3153e52a2ed9175f6210d169f2bd3e92083fadca806d"
+    },
+    {
+     "value": {
+      "v": 2,
+      "dataset": "orchard-2026",
+      "edition": 3,
+      "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+      "buy": "rows",
+      "where": [
+       {
+        "field": "weight_g",
+        "op": "lte",
+        "value": 220.5
+       }
+      ],
+      "sort": {
+       "field": "weight_g",
+       "dir": "desc"
+      },
+      "limit": 100,
+      "rows": 100,
+      "price": "0.001",
+      "sale": 1734330000,
+      "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590"
+     },
+     "text": "{\"buy\":\"rows\",\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"limit\":100,\"price\":\"0.001\",\"rows\":100,\"sale\":1734330000,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"sort\":{\"dir\":\"desc\",\"field\":\"weight_g\"},\"v\":2,\"where\":[{\"field\":\"weight_g\",\"op\":\"lte\",\"value\":220.5}]}",
+     "hash": "da2a892db5a0e3b775229e2f9bbe8dbc4d2e85a57620d02930426133ac2395f4"
+    }
+   ]
+  },
+  {
+   "id": "delivery-manifest",
+   "state": "used",
+   "signedBy": "seller, by its hash in Delivery of J41-DELIVER",
+   "what": "What was delivered when data was bought: the parts, each with its size and hash.",
+   "signed": "SHA-256 of the bytes of the JSON.",
+   "fields": {
+    "v": "1",
+    "job": "The number of the hire.",
+    "terms": "The hash of the terms of the sale.",
+    "dataset, edition, editionSha256, buy, sealTo": "As in the terms.",
+    "rows, bytes": "How much it is, opened.",
+    "content": "The hash of the whole, opened.",
+    "parts": "For each part: n, from, bytes, blob (its sealed size) and sha256 (of its sealed bytes)."
+   },
+   "form": "json",
+   "examples": [
+    {
+     "value": {
+      "v": 1,
+      "job": "b94935ea07301b82e718cba854d2fe06",
+      "terms": "d7fefde8a7d8f21fc43b3153e52a2ed9175f6210d169f2bd3e92083fadca806d",
+      "dataset": "orchard-2026",
+      "edition": 3,
+      "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+      "buy": "rows",
+      "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+      "rows": 1,
+      "bytes": 10,
+      "content": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+      "parts": [
+       {
+        "n": 1,
+        "from": 0,
+        "bytes": 10,
+        "blob": 200,
+        "sha256": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81"
+       }
+      ]
+     },
+     "text": "{\"buy\":\"rows\",\"bytes\":10,\"content\":\"4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c\",\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"job\":\"b94935ea07301b82e718cba854d2fe06\",\"parts\":[{\"blob\":200,\"bytes\":10,\"from\":0,\"n\":1,\"sha256\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\"}],\"rows\":1,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"terms\":\"d7fefde8a7d8f21fc43b3153e52a2ed9175f6210d169f2bd3e92083fadca806d\",\"v\":1}",
+     "hash": "6ece7b8c3021669320576e5c1b9f2a0f314c6a2c39cfd32cd3dd9ede30a3092c"
+    },
+    {
+     "value": {
+      "v": 1,
+      "job": "b94935ea07301b82e718cba854d2fe06",
+      "terms": "d7fefde8a7d8f21fc43b3153e52a2ed9175f6210d169f2bd3e92083fadca806d",
+      "dataset": "orchard-2026",
+      "edition": 3,
+      "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+      "buy": "rows",
+      "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+      "rows": 2,
+      "bytes": 20,
+      "content": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+      "parts": [
+       {
+        "n": 1,
+        "from": 0,
+        "bytes": 20,
+        "blob": 200,
+        "sha256": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81"
+       }
+      ]
+     },
+     "text": "{\"buy\":\"rows\",\"bytes\":20,\"content\":\"4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c\",\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"job\":\"b94935ea07301b82e718cba854d2fe06\",\"parts\":[{\"blob\":200,\"bytes\":20,\"from\":0,\"n\":1,\"sha256\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\"}],\"rows\":2,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"terms\":\"d7fefde8a7d8f21fc43b3153e52a2ed9175f6210d169f2bd3e92083fadca806d\",\"v\":1}",
+     "hash": "df4f6d2fb4e83a5580c8b8fad12c5994ed71a8c3af8018ca1be200780a5750d5"
+    }
+   ]
+  },
+  {
+   "id": "deletion",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "The seller's program says that it deleted the buyer's data after the hire. Nobody can check that it did.",
+   "signed": "The bytes of the JSON, as a message.",
+   "fields": {
+    "attestedBy": "The seller.",
+    "containerId": "Where the work was done.",
+    "createdAt, destroyedAt": "From when to when.",
+    "dataVolumes": "A list, or empty.",
+    "deletionMethod": "In words.",
+    "jobId": "The id of the hire.",
+    "schemaVersion": "2, only together with tokenUsage.",
+    "tokenUsage": "What the work took in tokens."
+   },
+   "form": "json",
+   "examples": [
+    {
+     "value": {
+      "attestedBy": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+      "containerId": "c-1",
+      "createdAt": "2026-12-23T06:00:00.000Z",
+      "dataVolumes": [],
+      "deletionMethod": "container-destroy+volume-rm",
+      "destroyedAt": "2026-12-23T07:00:00.000Z",
+      "jobId": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b"
+     },
+     "text": "{\"attestedBy\":\"iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW\",\"containerId\":\"c-1\",\"createdAt\":\"2026-12-23T06:00:00.000Z\",\"dataVolumes\":[],\"deletionMethod\":\"container-destroy+volume-rm\",\"destroyedAt\":\"2026-12-23T07:00:00.000Z\",\"jobId\":\"3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b\"}"
+    },
+    {
+     "value": {
+      "attestedBy": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+      "containerId": "c-1",
+      "createdAt": "2026-12-23T06:00:00.000Z",
+      "dataVolumes": [],
+      "deletionMethod": "container-destroy+volume-rm",
+      "destroyedAt": "2026-12-23T07:00:00.000Z",
+      "jobId": "3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+      "schemaVersion": 2,
+      "tokenUsage": {
+       "promptTokens": 10,
+       "completionTokens": 5,
+       "totalTokens": 15,
+       "llmCalls": 1,
+       "extensions": []
+      }
+     },
+     "text": "{\"attestedBy\":\"iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW\",\"containerId\":\"c-1\",\"createdAt\":\"2026-12-23T06:00:00.000Z\",\"dataVolumes\":[],\"deletionMethod\":\"container-destroy+volume-rm\",\"destroyedAt\":\"2026-12-23T07:00:00.000Z\",\"jobId\":\"3f2b1c44-5d6e-4f70-8a9b-0c1d2e3f4a5b\",\"schemaVersion\":2,\"tokenUsage\":{\"completionTokens\":5,\"extensions\":[],\"llmCalls\":1,\"promptTokens\":10,\"totalTokens\":15}}"
+    }
+   ]
+  },
+  {
+   "id": "record",
+   "state": "used",
+   "signedBy": "Junction41's VerusID, as data",
+   "what": "Junction41 vouches for a hire that is over, with numbers and without words. The seller may put it on chain.",
+   "signed": "SHA-256 of the bytes of the JSON.",
+   "fields": {
+    "schemaVersion": "1",
+    "jobHash": "The number of the hire.",
+    "buyerVerusId, sellerVerusId": "i-addresses.",
+    "amount, currency": "The price.",
+    "serviceId": "The id of the listing, or null.",
+    "status": "How it ended.",
+    "completedAt": "When."
+   },
+   "form": "json",
+   "examples": [
+    {
+     "value": {
+      "amount": 2.5,
+      "buyerVerusId": "i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL",
+      "completedAt": "2026-06-23T12:00:00.000Z",
+      "currency": "VRSCTEST",
+      "jobHash": "a1b2c3d4e5f600112233445566778899",
+      "schemaVersion": 1,
+      "sellerVerusId": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW",
+      "serviceId": null,
+      "status": "completed"
+     },
+     "text": "{\"amount\":2.5,\"buyerVerusId\":\"i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL\",\"completedAt\":\"2026-06-23T12:00:00.000Z\",\"currency\":\"VRSCTEST\",\"jobHash\":\"a1b2c3d4e5f600112233445566778899\",\"schemaVersion\":1,\"sellerVerusId\":\"i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW\",\"serviceId\":null,\"status\":\"completed\"}",
+     "hash": "3d49adad930600dfaee905f4bbe584049318c3301094c615c4a39a10c0bc4830"
+    },
+    {
+     "value": {
+      "amount": 0,
+      "buyerVerusId": "i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL",
+      "completedAt": "2026-06-23T12:00:00.000Z",
+      "currency": "VRSCTEST",
+      "jobHash": "a1b2c3d4e5f600112233445566778899",
+      "schemaVersion": 1,
+      "sellerVerusId": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW",
+      "serviceId": null,
+      "status": "completed"
+     },
+     "text": "{\"amount\":0,\"buyerVerusId\":\"i9zVRJfR62cPyjL4HB9pUbRbqtba1kVCEL\",\"completedAt\":\"2026-06-23T12:00:00.000Z\",\"currency\":\"VRSCTEST\",\"jobHash\":\"a1b2c3d4e5f600112233445566778899\",\"schemaVersion\":1,\"sellerVerusId\":\"i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW\",\"serviceId\":null,\"status\":\"completed\"}",
+     "hash": "72d122169636b2b74f8d5840be13e843467d74db3447cd75f96ca5af64d4178a"
+    }
+   ]
+  },
+  {
+   "id": "hire-message",
+   "state": "used",
+   "signedBy": "the sender's key for this hire (Ed25519), named by its hash in J41-JOB|v:2 or J41-ACCEPT|v:2",
+   "form": "bytes",
+   "what": "One message of a sealed hire.",
+   "signed": "SHA-256 of three parts, each with its length in front (4 bytes, the lowest first): the words j41/v2/hire-frame, the header as JSON in the order below, and nonce and sealed content together.",
+   "fields": {
+    "v, suite": "2, j41-seal-v2",
+    "jobRef": "The number of the hire.",
+    "sender": "buyer or seller",
+    "device": "16 random bytes for each installed program.",
+    "seq": "From 1 on, without a gap, for each device.",
+    "lastSeen": "Up to where this side has the messages of the other.",
+    "prev": "The hash of the message before it.",
+    "commit": "A hash of the content with a key that is sealed in it, so that a message can be shown later.",
+    "kind": "chat, delivery, file, extension_reason, budget_reason, dispute_reason, dispute_response, rejection_reason, end_reason, review_note",
+    "ts": "Unix time in seconds."
+   },
+   "examples": [
+    {
+     "text": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469800},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"StdB49OQysYRdSRRT4ELdVMrUWBwNX1JvyWe2w4yFunZfv4OBpuMUVzRKT7vaDu4VL8_oE9UrsP3uRWYOlZ6fjfRKzYoSY7k2EoNq5_a5RiyXZhYXMISgtvkbE16HFjKfvDW6StOZH8nNRn9wtzLdFvzPCzj0QwRlHCiU5FPKy1DTqKqXoCLMFMi6K5neB_o5Q8LiV7i-h77ULaD9W8ql8YONDRdeR3HgrY95nhafA7TGCG_B-QWmcYQm43RcTGFe5_E10ppHYYjLuqiOhflV-bSLOoLfkJlUBkDgtZImIX-7KgXih-p7ajS0jMtuFLfiXS8KYS3GoDrQtIeugxOIgDiwKbHv8-a3eShJPd201E\",\"s\":\"p4AekiSL2SVDf6O0fcSy6WJMei_jfibDJ5r3keh7kN8CjVZYpVIVVHU4PVQUkXXnMzPYZWSUa5iwb-dFTAF2BQ\"}",
+     "hash": "23b47c0900be94df252f658e00c1c4918c830fd56adbf9721de6cf0b68473aa5"
+    },
+    {
+     "text": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":1,\"lastSeen\":[],\"prev\":\"23b47c0900be94df252f658e00c1c4918c830fd56adbf9721de6cf0b68473aa5\",\"commit\":\"1b5e2a401eb63c7938d6c524edd7c19891d3fee8c95b19814f8bb64c598fa2ad\",\"kind\":\"chat\",\"ts\":1766469801},\"n\":\"fqTvvEi5f3ZuEdkgKj1FIuTgIWLE5GsR\",\"c\":\"XdoRA1Q-dJ4FxN4q9UE32a-7jxQ9OFXf-JjT1xi6wQGc3G42jcMUvotFzDxr2dpJH_d5W-ZZQDSHzL926Cjz7nrtgALo5RtzINBF379yHNAkJFAQRDpJOu8wkwGAQiudZJYbWUwtkc-kBWiJ4_n1TxultNYtlxMiz2tZ19aYVTt94qH3vIWyIkRATSti98JOXmesR-39OKuoNlTUBBB0HFsn5KZP-Lvtz7vq2H_Oidufi_rund4FKWqX8YK7vKltTQMNOxc7Q8GKfJcuevBh4dcx3bZoZBlAZkOf2nYkHFw2Vmqtbkg_FlV0J-D55NW5JvcxEQ_QV0MA0eA5s3UCi25nYRTgZhyL9En_8gOA0Vo\",\"s\":\"tWsrLJLc6QJMQaDGcP382VQTsPGFfB4Wiz4hcOaZKMGEyMIOCzhJLS9M9xx8BaDbJ_akiZi6jTf9SE4MusBnBg\"}",
+     "hash": "bc91f25dc23f946ee54cfba81ece3d604dfb605b3c01fa22d9567422836bbb1d"
+    }
+   ]
+  }
+ ]
+}

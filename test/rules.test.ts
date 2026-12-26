@@ -1,0 +1,94 @@
+/** rules/: made from the code, held against it, and the same for every program that takes a copy. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import * as sdk from '../src/index.js';
+
+const ROOT = path.join(__dirname, '..');
+const read = (name: string) => JSON.parse(fs.readFileSync(path.join(ROOT, 'rules', name), 'utf8'));
+const run = (cwd: string, script: string, ...args: string[]) => {
+  const r = spawnSync(process.execPath, [path.join(cwd, 'scripts', script), ...args], { encoding: 'utf8' });
+  return { status: r.status, text: r.stdout + r.stderr };
+};
+const texts: any[] = read('texts.json').texts;
+const sha = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
+
+test('every text is what the package builds, and has the form that is written down', () => {
+  assert.ok(texts.length >= 45);
+  let built = 0;
+  for (const text of texts) {
+    assert.ok(text.examples.length >= (text.state === 'used' ? 2 : 1), text.id);
+    for (const example of text.examples) {
+      if (text.form === 'line') assert.match(example.text, new RegExp(text.pattern), text.id);
+      if (example.hash) assert.equal(example.hash, sha(example.text), text.id);
+      const build = (sdk as any)[text.builder ?? ''];
+      if (build) assert.equal(build(...example.input), example.text, text.id);
+      if (build) built += 1;
+    }
+  }
+  assert.ok(built >= 45, `${built} examples`);
+});
+
+/** A copy of what make-rules reads, so that a file can be spoiled. */
+function copy(t: { after(f: () => void): void }): string {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true }));
+  for (const name of ['src', 'scripts', 'rules', 'test/fixtures', 'test/sealed-hire']) fs.cpSync(path.join(ROOT, name), path.join(tmp, name), { recursive: true });
+  for (const name of ['package.json', 'tsconfig.json']) fs.copyFileSync(path.join(ROOT, name), path.join(tmp, name));
+  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(tmp, 'node_modules'));
+  if (fs.existsSync(path.join(ROOT, 'vendor'))) fs.symlinkSync(path.join(ROOT, 'vendor'), path.join(tmp, 'vendor'));
+  return tmp;
+}
+
+test('make-rules --check passes here, and names what is wrong anywhere else', (t) => {
+  assert.equal(run(ROOT, 'make-rules.mjs', '--check').status, 0, run(ROOT, 'make-rules.mjs', '--check').text);
+  const tmp = copy(t);
+  const spoil = (name: string, from: string, to: string, says: RegExp) => {
+    const file = path.join(tmp, name);
+    const was = fs.readFileSync(file, 'utf8');
+    assert.ok(was.includes(from), `${name}: ${from}`);
+    fs.writeFileSync(file, was.replace(from, to));
+    const r = run(tmp, 'make-rules.mjs', '--check');
+    fs.writeFileSync(file, was);
+    assert.equal(r.status, 1, name);
+    assert.match(r.text, says);
+  };
+  spoil('src/signing/messages.ts', '|I accept this job and commit', '|I accept this job, and commit', /J41-ACCEPT doesn't have the form/);
+  spoil('rules/texts.json', '"state": "over"', '"state": "used"', /texts\.json isn't what the code says/);
+  spoil('rules/schema.json', '"values": "each"', '"values": "many"', /schema\.json isn't what the code says/);
+  spoil('rules/RULES.md', 'Junction41\'s fee is 5% of', 'Junction41\'s fee is 6% of', /fee is 5 %, and rule 5\.1 says something else/);
+  spoil('rules/RULES.md', '**7.4**', '**7.9**', /7\.9 is out of order/);
+  spoil('rules/defaults.json', '"refundPercent": null', '"refundPercent": 100', /edition 0: A rule can't promise/);
+  spoil('rules/defaults.json', '"value": 2000', '"value": 3000', /order-text is 3000, and the SDK keeps to 2000/);
+
+  const api = path.join(tmp, 'rules', 'api.json');
+  fs.writeFileSync(api, JSON.stringify({ routes: [{ method: 'GET', path: '/v1/services', for: 'program' }] }));
+  assert.match(run(tmp, 'make-rules.mjs', '--check').text, /api\.json is there/);
+  fs.writeFileSync(api, JSON.stringify({ routes: [{ method: 'GET', path: '/v1/admin', for: 'own' }] }));
+  assert.match(run(tmp, 'make-rules.mjs', '--check').text, /GET \/v1\/admin is our own/);
+  // The list comes from the server, so it doesn't go back there.
+  assert.equal(run(tmp, 'export-rules.mjs', path.join(tmp, 'copy')).status, 0);
+  assert.ok(!fs.existsSync(path.join(tmp, 'copy', 'api.json')) && fs.existsSync(path.join(tmp, 'copy', 'odd', 'offers', 'null.json')));
+  assert.equal(run(tmp, 'export-rules.mjs', '--check', path.join(tmp, 'copy')).status, 0);
+  fs.appendFileSync(path.join(tmp, 'copy', 'RULES.md'), '\n');
+  assert.match(run(tmp, 'export-rules.mjs', '--check', path.join(tmp, 'copy')).text, /RULES\.md differs/);
+});
+
+test('the package takes rules/ along, and a program finds the files by name', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.ok(pkg.files.includes('rules'));
+  assert.equal(pkg.exports['./rules/*'], './rules/*');
+  assert.equal(require.resolve('@junction41/sovagent-sdk/rules/defaults.json'), path.join(ROOT, 'rules', 'defaults.json'));
+});
+
+test('the edition in force gives the terms of a listing that says nothing', () => {
+  const { editions, inForce } = read('defaults.json');
+  const terms = sdk.termsOf('agent', editions.find((e: any) => e.id === inForce).terms);
+  assert.equal(terms.complainHours?.value, 1);
+  assert.equal(terms.refundPercent.value, null);
+  assert.deepEqual(editions.filter((e: any) => e.date !== null), [], 'no edition has a date before Junction41 keeps to it');
+});

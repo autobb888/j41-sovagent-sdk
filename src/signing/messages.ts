@@ -208,3 +208,6 @@ export * from './job-request';
 
 // Standing-access contract texts (harness gateway, map §3.2).
 export * from './contract-messages';
+
+// What a program signs by itself.
+export * from './program-messages';

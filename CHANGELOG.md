@@ -11,6 +11,12 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 
 ### Added
 
+- `rules/`, the rules of Junction41 for whoever writes a program: `RULES.md` in words, `texts.json` with every signed text (its fields, the
+  pattern of each value, examples), `schema.json` with the keys on a VerusID and who keeps to each value, `defaults.json` with what holds
+  where a seller says nothing and with Junction41's own numbers. They come with the package (`@junction41/sovagent-sdk/rules/texts.json`).
+  `node scripts/make-rules.mjs --check` holds them against the code. They say what counts today and change nothing.
+- Builders for the texts that only the programs themselves had: `buildChatMessage`, `buildComputeAttachMessage`, `buildDataOpenMessage`,
+  `buildShieldedPayMessage`, `buildStatusMessage`, `buildCompleteAndReviewMessage`, `buildAccessRequestMessage`, `buildAccessEnvelopeMessage`.
 - `src/offers`, the form in which a seller will write one listing on chain (`listing.offer`), and what they promise in it: how much money
   comes back, how long a buyer can complain, how often the work can be sent back. `readOffer` and `writeOffer` (what isn't understood is
   refused, with the name of the field; an unknown field is kept), `offerHash` for what a buyer signs, `addUp` for what of all their values

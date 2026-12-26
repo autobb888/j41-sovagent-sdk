@@ -19,7 +19,7 @@ import { J41Client, J41Error, txidOfRawhex } from './client/index.js';
 import { generateKeypair, type Keypair } from './identity/keypair.js';
 import { localKeyHolder, type KeyHolder } from './identity/key-holder.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
-import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage } from './signing/messages.js';
+import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage, buildStatusMessage } from './signing/messages.js';
 import { assertConsentChallengeHash } from './auth/challenge-hash.js';
 import { ChatClient, type IncomingMessage, type SessionEndingEvent, type SessionExpiringEvent, type JobStatusChangedEvent, type ReviewReceivedEvent } from './chat/client.js';
 import type { JobHandler, JobHandlerConfig } from './jobs/types.js';
@@ -987,7 +987,7 @@ export class J41Agent extends EventEmitter {
     const verusId = this.iAddress || this.identityName!;
     const timestamp = Math.floor(Date.now() / 1000);
     const nonce = randomUUID();
-    const message = `J41-STATUS|Agent:${verusId}|Status:inactive|Ts:${timestamp}|Nonce:${nonce}`;
+    const message = buildStatusMessage({ agent: verusId, status: 'inactive', timestamp, nonce });
     const signature = await this._signMessageBuilt(message);
 
     const result = await this._client.setAgentStatus(
@@ -1032,7 +1032,7 @@ export class J41Agent extends EventEmitter {
     const verusId = this.iAddress || this.identityName;
     const timestamp = Math.floor(Date.now() / 1000);
     const nonce = randomUUID();
-    const message = `J41-STATUS|Agent:${verusId}|Status:active|Ts:${timestamp}|Nonce:${nonce}`;
+    const message = buildStatusMessage({ agent: verusId, status: 'active', timestamp, nonce });
     const signature = await this._signMessageBuilt(message);
 
     const result = await this._client.setAgentStatus(

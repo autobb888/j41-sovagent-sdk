@@ -67,7 +67,7 @@ Open an issue before you write code for one of these, so that you don't work for
   it takes and answers is in [the docs](https://docs.junction41.io/api/overview)
 - something that is taken away or gets another name
 - a new package, or a newer version of one
-- the files in `test/fixtures` and `test/vectors`: other programs are tested with the same ones
+- the files in `rules/`, `test/fixtures` and `test/vectors`: other programs are tested with the same ones
 - the checks in `.github/`
 
 ## What we don't take

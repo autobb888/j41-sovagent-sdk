@@ -7,6 +7,7 @@
   "files": [
     "dist",
     "vendor",
+    "rules",
     "bin",
     "scripts/postinstall.js",
     "LICENSE",
@@ -16,6 +17,7 @@
   "exports": {
     ".": "./dist/index.js",
     "./sovdata": "./dist/sovdata/index.js",
+    "./rules/*": "./rules/*",
     "./dist/*": "./dist/*"
   },
   "scripts": {

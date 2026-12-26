@@ -511,6 +511,106 @@
    ],
    "text": "J41-REVIEW-SESSION|Agent:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Session:s-41|Rating:4|Msg:good|Ts:1765650000|I submit this review for an API session.",
    "signature": "H2EpeyieDLBi43Z1NolB90pr1kOI/d06JH53WPcXWfdUdEU1g5wXXX1GA1qV7HGo769ZfHgFqIKc3IVd5J/Zu4g="
+  },
+  {
+   "kind": "buildChatMessage",
+   "args": [
+    "a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899",
+    "done 👍🏽",
+    1765650000
+   ],
+   "text": "J41-CHAT|Job:a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899|Ts:1765650000|871e756203ce72c9081808a71df668b881aa39561a743ca5c72ccaae2a04612b",
+   "signature": "Hy7BB4iPYeMMkaB6MBfVz8TykF/PV9QNNzjLeDTHvpYfcg9ZeqG126A8Ca6g6chI5/U0iaupjGM1yn12Lr/un+M="
+  },
+  {
+   "kind": "buildComputeAttachMessage",
+   "args": [
+    "job-41",
+    1765650000
+   ],
+   "text": "J41-COMPUTE-ATTACH|Job:job-41|Ts:1765650000",
+   "signature": "H04AEawJqj+rE2xVvng79mbE1WaNeQXGwKBqmSi6hwzuF/hIRoIiGoNF2K8golUNz0BfbF7CF4ZH8VD3ICJjXMI="
+  },
+  {
+   "kind": "buildDataOpenMessage",
+   "args": [
+    {
+     "jobId": "job-41",
+     "timestamp": 1765650000,
+     "buyer": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z"
+    }
+   ],
+   "text": "J41-DATA-OPEN|Job:job-41|Ts:1765650000|Buyer:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+   "signature": "IDBbD8Cg/ATcjBBwRo6pP/9AfnBRCUPnqyXGCvDOyU7nXLEJxzxIcIkD/aQb/t12LZfxNORZ7VhE2giAnDhffwQ="
+  },
+  {
+   "kind": "buildShieldedPayMessage",
+   "args": [
+    {
+     "jobHash": "a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899",
+     "txid": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "seller": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+     "labourSats": 250000000,
+     "feeSats": 12500000
+    }
+   ],
+   "text": "J41-SHIELDED-PAY|Job:a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899|Tx:efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef|Seller:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|LabourSats:250000000|FeeSats:12500000|I paid this job from a shielded note.",
+   "signature": "INUILzLRIRIo3fcAle5teKjmLcsg/iwjvHCol1yYyUUtFW5xoIL7da2OVH1ai78wtBG/nPLAdTo9VdbQSeCSGnk="
+  },
+  {
+   "kind": "buildStatusMessage",
+   "args": [
+    {
+     "agent": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+     "status": "inactive",
+     "timestamp": 1765650000,
+     "nonce": "n-41"
+    }
+   ],
+   "text": "J41-STATUS|Agent:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Status:inactive|Ts:1765650000|Nonce:n-41",
+   "signature": "IHDdjqV2OMqDUtLGCVotnUx4S1Y83PG4RW+tlMajm+KKS2HO+PrsHSTW85soqhAxcrKhdedYVjfAWfGtZX0ygK0="
+  },
+  {
+   "kind": "buildCompleteAndReviewMessage",
+   "args": [
+    {
+     "jobHash": "a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899",
+     "rating": 4,
+     "message": "good",
+     "timestamp": 1765650000
+    }
+   ],
+   "text": "J41-COMPLETE|Job:a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899|Rating:4|Msg:good|Ts:1765650000|I confirm delivery and submit this review.",
+   "signature": "IHHP1nUN83qRsdySsTVSxNrZrcp7yJUVU9rmpvYehPR9NoecgqQitrM6vfCLYT6Zg1NBshfBdRzYUslvL8k46ns="
+  },
+  {
+   "kind": "buildAccessRequestMessage",
+   "args": [
+    {
+     "buyerVerusId": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+     "sellerVerusId": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+     "ephemeralPubKey": "026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53",
+     "nonce": "0123456789abcdef0123456789abcdef",
+     "timestamp": 1765650000
+    }
+   ],
+   "text": "J41-ACCESS-REQUEST|Buyer:RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|Seller:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|EphPub:026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53|Nonce:0123456789abcdef0123456789abcdef|Ts:1765650000",
+   "signature": "IGHokNBDVKHjTW3X2FC4Reh/XhB4OKZuhi2MvzlcainUbHHV0NvC4TorWxDJ4ylvgJVUdvDVHdAn9DJzYsrO80w="
+  },
+  {
+   "kind": "buildAccessEnvelopeMessage",
+   "args": [
+    {
+     "ciphertext": "AAEC",
+     "iv": "0b0b0b0b0b0b0b0b0b0b0b0b",
+     "authTag": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+     "dispatcherEphPub": "026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53",
+     "timestamp": 1765650000,
+     "expiresAt": "2026-12-31T00:00:00.000Z"
+    }
+   ],
+   "text": "J41-ACCESS-ENVELOPE|Cipher:AAEC|IV:0b0b0b0b0b0b0b0b0b0b0b0b|Tag:0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c|DispPub:026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53|Ts:1765650000|Expires:2026-12-31T00:00:00.000Z",
+   "signature": "HwjIPpfufThET7Rw/NyRRJvp8wHy5jte0VVpKgkDNLQCWhXOS/7CvETjqBYEAx0coYMfSicQVuqv86Uy1y66AIg="
   }
  ],
  "bound": [

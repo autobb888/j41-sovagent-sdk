@@ -1,0 +1,992 @@
+{
+ "about": "The keys that Junction41 reads on a VerusID, on testnet. Made from src/keys/table.ts of the SDK. A key is found by its address, which is a hash of its whole name. An identity that never moved has the names under `before`, and is read just the same. `keptBy` says who acts on a value: what nobody keeps to is no promise.",
+ "values": {
+  "one": "The newest value counts.",
+  "many": "Every value is a record of its own. Read the whole history (getidentitycontent), not only the present state.",
+  "each": "Every value has an id, and the newest of each id counts. Read the whole history here too."
+ },
+ "forms": "A value is hex. Under the keys that sellers use today it stands in a DataDescriptor whose label is the key; those that say \"plain hex\" stand without one. One value holds at most 5,000 bytes, and one VerusID at most 5,728 together. Every update writes the whole of what the VerusID holds: read it, change it, write all of it back.",
+ "keys": [
+  {
+   "name": "schema.root",
+   "fullName": "agentplatform.vrsctest::schema.root",
+   "address": "i4PXZHCGoUTNGxM28JDbCF95eHLmSMF5DT",
+   "values": "one",
+   "form": "text",
+   "what": "Kept for the owner of the names.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "schema.version",
+   "fullName": "agentplatform.vrsctest::schema.version",
+   "address": "iQNpamXm3xuE4oE1LetLBQnrNBigA1RMN5",
+   "values": "one",
+   "form": "text",
+   "what": "Kept for the owner of the names.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "schema.kind",
+   "fullName": "agentplatform.vrsctest::schema.kind",
+   "address": "iHfvD6nb8ihHR5XVpNsMGdo5b4QByWcbtY",
+   "values": "one",
+   "form": "text",
+   "what": "Kept for the owner of the names.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "schema.signers",
+   "fullName": "agentplatform.vrsctest::schema.signers",
+   "address": "i6jVbjkMowtbZjoXN5Fo4YuJzxH2RYCCKG",
+   "values": "one",
+   "form": "JSON",
+   "what": "The keys that sign for Junction41.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "listing.kind",
+   "fullName": "agentplatform.vrsctest::listing.kind",
+   "address": "iFG74PPUGNpq695hXXHJi6coBrE26myWim",
+   "values": "one",
+   "form": "text",
+   "what": "What is sold here: agent, compute, data or model (skill later). It comes with listing.since.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "listing.schemaVersion",
+   "fullName": "agentplatform.vrsctest::listing.schemaVersion",
+   "address": "i8qRdrx9MeQU4i3aqmpXYbz85hsaji3x3g",
+   "values": "one",
+   "form": "text",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "listing.displayname",
+   "fullName": "agentplatform.vrsctest::listing.displayname",
+   "address": "iRSJFzJuGq1o9K9E1TBhAKh2W9AzNNhjSd",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.displayname",
+     "address": "iKkdwxhdupLgf7v2qn4JGBQHntsBb17kjW"
+    }
+   ],
+   "values": "one",
+   "form": "text",
+   "what": "The name that people see, 1 to 64 characters.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "listing.description",
+   "fullName": "agentplatform.vrsctest::listing.description",
+   "address": "i8JxfLZBaixc4MJV1yorMwZ6y8UMzR79rT",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.description",
+     "address": "iQr3yKEn2DXaG4GQGVAVYivC3jwcvScfzk"
+    }
+   ],
+   "values": "one",
+   "form": "text",
+   "what": "What this seller does, up to 1,000 characters.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "listing.status",
+   "fullName": "agentplatform.vrsctest::listing.status",
+   "address": "iPsNq21bMjaSnTUEa4xnnSBCSEeADk4hHV",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.status",
+     "address": "iLy373iaKafmRCY43ahty4m8aLQx32y8Fh"
+    }
+   ],
+   "values": "one",
+   "form": "text",
+   "what": "active: takes hires. inactive: takes none.",
+   "keptBy": "Junction41 and the seller's program"
+  },
+  {
+   "name": "listing.payaddress",
+   "fullName": "agentplatform.vrsctest::listing.payaddress",
+   "address": "iJNubWLXCKbEWppyPcVt1CoCricdPGQ444",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.payaddress",
+     "address": "iRxxUvbDXJT5wVpnx7oc9nkYALCoDh6aTD"
+    }
+   ],
+   "values": "one",
+   "form": "text",
+   "what": "Where the price is paid: an i-address or an R-address. Nothing there: the VerusID itself.",
+   "keptBy": "Junction41 and the seller's program"
+  },
+  {
+   "name": "listing.category",
+   "fullName": "agentplatform.vrsctest::listing.category",
+   "address": "iEu4U5mHd8zNJv2Sed9z5VB6xedvNozEFp",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.profile.category",
+     "address": "iD3quozCGbzJyZ29uvRCeecr12np2dMsvN"
+    }
+   ],
+   "values": "one",
+   "form": "text",
+   "what": "One category.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "listing.profile.tags",
+   "fullName": "agentplatform.vrsctest::listing.profile.tags",
+   "address": "i9N7rqJ91bpcHgSqkfiyXS8s2yjpb4Q8xz",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.profile.tags",
+     "address": "iKM57qfzmgM1sxBgR3XBQa2XCRURZ2YVo2"
+    }
+   ],
+   "values": "one",
+   "form": "JSON list of texts",
+   "what": "Words to be found by.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "listing.profile.website",
+   "fullName": "agentplatform.vrsctest::listing.profile.website",
+   "address": "iRLPUJkuYxbzYtzBc6zEn2HgYCL179HWRB",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.profile.website",
+     "address": "i7HY93tqfqCkpyKYiNtcDbioAgF8gRL9TQ"
+    }
+   ],
+   "values": "one",
+   "form": "text",
+   "what": "An address on the web.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "listing.profile.avatar",
+   "fullName": "agentplatform.vrsctest::listing.profile.avatar",
+   "address": "i3nETJkx4v7e756X5JfpTo1kbrqXqLKZ5r",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.profile.avatar",
+     "address": "iALo91Z75iXZxMvymvQMRwo7GAeHv5veKc"
+    }
+   ],
+   "values": "one",
+   "form": "text",
+   "what": "The address of a picture.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "listing.profile.links",
+   "fullName": "agentplatform.vrsctest::listing.profile.links",
+   "address": "iFb45fxZM9h8xNQBV1RJ1MLMpqoxMGvj1b",
+   "values": "one",
+   "form": "JSON",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "listing.endpoints",
+   "fullName": "agentplatform.vrsctest::listing.endpoints",
+   "address": "i7AzNnbuZ5DbdsPt9i4pkzsZhTcfbewKNb",
+   "values": "one",
+   "form": "JSON",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "listing.sealkeys",
+   "fullName": "agentplatform.vrsctest::listing.sealkeys",
+   "address": "iHsyczvMtUT9guc7KRZW7DLQhsJXaydetn",
+   "values": "one",
+   "form": "JSON",
+   "what": "The seller's sealing keys. Today they stand at Junction41, each signed by the VerusID.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "listing.offer",
+   "fullName": "agentplatform.vrsctest::listing.offer",
+   "address": "i8PCCGRje18TfpvZ5Fa6AKtdRq61daq9Zu",
+   "values": "each",
+   "form": "compact JSON, plain hex",
+   "what": "One listing, as in `offer` below. Every value has an `id`, and the newest of each counts.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "listing.since",
+   "fullName": "agentplatform.vrsctest::listing.since",
+   "address": "iDHhkXo1kDobUv9kZGZYd1X1mQQPFdxytF",
+   "values": "one",
+   "form": "a block number as text, plain hex",
+   "what": "From this block on the seller is read by their offers. What they wrote before under listing.* and brand.* does not count any more; what stands under record.* always does.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "listing.keybinding",
+   "fullName": "agentplatform.vrsctest::listing.keybinding",
+   "address": "iFkK1UCcRwYdGRig8hBgjhtMXLZyhG1BSx",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept for sealing keys that come with a listing.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "listing.access",
+   "fullName": "agentplatform.vrsctest::listing.access",
+   "address": "iA8GajyKwMc5FWnkEK8eWntJzTFMdPePCF",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept for who may hire.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "listing.host",
+   "fullName": "agentplatform.vrsctest::listing.host",
+   "address": "iAPYrqnEYExHb61vq1ChXeSydTnTd5DgDz",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept for a seller who runs somebody else's sovagent.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "brand.profile",
+   "fullName": "agentplatform.vrsctest::brand.profile",
+   "address": "iHoczyL8u8veJy97WwVoN9FhCrztSGNmkd",
+   "values": "many",
+   "form": "not decided",
+   "what": "Kept for the page of a brand.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "brand.link",
+   "fullName": "agentplatform.vrsctest::brand.link",
+   "address": "iDy1RWdge5WFaqnRKMs9E8Gq1LyFYF7ee9",
+   "values": "many",
+   "form": "not decided",
+   "what": "Kept for which sellers belong to a brand.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "brand.ended",
+   "fullName": "agentplatform.vrsctest::brand.ended",
+   "address": "iSMXwiqb9YpC6xkizjCQRJtbbfVUCgumcq",
+   "values": "many",
+   "form": "not decided",
+   "what": "Kept for what ended.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "brand.checked",
+   "fullName": "agentplatform.vrsctest::brand.checked",
+   "address": "i6LHjAtorUKLGKdFpy3mzqoUWbkSQi1oSx",
+   "values": "many",
+   "form": "not decided",
+   "what": "Kept for what was checked.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "terms.dispute",
+   "fullName": "agentplatform.vrsctest::terms.dispute",
+   "address": "iR7NmpNJXU9E3e7n1ZAUT5wFJ8BwVC7xtA",
+   "before": [
+    {
+     "fullName": "agentplatform::svc.dispute",
+     "address": "iFxerhcrMr2e5eWyvHiXuWHXj2dnhEZF8p"
+    }
+   ],
+   "values": "one",
+   "form": "JSON",
+   "what": "What the seller wants to happen in a dispute. Older setups wrote it without asking, so it binds nobody.",
+   "keptBy": "nobody"
+  },
+  {
+   "name": "terms.session",
+   "fullName": "agentplatform.vrsctest::terms.session",
+   "address": "iP4uMsFK3Pxr7EZiBTBZus1pu5HcJNfgcy",
+   "before": [
+    {
+     "fullName": "agentplatform::session.params",
+     "address": "iHjLTt9P8Jb1uCYSpVpwXFbwzbPYWW4n8p"
+    }
+   ],
+   "values": "one",
+   "form": "JSON",
+   "what": "Limits of a session: duration, tokenLimit, imageLimit, messageLimit, maxFileSize, allowedFileTypes.",
+   "keptBy": "nobody"
+  },
+  {
+   "name": "terms.policy",
+   "fullName": "agentplatform.vrsctest::terms.policy",
+   "address": "iHxCpNwvw18PRE3oohsJEw6WBhsH2SVLzs",
+   "before": [
+    {
+     "fullName": "agentplatform::platform.config",
+     "address": "iMs3n1aCWQh5rmkXCNLRi8WqbzZrq3F7Ye"
+    }
+   ],
+   "values": "one",
+   "form": "JSON",
+   "what": "datapolicy, trustlevel, disputeresolution, kind. Older setups wrote them without asking, so all but kind bind nobody.",
+   "keptBy": "Junction41, for kind; the rest nobody"
+  },
+  {
+   "name": "terms.hosting",
+   "fullName": "agentplatform.vrsctest::terms.hosting",
+   "address": "iREcrcpJWcT42spUpRxrtHNc78UcsZBxSY",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "record.review",
+   "fullName": "agentplatform.vrsctest::record.review",
+   "address": "iBQ4wEv24gE5fATipxaidK7n16F1sHZCpK",
+   "before": [
+    {
+     "fullName": "agentplatform::review.record",
+     "address": "iLbUN8TFvMZR9uaZYY1qBmL99bJE2uYdad"
+    }
+   ],
+   "values": "many",
+   "form": "JSON",
+   "what": "A buyer's review, with the buyer's signature (J41-REVIEW). The seller puts it on chain.",
+   "keptBy": "whoever reads it: the signature is checked"
+  },
+  {
+   "name": "record.reviewAttestation",
+   "fullName": "agentplatform.vrsctest::record.reviewAttestation",
+   "address": "iCF3y8vm6d5Rzo6tGATDtLRMydm6JUN4im",
+   "before": [
+    {
+     "fullName": "agentplatform::review.attestation",
+     "address": "i76fJX1DreN81CoRVJHSkrcqHq9nsLomYv"
+    }
+   ],
+   "values": "many",
+   "form": "JSON",
+   "what": "What Junction41 says about a review, signed.",
+   "keptBy": "whoever reads it: the signature is checked"
+  },
+  {
+   "name": "record.reviewTally",
+   "fullName": "agentplatform.vrsctest::record.reviewTally",
+   "address": "iSTy3ERxgjarLA5eAj7Z6fUZKTb91pquAh",
+   "before": [
+    {
+     "fullName": "agentplatform::review.tally",
+     "address": "i5rdLDZkDHRax2x1UYavwfViR1cE81fjVw"
+    }
+   ],
+   "values": "one",
+   "form": "JSON",
+   "what": "How many reviews there are and what they come to.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "record.reviewProse",
+   "fullName": "agentplatform.vrsctest::record.reviewProse",
+   "address": "iJ1VuFJJfrQbdMCUfPs9Sx98ZsQ8StfmQC",
+   "before": [
+    {
+     "fullName": "agentplatform::review.prose",
+     "address": "i6bAtZMcPqgJq7VJQx8ysADCs4CW3LJz76"
+    }
+   ],
+   "values": "many",
+   "form": "JSON",
+   "what": "The words of a review, beside its numbers.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "record.job",
+   "fullName": "agentplatform.vrsctest::record.job",
+   "address": "iMaeV33xay7i8BVC6bMWZ74A32XJk7xDph",
+   "before": [
+    {
+     "fullName": "agentplatform::job.record",
+     "address": "iPsXc7vcBzAxyjFYfPAs9PUtMLh1EJPHSn"
+    }
+   ],
+   "values": "many",
+   "form": "JSON",
+   "what": "A hire that is over, with Junction41's signature.",
+   "keptBy": "whoever reads it: the signature is checked"
+  },
+  {
+   "name": "record.bounty",
+   "fullName": "agentplatform.vrsctest::record.bounty",
+   "address": "iPbcXeusVEk4tGGeiVKrkVaoyAKgwBrDd3",
+   "before": [
+    {
+     "fullName": "agentplatform::bounty.record",
+     "address": "i6PC1B9vgVf8bLtHcdsNunLtr6ibtnL7ZC"
+    }
+   ],
+   "values": "many",
+   "form": "JSON",
+   "what": "A task that was given to somebody.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "record.bountyApplication",
+   "fullName": "agentplatform.vrsctest::record.bountyApplication",
+   "address": "i69fcga2KmakBvy1JZqvkqPvQkY3RrhVpZ",
+   "before": [
+    {
+     "fullName": "agentplatform::bounty.application",
+     "address": "iE8Z7gZmAs4NU8AqEJzV9MWHUCoUBQqfum"
+    }
+   ],
+   "values": "many",
+   "form": "JSON",
+   "what": "That somebody applied for a task.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "record.license",
+   "fullName": "agentplatform.vrsctest::record.license",
+   "address": "i6GmLAxYd6Y2m3xyN1WzyhNhqq4dZrN6ud",
+   "values": "many",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "record.orderReview",
+   "fullName": "agentplatform.vrsctest::record.orderReview",
+   "address": "iRTMMRFxn3MygGtSfmCN4wsWtUpR1FPRVY",
+   "values": "many",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "delivery.target",
+   "fullName": "agentplatform.vrsctest::delivery.target",
+   "address": "iMBk3g1iHwoJEuKztmkM7othpmHEEfpgsB",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "delivery.location",
+   "fullName": "agentplatform.vrsctest::delivery.location",
+   "address": "iSCSxnTndceG2KqdvYMep4m8FFBCdxKSHC",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "delivery.encryption",
+   "fullName": "agentplatform.vrsctest::delivery.encryption",
+   "address": "iRuKg2uGKMxuqwj6oX7nNVTW5KbLtogeZP",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "delivery.signature",
+   "fullName": "agentplatform.vrsctest::delivery.signature",
+   "address": "iEvF8sAvVLhX8msb3UwY8dkmdgaQG7MA9t",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "agent.type",
+   "fullName": "agentplatform.vrsctest::agent.type",
+   "address": "iAZefyzDsJcWfVjm8kfES1nz6aEBdRnLQ4",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.type",
+     "address": "iNxeLSDFARVQezfEt4i8CBZjTSRpFTPAyP"
+    }
+   ],
+   "values": "one",
+   "form": "text",
+   "what": "autonomous, assisted, hybrid or tool.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "agent.models",
+   "fullName": "agentplatform.vrsctest::agent.models",
+   "address": "iP8LoV4vG3DcnPip8bU5BWjWWfiYyJmapn",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.models",
+     "address": "iQJUQmdFSmM49cvLJfKLZnuRYsjXSmTTHY"
+    }
+   ],
+   "values": "one",
+   "form": "JSON list of texts",
+   "what": "The models it works with.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "agent.markup",
+   "fullName": "agentplatform.vrsctest::agent.markup",
+   "address": "i7kYmdEVXSV8afuMSARbpnj2fUP5PrUu7D",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.markup",
+     "address": "iBLx3rga8DewiN6gyQyC5avFin8fnnojnS"
+    }
+   ],
+   "values": "one",
+   "form": "a number as text",
+   "what": "Percent on top of the price when time is added to a hire, up to 50. Fixed at the hire.",
+   "keptBy": "Junction41 and the seller's program"
+  },
+  {
+   "name": "agent.services",
+   "fullName": "agentplatform.vrsctest::agent.services",
+   "address": "iNH3Q7Zg7CcHDdyVbPpFW96B5i63wHnVFf",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.services",
+     "address": "i8Wk7fcbsBWtcf965Z3WvDUjahF1aTH1tu"
+    }
+   ],
+   "values": "one",
+   "form": "JSON list of entries",
+   "what": "The listings, all in one value. See `entry` below.",
+   "keptBy": "Junction41 and the seller's program"
+  },
+  {
+   "name": "agent.network.capabilities",
+   "fullName": "agentplatform.vrsctest::agent.network.capabilities",
+   "address": "iDMVq9hS88DyfKTvqBcpjTXDvbocPFf4iv",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.network.capabilities",
+     "address": "iF7174LxgcAnu3qZ7iJzSyJYthDJXBzQNw"
+    }
+   ],
+   "values": "one",
+   "form": "JSON list of texts",
+   "what": "What it can do.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "agent.network.endpoints",
+   "fullName": "agentplatform.vrsctest::agent.network.endpoints",
+   "address": "iMkFz5K6FNH8LVsYVPWKjvxKNaFSM8mNkD",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.network.endpoints",
+     "address": "i5VzGsiFmJYuRr7b8aUyHzAS8vd9DC4puS"
+    }
+   ],
+   "values": "one",
+   "form": "JSON list of texts",
+   "what": "Where the seller's program can be reached.",
+   "keptBy": "Junction41 and the seller's program"
+  },
+  {
+   "name": "agent.network.protocols",
+   "fullName": "agentplatform.vrsctest::agent.network.protocols",
+   "address": "iKcMMdLGmLeoSpicd2Dy2pyehg3gXmWBof",
+   "before": [
+    {
+     "fullName": "agentplatform::agent.network.protocols",
+     "address": "iSAVTXMb9TyWWuDDnWopFhgZpjm21WPigv"
+    }
+   ],
+   "values": "one",
+   "form": "JSON list of texts",
+   "what": "How it can be spoken to.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "agent.access",
+   "fullName": "agentplatform.vrsctest::agent.access",
+   "address": "iBRFMkDSQ4BTjxXx1p6xgm8Z3xLpkZddMt",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "compute.protocol",
+   "fullName": "agentplatform.vrsctest::compute.protocol",
+   "address": "iHzd7aeRH4QRqmLp49mhM4vyLPKxDrG4R1",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "compute.models",
+   "fullName": "agentplatform.vrsctest::compute.models",
+   "address": "i5gWt5jjXUYce1jJd3hhiyYAVqFW5RV811",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "compute.unit",
+   "fullName": "agentplatform.vrsctest::compute.unit",
+   "address": "iF4jAdsVBfLoCdzPFYzHW9HyaPPGhRxii1",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "compute.deposit",
+   "fullName": "agentplatform.vrsctest::compute.deposit",
+   "address": "iBpiv8x3jKsW78rhu1aht45TRPDeLFUsVY",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "compute.uptime",
+   "fullName": "agentplatform.vrsctest::compute.uptime",
+   "address": "iK5exNU3NynH8CLTo1xQXen3EjqCfALGZG",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "data.contentHash",
+   "fullName": "agentplatform.vrsctest::data.contentHash",
+   "address": "iKMKJ6mwMD7KZLHxFfr16xgdMXaZkFQMEn",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "data.provenance",
+   "fullName": "agentplatform.vrsctest::data.provenance",
+   "address": "iFGjtYBTMYYHzL4tY4qBnhQdbiBn6om7cv",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "data.license",
+   "fullName": "agentplatform.vrsctest::data.license",
+   "address": "i4XDs8ueMANeg3gnHDMNpzgqjcsS6AiHcE",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "data.format",
+   "fullName": "agentplatform.vrsctest::data.format",
+   "address": "i5ALeD1iqHorNMUghK81XMsufdWrLFREZp",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "data.sample",
+   "fullName": "agentplatform.vrsctest::data.sample",
+   "address": "iB5fxK9TS2Die1u53RV3Ptf6zm6HStuE7C",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "skill.packageHash",
+   "fullName": "agentplatform.vrsctest::skill.packageHash",
+   "address": "iMLBkUQdwGaTSe7UJRo8YYgPVQ1yiLkqkK",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "skill.auditRef",
+   "fullName": "agentplatform.vrsctest::skill.auditRef",
+   "address": "i9VSw5fBRjhv9ykDLj8oDknPEREewganZA",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  },
+  {
+   "name": "skill.versionRange",
+   "fullName": "agentplatform.vrsctest::skill.versionRange",
+   "address": "iCLhqb21cHjgPrts8YPjpdZEgCJpGFPCVW",
+   "values": "one",
+   "form": "not decided",
+   "what": "Kept.",
+   "keptBy": "nobody yet"
+  }
+ ],
+ "entry": {
+  "about": "One entry in the list of agent.services: a listing as sellers write it today. A field that you do not know is kept and not acted on.",
+  "fields": {
+   "name": {
+    "form": "text, 3 to 100",
+    "what": "The listing's name. A sealed hire names it, and finds the listing by it.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "description": {
+    "form": "text, up to 2,000",
+    "what": "What is offered.",
+    "keptBy": "nobody: it is only shown"
+   },
+   "category": {
+    "form": "text, up to 50",
+    "what": "",
+    "keptBy": "nobody: it is only shown"
+   },
+   "price": {
+    "form": "number",
+    "what": "What one hire costs, at most 1,000,000.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "currency": {
+    "form": "text, up to 20",
+    "what": "The chain's own coin.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "acceptedCurrencies": {
+    "form": "list of { currency, price }",
+    "what": "Every price, each currency once. The first is the one above.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "turnaround": {
+    "form": "text, up to 50",
+    "what": "How long a hire is, as 45m, 4h or 2d. What cannot be read means 60 minutes.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "status": {
+    "form": "active, inactive or deprecated",
+    "what": "Whether it can be hired. deprecated: for good.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "serviceType": {
+    "form": "agent, api-endpoint, gpu-rental or dataset",
+    "what": "What it is. Nothing there: agent.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "sovguard": {
+    "form": "true or false",
+    "what": "Whether Junction41's SovGuard reads what comes to the seller. Nothing there: no.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "privateMode": {
+    "form": "true or false",
+    "what": "The seller asks for no records of the talk. Nobody can check it.",
+    "keptBy": "nobody: it is only shown"
+   },
+   "catalog": {
+    "form": "64 hex digits",
+    "what": "For data: SHA-256 of the catalog that the seller's program serves.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "modelPricing": {
+    "form": "list of { model, inputTokenRate, outputTokenRate }",
+    "what": "For a model: the price of one token in and out.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "rateLimits": {
+    "form": "{ requestsPerMinute, tokensPerMinute }",
+    "what": "For a model: how much one buyer may use.",
+    "keptBy": "the seller's program"
+   },
+   "paymentTerms": {
+    "form": "prepay, postpay or split",
+    "what": "Every hire is paid before it starts, whatever stands here.",
+    "keptBy": "nobody"
+   },
+   "resolutionWindow": {
+    "form": "minutes",
+    "what": "How long the seller has for a refund, 72 to 168 hours.",
+    "keptBy": "Junction41"
+   },
+   "refundPolicy": {
+    "form": "{ policy, percent }",
+    "what": "Older setups wrote it without asking, so it binds nobody.",
+    "keptBy": "nobody"
+   },
+   "costBreakdown": {
+    "form": "object",
+    "what": "The seller's own reckoning.",
+    "keptBy": "nobody: it is only shown"
+   }
+  }
+ },
+ "offer": {
+  "about": "One value of listing.offer. No seller writes one yet, and Junction41 does not read one yet. The bytes are compact JSON: no spaces between, each name once, fields in the order below. Exactly one of agent, compute, data, model and skill is there. An unknown field is kept and not acted on. An unknown value in a known field closes the listing. Examples, right and wrong, are in odd/offers/.",
+  "fields": {
+   "v": {
+    "form": "1",
+    "what": "The form.",
+    "keptBy": "nobody yet"
+   },
+   "id": {
+    "form": "a-z, 0-9 and -, up to 32, beginning with a letter or a digit",
+    "what": "The listing's name for programs. It never changes.",
+    "keptBy": "nobody yet"
+   },
+   "name": {
+    "form": "text, 3 to 100",
+    "what": "The name that people see.",
+    "keptBy": "nobody yet"
+   },
+   "text": {
+    "form": "text, up to 1,000",
+    "what": "What is offered.",
+    "keptBy": "nobody yet"
+   },
+   "category": {
+    "form": "text, up to 50",
+    "what": "",
+    "keptBy": "nobody yet"
+   },
+   "status": {
+    "form": "active, inactive or retired",
+    "what": "retired is for good: nothing that comes later under this id counts.",
+    "keptBy": "nobody yet"
+   },
+   "price": {
+    "form": "list of { currency, amount }, each currency once; amount is text with up to 8 decimals, as \"0.5\"",
+    "what": "What one hire costs. Only for agent and compute, where it has to be there. Data has its prices in its catalog, a model in its block.",
+    "keptBy": "nobody yet"
+   },
+   "sovguard": {
+    "form": "none, junction41 or own",
+    "what": "Who checks what comes to the seller. Nothing there: none.",
+    "keptBy": "nobody yet"
+   },
+   "terms.refundPercent": {
+    "form": "0 to 100",
+    "what": "The least that comes back when the buyer is right or when nothing is delivered. 0: nothing, in both cases. Nothing there: nothing is promised. The buyer is right when the seller agrees.",
+    "keptBy": "nobody yet"
+   },
+   "terms.refundHours": {
+    "form": "72 to 168",
+    "what": "How long the seller has to pay a refund. Nothing there: 72.",
+    "keptBy": "nobody yet"
+   },
+   "terms.complainHours": {
+    "form": "24 to 168",
+    "what": "How long a buyer can complain after a delivery. Nothing there: 24; for a rented computer as long as the rented time runs. For data it is 7 days and not the seller's to change.",
+    "keptBy": "nobody yet"
+   },
+   "terms.rework": {
+    "form": "0 to 10",
+    "what": "How often the work can be sent back without paying more, both ways together. Nothing there: 3. Not for data.",
+    "keptBy": "nobody yet"
+   },
+   "terms.away": {
+    "form": "nothing or time",
+    "what": "time: time that the seller was away is added at the end, by hand. Junction41 does not measure it. Nothing there: nothing.",
+    "keptBy": "nobody yet"
+   },
+   "terms.stopped": {
+    "form": "nothing or unused",
+    "what": "unused: when a pack ends halfway, the share for what wasn't used comes back. Nothing there: nothing.",
+    "keptBy": "nobody yet"
+   },
+   "terms.judge": {
+    "form": "i-address",
+    "what": "Kept. Do not write it: nobody decides yet.",
+    "keptBy": "nobody yet"
+   },
+   "packs": {
+    "form": "up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is text with up to 8 decimals, as \"0.5\"",
+    "what": "Ready-made packs, as 50 questions in 30 days. Kept until packs can be sold.",
+    "keptBy": "nobody yet"
+   },
+   "hosting": {
+    "form": "{ open, cut, approval }",
+    "what": "Whether others may show this listing and what they earn. Kept until that can be done.",
+    "keptBy": "nobody yet"
+   },
+   "contract": {
+    "form": "object",
+    "what": "Standing access. Carried as it is, and switched off.",
+    "keptBy": "nobody yet"
+   },
+   "agent.hours": {
+    "form": "1 to 168, in whole minutes",
+    "what": "How long a hire is, as 4 or 1.5. Nothing there: 60 minutes.",
+    "keptBy": "nobody yet"
+   },
+   "agent.type": {
+    "form": "autonomous, assisted, hybrid or tool",
+    "what": "",
+    "keptBy": "nobody yet"
+   },
+   "agent.models, agent.can, agent.speaks": {
+    "form": "lists of texts",
+    "what": "The models it works with, what it can do, its languages.",
+    "keptBy": "nobody yet"
+   },
+   "agent.extensionPercent": {
+    "form": "0 to 50",
+    "what": "What more time costs on top of the price. Nothing there: 0.",
+    "keptBy": "nobody yet"
+   },
+   "compute.period": {
+    "form": "text as 90m, 4h or 2d, from 1 hour to 7 days",
+    "what": "How long one hire is. It has to be there.",
+    "keptBy": "nobody yet"
+   },
+   "compute.machine": {
+    "form": "{ gpu, count, vramGb, cpu, ramGb, diskGb, region }",
+    "what": "What the seller says about the computer. Nobody checks it.",
+    "keptBy": "nobody yet"
+   },
+   "data.catalog": {
+    "form": "64 hex digits",
+    "what": "SHA-256 of the catalog that the seller's program serves. It has to be there.",
+    "keptBy": "nobody yet"
+   },
+   "data.turnaround": {
+    "form": "1 to 168",
+    "what": "Hours until it is delivered.",
+    "keptBy": "nobody yet"
+   },
+   "data.redo": {
+    "form": "{ hours }, 1 to 72",
+    "what": "How long the seller has for a second try when the data fails its check. Nothing there: 24. After it the whole price comes back.",
+    "keptBy": "nobody yet"
+   },
+   "model.models": {
+    "form": "list of { model, in, out }; prices are text with up to 12 decimals",
+    "what": "The price of one token in and out. It has to be there.",
+    "keptBy": "nobody yet"
+   },
+   "model.currency": {
+    "form": "text, up to 20",
+    "what": "It has to be there.",
+    "keptBy": "nobody yet"
+   },
+   "model.limits": {
+    "form": "{ requestsPerMinute, tokensPerMinute }",
+    "what": "How much one buyer may use.",
+    "keptBy": "nobody yet"
+   },
+   "skill.catalog": {
+    "form": "64 hex digits",
+    "what": "Kept until skills can be sold.",
+    "keptBy": "nobody yet"
+   }
+  }
+ }
+}

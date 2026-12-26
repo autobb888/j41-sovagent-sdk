@@ -235,6 +235,8 @@ export {
   jobRequestDifference,
   buildReviewMessage,
   buildSessionReviewMessage,
+  buildChatMessage, buildComputeAttachMessage, buildDataOpenMessage, buildShieldedPayMessage, buildStatusMessage, buildCompleteAndReviewMessage,
+  buildAccessRequestMessage, buildAccessEnvelopeMessage,
   assertNotProtocolMessage,
   type AcceptMessageParams,
   type DeliverMessageParams,
