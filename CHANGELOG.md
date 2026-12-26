@@ -56,7 +56,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   treat `each` the same way when it reads a history.
 - "Data wanted": `checkWantedCard`, `cardHash` and `fitOf` say what a card may hold and how well a dataset fits it, alike in every program.
   `listWanted`, `getWanted`, `postWanted`, `meTooWanted`, `leaveWanted`, `answerWanted`, `takeBackWantedAnswer` and `myWanted` read the cards, put
-  one up, join it and answer it with a dataset; the webhook event is `wanted.answered`. No answer says who asks. A Junction41 that is older than
+  one up, join it and answer it with a dataset, and `reportWanted` reports one to Junction41; the webhook event is `wanted.answered`. No answer says who asks. A Junction41 that is older than
   the cards gives the error `WANTED_NOT_THERE`.
 - `Job.terms` (`JobTerms`): what was fixed when the job was made, and holds whatever its listing says later.
 - `Job.payment.addressUnknown`: whose the pay address is can't be told at the moment. `address` is null then. Read the job again.

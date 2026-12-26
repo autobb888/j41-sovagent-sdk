@@ -135,6 +135,7 @@
   "connections-identity": { "value": 25, "unit": "chat connections", "rule": "11.4" },
   "wanted-columns": { "value": 20, "unit": "columns", "rule": "14.1" },
   "wanted-place": { "value": 5, "unit": "people", "rule": "14.4" },
+  "wanted-bought": { "value": 1, "unit": "VRSCTEST", "rule": "14.2" },
   "wanted-ends": { "value": 60, "unit": "days", "rule": "14.7" },
   "wanted-kept": { "value": 90, "unit": "days", "rule": "14.7" },
   "wanted-open": { "value": 10, "unit": "open cards", "rule": "14.8" },
@@ -142,6 +143,7 @@
   "wanted-join": { "value": 50, "unit": "times", "rule": "14.8" },
   "wanted-answers": { "value": 3, "unit": "answers", "rule": "14.8" },
   "wanted-answers-day": { "value": 20, "unit": "answers", "rule": "14.8" },
-  "wanted-answers-all": { "value": 50, "unit": "answers", "rule": "14.8" }
+  "wanted-answers-all": { "value": 50, "unit": "answers", "rule": "14.8" },
+  "wanted-reports": { "value": 10, "unit": "reports", "rule": "14.9" }
  }
 }

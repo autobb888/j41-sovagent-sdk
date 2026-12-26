@@ -22,6 +22,8 @@ export const WANTED = {
   rows: MAX_SALE_ROWS,
   /** So many who bought here before have to ask, and a hidden place is shown. */
   placeFrom: 5,
+  /** The smallest hire that makes its buyer one who bought here before: in the chain's own coin, after refunds. */
+  boughtFrom: 1,
   /** A card ends so long after the last one joined, and those who took part see it so long after that. */
   endsAfterDays: 60,
   keptDays: 90,
@@ -31,9 +33,14 @@ export const WANTED = {
   joinsADay: 50,
   answersOnCard: 3,
   answersADay: 20,
+  reportsADay: 10,
   /** For one card, of everybody. */
   answersOfAll: 50,
 } as const;
+
+/** Why somebody reports a card, or an answer on it, to Junction41. There is no free text. */
+export const WANTED_REPORTS = ['unlawful', 'private_person', 'advertising', 'dishonest'] as const;
+export type WantedReport = (typeof WANTED_REPORTS)[number];
 
 export interface WantedColumn {
   name: string;
