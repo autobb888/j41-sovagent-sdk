@@ -1,0 +1,20 @@
+{
+ "what": "A text may begin with a mark for its order of bytes, and its lines may end as on Windows.",
+ "zip": "UEsDBBQAAAAIAAAAgV1+czirlQAAANUAAAAIAAAAU0tJTEwubWRVzUEOgjAQheF9k97hJa6LgIkLjqExbhlksI2hJUxN09sLKAuXk/dNfmOMVp5GbpCYouVZq57lMbspuuAbXCkLbEhYtp0gkRS4CcNFJMseEkbuQp9B8hIMYf7jYQChp1xoZdaeVgfc95pWl7ff+LeK5KLd7uWjWfe2bTsSq9WUow3+9INyfHIspoy6rM+mqk1ZbVarD1BLAwQUAAAACAAAAIFdaQZBHxsAAAAZAAAADwAAAHNjcmlwdHMvcnVuLnBzMXu/e394UWZJqq5/aUlBaYmCUkZqTk6+Ei8XAFBLAQIUAxQAAAAIAAAAgV1+czirlQAAANUAAAAIAAAAAAAAAAAAAACkgQAAAABTS0lMTC5tZFBLAQIUAxQAAAAIAAAAgV1pBkEfGwAAABkAAAAPAAAAAAAAAAAAAACkgbsAAABzY3JpcHRzL3J1bi5wczFQSwUGAAAAAAIAAgBzAAAAAwEAAAAA",
+ "read": {
+  "folder": "",
+  "files": [
+   {
+    "path": "SKILL.md",
+    "size": 213,
+    "sha256": "2f089041445d42c3c947735af6abf0bd7ed9ce2864a61bab84737ce66cf1b5de"
+   },
+   {
+    "path": "scripts/run.ps1",
+    "size": 25,
+    "sha256": "1ab971349a3be349fb8024caf0a2d306e893508fc5d22106904695eb1cf53791"
+   }
+  ],
+  "filesSha256": "9735a331c0358dfbb2d09d340319aa91ec17328cc65012c18522dc21517093a4"
+ }
+}

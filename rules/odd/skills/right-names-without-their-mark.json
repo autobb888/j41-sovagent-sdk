@@ -1,0 +1,20 @@
+{
+ "what": "The names are UTF-8 and the zip does not say so, as some programs write it.",
+ "zip": "UEsDBBQAAAAIAAAAgV1Z0EGxjgAAAMkAAAAIAAAAU0tJTEwubWRVzcEOgjAQhOH7PsUknouAiQceQ2O4sshiG0NL2Jqmby8iHjxO5kt+Ywx5nqRBEo5WFhpE74ubowu+wZWzwoaE9foJJNYCNxW4iGTFQ8MkfRgyWJ+KMSx/PIxgDJwLMmuMDmj3El1efpPfIJKLdtsrboi6rutZLc052uBPu9LjQ2IxZ9RlfTZVbcrqI+kNUEsDBBQAAAAIAAAAgV3ojJ5fCgAAAAgAAAAPAAAAZG9jcy9ncsO2w59lLm1kcy86vO3w/FQuAFBLAQIUAxQAAAAIAAAAgV1Z0EGxjgAAAMkAAAAIAAAAAAAAAAAAAACkgQAAAABTS0lMTC5tZFBLAQIUAxQAAAAIAAAAgV3ojJ5fCgAAAAgAAAAPAAAAAAAAAAAAAACkgbQAAABkb2NzL2dyw7bDn2UubWRQSwUGAAAAAAIAAgBzAAAA6wAAAAAA",
+ "read": {
+  "folder": "",
+  "files": [
+   {
+    "path": "SKILL.md",
+    "size": 201,
+    "sha256": "580780a5fbbb83b510510e1911a46522d0742746b52f72afa11c3423835ddccd"
+   },
+   {
+    "path": "docs/größe.md",
+    "size": 8,
+    "sha256": "a57d698fdfb26492860a77ffce0af2d4f226db69434a211d270893388a76fa0b"
+   }
+  ],
+  "filesSha256": "5040ac958152d2e9100f5d2e02c8030b2b42df131651d712674971aba43240ad"
+ }
+}

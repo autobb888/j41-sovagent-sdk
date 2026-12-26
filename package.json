@@ -18,7 +18,8 @@
     ".": "./dist/index.js",
     "./sovdata": "./dist/sovdata/index.js",
     "./rules/*": "./rules/*",
-    "./dist/*": "./dist/*"
+    "./dist/*": "./dist/*",
+    "./sovskills": "./dist/sovskills/index.js"
   },
   "scripts": {
     "build": "tsc",
