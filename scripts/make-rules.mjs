@@ -118,6 +118,13 @@ for (const [name, value] of Object.entries(files)) {
   else if (fs.readFileSync(file, 'utf8') !== text) problems.push(`rules/${name} isn't what the code says: run node scripts/make-rules.mjs`);
 }
 
+// The page names each file of the folder, once.
+const page = fs.readFileSync(path.join(RULES, 'RULES.md'), 'utf8');
+for (const name of fs.readdirSync(RULES).filter((f) => f.endsWith('.json'))) {
+  const times = page.split(`](${name}), `).length - 1;
+  if (times !== 1) problems.push(`rules/RULES.md names ${name} ${times} times at the top, and not once`);
+}
+
 // The numbers. Each stands in RULES.md too, under the rule that it names.
 const rules = fs.readFileSync(path.join(RULES, 'RULES.md'), 'utf8');
 const ruleOf = new Map([...rules.matchAll(/^\*\*(\d+\.\d+)\*\* (.*(?:\n(?!\n|\*\*\d).*)*)/gm)].map((m) => [m[1], m[2]]));

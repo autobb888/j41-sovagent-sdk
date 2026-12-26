@@ -84,6 +84,7 @@ test('make-rules --check passes here, and names what is wrong anywhere else', (t
   spoil('rules/texts.json', '"state": "over"', '"state": "used"', /texts\.json isn't what the code says/);
   spoil('rules/skills.json', '"The zip is damaged."', '"The zip is fine."', /skills\.json isn't what the code says/);
   spoil('src/sovskills/words.ts', 'openBytes: 50 *', 'openBytes: 60 *', /skill-open is 50, and the SDK keeps to 60/);
+  spoil('rules/RULES.md', '[`door.json`](door.json), ', '', /RULES\.md names door\.json 0 times/);
   spoil('rules/readers.json', '"junction41": "yes"', '"junction41": "no"', /readers\.json isn't what the code says/);
   spoil('scripts/lib/rules-readers.mjs', "'POST /v1/wanted': ['wanted']", "'POST /v1/wanted': ['card']", /has the kind card, which isn't there/);
   spoil('rules/schema.json', '"values": "each"', '"values": "many"', /schema\.json isn't what the code says/);
