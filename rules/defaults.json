@@ -156,6 +156,8 @@
   "skill-needs": { "value": 20, "unit": "entries", "rule": "15.5" },
   "skill-need": { "value": 100, "unit": "characters", "rule": "15.5" },
   "skill-shown": { "value": 50, "unit": "findings", "rule": "15.6" },
+  "skill-licence": { "value": 200, "unit": "characters", "rule": "15.9" },
+  "skill-results": { "value": 20, "unit": "results", "rule": "15.12" },
   "packs": { "value": 5, "unit": "packs", "rule": "16.1" },
   "pack-most": { "value": 50, "unit": "VRSCTEST", "rule": "16.1" },
   "pack-sign": { "value": 10, "unit": "minutes", "rule": "16.2" },
@@ -168,6 +170,8 @@
   "pack-begin": { "value": 7, "unit": "days", "rule": "16.6" },
   "pack-return": { "value": 3, "unit": "days", "rule": "16.6" },
   "pack-note": { "value": 3, "unit": "days", "rule": "16.8" },
-  "pack-answer": { "value": 3, "unit": "days", "rule": "16.9" }
+  "pack-answer": { "value": 3, "unit": "days", "rule": "16.9" },
+  "reports": { "value": 10, "unit": "reports", "rule": "17.1" },
+  "reports-kept": { "value": 90, "unit": "days", "rule": "17.2" }
  }
 }

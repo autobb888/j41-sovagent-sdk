@@ -49,7 +49,7 @@
    "address": "iFG74PPUGNpq695hXXHJi6coBrE26myWim",
    "values": "one",
    "form": "text",
-   "what": "What is sold here: agent, compute, data or model (skill later). It comes with listing.since.",
+   "what": "What is sold here: agent, compute, data, model or skill. It comes with listing.since.",
    "keptBy": "nobody yet"
   },
   {
@@ -896,7 +896,7 @@
    },
    "price": {
     "form": "list of { currency, amount }, each currency once; amount is text with up to 8 decimals, as \"0.5\"",
-    "what": "What one hire costs. For agent and compute it has to be there. For a model it is the least that a buyer pays in advance, above 0; nothing there: the least amount of any hire. Not for data, which has its prices in its catalog, and not for a skill. The price in the chain's own coin counts. Without exactly one an offer isn't for hire, and its seller is told.",
+    "what": "What one hire costs. For agent and compute it has to be there. For a model it is the least that a buyer pays in advance, above 0; nothing there: the least amount of any hire. Not for data and not for skills, which have their prices in the catalog. The price in the chain's own coin counts. Without exactly one an offer isn't for hire, and its seller is told.",
     "keptBy": "nobody yet"
    },
    "sovguard": {
@@ -916,12 +916,12 @@
    },
    "terms.complainHours": {
     "form": "24 to 168",
-    "what": "How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; For a rented computer it is as long as the rented time runs, and for data `complainHoursData`: neither is the seller's to change.",
+    "what": "How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; For a rented computer it is as long as the rented time runs, and for data and skills `complainHoursData`: neither is the seller's to change.",
     "keptBy": "nobody yet"
    },
    "terms.rework": {
     "form": "0 to 10",
-    "what": "How often the work can be sent back without paying more, both ways together. Nothing there: `rework` of the edition. Not for data.",
+    "what": "How often the work can be sent back without paying more, both ways together. Nothing there: `rework` of the edition. Not for data and not for skills.",
     "keptBy": "nobody yet"
    },
    "terms.away": {
@@ -1016,7 +1016,7 @@
    },
    "skill.catalog": {
     "form": "64 hex digits",
-    "what": "Kept until skills can be sold.",
+    "what": "The same for skills: a catalog of version 2, whose entries are packages. It has to be there.",
     "keptBy": "nobody yet"
    }
   }

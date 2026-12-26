@@ -1,5 +1,5 @@
 {
- "about": "Skill packages (part 15 of RULES.md): why a package is refused, what a seller says that a skill needs, and which lines of one act by themselves, each with the words for it, so that every program says the same. No skill can be sold yet. The words in braces are filled in: {file}, {other} (a second file), {line}, {what} (the number of a character), {value}, and the name of a number in defaults.json with its unit, such as {skill-packed}. Where a file is named and a text has no place for it, it stands at the end after a colon: 'The zip is damaged: notes.txt.' What can't be seen in a name is written as \\u200b, and a name of more than 250 characters is cut. Examples, right and wrong, are in odd/skills/: `zip` is a package in base64 and `read` the answer to it; `texts` and `needs` are the texts of a package and what its seller says, `found` what was not said, and `orders` the lines and files that act.",
+ "about": "Skill packages (part 15 of RULES.md): why a package is refused, what a seller says that a skill needs, and which lines of one act by themselves, what somebody who looked at one can say, and why one is withdrawn, each with the words for it, so that every program says the same. The words in braces are filled in: {file}, {other} (a second file), {line}, {what} (the number of a character), {value}, and the name of a number in defaults.json with its unit, such as {skill-packed}. Where a file is named and a text has no place for it, it stands at the end after a colon: 'The zip is damaged: notes.txt.' What can't be seen in a name is written as \\u200b, and a name of more than 250 characters is cut. Examples, right and wrong, are in odd/skills/: `zip` is a package in base64 and `read` the answer to it; `texts` and `needs` are the texts of a package and what its seller says, `found` what was not said, and `orders` the lines and files that act.",
  "list": {
   "what": "The list of the files of a package. SHA-256 of its bytes stands for the whole package, file by file.",
   "form": "{\"v\":1,\"files\":[{\"path\":\"SKILL.md\",\"size\":120,\"sha256\":\"64 hex digits in small letters\"}]}",
@@ -194,6 +194,27 @@
   "notLookedAt": "Junction41 hasn't looked inside and can't say that it is safe.",
   "careless": "This finds what a careless seller forgot, and not what a clever one hides.",
   "more": "There are more than are shown here."
+ },
+ "results": {
+  "what": {
+   "nothing-found": "Looked at it and found nothing. That is no promise.",
+   "warning": "Warns about it."
+  },
+  "reasons": {
+   "not_said": "It uses a program, a website, a folder or a key that its page doesn't name.",
+   "orders": "Its texts tell the AI to do something that has nothing to do with the task.",
+   "takes": "It reads passwords, keys or private files.",
+   "sends": "It sends something out without saying so.",
+   "harms": "It deletes or changes files, or weakens a protection of the computer.",
+   "hides": "It hides what it does, or fetches its code only when it runs.",
+   "other": "Something else. The report of whoever warns says what."
+  }
+ },
+ "withdrawn": {
+  "seller": "The seller took it back.",
+  "harmful": "It was reported as harmful.",
+  "rights": "Somebody else has the rights to it.",
+  "law": "The law requires it."
  },
  "everyday": [
   "alias",

@@ -86,7 +86,7 @@ function check(t: unknown, record: SaleRecord): SaleTerms | string {
   if (dataset !== record.datasetId) return 'dataset is not the dataset being hired.';
   if (!isCount(edition, MAX_INTEGER)) return `edition must be a whole number from 1 to ${MAX_INTEGER}.`;
   if (!isHex(editionSha256, 64)) return 'editionSha256 must be 64 lower-case hex digits.';
-  if (buy === 'rows' && record.kind === 'file') return 'A file is only sold whole.';
+  if (buy === 'rows' && record.kind !== 'rows') return `A ${record.kind === 'package' ? 'skill' : 'file'} is only sold whole.`;
   const asked = checkQuestion({ buy, where, q, sort, limit }, record.fields);
   if (!asked.ok) return asked.message;
   if (!isPrice(price)) return `price must be ${PRICE_FORM}.`;
@@ -134,9 +134,10 @@ function shownName(name: string): string {
 /**
  * The lines a buyer reads on the phone before signing. The price stands above everything that somebody wrote. Names and
  * some values are the seller's text: they stand in quotation marks, with no line break, no row of blanks that would push
- * their end to a line of its own, and no pile of marks that would reach into the line above.
+ * their end to a line of its own, and no pile of marks that would reach into the line above. `kind`: the one of the catalog.
  */
-export function saleLines(terms: SaleTerms): string[] {
+export function saleLines(terms: SaleTerms, kind?: CatalogDataset['kind']): string[] {
+  if (kind === 'package') return [`Skill: ${terms.dataset}`, `Edition: ${terms.edition}`, 'Buy: this edition', `Price: ${terms.price}`];
   const lines = [`Dataset: ${terms.dataset}`, `Edition: ${terms.edition}`];
   if (terms.buy === 'whole') return [...lines, 'Buy: the whole dataset', `Price: ${terms.price}`];
   lines.push(`Rows: ${terms.rows}`, `Price: ${terms.price} per row`);
