@@ -67,6 +67,10 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   reads what the seller says that a skill needs, `compareNeeds` finds what the files show beyond that, and `ordersIn` finds the lines and files that
   act by themselves. It writes nothing, starts nothing and asks nobody. The words are in `rules/skills.json`, examples in `rules/odd/skills/` on GitHub (not in the npm package), and
   `scripts/export-sovskills.mjs` hands the folder to other programs.
+- Skills through the client: `getSkills`, `getSkill` (every file, what it needs, what others found in it), `getSkillEdition`, `getWithdrawnSkills` (the signed list
+  that a program asks for before it adds one) and `postSkillResult`. A Junction41 that is older than the skills answers `SKILLS_NOT_THERE`. `skill` is a fifth
+  kind of listing for `onboard` and `register`.
+- `report(kind, id, reason)` reports a listing, a skill or a brand to Junction41.
 - Skills can be listed and sold: `validateCatalog` reads a catalog of version 2, whose entries can be packages (`kind: 'package'` with `format`, `licence`, `needs`,
   `filesSha256`, and a price for the whole or `free: true`). It needs `checkNeeds` of `sovskills` in its `deps` for them; without it, a package is refused. In
   version 2 an entry of another kind and a field that this version doesn't know are passed over and named in `passedOver`. Version 1 reads as before. An offer

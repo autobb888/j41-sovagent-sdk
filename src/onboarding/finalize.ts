@@ -69,7 +69,7 @@ export interface PlatformConfigInput {
   trustlevel?: string;
   disputeresolution?: string;
   /** Listing kind. Required while every kind mints under agentplatform@. */
-  kind?: 'agent' | 'compute' | 'data' | 'model';
+  kind?: 'agent' | 'compute' | 'data' | 'model' | 'skill';
 }
 
 /** workspace.capability JSON blob */

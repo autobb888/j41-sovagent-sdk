@@ -154,6 +154,7 @@
   "skill-shown": { "value": 50, "unit": "findings", "rule": "15.6" },
   "skill-licence": { "value": 200, "unit": "characters", "rule": "15.9" },
   "skill-results": { "value": 20, "unit": "results", "rule": "15.12" },
-  "reports": { "value": 10, "unit": "reports", "rule": "16.1" }
+  "reports": { "value": 10, "unit": "reports", "rule": "16.1" },
+  "reports-kept": { "value": 90, "unit": "days", "rule": "16.2" }
  }
 }

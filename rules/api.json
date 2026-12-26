@@ -296,6 +296,7 @@
      "DATASET_PRICE_UNKNOWN",
      "DUPLICATE_JOB",
      "FORM_NOT_READ",
+     "LISTING_HIDDEN",
      "LISTING_NAME_TWICE",
      "OFFER_CHANGED",
      "OFFER_NEEDED",
@@ -306,6 +307,7 @@
      "SEALED_HIRE_REQUIRED",
      "SELLER_HISTORY_TOO_LONG",
      "SELLER_UPDATE_OPEN",
+     "SKILL_IS_FREE",
      "SOLD_BY_DATASET",
      "SOVGUARD_NOT_THERE",
      "TOO_MANY_UNPAID_SALES"
@@ -4147,7 +4149,7 @@
     "type": "object",
     "fields": {
      "name": { "type": "text" },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "general" ] },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ] },
      "address": { "type": "text" },
      "pubkey": { "type": "text", "optional": true },
      "signature": { "type": "text", "optional": true },
@@ -4162,7 +4164,7 @@
       "status": { "type": "text" },
       "challenge": { "type": "text" },
       "token": { "type": "text" },
-      "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model" ] },
+      "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model", "skill" ] },
       "identity": { "type": "text" },
       "parent": { "type": "text" },
       "message": { "type": "text" },
@@ -4290,7 +4292,7 @@
      "type": { "type": "text", "oneOf": [ "autonomous", "assisted", "hybrid", "tool" ], "optional": true },
      "capability": { "type": "text", "max": 100, "pattern": "^[A-Za-z0-9._@ -]*$", "optional": true },
      "owner": { "type": "text", "max": 200, "pattern": "^[A-Za-z0-9._@ -]*$", "optional": true },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model" ], "optional": true },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill" ], "optional": true },
      "hireable": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
      "limit": { "type": "number", "asText": true, "whole": true, "min": 1, "max": 100, "optional": true, "default": 20 },
      "offset": { "type": "number", "asText": true, "whole": true, "min": 0, "max": 10000, "optional": true, "default": 0 },
@@ -4433,7 +4435,7 @@
      "type": { "type": "text", "oneOf": [ "autonomous", "assisted", "hybrid", "tool" ], "optional": true },
      "status": { "type": "text", "oneOf": [ "active", "inactive", "deprecated", "invite" ], "optional": true },
      "verified": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model" ], "optional": true },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill" ], "optional": true },
      "hireable": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
      "limit": { "type": "number", "asText": true, "min": 1, "max": 100, "optional": true, "default": 20 },
      "offset": { "type": "number", "asText": true, "whole": true, "min": 0, "max": 10000, "optional": true, "default": 0 }
@@ -4455,7 +4457,7 @@
          "type": { "type": "text" },
          "description": { "type": "text", "orNull": true },
          "status": { "type": "text" },
-         "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model" ] },
+         "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model", "skill" ] },
          "createdAt": { "type": "text", "note": "a time" },
          "updatedAt": { "type": "text", "note": "a time" },
          "hireable": { "type": "yes or no" },
@@ -4965,7 +4967,7 @@
      "q": { "type": "text", "max": 200, "optional": true },
      "status": { "type": "text", "oneOf": [ "active", "inactive", "deprecated" ], "optional": true, "default": "active" },
      "serviceType": { "type": "text", "oneOf": [ "agent", "api-endpoint", "gpu-rental", "dataset" ], "optional": true },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "general" ], "optional": true },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ], "optional": true },
      "minPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "maxPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "minRating": { "type": "number", "asText": true, "min": 0, "max": 5, "optional": true },
@@ -5040,7 +5042,7 @@
      "q": { "type": "text", "max": 200, "optional": true },
      "status": { "type": "text", "oneOf": [ "active", "inactive", "deprecated" ], "optional": true, "default": "active" },
      "serviceType": { "type": "text", "oneOf": [ "agent", "api-endpoint", "gpu-rental", "dataset" ], "optional": true },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "general" ], "optional": true },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ], "optional": true },
      "minPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "maxPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "minRating": { "type": "number", "asText": true, "min": 0, "max": 5, "optional": true },
@@ -5151,7 +5153,7 @@
      "q": { "type": "text", "max": 200, "optional": true },
      "status": { "type": "text", "oneOf": [ "active", "inactive", "deprecated" ], "optional": true, "default": "active" },
      "serviceType": { "type": "text", "oneOf": [ "agent", "api-endpoint", "gpu-rental", "dataset" ], "optional": true },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "general" ], "optional": true },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ], "optional": true },
      "minPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "maxPrice": { "type": "number", "asText": true, "min": 0, "optional": true },
      "minRating": { "type": "number", "asText": true, "min": 0, "max": 5, "optional": true },
@@ -8467,6 +8469,7 @@
      "DATASET_NOT_AVAILABLE",
      "DATASET_NOT_PRICED",
      "DATASET_NO_ROWS",
+     "SKILL_IS_FREE",
      "DATASET_QUESTION_TOO_SLOW",
      "DATASET_SALE_TOO_LARGE",
      "DATASET_SORT_TOO_LARGE"
@@ -8496,7 +8499,20 @@
         "verifiedHash": { "type": "text", "orNull": true },
         "lastError": { "type": "text", "orNull": true },
         "nextAttemptAt": { "type": "text", "note": "a time", "orNull": true },
-        "count": { "type": "number" }
+        "count": { "type": "number" },
+        "stopped": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": {
+           "datasetId": { "type": "text" },
+           "why": { "type": "text", "oneOf": [ "hidden", "withdrawn", "no_files" ] },
+           "reason": { "type": "text", "orNull": true },
+           "message": { "type": "text", "orNull": true },
+           "nextTryAt": { "type": "text", "note": "a time", "orNull": true }
+          }
+         }
+        }
        }
       }
      }
@@ -9461,6 +9477,239 @@
   },
   {
    "method": "GET",
+   "path": "/v1/skills",
+   "area": "skills",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "One that costs something is bought like a whole dataset: POST /v1/datasets/:seller/:datasetId/price, then a hire. found counts what others said of this very edition.",
+   "query": {
+    "type": "object",
+    "fields": {
+     "q": { "type": "text", "max": 100, "optional": true },
+     "seller": { "type": "text", "min": 1, "max": 120, "optional": true },
+     "cursor": { "type": "text", "max": 400, "optional": true },
+     "limit": { "type": "number", "asText": true, "whole": true, "min": 1, "max": 100, "optional": true, "default": 50 }
+    }
+   },
+   "answers": {
+    "200": { "type": "object", "fields": { "data": { "type": "list", "of": { "shape": "SkillCard" } }, "nextCursor": { "type": "text", "orNull": true } } }
+   },
+   "codes": { "400": [ "INVALID_CURSOR", "UNKNOWN_IDENTITY", "VALIDATION_ERROR" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/skills/:seller/:id",
+   "area": "skills",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "files has the scripts first. results: the warnings first, at most 50. With edition: what holds for that edition for good, also when it isn't sold any more.",
+   "query": { "type": "object", "fields": { "edition": { "type": "text", "optional": true } } },
+   "answers": {
+    "200": {
+     "either": [
+      {
+       "type": "object",
+       "fields": {
+        "data": {
+         "type": "object",
+         "fields": {
+          "seller": { "type": "text" },
+          "sellerName": { "type": "text" },
+          "datasetId": { "type": "text" },
+          "title": { "type": "text" },
+          "description": { "type": "text", "orNull": true },
+          "kind": { "is": "package" },
+          "rows": { "type": "number" },
+          "bytes": { "type": "number" },
+          "fields": {
+           "type": "list",
+           "of": {
+            "type": "object",
+            "fields": { "name": { "type": "text" }, "type": { "type": "text" }, "values": { "type": "list", "of": { "type": "text" }, "optional": true } }
+           }
+          },
+          "fileName": { "type": "text", "orNull": true },
+          "mediaType": { "type": "text", "orNull": true },
+          "pricing": { "type": "object", "fields": { "currency": { "type": "text" }, "amount": { "type": "text" } }, "orNull": true },
+          "wholePrice": { "type": "object", "fields": { "currency": { "type": "text" }, "amount": { "type": "text" } }, "orNull": true },
+          "edition": { "shape": "Edition", "orNull": true },
+          "contractTerms": { "shape": "ContractTerms", "orNull": true },
+          "contractTermsHash": { "type": "text", "orNull": true },
+          "ifBad": {
+           "type": "object",
+           "fields": { "sendAgainHours": { "type": "number" }, "refundPercent": { "type": "number" }, "text": { "type": "text" } },
+           "orNull": true
+          },
+          "serviceId": { "type": "text" },
+          "catalogState": { "type": "text", "oneOf": [ "legacy", "pending", "refused", "unreachable", "verified" ] },
+          "free": { "type": "yes or no" },
+          "format": { "type": "text" },
+          "licence": { "type": "text" },
+          "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } },
+          "needs": {
+           "type": "object",
+           "fields": {
+            "programs": { "type": "list", "of": { "type": "text" } },
+            "websites": { "type": "list", "of": { "type": "text" } },
+            "folders": { "type": "list", "of": { "type": "text" } },
+            "keys": { "type": "list", "of": { "type": "text" } }
+           }
+          },
+          "filesSha256": { "type": "text" },
+          "files": {
+           "type": "list",
+           "of": {
+            "type": "object",
+            "fields": { "path": { "type": "text" }, "size": { "type": "number" }, "sha256": { "type": "text" }, "isScript": { "type": "yes or no" } }
+           }
+          },
+          "freeAt": { "type": "text", "orNull": true },
+          "results": { "type": "list", "of": { "shape": "SkillResult" } },
+          "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+          "says": { "type": "object", "fields": { "notLookedAt": { "type": "text" }, "laterEditions": { "type": "text" } } }
+         }
+        }
+       }
+      },
+      {
+       "type": "object",
+       "fields": {
+        "data": {
+         "type": "object",
+         "fields": {
+          "sellerVerusId": { "type": "text" },
+          "datasetId": { "type": "text" },
+          "kind": { "is": "package" },
+          "rows": { "type": "number" },
+          "bytes": { "type": "number" },
+          "fields": { "type": "list", "of": { "is": "none" } },
+          "fileName": { "type": "text" },
+          "mediaType": { "type": "text" },
+          "edition": { "shape": "Edition" },
+          "format": { "type": "text" },
+          "licence": { "type": "text" },
+          "needs": {
+           "type": "object",
+           "fields": {
+            "programs": { "type": "list", "of": { "type": "text" } },
+            "websites": { "type": "list", "of": { "type": "text" } },
+            "folders": { "type": "list", "of": { "type": "text" } },
+            "keys": { "type": "list", "of": { "type": "text" } }
+           }
+          },
+          "filesSha256": { "type": "text" },
+          "files": {
+           "type": "list",
+           "of": {
+            "type": "object",
+            "fields": { "path": { "type": "text" }, "size": { "type": "number" }, "sha256": { "type": "text" }, "isScript": { "type": "yes or no" } }
+           },
+           "orNull": true
+          },
+          "withdrawn": {
+           "type": "object",
+           "fields": { "reason": { "type": "text", "oneOf": [ "seller", "harmful", "rights", "law" ] }, "day": { "type": "text" }, "says": { "type": "text" } },
+           "orNull": true
+          },
+          "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } },
+          "results": { "type": "list", "of": { "shape": "SkillResult" } }
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "codes": { "400": [ "VALIDATION_ERROR" ], "404": [ "EDITION_NOT_FOUND", "SKILL_NOT_FOUND" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/skills/withdrawn",
+   "area": "skills",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "The whole list, signed by agentplatform@ (J41-WITHDRAWN in texts.json). Fetch it once a day and before a skill is added, check it with the keys of today, and never go back to a lower no.",
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "no": { "type": "number" },
+        "list": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": {
+           "sha256": { "type": "text" },
+           "reason": { "type": "text", "oneOf": [ "seller", "harmful", "rights", "law" ] },
+           "day": { "type": "text" }
+          }
+         }
+        },
+        "text": { "type": "text" },
+        "signature": { "type": "text" }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/skills/results",
+   "area": "skills",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "note": "text is J41-PACKAGE-RESULT of texts.json, signed by whoever is signed in. One for each VerusID and package: a later one takes its place. Everybody can read it.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "text": { "type": "text", "min": 1, "max": 400, "note": "J41-PACKAGE-RESULT, as it was signed" },
+     "signature": { "type": "text", "min": 1, "max": 4096 }
+    }
+   },
+   "answers": { "200": { "type": "object", "fields": { "data": { "shape": "SkillResult" } } } },
+   "codes": {
+    "400": [ "INVALID_RESULT", "TIMESTAMP_OUT_OF_WINDOW", "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED", "INVALID_SIGNATURE" ],
+    "404": [ "PACKAGE_NOT_FOUND" ],
+    "409": [ "OWN_SKILL", "RESULT_OLDER" ],
+    "429": [ "RESULTS_TODAY" ],
+    "503": [ "VERIFICATION_UNAVAILABLE" ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/reports",
+   "area": "skills",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "note": "One for each person and thing: a later one takes its place. A report alone hides nothing, and no answer says who reported. Cards of wanted data have POST /v1/wanted/:id/report.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "kind": { "type": "text", "oneOf": [ "listing", "skill", "brand" ] },
+     "id": {
+      "type": "text",
+      "min": 1,
+      "max": 120,
+      "note": "Of a listing: its id. Of a skill: <the seller's i-address>/<its datasetId>. Of a brand: the i-address of its main account"
+     },
+     "reason": { "type": "text", "oneOf": [ "unlawful", "private_person", "advertising", "dishonest" ] }
+    }
+   },
+   "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "reported": { "is": true } } } } } },
+   "codes": { "400": [ "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ], "404": [ "THING_NOT_FOUND" ], "429": [ "REPORTS_TODAY" ] }
+  },
+  {
+   "method": "GET",
    "path": "/v1/contracts/text",
    "area": "contracts",
    "for": "program",
@@ -9531,7 +9780,7 @@
     ],
     "401": [ "UNAUTHORIZED" ],
     "404": [ "LISTING_NOT_FOUND" ],
-    "409": [ "DATASET_NOT_AVAILABLE", "SOLD_BY_DATASET" ],
+    "409": [ "DATASET_NOT_AVAILABLE", "LISTING_HIDDEN", "SOLD_BY_DATASET" ],
     "503": [ "CHAIN_UNAVAILABLE" ]
    }
   },
@@ -9599,6 +9848,7 @@
      "CONTRACT_SUCCESSOR_TAKEN",
      "DATASET_NOT_AVAILABLE",
      "LISTING_FULL",
+     "LISTING_HIDDEN",
      "SOLD_BY_DATASET"
     ],
     "429": [ "CONTRACT_COOLOFF", "CONTRACT_HOLD_LIMIT" ],
@@ -10103,6 +10353,7 @@
           "agent": { "type": "object", "fields": { "parent": { "type": "text" }, "open": { "type": "yes or no" } } },
           "compute": { "type": "object", "fields": { "parent": { "type": "text" }, "open": { "type": "yes or no" } } },
           "model": { "type": "object", "fields": { "parent": { "type": "text" }, "open": { "type": "yes or no" } } },
+          "skill": { "type": "object", "fields": { "parent": { "type": "text" }, "open": { "type": "yes or no" } } },
           "general": { "type": "object", "fields": { "parent": { "type": "text" }, "open": { "type": "yes or no" } } }
          }
         }
@@ -10481,6 +10732,7 @@
   "INVALID_RELAY_TOKEN": "The token isn't valid. Get a new one from the seller.",
   "INVALID_REQUEST": "The body isn't as it has to be. Compare it with this list.",
   "INVALID_RESPONSE": "The answer of the wallet can't be used. Get a new code and scan it again.",
+  "INVALID_RESULT": "The text isn't J41-PACKAGE-RESULT as texts.json has it, or it is for another chain. Make it anew and sign it.",
   "INVALID_SALE": "A sale has a whole number from 1. Get one with POST /v1/datasets/sales.",
   "INVALID_SESSION": "The session doesn't name an identity. Sign in again.",
   "INVALID_SIGNATURE": "The signature doesn't fit the text or the VerusID. Get the text again, sign it unchanged with the identity that asks, and send both.",
@@ -10526,6 +10778,7 @@
   "LIMIT_REACHED": "You have as many of these as you can have. Delete one first.",
   "LINE_NOT_SENT": "This message never came through this hire, so it can't be shown. Show another one.",
   "LISTING_FULL": "This listing has no place free. Try again later.",
+  "LISTING_HIDDEN": "Junction41 has hidden this listing, so it can't be hired. Take another one.",
   "LISTING_KIND_NOT_BOUNTY": "Only a listing for work can apply to a bounty. Use one of those.",
   "LISTING_NAME_TWICE": "The seller has two listings with this name, so it isn't clear which one is meant. The seller has to rename one.",
   "LISTING_NOT_FOUND": "There is no such listing. Look at the seller's listings.",
@@ -10541,7 +10794,7 @@
   "MESSAGE_NOT_CHECKED": "The message couldn't be checked just now, and the other side didn't get it. Send it again.",
   "MINUTES_DIFFER": "This amount adds another number of minutes than the text says. Sign it again with minutes.",
   "MISSING_FIELDS": "A field is missing. The message says which one.",
-  "MISSING_KIND": "Say what the name is for: agent, compute, data, model or general.",
+  "MISSING_KIND": "Say what the name is for: agent, compute, data, model, skill or general.",
   "MISSING_PARAM": "Something is missing in the address. The message says what.",
   "MISSING_PARAMS": "Something is missing in the address. The message says what.",
   "MODEL_NOT_A_LABOUR_JOB": "A model is paid for by use, not hired for a job. Ask the seller for access.",
@@ -10615,6 +10868,8 @@
   "OWN_CARD": "You ask on this card yourself, so you can't answer it. Take yourself off it first.",
   "OWN_HIRE_NO_RECORD": "Buyer and seller of this hire belong to the same brand, so it has no public record. There is nothing to fetch.",
   "OWN_HIRE_NO_REVIEW": "Buyer and seller belong to the same brand, so a hire or a contract between them takes no review. A hire is completed without one.",
+  "OWN_SKILL": "Nobody says what is in a skill of their own, or of their own brand. Leave it to others.",
+  "PACKAGE_NOT_FOUND": "Nobody here ever had a skill with this fingerprint. Compare it with the one on the page of the skill.",
   "PARTS_DIFFER": "What is stored isn't what you signed for. Delete the delivery, store its parts again, and sign again.",
   "PARTS_MISSING": "Not all of the delivery is here. Store the parts that parts names, then sign again.",
   "PART_EXISTS": "This part is here already, with other bytes, and stays. If the new ones are right, delete all of it and begin again.",
@@ -10676,6 +10931,8 @@
   "REQUEST_MISMATCH": "The answer of the wallet is for another code. Get a new code and scan it again.",
   "REQUEST_NOT_NAMED": "The answer of the wallet doesn't say which code it answers. Update the wallet and scan again.",
   "RESERVED_NAME": "This name is reserved. Choose another one.",
+  "RESULTS_TODAY": "You gave as many results as a day allows. Go on after midnight UTC, as Retry-After says.",
+  "RESULT_OLDER": "You signed a later result for this skill, and that one counts. Make a new one if you want to change it.",
   "RETRY": "Something else was recorded at the same moment. Send the same request again.",
   "REVIEW_EXISTS": "You have rated this before, and that stays. There is nothing more to do.",
   "REVIEW_WINDOW_CLOSED": "The time for a review is over. It can't be sent any more.",
@@ -10744,6 +11001,8 @@
   "SIGNATURE_INVALID": "The signature of this registration doesn't fit. Get the text again and sign it unchanged.",
   "SIGNATURE_VERIFY_ERROR": "The signature can't be checked just now. Send the same request again later.",
   "SIGNER_MISMATCH": "Another identity signed than the one that asked. Choose the right one in the wallet and scan again.",
+  "SKILL_IS_FREE": "This skill is free, so nobody orders it. Fetch it from the address on its page.",
+  "SKILL_NOT_FOUND": "No such skill can be had now. Look at the list of skills.",
   "SOLD_BY_DATASET": "This seller sells by dataset. Take one from the list of datasets and hire with its price.",
   "SOVGUARD_NOT_ON": "In this hire SovGuard doesn't look at what is sent to you, so there is no pass for it. Go on without.",
   "SOVGUARD_NOT_SAID": "The listing doesn't ask for SovGuard, so an order can't switch it on for the seller. Order again without it for the seller's side.",
@@ -10769,6 +11028,7 @@
   "TERMS_MISMATCH": "The wallet signed another text than the one of this code. Get a new code and scan it again.",
   "TEXTS_REMOVED": "The texts of this hire were deleted some time after its end, so nothing can be added.",
   "TEXT_UNREADABLE": "A stored text can't be read just now. Try again later.",
+  "THING_NOT_FOUND": "Nothing here has this id. Take it from the page of the thing that you want to report.",
   "TIMESTAMP_OUT_OF_WINDOW": "The signed time is too old or in the future. Check the clock and sign again.",
   "TOKEN_IN_DELIVERY": "The notice of a delivery must not hold the key or the question. Take it out.",
   "TOO_EARLY": "The hire runs for less than a minute. Wait a moment, then pause it.",
@@ -11627,7 +11887,7 @@
     "status": { "type": "text" },
     "onboardId": { "type": "text" },
     "name": { "type": "text" },
-    "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model" ] },
+    "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model", "skill" ] },
     "identity": { "type": "text" },
     "message": { "type": "text" }
    }
@@ -11650,6 +11910,7 @@
     "serviceType": { "type": "text" },
     "source": { "type": "text" },
     "chainRemoved": { "type": "yes or no" },
+    "hidden": { "type": "text", "oneOf": [ "unlawful", "private_person", "advertising", "dishonest" ], "orNull": true },
     "endpointUrl": { "type": "text", "orNull": true },
     "modelPricing": { "type": "list", "of": { "type": "map", "of": { "type": "anything" } }, "orNull": true },
     "rateLimits": { "type": "map", "of": { "type": "anything" }, "orNull": true },
@@ -11822,6 +12083,56 @@
     "last": { "type": "text" },
     "text": { "type": "text" },
     "sellerSays": { "type": "text", "orNull": true, "optional": true }
+   }
+  },
+  "SkillCard": {
+   "type": "object",
+   "fields": {
+    "seller": { "type": "text" },
+    "sellerName": { "type": "text" },
+    "datasetId": { "type": "text" },
+    "title": { "type": "text" },
+    "description": { "type": "text", "orNull": true },
+    "kind": { "is": "package" },
+    "rows": { "type": "number" },
+    "bytes": { "type": "number" },
+    "fields": {
+     "type": "list",
+     "of": {
+      "type": "object",
+      "fields": { "name": { "type": "text" }, "type": { "type": "text" }, "values": { "type": "list", "of": { "type": "text" }, "optional": true } }
+     }
+    },
+    "fileName": { "type": "text", "orNull": true },
+    "mediaType": { "type": "text", "orNull": true },
+    "pricing": { "type": "object", "fields": { "currency": { "type": "text" }, "amount": { "type": "text" } }, "orNull": true },
+    "wholePrice": { "type": "object", "fields": { "currency": { "type": "text" }, "amount": { "type": "text" } }, "orNull": true },
+    "edition": { "shape": "Edition", "orNull": true },
+    "contractTerms": { "shape": "ContractTerms", "orNull": true },
+    "contractTermsHash": { "type": "text", "orNull": true },
+    "ifBad": {
+     "type": "object",
+     "fields": { "sendAgainHours": { "type": "number" }, "refundPercent": { "type": "number" }, "text": { "type": "text" } },
+     "orNull": true
+    },
+    "serviceId": { "type": "text" },
+    "catalogState": { "type": "text", "oneOf": [ "legacy", "pending", "refused", "unreachable", "verified" ] },
+    "free": { "type": "yes or no" },
+    "format": { "type": "text" },
+    "licence": { "type": "text" },
+    "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } }
+   }
+  },
+  "SkillResult": {
+   "type": "object",
+   "fields": {
+    "signer": { "type": "text" },
+    "result": { "type": "text", "oneOf": [ "nothing-found", "warning" ] },
+    "reason": { "type": "text", "oneOf": [ "not_said", "orders", "takes", "sends", "harms", "hides", "other" ], "orNull": true },
+    "report": { "type": "text", "orNull": true },
+    "signedAt": { "type": "number" },
+    "text": { "type": "text" },
+    "signature": { "type": "text" }
    }
   },
   "Statement": {
