@@ -2051,11 +2051,15 @@ export class J41Client {
     return this.request<{ data: Service[]; meta: PaginationMeta }>('GET', `/v1/services${qs ? `?${qs}` : ''}`);
   }
 
-  /** Browse SovData datasets for sale (public), newest first, keyset-paged with `cursor`. */
+  /**
+   * Browse SovData datasets for sale (public), newest first, keyset-paged with `cursor`. With `since`, those whose edition is of that
+   * day or later. A Junction41 that doesn't know it yet leaves it out of account: look at `edition.date`.
+   */
   async getDatasets(params?: DatasetSearchParams): Promise<DatasetListResult> {
     const query = new URLSearchParams();
     if (params?.q) query.set('q', params.q);
     if (params?.seller) query.set('seller', params.seller);
+    if (params?.since) query.set('since', params.since);
     if (params?.cursor) query.set('cursor', params.cursor);
     if (params?.limit != null) query.set('limit', String(params.limit));
     const qs = query.toString();
@@ -4682,6 +4686,8 @@ export interface SealedPartDownload { from: number; total: number; body: AsyncIt
 export interface DatasetSearchParams {
   q?: string;
   seller?: string;
+  /** YYYY-MM-DD, UTC: only datasets with an edition of this day or later. */
+  since?: string;
   cursor?: string;
   limit?: number;
 }

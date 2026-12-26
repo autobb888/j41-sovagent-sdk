@@ -161,6 +161,13 @@ const own = {
 };
 for (const [name, value] of Object.entries(own)) if (defaults.junction41[name]?.value !== value) problems.push(`rules/defaults.json: ${name} is ${defaults.junction41[name]?.value}, and the SDK keeps to ${value}`);
 
+const { STANDARD_FIELDS } = more.data;
+for (const name of new Set([...Object.keys(STANDARD_FIELDS), ...Object.keys(defaults.dataColumns)])) {
+  const { rule, ...is } = defaults.dataColumns[name] ?? {};
+  if (JSON.stringify(is) !== JSON.stringify(STANDARD_FIELDS[name] ?? null)) problems.push(`rules/defaults.json: dataColumns.${name} isn't what the SDK's STANDARD_FIELDS says`);
+  if (rule && !ruleOf.get(rule)?.includes(`\`${name}\``)) problems.push(`rules/defaults.json: dataColumns.${name} names rule ${rule}, and that says nothing of it`);
+}
+
 // The words of the dispatcher's local door. What is Junction41's own is only named there, and its lines are those of `termsLines`.
 const door = json('rules', 'door.json');
 for (const name of [...Object.values(door.lengths), door.kept]) if (!defaults.junction41[name]) problems.push(`rules/door.json: ${name} is not in defaults.json`);
