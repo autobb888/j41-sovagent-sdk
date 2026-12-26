@@ -71,6 +71,7 @@ test('each entry is whole, and "encrypted" never stands alone as if Junction41 c
     for (const line of [aside, kept]) if (line) assert.match(line, /\.$/, kind);
     assert.equal(aside !== '', kind === 'data', kind); // "but not its data" isn't all of it
     assert.ok(more.length > 0 && others.length > 0, kind);
+    if (/hire|data|computer|model/.test(kind)) assert.match(others[0], /^The (other side|seller|owner)/, `${kind}: the other one of the two comes first`);
     assert.equal(page, READERS_PAGE);
     if (whoCanRead(kind).junction41 === 'no') assert.notEqual(cannot, '', kind);
     for (const line of all(kind)) if (/Junction41 stores .*(encrypted|locked)|stored at Junction41/.test(line)) assert.match(line, /it has the key, so it can read them|a key that Junction41 has/, `${kind}: ${line}`);

@@ -62,7 +62,7 @@ const READABLE: ReadersWords = {
   more: ['Junction41 stores this hire and can read the order, the messages, the files, the delivery and the reasons in a dispute.', HAS_KEY],
   can: 'All of it',
   cannot: '',
-  others: [MODEL, COMPUTERS, GUARD, CARRIER],
+  others: ['The other side of the hire.', MODEL, COMPUTERS, GUARD, CARRIER],
   kept: GONE,
 };
 
@@ -118,7 +118,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     ],
     can: 'Who buys which data from whom, the question, the messages, and how much. With the key that the buyer hands over in a dispute, the data of that order',
     cannot: 'The data',
-    others: ['The seller, who has the data and sees what you ask for.', 'Cloudflare, which carries everything between you and Junction41. It gets the data sealed.'],
+    others: ['The seller, who has the data and sees what you ask for.', GUARD, 'Cloudflare, which carries everything between you and Junction41. It gets the data sealed.'],
     kept: 'Junction41 deletes the sealed data 7 days after the payment, and the words 90 days after the order is over.',
   },
   computer: {
@@ -129,7 +129,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     more: ['Junction41 stores this hire and can read the order, the messages, the files and the reasons in a dispute.', "You reach the computer over an encrypted connection (SSH), and Junction41 can't read what goes through it. But the login is stored at Junction41, locked with a key that Junction41 has. With it, one gets in."],
     can: 'The hire, its messages, and the login to the computer',
     cannot: "What you do on the computer, as long as it doesn't use that login",
-    others: ['The owner of the computer, who can see what you do there and what lies on it.', CARRIER],
+    others: ['The owner of the computer, who can see what you do there and what lies on it.', GUARD, CARRIER],
     kept: GONE,
   },
   model: {
@@ -144,7 +144,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     ],
     can: 'The order and the messages of the hire, and each call that is sent to its own address',
     cannot: "Calls to the seller's own address, and the key on its way to you",
-    others: ["The seller's program, and the company of the model if it doesn't run on the seller's own computer.", CARRIER],
+    others: ["The seller's program, and the company of the model if it doesn't run on the seller's own computer.", GUARD, CARRIER],
     kept: 'Of the calls Junction41 keeps only how much was used. It removes the words of a hire 90 days after it is over.',
   },
   'site-chat': {
@@ -199,7 +199,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     more: ["Junction41 sees which pack is bought, from whom, what is paid for it, and how much of it is used."],
     can: 'Which pack is bought, from whom, what is paid, and how much of it is used',
     cannot: '',
-    others: ["The seller's program, and the company of its AI model."],
+    others: ["The seller's program, and the company of its AI model.", CARRIER],
     kept: '',
   },
   'public-words': {
