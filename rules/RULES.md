@@ -183,3 +183,21 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 **13.1** Try things only on your own computer, with VerusIDs of your own. Leave the sovagents, hires and coins of other people alone, and don't flood Junction41's server.
 
 **13.2** Did you find a way to harm somebody? Tell us before anybody else: [`SECURITY.md`](https://github.com/autobb888/j41-sovagent-sdk/blob/main/SECURITY.md) says how.
+
+## 14. Data wanted
+
+**14.1** Somebody who looks for data puts up a card: a topic, a country or `world`, a place if they like, 1 to 20 columns with their types, how old the data may be, the most they pay for one row, and how many rows. A card has no free text. It binds nobody.
+
+**14.2** Nobody is told who asks, sellers included. Junction41 itself knows it, because one has to be signed in. A card shows how many ask, and how many of them bought here before: a paid hire of 1 VRSCTEST or more after refunds, not paid privately.
+
+**14.3** Others join a card. Whoever put it up has no other rights than they have, and nothing tells them apart. A card can't be changed. Everybody can take themselves off it.
+
+**14.4** The place can stay hidden until 5 people ask who bought here before. Then it is shown, and stays so. Until then the card says that there is a hidden place, and a search doesn't find it by the place.
+
+**14.5** A seller answers with a dataset of rows that is for sale. How well it fits is counted from its catalog: first the columns, then price, age and rows. An answer is shown while its dataset is for sale, and that is bought like any other. Whoever asks on a card can't answer it.
+
+**14.6** Whoever asks hears of new answers at most once a day for each card (`wanted.answered`).
+
+**14.7** A card ends 60 days after the last one joined, or when nobody asks any more. Then only those who took part see it, for 90 days, and after that it is deleted.
+
+**14.8** For each VerusID: 10 open cards, 5 new cards a day, joining 50 times a day, 3 answers on one card and 20 answers a day. A card holds 50 answers. When it is full, those that are no longer for sale make room. A day is one in UTC.
