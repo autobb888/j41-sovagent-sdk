@@ -485,7 +485,8 @@ function serializeService(svc: ServiceInput): Record<string, unknown> {
     pricing.push({ currency: svc.currency, amount: String(svc.price) });
   }
   for (const ac of svc.acceptedCurrencies ?? []) {
-    // Of a listing that was read, the list has the first price as well: `price` says it.
+    // The list has the first price as well, and the same price twice is one. Of a listing that was read, `price` says the first, also a new one.
+    if (pricing.some((p) => p.currency === ac.currency && Number(p.amount) === Number(ac.price))) continue;
     if (svc.chainEntry && pricing.length > 0 && ac.currency === svc.currency) continue;
     pricing.push({ currency: ac.currency, amount: String(ac.price) });
   }

@@ -5,6 +5,14 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- A listing that is written says each price once. Up to 2.21.0 its first price stood there twice where `acceptedCurrencies` has it as well.
+  A listing that is read from the chain and written back keeps its prices as they stand until one of them changes, and so the hash that a
+  buyer signs (`listingTermsHash`).
+
 ## [2.21.0] - unreleased
 
 ### Added

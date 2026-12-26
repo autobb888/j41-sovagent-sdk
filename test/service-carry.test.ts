@@ -94,7 +94,22 @@ test('a listing that this version knows whole is read and written as before', ()
   const [svc] = read(JSON.parse(bytes));
   assert.deepEqual(svc, known);
   assert.equal(written([svc]), bytes);
-  // A new listing says its prices as before, the first one twice where the list has it as well.
-  assert.equal(written([{ name: 'New', price: 5, currency: A, acceptedCurrencies: [{ currency: A, price: 5 }, { currency: B, price: 1 }] }]),
-    `[{"name":"New","status":"active","pricing":[{"currency":"${A}","amount":"5"},{"currency":"${A}","amount":"5"},{"currency":"${B}","amount":"1"}]}]`);
+});
+
+test('a new listing says each price once, also where the list has the first one as well', () => {
+  const priced = (price: number, ...list: Array<[string, unknown]>) => JSON.parse(written([{ name: 'New', price, currency: A, acceptedCurrencies: list.map(([currency, p]) => ({ currency, price: p as number })) }]))[0].pricing;
+  assert.deepEqual(priced(5, [A, 5], [B, 1]), pricing([A, '5'], [B, '1']));
+  assert.deepEqual(priced(5, [A, 5]), pricing([A, '5']));
+  assert.deepEqual(priced(0.5, [B, 1], [A, '0.50'], [B, 1]), pricing([A, '0.5'], [B, '1']), 'the same number is the same price');
+  // Two prices in one currency stay two: it isn't for this program to say which one holds, and Junction41 refuses a hire at either.
+  assert.deepEqual(priced(5, [A, 6]), pricing([A, '5'], [A, '6']));
+});
+
+test('a listing that has its price twice on the chain keeps its bytes, and so its hash, until its prices change', () => {
+  const entry = { name: 'Old', status: 'active', description: 'd', pricing: pricing([A, '5'], [A, '5'], [B, '1']) };
+  const [svc] = read([entry]);
+  assert.equal(written([svc]), JSON.stringify([entry]));
+  const [{ pricing: kept, description }] = JSON.parse(written([{ ...svc, description: 'new' }]));
+  assert.deepEqual([kept, description], [entry.pricing, 'new']);
+  assert.deepEqual(JSON.parse(written([{ ...svc, price: 7 }]))[0].pricing, pricing([A, '7'], [B, '1']));
 });
