@@ -145,6 +145,25 @@ const own = {
 };
 for (const [name, value] of Object.entries(own)) if (defaults.junction41[name]?.value !== value) problems.push(`rules/defaults.json: ${name} is ${defaults.junction41[name]?.value}, and the SDK keeps to ${value}`);
 
+// The words of the dispatcher's local door. What is Junction41's own is only named there, and its lines are those of `termsLines`.
+const door = json('rules', 'door.json');
+for (const name of [...Object.values(door.lengths), door.kept]) if (!defaults.junction41[name]) problems.push(`rules/door.json: ${name} is not in defaults.json`);
+for (const kind of ['agent', 'data']) {
+  const its = { ...zero?.terms, judge: null };
+  const lines = Object.entries(door.terms[kind]).map(([name, line]) => {
+    if (!(name in its)) problems.push(`rules/door.json: terms.${kind}: ${name} is not in defaults.json`);
+    const words = name === 'rework' ? (its[name] === 1 ? 'once' : `${its[name]} times`) : sdk.lengthWords(Number(its[name]) * 60);
+    return `${line.replace('{}', words)} ${door.terms.rule}`;
+  });
+  let is = lines; // terms that can't be are named above
+  try { is = sdk.termsLines(sdk.termsOf(kind, zero.terms)); } catch { /* as above */ }
+  if (lines.join('\n') !== is.join('\n')) problems.push(`rules/door.json: terms.${kind} isn't what termsLines says:\n${is.join('\n')}`);
+}
+const SENTENCE = /^[A-Z0-9`].*[.]$/s;
+for (const part of [door.states, door.reasons, door.callCodes, door.events, door.numbers, door.jobStatuses, door.site.codes, door.site.numbers]) {
+  for (const [name, is] of Object.entries(part)) if (!SENTENCE.test(is.what ?? is)) problems.push(`rules/door.json: ${name} has no sentence`);
+}
+
 // Made on the server, and only held to its form here.
 const api = path.join(RULES, 'api.json');
 let note = 'rules/api.json is not there yet: it is made on the server';

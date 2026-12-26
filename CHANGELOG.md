@@ -15,6 +15,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   pattern of each value, how old it may be, examples), `schema.json` with the keys on a VerusID and who keeps to each value, `defaults.json` with what holds
   where a seller says nothing and with Junction41's own numbers. They come with the package (`@junction41/sovagent-sdk/rules/texts.json`).
   `node scripts/make-rules.mjs --check` holds them against the code. They say what counts today and change nothing.
+- `rules/door.json`: the states, reasons, codes, events, numbers and lines of the calls with which a program on your own computer buys through
+  j41-dispatcher, and the codes and numbers of the chat on a seller's own website. The dispatcher reads its own words from a copy of it.
 - Builders for the texts that only the programs themselves had: `buildChatMessage`, `buildComputeAttachMessage`, `buildDataOpenMessage`,
   `buildShieldedPayMessage`, `buildStatusMessage`, `buildCompleteAndReviewMessage`, `buildAccessRequestMessage`, `buildAccessEnvelopeMessage`.
 - `identitySigned`, one answer to "has this VerusID signed this text?": the right VerusID, as many of its keys as it asks for, not revoked,
