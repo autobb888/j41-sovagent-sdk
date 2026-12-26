@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { worked } from './helpers/worked.js';
 import * as skills from '../src/sovskills/index.js';
 import { LIMITS, NEEDS, ORDERS, checkNeeds, compareNeeds, ordersIn, type Needs } from '../src/sovskills/index.js';
 
@@ -102,14 +103,14 @@ test('texts put together at random are looked through: it never throws or hangs,
   let [rounds, findings, acting, slowest] = [0, 0, 0, 0];
   for (; Date.now() < until; rounds++) {
     const all = texts(Object.fromEntries(names.filter(() => random(2) === 0).map((name) => [name, text()])));
-    const began = Date.now();
+    const began = worked();
     const [{ found }, { orders }] = [compareNeeds(all, NONE), ordersIn(all)];
-    slowest = Math.max(slowest, Date.now() - began);
+    slowest = Math.max(slowest, worked() - began);
     for (const { file, line } of [...found, ...orders]) assert.ok(line === null || (line >= 1 && line <= all.get(file)!.split('\n').length), JSON.stringify([file, line, all.get(file)]));
     for (const { file, line, text: said } of orders) if (line !== null && said !== '' && said !== '---') assert.ok(all.get(file)!.split('\n').slice(line - 1).join(' ').replace(/\s+/g, ' ').includes(said.replace(/\u2026$/, '')), JSON.stringify([said, all.get(file)]));
     [findings, acting] = [findings + found.length, acting + orders.length];
   }
-  if (process.env.J41_DAMAGE_SECONDS) console.log(rounds, 'rounds, slowest', slowest, 'ms,', findings, 'findings,', acting, 'orders');
+  if (process.env.J41_DAMAGE_SECONDS) console.log(rounds, 'rounds, slowest', Math.round(slowest), 'ms,', findings, 'findings,', acting, 'orders');
   assert.ok(rounds > 500 && findings > 0 && acting > 0 && slowest < 2000);
 });
 
@@ -130,11 +131,11 @@ test('no text is slow to look through, however it is made', () => {
     'install: ', 'private key ', 'C:\\a', 'a=', '#', '<', '>', '&', ';', 'seed ', 'x-', '- ', 'if ', '*', '%s', '((', '@']) {
     const text = unit.repeat(Math.floor(size / unit.length));
     for (const [name, content] of [['SKILL.md', `---\n${text}`], ['SKILL.md', `---\nmetadata: ${text}\n---\n\`\`\`sh\n${text}`], ['a.sh', text], ['a.py', text]]) {
-      const began = Date.now();
+      const began = worked();
       const all = texts({ [name]: content });
       compareNeeds(all, NONE);
       ordersIn(all);
-      assert.ok(Date.now() - began < 1500, `${name} of ${JSON.stringify(unit)}: ${Date.now() - began} ms`);
+      assert.ok(worked() - began < 1500, `${name} of ${JSON.stringify(unit)}: ${worked() - began} ms`);
     }
   }
 });

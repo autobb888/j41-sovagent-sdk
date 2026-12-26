@@ -6,6 +6,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { sha256 } from '@noble/hashes/sha256';
 import { UNSEEN_FOR_TESTS } from './helpers/unseen.js';
+import { worked } from './helpers/worked.js';
 import { inflate } from '../src/sovskills/inflate.js';
 import { LIMITS, REFUSALS, checkFileList, compareFiles, fileList, readPackage, scriptsFirst, type RefusalCode } from '../src/sovskills/index.js';
 
@@ -70,11 +71,11 @@ test('a zip that grows to gigabytes is stopped by what comes out, whatever it sa
   assert.equal(new Set(middle).size, 1, 'the middle is one byte again and again');
   const body = Buffer.concat([start.subarray(0, 1100), Buffer.alloc(4_300_000, middle[0])]);
   for (const [says, why] of [[0xfffffffe, 'TOO_LARGE_OPEN'], [LIMITS.openBytes + 1, 'TOO_LARGE_OPEN'], [1000, 'WRONG_SIZE'], [0, 'WRONG_SIZE']] as const) {
-    const [began, before] = [Date.now(), process.memoryUsage().arrayBuffers];
+    const [began, before] = [worked(), process.memoryUsage().arrayBuffers];
     const read = readPackage(oneFile(body, says));
     assert.equal(!read.ok && read.why, why, `it says ${says}`);
     assert.ok(process.memoryUsage().arrayBuffers - before < 2 * LIMITS.openBytes, 'memory');
-    assert.ok(Date.now() - began < 5000, 'time');
+    assert.ok(worked() - began < 5000, 'time');
   }
 });
 
@@ -280,14 +281,14 @@ test('damaged at random, a good package is read or refused: it never throws, han
       else { const from = random(zip.length); zip = Buffer.concat([zip.subarray(0, at), zip.subarray(from, from + random(200)), zip.subarray(at)]); }
       if (zip.length === 0) break;
     }
-    const began = Date.now();
+    const began = worked();
     const read = readPackage(new Uint8Array(zip));
-    slowest = Math.max(slowest, Date.now() - began);
+    slowest = Math.max(slowest, worked() - began);
     const said = read.ok ? 'read' : read.why;
     seen.set(said, (seen.get(said) ?? 0) + 1);
     if (read.ok) for (const { path: name } of read.files) assert.doesNotMatch(name, /(^|[/\\])\.\.([/\\]|$)|^[/\\]|\\/);
   }
-  if (seconds > 5) console.log(rounds, 'rounds, slowest', slowest, 'ms', Object.fromEntries([...seen].sort((a, b) => b[1] - a[1])));
+  if (seconds > 5) console.log(rounds, 'rounds, slowest', Math.round(slowest), 'ms', Object.fromEntries([...seen].sort((a, b) => b[1] - a[1])));
   assert.ok(rounds > 1000 && slowest < 2000, `${rounds} rounds, slowest ${slowest} ms`);
   assert.ok(process.memoryUsage().arrayBuffers - before < 4 * LIMITS.openBytes, 'memory');
   assert.ok(seen.size >= 8 && seen.has('read'), JSON.stringify([...seen]));
