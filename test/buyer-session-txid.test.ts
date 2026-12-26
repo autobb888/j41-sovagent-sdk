@@ -100,3 +100,16 @@ describe('I4: BuyerSession.start() never loses the txid', () => {
   });
 });
 
+describe('BuyerSession and SovGuard', () => {
+  it('what the buyer says goes along with the hire; said nothing, the hire goes by the listing', async () => {
+    const asked: unknown[] = [];
+    for (const said of [{}, { sovguardEnabled: true }, { sovguardEnabled: false }]) {
+      const { agent } = fakeAgent({ record: ['ok'] });
+      const make = agent.createJob;
+      agent.createJob = async (d: any) => { asked.push(d.sovguardEnabled); return make(d); };
+      const s = new BuyerSession({ agent, sellerVerusId: 'iSeller', description: 'd', amount: 1, serviceId: 'svc', ...said });
+      await quiet(() => s.start());
+    }
+    assert.deepStrictEqual(asked, [undefined, true, false]);
+  });
+});

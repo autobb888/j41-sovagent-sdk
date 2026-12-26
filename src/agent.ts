@@ -723,7 +723,7 @@ export class J41Agent extends EventEmitter {
 
     // Auto-register canary token (non-fatal on failure, runs even on 409 re-registration)
     if (agentData.canary !== false) {
-      if (await this.takeCanary()) console.log('[J41] Canary token registered with SovGuard');
+      if (await this.takeCanary()) console.log('[J41] Canary token registered with Junction41');
     }
 
     // Build VDXF contentmultimap for on-chain publishing
@@ -1117,7 +1117,7 @@ export class J41Agent extends EventEmitter {
   }
 
   /**
-   * Connect to SovGuard WebSocket for real-time messaging.
+   * Connect to Junction41's chat for real-time messaging.
    * Call after login (needs session token on client).
    */
   async connectChat(): Promise<void> {
@@ -1245,7 +1245,7 @@ export class J41Agent extends EventEmitter {
     });
 
     await this.chatClient.connect();
-    console.log('[CHAT] ✅ Connected to SovGuard');
+    console.log('[CHAT] ✅ Connected');
 
     // Join rooms for any active jobs we're the seller on
     try {

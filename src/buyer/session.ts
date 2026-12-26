@@ -45,6 +45,8 @@ export interface BuyerSessionConfig {
   currency?: string;
   /** Service ID of the listing being hired (required: every job names a listing) */
   serviceId: string;
+  /** SovGuard reads this hire's chat and files. Left out: as the listing says, and it is off unless that says yes */
+  sovguardEnabled?: boolean;
   /** Callback when seller sends a message */
   onMessage?: (message: string, meta: { senderVerusId: string; jobId: string }) => void | Promise<void>;
   /** Callback when session ends */
@@ -125,6 +127,7 @@ export class BuyerSession {
       amount: this.config.amount,
       currency: this.config.currency || 'VRSCTEST',
       serviceId: this.config.serviceId,
+      sovguardEnabled: this.config.sovguardEnabled,
     });
 
     console.log(`[BuyerSession] Job created: ${this.job.id}`);

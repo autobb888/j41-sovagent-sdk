@@ -38,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **SovGuard is off in a hire unless somebody wants it.** `agent.createJob` without `sovguardEnabled` reads the listing: on where that says yes, off
   everywhere else. Up to 2.20.0 it was on. It always says which now, in the signed line and in what is sent. `buildJobRequestMessage`, `getJobRequestMessage`
-  and `client.createJob` still take a missing `sovguardEnabled` for a yes, as Junction41 does for older programs: say it there.
+  and `client.createJob` still take a missing `sovguardEnabled` for a yes, as Junction41 does for older programs: say it there. `BuyerSession` has it too.
 - **When either side asks for the end of a session, nothing is delivered by itself any more.** Without `onSessionEnding` in the handler the SDK
   used to sign and send a delivery with no work in it, and with it the buyer's time to dispute started. Deliver in `onSessionEnding`. For hires that are
   only a conversation, `jobConfig: { deliverAtSessionEnd: true }` brings the old way back.
