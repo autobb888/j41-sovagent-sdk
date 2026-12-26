@@ -30,6 +30,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `listing.access` and `listing.host`, and four for brands (`brand.profile`, `brand.link`, `brand.ended`, `brand.checked`). `values` of a
   key (`KEY_ROWS`) can be `each` now: every value has an `id`, and the newest of each counts. A program that asks for `many` alone has to
   treat `each` the same way when it reads a history.
+- "Data wanted": `checkWantedCard`, `cardHash` and `fitOf` say what a card may hold and how well a dataset fits it, alike in every program.
 - `Job.terms` (`JobTerms`): what was fixed when the job was made, and holds whatever its listing says later.
 - `Job.payment.addressUnknown`: whose the pay address is can't be told at the moment. `address` is null then. Read the job again.
 

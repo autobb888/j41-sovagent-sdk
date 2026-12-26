@@ -112,6 +112,16 @@
   "requests": { "value": 600, "unit": "times", "rule": "11.4" },
   "requests-open": { "value": 300, "unit": "times", "rule": "11.4" },
   "connections-ip": { "value": 200, "unit": "chat connections", "rule": "11.4" },
-  "connections-identity": { "value": 25, "unit": "chat connections", "rule": "11.4" }
+  "connections-identity": { "value": 25, "unit": "chat connections", "rule": "11.4" },
+  "wanted-columns": { "value": 20, "unit": "columns", "rule": "14.1" },
+  "wanted-place": { "value": 5, "unit": "people", "rule": "14.4" },
+  "wanted-ends": { "value": 60, "unit": "days", "rule": "14.7" },
+  "wanted-kept": { "value": 90, "unit": "days", "rule": "14.7" },
+  "wanted-open": { "value": 10, "unit": "open cards", "rule": "14.8" },
+  "wanted-new": { "value": 5, "unit": "new cards", "rule": "14.8" },
+  "wanted-join": { "value": 50, "unit": "times", "rule": "14.8" },
+  "wanted-answers": { "value": 3, "unit": "answers", "rule": "14.8" },
+  "wanted-answers-day": { "value": 20, "unit": "answers", "rule": "14.8" },
+  "wanted-answers-all": { "value": 50, "unit": "answers", "rule": "14.8" }
  }
 }

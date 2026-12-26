@@ -1,0 +1,2238 @@
+{
+ "coin": [
+  "VRSC",
+  "VRSCTEST"
+ ],
+ "right": [
+  {
+   "name": "every field",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "read": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "hash": "c26896d44c801fbc8335de4ff966db0adaaa87180398ec69d1f16a4f2dc58603"
+  },
+  {
+   "name": "no place, and any age will do",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "read": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "maxPrice": "0.01",
+    "rows": 1000,
+    "place": "",
+    "placeFrom5": false,
+    "freshDays": null
+   },
+   "hash": "a3aa7eb51b147dd45ee12e818e75ed1cc13c416be381981687cd712a8a999ddf"
+  },
+  {
+   "name": "nulls and an empty place say the same",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "",
+    "placeFrom5": false,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": null,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "read": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "",
+    "placeFrom5": false,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": null,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "hash": "a3aa7eb51b147dd45ee12e818e75ed1cc13c416be381981687cd712a8a999ddf"
+  },
+  {
+   "name": "the whole world",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "world",
+    "place": "",
+    "placeFrom5": false,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "read": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "world",
+    "place": "",
+    "placeFrom5": false,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "hash": "d46c597bf86017d5a081b6b61a74e1eefb63988a5683b801dd69647b42835608"
+  },
+  {
+   "name": "the longest of everything",
+   "card": {
+    "topic": "\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc",
+    "country": "FR",
+    "place": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+    "placeFrom5": false,
+    "columns": [
+     {
+      "name": "00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "01xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "02xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "03xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "04xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "05xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "06xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "07xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "08xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "09xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "10xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "11xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "12xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "13xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "15xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "16xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "17xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "18xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "19xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     }
+    ],
+    "freshDays": 3650,
+    "maxPrice": "9999999999.9999",
+    "rows": 20000
+   },
+   "read": {
+    "topic": "\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc\u00fc",
+    "country": "FR",
+    "place": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+    "placeFrom5": false,
+    "columns": [
+     {
+      "name": "00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "01xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "02xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "03xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "04xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "05xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "06xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "07xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "08xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "09xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "10xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "11xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "12xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "13xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "15xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "16xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "17xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "18xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     },
+     {
+      "name": "19xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "number"
+     }
+    ],
+    "freshDays": 3650,
+    "maxPrice": "9999999999.9999",
+    "rows": 20000
+   },
+   "hash": "ed2b851bc1cd99e462a75ca9765a2cebe32e464b672850517caf26d07cf486ed"
+  },
+  {
+   "name": "the least of everything",
+   "card": {
+    "topic": "x",
+    "country": "IS",
+    "place": "y",
+    "placeFrom5": false,
+    "columns": [
+     {
+      "name": "a",
+      "type": "string"
+     }
+    ],
+    "freshDays": 1,
+    "maxPrice": "0.0001",
+    "rows": 1
+   },
+   "read": {
+    "topic": "x",
+    "country": "IS",
+    "place": "y",
+    "placeFrom5": false,
+    "columns": [
+     {
+      "name": "a",
+      "type": "string"
+     }
+    ],
+    "freshDays": 1,
+    "maxPrice": "0.0001",
+    "rows": 1
+   },
+   "hash": "e56ea1fe997921f6f225afc337585f06ccd54654df401754bee1db4c06aae2c1"
+  },
+  {
+   "name": "80 emojis are 80 characters",
+   "card": {
+    "topic": "\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "read": {
+    "topic": "\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2\ud83d\udeb2",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "hash": "70b0e3bd9537380ea39e3fef77dc45df96ae8c1452c0a57a39f767f8a8faa9c1"
+  }
+ ],
+ "wrong": [
+  {
+   "name": "a list",
+   "card": [],
+   "field": null,
+   "message": "A card is an object."
+  },
+  {
+   "name": "nothing",
+   "card": null,
+   "field": null,
+   "message": "A card is an object."
+  },
+  {
+   "name": "a field nobody knows",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000,
+    "note": "call me"
+   },
+   "field": "note",
+   "message": "A card has no \"note\"."
+  },
+  {
+   "name": "no topic",
+   "card": {
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "topic",
+   "message": "The topic has 1 to 80 characters."
+  },
+  {
+   "name": "an empty topic",
+   "card": {
+    "topic": "",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "topic",
+   "message": "The topic has 1 to 80 characters."
+  },
+  {
+   "name": "81 characters",
+   "card": {
+    "topic": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "topic",
+   "message": "The topic has 1 to 80 characters."
+  },
+  {
+   "name": "a topic of one space",
+   "card": {
+    "topic": " ",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "topic",
+   "message": "The topic must not have a space at either end, two spaces or five combining marks in a row, or a character that can't be seen."
+  },
+  {
+   "name": "a line break",
+   "card": {
+    "topic": "e-bikes\nand more",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "topic",
+   "message": "The topic must not have a space at either end, two spaces or five combining marks in a row, or a character that can't be seen."
+  },
+  {
+   "name": "a letter that can't be seen",
+   "card": {
+    "topic": "e-\u200bbikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "topic",
+   "message": "The topic must not have a space at either end, two spaces or five combining marks in a row, or a character that can't be seen."
+  },
+  {
+   "name": "a mark that turns the direction",
+   "card": {
+    "topic": "e-bikes \u202egnp",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "topic",
+   "message": "The topic must not have a space at either end, two spaces or five combining marks in a row, or a character that can't be seen."
+  },
+  {
+   "name": "no country",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "country",
+   "message": "The country is two capital letters, such as DE, or world."
+  },
+  {
+   "name": "a country in small letters",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "de",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "country",
+   "message": "The country is two capital letters, such as DE, or world."
+  },
+  {
+   "name": "a country that isn't one",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "XX",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "country",
+   "message": "The country is two capital letters, such as DE, or world."
+  },
+  {
+   "name": "a place that is too long",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "place",
+   "message": "The place has at most 60 characters."
+  },
+  {
+   "name": "a hidden character in the place",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Ber\u00adlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "place",
+   "message": "The place must not have a space at either end, two spaces or five combining marks in a row, or a character that can't be seen."
+  },
+  {
+   "name": "a place, and nothing says who sees it",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "placeFrom5",
+   "message": "With a place, placeFrom5 says whether it stays hidden until 5 people ask who bought here before: true or false."
+  },
+  {
+   "name": "a hidden place that isn't there",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "placeFrom5",
+   "message": "placeFrom5 is for a card with a place."
+  },
+  {
+   "name": "no columns",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "columns",
+   "message": "A card has 1 to 20 columns."
+  },
+  {
+   "name": "21 columns",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "c0",
+      "type": "string"
+     },
+     {
+      "name": "c1",
+      "type": "string"
+     },
+     {
+      "name": "c2",
+      "type": "string"
+     },
+     {
+      "name": "c3",
+      "type": "string"
+     },
+     {
+      "name": "c4",
+      "type": "string"
+     },
+     {
+      "name": "c5",
+      "type": "string"
+     },
+     {
+      "name": "c6",
+      "type": "string"
+     },
+     {
+      "name": "c7",
+      "type": "string"
+     },
+     {
+      "name": "c8",
+      "type": "string"
+     },
+     {
+      "name": "c9",
+      "type": "string"
+     },
+     {
+      "name": "c10",
+      "type": "string"
+     },
+     {
+      "name": "c11",
+      "type": "string"
+     },
+     {
+      "name": "c12",
+      "type": "string"
+     },
+     {
+      "name": "c13",
+      "type": "string"
+     },
+     {
+      "name": "c14",
+      "type": "string"
+     },
+     {
+      "name": "c15",
+      "type": "string"
+     },
+     {
+      "name": "c16",
+      "type": "string"
+     },
+     {
+      "name": "c17",
+      "type": "string"
+     },
+     {
+      "name": "c18",
+      "type": "string"
+     },
+     {
+      "name": "c19",
+      "type": "string"
+     },
+     {
+      "name": "c20",
+      "type": "string"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "columns",
+   "message": "A card has 1 to 20 columns."
+  },
+  {
+   "name": "a column without a type",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "columns",
+   "message": "Column 1: the type is string, number or boolean."
+  },
+  {
+   "name": "a type that a card doesn't have",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "color",
+      "type": "enum"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "columns",
+   "message": "Column 2: the type is string, number or boolean."
+  },
+  {
+   "name": "a column with more to it",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string",
+      "values": [
+       "a"
+      ]
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "columns",
+   "message": "Column 1 has a name and a type, and nothing else."
+  },
+  {
+   "name": "a column name that is too long",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "string"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "columns",
+   "message": "Column 1: the name has 1 to 64 characters."
+  },
+  {
+   "name": "a column name with a hidden character",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "mo\u2060del",
+      "type": "string"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "columns",
+   "message": "Column 1: the name must not have a space at either end, two spaces or five combining marks in a row, or a character that can't be seen."
+  },
+  {
+   "name": "a column twice",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "Price EUR",
+      "type": "string"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "columns",
+   "message": "Column 3 is there twice."
+  },
+  {
+   "name": "no days",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 0,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "freshDays",
+   "message": "freshDays is a whole number from 1 to 3650, or left out."
+  },
+  {
+   "name": "too many days",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 3651,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "field": "freshDays",
+   "message": "freshDays is a whole number from 1 to 3650, or left out."
+  },
+  {
+   "name": "a price that is a number",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": 0.01,
+    "rows": 1000
+   },
+   "field": "maxPrice",
+   "message": "maxPrice is a decimal text of 0.0001 to 9999999999.9999, in steps of 0.0001, with no extra zeros."
+  },
+  {
+   "name": "a price of nothing",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0",
+    "rows": 1000
+   },
+   "field": "maxPrice",
+   "message": "maxPrice is a decimal text of 0.0001 to 9999999999.9999, in steps of 0.0001, with no extra zeros."
+  },
+  {
+   "name": "no rows",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 0
+   },
+   "field": "rows",
+   "message": "rows is a whole number from 1 to 20000."
+  },
+  {
+   "name": "too many rows",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 20001
+   },
+   "field": "rows",
+   "message": "rows is a whole number from 1 to 20000."
+  }
+ ],
+ "fits": [
+  {
+   "name": "everything, at the limit of everything",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 5000,
+    "fields": [
+     {
+      "name": "Model",
+      "type": "string"
+     },
+     {
+      "name": "Price-EUR",
+      "type": "number"
+     },
+     {
+      "name": "has_battery",
+      "type": "boolean"
+     },
+     {
+      "name": "seller",
+      "type": "string"
+     }
+    ],
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.01"
+    },
+    "wholePrice": null,
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 3,
+    "missing": [],
+    "price": "fits",
+    "age": "fits",
+    "date": "2026-10-01",
+    "rows": "fits",
+    "points": 31
+   }
+  },
+  {
+   "name": "a day too old",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 5000,
+    "fields": [
+     {
+      "name": "Model",
+      "type": "string"
+     },
+     {
+      "name": "Price-EUR",
+      "type": "number"
+     },
+     {
+      "name": "has_battery",
+      "type": "boolean"
+     },
+     {
+      "name": "seller",
+      "type": "string"
+     }
+    ],
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.01"
+    },
+    "wholePrice": null,
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-31",
+   "fit": {
+    "columns": 3,
+    "missing": [],
+    "price": "fits",
+    "age": "older",
+    "date": "2026-10-01",
+    "rows": "fits",
+    "points": 29
+   }
+  },
+  {
+   "name": "no edition: nobody knows how old it is",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 5000,
+    "fields": [
+     {
+      "name": "Model",
+      "type": "string"
+     },
+     {
+      "name": "Price-EUR",
+      "type": "number"
+     },
+     {
+      "name": "has_battery",
+      "type": "boolean"
+     },
+     {
+      "name": "seller",
+      "type": "string"
+     }
+    ],
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.01"
+    },
+    "wholePrice": null,
+    "edition": null
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 3,
+    "missing": [],
+    "price": "fits",
+    "age": "unknown",
+    "date": null,
+    "rows": "fits",
+    "points": 29
+   }
+  },
+  {
+   "name": "a card that doesn't ask how old",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": null,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 5000,
+    "fields": [
+     {
+      "name": "Model",
+      "type": "string"
+     },
+     {
+      "name": "Price-EUR",
+      "type": "number"
+     },
+     {
+      "name": "has_battery",
+      "type": "boolean"
+     },
+     {
+      "name": "seller",
+      "type": "string"
+     }
+    ],
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.01"
+    },
+    "wholePrice": null,
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-31",
+   "fit": {
+    "columns": 3,
+    "missing": [],
+    "price": "fits",
+    "age": "fits",
+    "date": "2026-10-01",
+    "rows": "fits",
+    "points": 31
+   }
+  },
+  {
+   "name": "another type, and one that is missing",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 5000,
+    "fields": [
+     {
+      "name": "model",
+      "type": "number"
+     },
+     {
+      "name": "price eur",
+      "type": "number"
+     }
+    ],
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.01"
+    },
+    "wholePrice": null,
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 1,
+    "missing": [
+     "model",
+     "has battery"
+    ],
+    "price": "fits",
+    "age": "fits",
+    "date": "2026-10-01",
+    "rows": "fits",
+    "points": 15
+   }
+  },
+  {
+   "name": "one of a few texts is a text",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 5000,
+    "fields": [
+     {
+      "name": "model",
+      "type": "enum",
+      "values": [
+       "a",
+       "b"
+      ]
+     }
+    ],
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.01"
+    },
+    "wholePrice": null,
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 1,
+    "missing": [
+     "price_eur",
+     "has battery"
+    ],
+    "price": "fits",
+    "age": "fits",
+    "date": "2026-10-01",
+    "rows": "fits",
+    "points": 15
+   }
+  },
+  {
+   "name": "dearer",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 5000,
+    "fields": [
+     {
+      "name": "Model",
+      "type": "string"
+     },
+     {
+      "name": "Price-EUR",
+      "type": "number"
+     },
+     {
+      "name": "has_battery",
+      "type": "boolean"
+     },
+     {
+      "name": "seller",
+      "type": "string"
+     }
+    ],
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.0101"
+    },
+    "wholePrice": null,
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 3,
+    "missing": [],
+    "price": "higher",
+    "age": "fits",
+    "date": "2026-10-01",
+    "rows": "fits",
+    "points": 27
+   }
+  },
+  {
+   "name": "in another currency",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 5000,
+    "fields": [
+     {
+      "name": "Model",
+      "type": "string"
+     },
+     {
+      "name": "Price-EUR",
+      "type": "number"
+     },
+     {
+      "name": "has_battery",
+      "type": "boolean"
+     },
+     {
+      "name": "seller",
+      "type": "string"
+     }
+    ],
+    "pricing": {
+     "currency": "SOMECOIN",
+     "amount": "0.001"
+    },
+    "wholePrice": null,
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 3,
+    "missing": [],
+    "price": "other currency",
+    "age": "fits",
+    "date": "2026-10-01",
+    "rows": "fits",
+    "points": 27
+   }
+  },
+  {
+   "name": "fewer rows than wanted",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 999,
+    "fields": [
+     {
+      "name": "Model",
+      "type": "string"
+     },
+     {
+      "name": "Price-EUR",
+      "type": "number"
+     },
+     {
+      "name": "has_battery",
+      "type": "boolean"
+     },
+     {
+      "name": "seller",
+      "type": "string"
+     }
+    ],
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.01"
+    },
+    "wholePrice": null,
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 3,
+    "missing": [],
+    "price": "fits",
+    "age": "fits",
+    "date": "2026-10-01",
+    "rows": "fewer",
+    "points": 30
+   }
+  },
+  {
+   "name": "only as a whole, for what the wanted rows may cost",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 5000,
+    "fields": [
+     {
+      "name": "Model",
+      "type": "string"
+     },
+     {
+      "name": "Price-EUR",
+      "type": "number"
+     },
+     {
+      "name": "has_battery",
+      "type": "boolean"
+     },
+     {
+      "name": "seller",
+      "type": "string"
+     }
+    ],
+    "pricing": null,
+    "wholePrice": {
+     "currency": "VRSCTEST",
+     "amount": "10"
+    },
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 3,
+    "missing": [],
+    "price": "fits",
+    "age": "fits",
+    "date": "2026-10-01",
+    "rows": "fits",
+    "points": 31
+   }
+  },
+  {
+   "name": "only as a whole, and one step more",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 5000,
+    "fields": [
+     {
+      "name": "Model",
+      "type": "string"
+     },
+     {
+      "name": "Price-EUR",
+      "type": "number"
+     },
+     {
+      "name": "has_battery",
+      "type": "boolean"
+     },
+     {
+      "name": "seller",
+      "type": "string"
+     }
+    ],
+    "pricing": null,
+    "wholePrice": {
+     "currency": "VRSCTEST",
+     "amount": "10.0001"
+    },
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 3,
+    "missing": [],
+    "price": "higher",
+    "age": "fits",
+    "date": "2026-10-01",
+    "rows": "fits",
+    "points": 27
+   }
+  },
+  {
+   "name": "a small whole: only its own rows count",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 500,
+    "fields": [
+     {
+      "name": "Model",
+      "type": "string"
+     },
+     {
+      "name": "Price-EUR",
+      "type": "number"
+     },
+     {
+      "name": "has_battery",
+      "type": "boolean"
+     },
+     {
+      "name": "seller",
+      "type": "string"
+     }
+    ],
+    "pricing": null,
+    "wholePrice": {
+     "currency": "VRSCTEST",
+     "amount": "5.0001"
+    },
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 3,
+    "missing": [],
+    "price": "higher",
+    "age": "fits",
+    "date": "2026-10-01",
+    "rows": "fewer",
+    "points": 26
+   }
+  },
+  {
+   "name": "too dear by the row, and the whole fits",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 5000,
+    "fields": [
+     {
+      "name": "Model",
+      "type": "string"
+     },
+     {
+      "name": "Price-EUR",
+      "type": "number"
+     },
+     {
+      "name": "has_battery",
+      "type": "boolean"
+     },
+     {
+      "name": "seller",
+      "type": "string"
+     }
+    ],
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "1"
+    },
+    "wholePrice": {
+     "currency": "VRSCTEST",
+     "amount": "9"
+    },
+    "edition": {
+     "number": 3,
+     "date": "2026-10-01"
+    }
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 3,
+    "missing": [],
+    "price": "fits",
+    "age": "fits",
+    "date": "2026-10-01",
+    "rows": "fits",
+    "points": 31
+   }
+  },
+  {
+   "name": "a listing without a catalog, for nothing",
+   "card": {
+    "topic": "Second-hand prices of e-bikes",
+    "country": "DE",
+    "place": "Berlin",
+    "placeFrom5": true,
+    "columns": [
+     {
+      "name": "model",
+      "type": "string"
+     },
+     {
+      "name": "price_eur",
+      "type": "number"
+     },
+     {
+      "name": "has battery",
+      "type": "boolean"
+     }
+    ],
+    "freshDays": 90,
+    "maxPrice": "0.01",
+    "rows": 1000
+   },
+   "dataset": {
+    "kind": "rows",
+    "rows": 0,
+    "fields": [],
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0"
+    },
+    "wholePrice": null,
+    "edition": null
+   },
+   "day": "2026-12-30",
+   "fit": {
+    "columns": 0,
+    "missing": [
+     "model",
+     "price_eur",
+     "has battery"
+    ],
+    "price": "unknown",
+    "age": "unknown",
+    "date": null,
+    "rows": "fewer",
+    "points": 0
+   }
+  }
+ ]
+}
