@@ -241,6 +241,7 @@ export {
   buildSessionReviewMessage,
   buildChatMessage, buildComputeAttachMessage, buildDataOpenMessage, buildShieldedPayMessage, buildStatusMessage, buildCompleteAndReviewMessage,
   buildAccessRequestMessage, buildAccessEnvelopeMessage,
+  buildHireV1, readHireV1, isHireV1, hireRef, hireFee, wordsHash, buildHireAcceptV1, readHireAcceptV1, HireTextError,
   assertNotProtocolMessage,
   type AcceptMessageParams,
   type DeliverMessageParams,
@@ -251,6 +252,10 @@ export {
   type JobRequest,
   type JobRequestParams,
   type PaymentTerms,
+  type HireAcceptV1,
+  type HireTextErrorCode,
+  type HireV1,
+  type HireV1Facts,
 } from './signing/messages.js';
 
 export {
@@ -374,7 +379,7 @@ export {
   askSovguard, isPassedFile, junction41Sovguard, ownSovguard, SOVGUARD_ANSWER_CODES, SOVGUARD_FILE_MAX, SOVGUARD_MODES, SOVGUARD_PROGRAM_CODES,
 } from './sealed-hire/index.js';
 export type {
-  AcceptLine, DeliverLine, DisputeLine, HireAbout, HireAnswer, HireDataUse, HireErrorCode, HireFrame, HireFrameHeader, HireKind, HireLine, HireLineFacts, HireParts, HirePayment, HireSigKeys, HireSovguard, KeysLostLine,
+  AcceptLine, DeliverLine, DisputeLine, HireAbout, HireAnswer, HireDataUse, HireErrorCode, HiredListing, HireForm, HireFrame, HireFrameHeader, HireKind, HireLine, HireLineFacts, HireParts, HirePayment, HireSigKeys, HireSovguard, KeysLostLine,
   ShownFrame, ShownLine, ShownOrder, HireKeys, HireRole, RandomBytes, BuyerSecrets, OpenedHire, SealedFacts, SellerSecrets, FrameNotes, FrameStore, HireFramesOptions, OldCopy, OpenedFrame, ReadFrame,
   SealedFrame, HireFile, HireFileKey, ByteSource, FilePlace,
   ChainSource, IdentityState, Sovguard, SovguardAnswerCode, SovguardAsk, SovguardMode, SovguardOptions, SovguardProgramCode, SovguardResult, SovguardSeen, SovguardVerdict,

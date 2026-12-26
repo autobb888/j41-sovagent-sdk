@@ -42,3 +42,24 @@ test('the package has every function of the folder', async () => {
   const [all, folder] = [await import('../src/index'), await import('../src/sealed-hire/index')];
   for (const name of Object.keys(folder)) assert.ok(name in all, name);
 });
+
+test('export-hire-texts copies the texts of a readable hire, which need only the copy of src/sealed-hire/format beside them', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'export-hire-texts-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true }));
+  const run = (...args: string[]) => {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'export-hire-texts.mjs'), ...args], { encoding: 'utf8', cwd: tmp });
+    return { status: r.status, text: r.stdout + r.stderr };
+  };
+  assert.equal(run('signing').status, 0);
+  const names = fs.readdirSync(path.join(tmp, 'signing')).filter((name) => name !== 'SOURCE.json');
+  assert.ok(names.includes('hire-v1.ts'));
+  for (const name of names) {
+    const text = fs.readFileSync(path.join(tmp, 'signing', name), 'utf8');
+    assert.equal(text, fs.readFileSync(path.join(ROOT, 'src', 'signing', name), 'utf8'));
+    for (const [, from] of text.matchAll(/^(?:import|export)[^;]*? from '([^']+)';/gms)) assert.match(from, /^(\.\/(hire|steps)-v1\.js|\.\.\/sealed-hire\/format\/[a-z]+\.js|@noble\/hashes\/[a-z0-9]+\.js)$/, `${name}: ${from}`);
+    assert.doesNotMatch(text, /\bimport\(|\brequire\(|\bBuffer\b|\bprocess\./, name);
+  }
+  assert.deepEqual(run('--check', 'signing'), { status: 0, text: 'signing matches\n' });
+  fs.appendFileSync(path.join(tmp, 'signing', 'hire-v1.ts'), '\n');
+  assert.deepEqual(run('--check', 'signing'), { status: 1, text: 'hire-v1.ts differs\n' });
+});

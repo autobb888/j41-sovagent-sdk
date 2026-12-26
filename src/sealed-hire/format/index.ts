@@ -7,6 +7,7 @@
  * (with `.js` endings, which both builds accept), and nothing that only Node has.
  */
 export * from './errors.js';
+export { HIRE_FORMS, hireFee, isOfferId, type HiredListing, type HireForm } from './fields.js';
 export * from './lines.js';
 export * from './listing.js';
 export * from './packet.js';

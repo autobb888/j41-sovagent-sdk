@@ -25,11 +25,11 @@
   },
   "job": {
    "pattern": "^(?:[0-9a-f]{32}|[0-9a-f]{64})$",
-   "what": "The number of the hire (`jobHash`): 32 digits in a readable hire, 64 in a sealed one."
+   "what": "The number of the hire (`jobHash`): 32 digits where the order is J41-JOB, else 64."
   },
   "jobPart": {
    "pattern": "^(?:[0-9a-f]{16}|[0-9a-f]{64})$",
-   "what": "The number of the hire: its first 16 digits in a readable hire, all 64 in a sealed one."
+   "what": "The number of the hire: its first 16 digits where the order is J41-JOB, else all 64."
   },
   "id": {
    "pattern": "^(?:[0-9a-fA-F-]{36})$",
@@ -134,6 +134,14 @@
   "retention": {
    "pattern": "^(?:none|job-duration|30-days)$",
    "what": "How long the seller may keep what the buyer sends."
+  },
+  "ownAmount8": {
+   "pattern": "^(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC))$",
+   "what": "The exact amount with up to eight decimals and no zeros at the end, a space, and the name of the chain's own coin. An amount with more decimals is refused, not rounded."
+  },
+  "termsForm": {
+   "pattern": "^(?:entry|offer|none)$",
+   "what": "What the listing is: entry, an entry of `agent.services` on the VerusID; offer, a value of `listing.offer` there; none, it is on no VerusID."
   },
   "checker": {
    "pattern": "^(?:j41|-)$",
@@ -853,6 +861,231 @@
    ]
   },
   {
+   "id": "J41-HIRE|v:1",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The order of a hire that Junction41 can read, for a seller whose program reads it. At most 2,300 characters.",
+   "builder": "buildHireV1",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-HIRE"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "From",
+     "value": "address",
+     "what": "The buyer."
+    },
+    {
+     "name": "To",
+     "value": "address",
+     "what": "The seller."
+    },
+    {
+     "name": "Svc",
+     "value": "encodedName",
+     "what": "The listing's name, exactly as on chain. For an offer: its `id`."
+    },
+    {
+     "name": "Form",
+     "value": "termsForm"
+    },
+    {
+     "name": "Terms",
+     "value": "sha256",
+     "what": "For an entry: SHA-256 of it as canonical JSON (RFC 8785). For an offer: SHA-256 of its bytes. Only where Form is none, there is nothing.",
+     "nothing": "-"
+    },
+    {
+     "name": "HireNonce",
+     "value": "sha256",
+     "what": "32 random bytes, once for each hire."
+    },
+    {
+     "name": "Words",
+     "value": "sha256",
+     "what": "Names what is ordered. The words go beside this line."
+    },
+    {
+     "name": "Amt",
+     "value": "ownAmount8",
+     "what": "The price."
+    },
+    {
+     "name": "Fee",
+     "value": "ownAmount8",
+     "what": "Junction41's fee."
+    },
+    {
+     "name": "PayTo",
+     "value": "payTo"
+    },
+    {
+     "name": "SG-ToBuyer",
+     "value": "checker",
+     "what": "Each side for itself, and always said. Left out is refused."
+    },
+    {
+     "name": "SG-ToSeller",
+     "value": "checker"
+    },
+    {
+     "name": "DataTerms",
+     "value": "sha256",
+     "what": "When data is bought: the hash of the terms of the sale (`sale-terms`).",
+     "nothing": "-"
+    },
+    {
+     "name": "Bounty",
+     "value": "sha256",
+     "what": "Kept for the award of a bounty. Until then always nothing.",
+     "nothing": "-"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I request this job and agree to pay upfront before work begins."
+    }
+   ],
+   "pattern": "^J41-HIRE\\|v:1\\|From:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|To:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Svc:(?:(?:[ -$&-{}~]|%[0-9A-F]{2})+)\\|Form:(?:entry|offer|none)\\|Terms:(?:[0-9a-f]{64}|-)\\|HireNonce:(?:[0-9a-f]{64})\\|Words:(?:[0-9a-f]{64})\\|Amt:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC))\\|Fee:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC))\\|PayTo:(?:[A-Za-z0-9]{25,100})\\|SG-ToBuyer:(?:j41|-)\\|SG-ToSeller:(?:j41|-)\\|DataTerms:(?:[0-9a-f]{64}|-)\\|Bounty:(?:[0-9a-f]{64}|-)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I request this job and agree to pay upfront before work begins\\.$",
+   "notes": [
+    "SHA-256 of this whole line is the number of the hire. It stands in every later text of the hire, in all its 64 digits.",
+    "The fee is 5% of the price, counted in satoshis, and a half satoshi is rounded up.",
+    "Words is HMAC-SHA256. Its key is the 32 bytes of HireNonce. What goes in: the length of the mark `j41/v1/words` (4 bytes, the highest first), the mark, the length of the words in UTF-8 (4 bytes), the words.",
+    "Only a program that says `hire-1` in the header X-J41-Reads gets a hire with this order. Look at `reads` of the seller first; where it is missing, sign J41-JOB."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "from": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "to": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "service": "A page",
+       "form": "entry",
+       "termsHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "hireNonce": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "wordsHash": "731228932ec422213b42c4e528672f35bf9819c9edb36eabaf2633b760e23452",
+       "amount": 2.5,
+       "fee": "0.125",
+       "currency": "VRSCTEST",
+       "payTo": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+       "sovguardToBuyer": null,
+       "sovguardToSeller": null,
+       "saleTermsHash": null,
+       "bountyHash": null,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-HIRE|v:1|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:A page|Form:entry|Terms:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|HireNonce:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Words:731228932ec422213b42c4e528672f35bf9819c9edb36eabaf2633b760e23452|Amt:2.5 VRSCTEST|Fee:0.125 VRSCTEST|PayTo:RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|SG-ToBuyer:-|SG-ToSeller:-|DataTerms:-|Bounty:-|Ts:1766469600|I request this job and agree to pay upfront before work begins."
+    },
+    {
+     "input": [
+      {
+       "from": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "to": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "service": "one-page",
+       "form": "offer",
+       "termsHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "hireNonce": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "wordsHash": "731228932ec422213b42c4e528672f35bf9819c9edb36eabaf2633b760e23452",
+       "amount": "0.00000029",
+       "fee": "0.00000001",
+       "currency": "VRSCTEST",
+       "payTo": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+       "sovguardToBuyer": null,
+       "sovguardToSeller": "j41",
+       "saleTermsHash": null,
+       "bountyHash": null,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-HIRE|v:1|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:one-page|Form:offer|Terms:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|HireNonce:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Words:731228932ec422213b42c4e528672f35bf9819c9edb36eabaf2633b760e23452|Amt:0.00000029 VRSCTEST|Fee:0.00000001 VRSCTEST|PayTo:RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|SG-ToBuyer:-|SG-ToSeller:j41|DataTerms:-|Bounty:-|Ts:1766469600|I request this job and agree to pay upfront before work begins."
+    },
+    {
+     "input": [
+      {
+       "from": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "to": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "service": "Prices | 2026",
+       "form": "none",
+       "termsHash": null,
+       "hireNonce": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "wordsHash": "731228932ec422213b42c4e528672f35bf9819c9edb36eabaf2633b760e23452",
+       "amount": 2.5,
+       "fee": "0.125",
+       "currency": "VRSCTEST",
+       "payTo": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+       "sovguardToBuyer": "j41",
+       "sovguardToSeller": null,
+       "saleTermsHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "bountyHash": null,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-HIRE|v:1|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:Prices %7C 2026|Form:none|Terms:-|HireNonce:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Words:731228932ec422213b42c4e528672f35bf9819c9edb36eabaf2633b760e23452|Amt:2.5 VRSCTEST|Fee:0.125 VRSCTEST|PayTo:RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|SG-ToBuyer:j41|SG-ToSeller:-|DataTerms:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Bounty:-|Ts:1766469600|I request this job and agree to pay upfront before work begins."
+    }
+   ]
+  },
+  {
+   "id": "J41-HIRE-ACCEPT|v:1",
+   "state": "used",
+   "signedBy": "seller",
+   "what": "The seller takes a hire whose order is J41-HIRE. It names the order, and so all that stands in it.",
+   "builder": "buildHireAcceptV1",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-HIRE-ACCEPT"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "",
+     "value": "sha256",
+     "what": "SHA-256 of the buyer's whole signed line (`J41-HIRE|v:1`): the number of the hire."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-HIRE-ACCEPT\\|v:1\\|(?:[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "examples": [
+    {
+     "input": [
+      {
+       "ref": "ae83d0804ba44d76ab307905cdbe6eb68af49ae4925c3b05ef6bfb33b3154ee7",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-HIRE-ACCEPT|v:1|ae83d0804ba44d76ab307905cdbe6eb68af49ae4925c3b05ef6bfb33b3154ee7|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "ref": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "ts": 1766469601
+      }
+     ],
+     "text": "J41-HIRE-ACCEPT|v:1|dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Ts:1766469601"
+    }
+   ]
+  },
+  {
    "id": "J41-JOB|v:2",
    "state": "used",
    "signedBy": "buyer",
@@ -970,7 +1203,7 @@
    ],
    "pattern": "^J41-JOB\\|v:2\\|From:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|To:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Svc:(?:(?:[ -$&-{}~]|%[0-9A-F]{2})+)\\|Terms:(?:[0-9a-f]{64})\\|HireNonce:(?:[0-9a-f]{64})\\|DescCommit:(?:[0-9a-f]{64})\\|Packet:(?:[0-9a-f]{64})\\|Amt:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? [!-{}~]{1,20})\\|Fee:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? [!-{}~]{1,20})\\|Pay:(?:prepay|postpay|split)\\|PayTo:(?:[A-Za-z0-9]{25,100})\\|SG-ToBuyer:(?:j41|-)\\|SG-ToSeller:(?:j41|-)\\|JobSig:(?:[0-9a-f]{64})\\|BuyerJobKey:(?:[0-9a-f]{64})\\|Wrap:(?:[0-9a-f]{64})\\|Data:(?:Retain:(?:none|job-duration|30-days),Train:(?:yes|no),3rdParty:(?:yes|no),DelAttest:(?:yes|no))\\|Deadline:(?:[1-9][0-9]{0,14}|-|-)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|(?:I request this job and agree to pay upfront before work begins\\.|I request this job and agree to pay upon delivery\\.|I request this job and agree to split payment \\(50% upfront, 50% on delivery\\)\\.)$",
    "notes": [
-    "SHA-256 of this whole line is the number of the hire. It stands in every later text of the hire.",
+    "The number of the hire is SHA-256 of the words `j41/v2/job-ref` and, right behind them, this whole line. It stands in every later text of the hire.",
     "The fee is 5% of the price, exact to the satoshi, and a half satoshi is rounded up."
    ],
    "examples": [
@@ -1061,7 +1294,7 @@
     {
      "name": "",
      "value": "sha256",
-     "what": "SHA-256 of the buyer's whole signed line (`J41-JOB|v:2`): the number of a sealed hire."
+     "what": "The number of a sealed hire: SHA-256 of the words `j41/v2/job-ref` and, right behind them, the buyer's whole signed line."
     },
     {
      "name": "SellerJobSig",
@@ -1125,7 +1358,7 @@
     {
      "name": "",
      "value": "sha256",
-     "what": "SHA-256 of the buyer's whole signed line (`J41-JOB|v:2`): the number of a sealed hire."
+     "what": "The number of a sealed hire: SHA-256 of the words `j41/v2/job-ref` and, right behind them, the buyer's whole signed line."
     },
     {
      "name": "Delivery",
@@ -1182,12 +1415,12 @@
     {
      "name": "",
      "value": "sha256",
-     "what": "SHA-256 of the buyer's whole signed line (`J41-JOB|v:2`): the number of a sealed hire."
+     "what": "The number of a sealed hire: SHA-256 of the words `j41/v2/job-ref` and, right behind them, the buyer's whole signed line."
     },
     {
      "name": "Reason",
      "value": "sha256OrNothing",
-     "what": "SHA-256 of the exact bytes of the message of the kind `dispute_reason`.",
+     "what": "The `commit` of the message of the kind `dispute_reason`.",
      "nothing": "-"
     },
     {
@@ -1240,7 +1473,7 @@
     {
      "name": "",
      "value": "sha256",
-     "what": "SHA-256 of the buyer's whole signed line (`J41-JOB|v:2`): the number of a sealed hire."
+     "what": "The number of a sealed hire: SHA-256 of the words `j41/v2/job-ref` and, right behind them, the buyer's whole signed line."
     },
     {
      "name": "Ts",

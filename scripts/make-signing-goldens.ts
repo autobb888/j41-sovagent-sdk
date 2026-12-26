@@ -52,6 +52,11 @@ const texts: Array<{ kind: string; args?: any; text?: string }> = [
   { kind: 'buildSelectClaimantsMessage', args: ['b-42', [ID, OTHER_ID], TS] },
   { kind: 'buildDepositReportMessage', args: [{ buyerVerusId: OTHER_ID, sellerVerusId: ID, txid: 'ef'.repeat(32), amount: '1.25', nonce: '0123456789abcdef', timestamp: TS }] },
   { kind: 'buildJobRequestMessage', args: [{ sellerVerusId: OTHER_ID, description: 'Translate a page', amount: 2.5, currency: 'VRSCTEST', deadline: '2026-12-31', timestamp: TS }] },
+  { kind: 'buildHireV1', args: [{
+    from: ID, to: OTHER_ID, service: 'Café | one page', form: 'entry', termsHash: 'cd'.repeat(32), hireNonce: 'ab'.repeat(32), wordsHash: 'ef'.repeat(32), amount: '1.23456789', fee: '0.06172839', currency: 'VRSCTEST',
+    payTo: OTHER_R, sovguardToBuyer: null, sovguardToSeller: 'j41', saleTermsHash: null, bountyHash: null, ts: TS,
+  }] },
+  { kind: 'buildHireAcceptV1', args: [{ ref: JOB, ts: TS }] },
   { kind: 'buildReviewMessage', args: [{ agentVerusId: OTHER_ID, jobHash: JOB, rating: 4, message: 'good', timestamp: TS }] },
   { kind: 'buildSessionReviewMessage', args: [{ agentVerusId: OTHER_ID, sessionId: 's-41', rating: 4, message: 'good', timestamp: TS }] },
   ...['buildContractText', 'buildContractAcceptText', 'buildContractFullText', 'buildContractTopupText', 'buildContractPauseText',

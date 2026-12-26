@@ -611,6 +611,42 @@
    ],
    "text": "J41-ACCESS-ENVELOPE|Cipher:AAEC|IV:0b0b0b0b0b0b0b0b0b0b0b0b|Tag:0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c|DispPub:026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53|Ts:1765650000|Expires:2026-12-31T00:00:00.000Z",
    "signature": "HwjIPpfufThET7Rw/NyRRJvp8wHy5jte0VVpKgkDNLQCWhXOS/7CvETjqBYEAx0coYMfSicQVuqv86Uy1y66AIg="
+  },
+  {
+   "kind": "buildHireV1",
+   "args": [
+    {
+     "from": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+     "to": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+     "service": "Café | one page",
+     "form": "entry",
+     "termsHash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+     "hireNonce": "abababababababababababababababababababababababababababababababab",
+     "wordsHash": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "amount": "1.23456789",
+     "fee": "0.06172839",
+     "currency": "VRSCTEST",
+     "payTo": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+     "sovguardToBuyer": null,
+     "sovguardToSeller": "j41",
+     "saleTermsHash": null,
+     "bountyHash": null,
+     "ts": 1765650000
+    }
+   ],
+   "text": "J41-HIRE|v:1|From:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|To:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Svc:Caf%C3%A9 %7C one page|Form:entry|Terms:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|HireNonce:abababababababababababababababababababababababababababababababab|Words:efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef|Amt:1.23456789 VRSCTEST|Fee:0.06172839 VRSCTEST|PayTo:RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|SG-ToBuyer:-|SG-ToSeller:j41|DataTerms:-|Bounty:-|Ts:1765650000|I request this job and agree to pay upfront before work begins.",
+   "signature": "HxV+/5N/qG+H6ZogrzHrmT+mnnbDdKikzoFcsRysezDhNZVaU47ExHWSeWCUth2E36Fl4M14QhMPLI9mSwSqaOI="
+  },
+  {
+   "kind": "buildHireAcceptV1",
+   "args": [
+    {
+     "ref": "a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899",
+     "ts": 1765650000
+    }
+   ],
+   "text": "J41-HIRE-ACCEPT|v:1|a1b2c3d4e5f600112233445566778899a1b2c3d4e5f600112233445566778899|Ts:1765650000",
+   "signature": "H3uwVybKV20S0rMR1CHLE5WGAOirKcBU4DHOIA5Eu80Peuo+ToYs0PWToEVyXq/D+aBDHCJ4T79M2qyzIK/pEAs="
   }
  ],
  "bound": [

@@ -11,8 +11,8 @@ export const VALUES = {
   who: ['[^|]+', 'A VerusID, by its i-address or its name with @, as it was asked for. Build it with the same one that you sent.'],
   key: ['[iR][1-9A-HJ-NP-Za-km-z]{33}', 'The i-address of a VerusID, or the R-address of a key.'],
   payTo: ['[A-Za-z0-9]{25,100}', 'The exact address that is paid.'],
-  job: ['[0-9a-f]{32}|[0-9a-f]{64}', 'The number of the hire (`jobHash`): 32 digits in a readable hire, 64 in a sealed one.'],
-  jobPart: ['[0-9a-f]{16}|[0-9a-f]{64}', 'The number of the hire: its first 16 digits in a readable hire, all 64 in a sealed one.'],
+  job: ['[0-9a-f]{32}|[0-9a-f]{64}', 'The number of the hire (`jobHash`): 32 digits where the order is J41-JOB, else 64.'],
+  jobPart: ['[0-9a-f]{16}|[0-9a-f]{64}', 'The number of the hire: its first 16 digits where the order is J41-JOB, else all 64.'],
   id: ['[0-9a-fA-F-]{36}', 'An id that Junction41 gave, with its hyphens.'],
   name: ['[^|]+', 'A name without |.'],
   sha256: ['[0-9a-f]{64}', 'SHA-256 as 64 small hex digits.'],
@@ -39,6 +39,8 @@ export const VALUES = {
   onOffEpoch: ['(?:on|off)@(?:0|[1-9][0-9]*)', 'on or off, @, and the number of the key.'],
   pay: ['prepay|postpay|split', 'How it is paid. Junction41 starts a hire only when it is paid, so programs write prepay.'],
   retention: ['none|job-duration|30-days', 'How long the seller may keep what the buyer sends.'],
+  ownAmount8: ['(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC)', "The exact amount with up to eight decimals and no zeros at the end, a space, and the name of the chain's own coin. An amount with more decimals is refused, not rounded."],
+  termsForm: ['entry|offer|none', 'What the listing is: entry, an entry of `agent.services` on the VerusID; offer, a value of `listing.offer` there; none, it is on no VerusID.'],
   checker: ['j41|-', "Who checks what this side gets: j41 for Junction41's SovGuard, - for nobody."],
   encodedName: ['(?:[ -$&-{}~]|%[0-9A-F]{2})+', 'A name of up to 100 characters. Its bytes (UTF-8) that are no visible ASCII, and % and |, are written as %XX.'],
   dataUse: ['Retain:(?:none|job-duration|30-days),Train:(?:yes|no),3rdParty:(?:yes|no),DelAttest:(?:yes|no)', "What the seller may do with the buyer's data: keep it, train on it, give it on, and whether deleting it is proven."],
@@ -58,7 +60,7 @@ export const VALUES = {
 const CONTRACTS = ['', '-ACCEPT', '-FULL', '-TOPUP', '-PAUSE', '-END', '-CHECKPOINT', '-STATEMENT', '-NOTSERVED', '-DISPUTE', '-DISPUTE-ANSWER', '-DISPUTE-WITHDRAW', '-REVIEW'].map((name) => `J41-CONTRACT${name}|v:1`);
 const AGES = [
   [{ old: 600, ahead: 300 }, ['J41-JOB', 'J41-ACCEPT', 'J41-DELIVER', 'J41-COMPLETE', 'J41-COMPLETE with a review', 'J41-DISPUTE', 'J41-DISPUTE-RESPOND', 'J41-REWORK-ACCEPT', 'J41-DISPUTE-WITHDRAW', 'J41-REVIEW-SESSION',
-    'J41-JOB|v:2', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD']],
+    'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD']],
   [{ old: 86400, ahead: 300 }, ['J41-REVIEW']],
   [{ old: 300, ahead: 300 }, ['J41-COMPUTE-ATTACH', 'J41-DATA-OPEN', 'J41-ACCESS-REQUEST', 'registration']],
   [{ old: null, ahead: 300 }, ['J41-ACCEPT|v:2', 'J41-ACCESS-ENVELOPE', 'envelope']],
@@ -96,8 +98,11 @@ export function textsOf(sdk, more, made) {
   const line = vectors.line.facts;
   const v2 = (id) => [fixed(id), fixed('v:2')];
   const v1 = (id) => [fixed(id), fixed('v:1')];
-  const JOB_LINE = field('', 'sha256', "SHA-256 of the buyer's whole signed line (`J41-JOB|v:2`): the number of a sealed hire.");
+  const JOB_LINE = field('', 'sha256', "The number of a sealed hire: SHA-256 of the words `j41/v2/job-ref` and, right behind them, the buyer's whole signed line.");
   const ts = field('Ts', 'seconds');
+  const HIRE_LINE = field('', 'sha256', "SHA-256 of the buyer's whole signed line (`J41-HIRE|v:1`): the number of the hire.");
+  const order = { from: BUYER, to: SELLER, service: 'A page', form: 'entry', termsHash: HASH, hireNonce: WHOLE, wordsHash: sdk.wordsHash(WHOLE, 'Translate a page'), amount: 2.5, fee: sdk.hireFee(2.5), currency: 'VRSCTEST',
+    payTo: 'RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3', sovguardToBuyer: null, sovguardToSeller: null, saleTermsHash: null, bountyHash: null, ts: NOW };
   const nonce = field('Nonce', 'sha256', 'The number of the contract, random.');
 
   /** Switched off: no hire uses it. They are here so that nobody gives their names another meaning. */
@@ -183,10 +188,34 @@ export function textsOf(sdk, more, made) {
       pieces: [fixed('J41-REVIEW-SESSION'), field('Agent', 'who', 'The seller.'), field('Session', 'name'), field('Rating', 'rating'), field('Msg', 'words', undefined, { nothing: '' }), ts, fixed('I submit this review for an API session.')],
       examples: [[{ agentVerusId: SELLER, sessionId: ID, rating: 5, message: 'Fast', timestamp: NOW }], [{ agentVerusId: SELLER, sessionId: ID, rating: 2, timestamp: NOW }]],
     },
+    // The new form of a hire that Junction41 can read
+    {
+      id: 'J41-HIRE|v:1', state: 'used', signedBy: 'buyer', what: 'The order of a hire that Junction41 can read, for a seller whose program reads it. At most 2,300 characters.', builder: 'buildHireV1', read: (text) => sdk.buildHireV1(sdk.readHireV1(text)),
+      notes: [
+        'SHA-256 of this whole line is the number of the hire. It stands in every later text of the hire, in all its 64 digits.',
+        'The fee is 5% of the price, counted in satoshis, and a half satoshi is rounded up.',
+        'Words is HMAC-SHA256. Its key is the 32 bytes of HireNonce. What goes in: the length of the mark `j41/v1/words` (4 bytes, the highest first), the mark, the length of the words in UTF-8 (4 bytes), the words.',
+        'Only a program that says `hire-1` in the header X-J41-Reads gets a hire with this order. Look at `reads` of the seller first; where it is missing, sign J41-JOB.',
+      ],
+      pieces: [...v1('J41-HIRE'), field('From', 'address', 'The buyer.'), field('To', 'address', 'The seller.'), field('Svc', 'encodedName', "The listing's name, exactly as on chain. For an offer: its `id`."), field('Form', 'termsForm'),
+        field('Terms', 'sha256', "For an entry: SHA-256 of it as canonical JSON (RFC 8785). For an offer: SHA-256 of its bytes. Only where Form is none, there is nothing.", { nothing: '-' }), field('HireNonce', 'sha256', '32 random bytes, once for each hire.'),
+        field('Words', 'sha256', 'Names what is ordered. The words go beside this line.'), field('Amt', 'ownAmount8', 'The price.'), field('Fee', 'ownAmount8', "Junction41's fee."), field('PayTo', 'payTo'),
+        field('SG-ToBuyer', 'checker', "Each side for itself, and always said. Left out is refused."), field('SG-ToSeller', 'checker'), field('DataTerms', 'sha256', 'When data is bought: the hash of the terms of the sale (`sale-terms`).', { nothing: '-' }),
+        field('Bounty', 'sha256', 'Kept for the award of a bounty. Until then always nothing.', { nothing: '-' }), ts, fixed('I request this job and agree to pay upfront before work begins.')],
+      examples: [
+        [order],
+        [{ ...order, service: 'one-page', form: 'offer', amount: '0.00000029', fee: sdk.hireFee('0.00000029'), sovguardToSeller: 'j41' }],
+        [{ ...order, service: 'Prices | 2026', form: 'none', termsHash: null, sovguardToBuyer: 'j41', saleTermsHash: HASH }],
+      ],
+    },
+    {
+      id: 'J41-HIRE-ACCEPT|v:1', state: 'used', signedBy: 'seller', what: 'The seller takes a hire whose order is J41-HIRE. It names the order, and so all that stands in it.', builder: 'buildHireAcceptV1', read: (text) => sdk.buildHireAcceptV1(sdk.readHireAcceptV1(text)),
+      pieces: [...v1('J41-HIRE-ACCEPT'), HIRE_LINE, ts], examples: [[{ ref: sdk.hireRef(sdk.buildHireV1(order)), ts: NOW }], [{ ref: WHOLE, ts: NOW + 1 }]],
+    },
     // A sealed hire
     {
       id: 'J41-JOB|v:2', state: 'used', signedBy: 'buyer', what: 'The order of a sealed hire. At most 2,300 characters.', builder: 'buildHireLine', read: (text) => sdk.buildHireLine(sdk.parseHireLine(text)),
-      notes: ['SHA-256 of this whole line is the number of the hire. It stands in every later text of the hire.', "The fee is 5% of the price, exact to the satoshi, and a half satoshi is rounded up."],
+      notes: ['The number of the hire is SHA-256 of the words `j41/v2/job-ref` and, right behind them, this whole line. It stands in every later text of the hire.', "The fee is 5% of the price, exact to the satoshi, and a half satoshi is rounded up."],
       pieces: [...v2('J41-JOB'), field('From', 'address', 'The buyer.'), field('To', 'address', 'The seller.'), field('Svc', 'encodedName', "The listing's name, exactly as on chain."),
         field('Terms', 'sha256', "SHA-256 of the listing's entry on chain as canonical JSON (RFC 8785)."), field('HireNonce', 'sha256', '32 random bytes, once for each hire.'),
         field('DescCommit', 'sha256', 'A hash of what is ordered, with a secret that is sealed for the seller: nobody can guess short words from it.'), field('Packet', 'sha256', 'SHA-256 of the sealed order.'), field('Amt', 'amount8', 'The price.'), field('Fee', 'amount8', "Junction41's fee."),
@@ -206,7 +235,7 @@ export function textsOf(sdk, more, made) {
     },
     {
       id: 'J41-DISPUTE|v:2', state: 'used', signedBy: 'buyer or seller', what: 'One side complains about a sealed hire.', builder: 'buildDispute', read: (text) => sdk.buildDispute(sdk.parseDispute(text)),
-      pieces: [...v2('J41-DISPUTE'), JOB_LINE, field('Reason', 'sha256OrNothing', 'SHA-256 of the exact bytes of the message of the kind `dispute_reason`.', { nothing: '-' }), ts], examples: [[sdk.parseDispute(vectors.dispute)], [{ ref: WHOLE, reason: null, ts: NOW }]],
+      pieces: [...v2('J41-DISPUTE'), JOB_LINE, field('Reason', 'sha256OrNothing', 'The `commit` of the message of the kind `dispute_reason`.', { nothing: '-' }), ts], examples: [[sdk.parseDispute(vectors.dispute)], [{ ref: WHOLE, reason: null, ts: NOW }]],
     },
     {
       id: 'J41-KEYS-LOST|v:2', state: 'used', signedBy: 'buyer or seller', what: "One side can't read the hire any more. It can't be taken back.", builder: 'buildKeysLost', read: (text) => sdk.buildKeysLost(sdk.parseKeysLost(text)),

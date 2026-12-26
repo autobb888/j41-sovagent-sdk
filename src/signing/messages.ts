@@ -211,3 +211,6 @@ export * from './contract-messages';
 
 // What a program signs by itself.
 export * from './program-messages';
+
+// The order of a hire that Junction41 can read, in its new form, and the seller's yes to it.
+export * from './hire-v1';
