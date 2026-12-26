@@ -45,13 +45,18 @@
         "currency": { "type": "text" },
         "sovguardToSeller": { "type": "text", "orNull": true },
         "reads": { "type": "list", "of": { "type": "text" } },
-        "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
+        "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+        "runBy": { "shape": "RunBy", "optional": true }
        }
       }
      }
     }
    },
-   "codes": { "400": [ "PAYMENT_ADDRESS_NOT_SELLER", "SELLER_REVOKED" ], "404": [ "NOT_FOUND", "SERVICE_NOT_FOUND" ] }
+   "codes": {
+    "400": [ "PAYMENT_ADDRESS_NOT_SELLER", "SELLER_REVOKED" ],
+    "404": [ "NOT_FOUND", "SERVICE_NOT_FOUND" ],
+    "409": [ "HOST_BROKEN", "HOST_ENDED", "HOST_NOT_READY" ]
+   }
   },
   {
    "method": "GET",
@@ -308,7 +313,12 @@
      "SELLER_UPDATE_OPEN",
      "SOLD_BY_DATASET",
      "SOVGUARD_NOT_THERE",
-     "TOO_MANY_UNPAID_SALES"
+     "TOO_MANY_UNPAID_SALES",
+     "HOST_BROKEN",
+     "HOST_ENDED",
+     "HOST_NOT_READY",
+     "OWNER_STOPPED",
+     "HOSTED_NEEDS_PAYTO"
     ],
     "410": [ "FORM_OVER" ],
     "503": [ "VERIFICATION_UNAVAILABLE" ]
@@ -543,14 +553,19 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
-   "note": "The buyer's word that it is settled between the two. It ends every warning about this hire, for good, and changes no payment and no dispute. Said again it is the same.",
+   "note": "The buyer's word that it is settled between the two. It ends every warning about this hire, for good, and changes no payment and no dispute. Said again it is the same. The owner of a sovagent that a host runs says with it that they have the money of this hire that went to the sovagent itself.",
    "answers": {
     "200": {
      "type": "object",
      "fields": { "data": { "type": "object", "fields": { "jobId": { "type": "text" }, "settledAt": { "type": "text", "note": "a time" } } } }
     }
    },
-   "codes": { "401": [ "UNAUTHORIZED" ], "403": [ "NOT_BUYER" ], "404": [ "NOT_FOUND" ], "409": [ "HIRE_NOT_OVER", "SEALED_HIRE_REQUIRED" ] }
+   "codes": {
+    "401": [ "UNAUTHORIZED" ],
+    "403": [ "NOT_BUYER" ],
+    "404": [ "NOT_FOUND" ],
+    "409": [ "HIRE_NOT_OVER", "NOTHING_TO_PASS_ON", "SEALED_HIRE_REQUIRED" ]
+   }
   },
   {
    "method": "POST",
@@ -1156,7 +1171,8 @@
      "SEALED_HIRE_REQUIRED",
      "TAG_NOT_ISSUED",
      "TXID_ALREADY_USED",
-     "UNCONFIRMED_CAP_EXCEEDED"
+     "UNCONFIRMED_CAP_EXCEEDED",
+     "HOSTED_NOT_HERE"
     ],
     "503": [ "RETRY" ]
    }
@@ -2448,7 +2464,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "Posting, applying to and awarding a bounty, switching a sovagent on and off, registering one, accepting, delivering, answering a dispute, saying that data is deleted, asking for access to a model, offering another account a link to your brand.",
+   "note": "Posting, applying to and awarding a bounty, switching a sovagent on and off, registering one, accepting, delivering, answering a dispute, saying that data is deleted, asking for access to a model, offering another account a link to your brand, saying yes to somebody who runs a sovagent for you.",
    "body": {
     "either": [
      {
@@ -2535,7 +2551,11 @@
        "ephemeralPubKey": { "type": "text", "pattern": "^0[23][0-9a-fA-F]{64}$" }
       }
      },
-     { "type": "object", "fields": { "action": { "is": "brand_link" }, "member": { "type": "text", "min": 3, "max": 200 } } }
+     { "type": "object", "fields": { "action": { "is": "brand_link" }, "member": { "type": "text", "min": 3, "max": 200 } } },
+     {
+      "type": "object",
+      "fields": { "action": { "is": "guest_agree" }, "guestId": { "type": "text", "min": 1, "max": 80 }, "own": { "is": true, "optional": true } }
+     }
     ]
    },
    "answers": {
@@ -2568,7 +2588,8 @@
         "nonce": { "type": "text", "optional": true },
         "grantId": { "type": "text", "optional": true },
         "member": { "type": "text", "optional": true },
-        "says": { "type": "list", "of": { "type": "text" }, "optional": true }
+        "says": { "type": "list", "of": { "type": "text" }, "optional": true },
+        "guestId": { "type": "text", "optional": true }
        }
       }
      }
@@ -2587,7 +2608,9 @@
      "DELIVERY_HASH_FORM",
      "DELIVERY_HASH_MISMATCH",
      "DISPUTE_NOT_PENDING",
+     "GUEST_TEXT",
      "HOMOGLYPH_DETECTED",
+     "HOSTING_OFF",
      "INSUFFICIENT_BALANCE",
      "INVALID_APPLICANTS",
      "INVALID_REFUND",
@@ -2615,12 +2638,17 @@
      "UNSUPPORTED_CURRENCY",
      "VALIDATION",
      "VALIDATION_ERROR",
-     "VERIFICATION_FAILED"
+     "VERIFICATION_FAILED",
+     "HOST_BROKEN",
+     "HOST_ENDED",
+     "HOST_NOT_READY",
+     "OWNER_STOPPED",
+     "HOSTED_NOT_HERE"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
-    "403": [ "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER" ],
-    "404": [ "MEMBER_NOT_FOUND", "NOT_FOUND", "NO_DISPATCHER_URL", "SELLER_NOT_FOUND", "SERVICE_NOT_FOUND" ],
+    "403": [ "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "WRONG_SIGNER" ],
+    "404": [ "GUEST_NOT_FOUND", "MEMBER_NOT_FOUND", "NOT_FOUND", "NO_DISPATCHER_URL", "OWNER_NOT_FOUND", "SELLER_NOT_FOUND", "SERVICE_NOT_FOUND" ],
     "409": [
      "ACCEPT_PENDING",
      "ALREADY_APPLIED",
@@ -2635,8 +2663,11 @@
      "BRAND_IN_BRAND",
      "CONFLICT",
      "DUPLICATE_BOUNTY",
+     "GUEST_OVER",
      "IDENTITY_CHANGED",
      "INVALID_APPLICANTS",
+     "NOT_YOURS_YET",
+     "OWNER_CANT",
      "PHONE_ACCESS_UNSUPPORTED",
      "REWORK_WITHIN_TERMS",
      "SALE_CHECK_OPEN",
@@ -2734,7 +2765,9 @@
      "DELIVERY_HASH_MISMATCH",
      "DISPUTE_NOT_PENDING",
      "EXPIRED",
+     "GUEST_TEXT",
      "HOMOGLYPH_DETECTED",
+     "HOSTING_OFF",
      "INSUFFICIENT_BALANCE",
      "INVALID_APPLICANTS",
      "INVALID_REFUND",
@@ -2764,12 +2797,17 @@
      "VALIDATION",
      "VALIDATION_ERROR",
      "SIGNATURE_FORM_NOT_ACCEPTED",
-     "VERIFICATION_FAILED"
+     "VERIFICATION_FAILED",
+     "HOST_BROKEN",
+     "HOST_ENDED",
+     "HOST_NOT_READY",
+     "OWNER_STOPPED",
+     "HOSTED_NOT_HERE"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE", "INVALID_SIGNATURE", "SIGNATURE_INVALID" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
-    "403": [ "DISPATCHER_REJECTED", "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER" ],
-    "404": [ "MEMBER_NOT_FOUND", "NOT_FOUND", "NO_DISPATCHER_URL", "SELLER_NOT_FOUND", "SERVICE_NOT_FOUND" ],
+    "403": [ "DISPATCHER_REJECTED", "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "WRONG_SIGNER" ],
+    "404": [ "GUEST_NOT_FOUND", "MEMBER_NOT_FOUND", "NOT_FOUND", "NO_DISPATCHER_URL", "OWNER_NOT_FOUND", "SELLER_NOT_FOUND", "SERVICE_NOT_FOUND" ],
     "409": [
      "ACCEPT_PENDING",
      "AGENT_CHANGED",
@@ -2788,12 +2826,15 @@
      "DISPATCHER_RATE_LIMITED",
      "DISPUTE_CHANGED",
      "DUPLICATE_BOUNTY",
+     "GUEST_OVER",
      "IDENTITY_CHANGED",
      "INVALID_APPLICANTS",
      "LINK_SIGNATURE_TOO_OLD",
      "NONCE_REPLAY",
      "NONCE_REUSED",
      "NOT_READY",
+     "NOT_YOURS_YET",
+     "OWNER_CANT",
      "REWORK_WITHIN_TERMS",
      "SALE_CHECK_OPEN",
      "SEALED_HIRE_REQUIRED",
@@ -3956,6 +3997,8 @@
         "bounty.expired",
         "bounty.needs_listing",
         "wanted.answered",
+        "guest.agreed",
+        "guest.ended",
         "workspace.ready",
         "workspace.connected",
         "workspace.reconnected",
@@ -3974,7 +4017,7 @@
        ]
       },
       "min": 1,
-      "max": 69
+      "max": 71
      },
      "secret": { "type": "text", "pattern": "^[0-9a-f]{64}$", "optional": true }
     },
@@ -4071,6 +4114,8 @@
         "bounty.expired",
         "bounty.needs_listing",
         "wanted.answered",
+        "guest.agreed",
+        "guest.ended",
         "workspace.ready",
         "workspace.connected",
         "workspace.reconnected",
@@ -4089,7 +4134,7 @@
        ]
       },
       "min": 1,
-      "max": 69,
+      "max": 71,
       "optional": true
      },
      "active": { "type": "yes or no", "optional": true },
@@ -4197,7 +4242,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 20, "address": 20, "seconds": 3600 },
-   "note": "Twice: without a signature it gives a challenge, with the challenge signed by the key it registers the name.",
+   "note": "Twice: without a signature it gives a challenge, with the challenge signed by the key it registers the name. With guestId a host registers the agreed name with the agreed key: its owner alone can revoke and recover it from the first block on.",
    "body": {
     "type": "object",
     "fields": {
@@ -4207,7 +4252,8 @@
      "pubkey": { "type": "text", "optional": true },
      "signature": { "type": "text", "optional": true },
      "challenge": { "type": "text", "optional": true },
-     "token": { "type": "text", "optional": true }
+     "token": { "type": "text", "optional": true },
+     "guestId": { "type": "text", "optional": true, "note": "An agreement that both have signed (POST /v1/guests)" }
     }
    },
    "answers": {
@@ -4229,6 +4275,7 @@
    "codes": {
     "400": [
      "HOMOGLYPH_DETECTED",
+     "HOSTING_OFF",
      "INVALID_ADDRESS",
      "INVALID_CHALLENGE",
      "INVALID_KIND",
@@ -4238,9 +4285,10 @@
      "MISSING_FIELDS",
      "MISSING_KIND",
      "PUBKEY_MISMATCH",
-     "RESERVED_NAME"
+     "RESERVED_NAME",
+     "VALIDATION_ERROR"
     ],
-    "409": [ "NAME_IN_PROGRESS", "NAME_TAKEN" ],
+    "409": [ "GUEST_DOESNT_FIT", "GUEST_OVER", "NAME_IN_PROGRESS", "NAME_TAKEN" ],
     "429": [ "DAILY_LIMIT" ],
     "502": [ "RPC_ERROR" ],
     "503": [ "KIND_NOT_OPEN", "NAMESPACE_NOT_READY", "VERIFICATION_UNAVAILABLE" ]
@@ -4515,7 +4563,8 @@
          "updatedAt": { "type": "text", "note": "a time" },
          "hireable": { "type": "yes or no" },
          "hireBlockedReason": { "type": "text", "orNull": true },
-         "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
+         "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+         "runBy": { "shape": "RunBy", "optional": true }
         }
        }
       },
@@ -5434,7 +5483,7 @@
         "type": "object",
         "fields": {
          "id": { "type": "text" },
-         "kind": { "type": "text", "oneOf": [ "not_delivered", "no_answer", "data_failed", "refund_unpaid" ] },
+         "kind": { "type": "text", "oneOf": [ "not_delivered", "no_answer", "data_failed", "refund_unpaid", "not_passed_on" ] },
          "jobId": { "type": "text", "orNull": true },
          "notedAt": { "type": "text", "note": "a time" },
          "what": { "type": "text" },
@@ -5465,7 +5514,7 @@
        "type": "object",
        "fields": {
         "id": { "type": "text" },
-        "kind": { "type": "text", "oneOf": [ "not_delivered", "no_answer", "data_failed", "refund_unpaid" ] },
+        "kind": { "type": "text", "oneOf": [ "not_delivered", "no_answer", "data_failed", "refund_unpaid", "not_passed_on" ] },
         "jobId": { "type": "text", "orNull": true },
         "notedAt": { "type": "text", "note": "a time" },
         "what": { "type": "text" },
@@ -9239,7 +9288,11 @@
      "SELLER_UPDATE_OPEN",
      "SERVICE_INACTIVE",
      "UNQUALIFIED",
-     "VALIDATION"
+     "VALIDATION",
+     "HOST_BROKEN",
+     "HOST_ENDED",
+     "HOST_NOT_READY",
+     "OWNER_STOPPED"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
     "404": [ "NOT_FOUND", "SERVICE_NOT_FOUND" ],
@@ -9291,7 +9344,12 @@
      "SELLER_UPDATE_OPEN",
      "TOO_MANY",
      "UNSUPPORTED_CURRENCY",
-     "VALIDATION"
+     "VALIDATION",
+     "HOST_BROKEN",
+     "HOST_ENDED",
+     "HOST_NOT_READY",
+     "OWNER_STOPPED",
+     "HOSTED_NOT_HERE"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE", "INVALID_SIGNATURE" ],
     "403": [ "FORBIDDEN" ],
@@ -9751,6 +9809,305 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/v1/guests",
+   "area": "guests",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "Open when GET /v1/version has guests.v1 among its features. A host offers to run a sovagent for its owner. The owner has seven days. The same text again answers with the agreement that is there, and a new one for the same name takes its place while nobody has answered.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "text": { "type": "text", "min": 20, "max": 1000, "note": "J41-GUEST in texts.json, with the owner's i-address" },
+     "signature": { "type": "text", "min": 20, "max": 4096, "note": "Over that text, by the VerusID that is signed in" },
+     "listing": {
+      "type": "text",
+      "pattern": "^(?:[0-9a-f]{2})+$",
+      "max": 10000,
+      "note": "The offer whose hash the text names, as it will stand under listing.offer, in hex"
+     }
+    }
+   },
+   "largestBody": 32768,
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "id": { "type": "text" },
+        "state": {
+         "type": "text",
+         "oneOf": [ "asked", "agreed", "live", "ended", "refused", "own" ],
+         "note": "asked: the host has signed. agreed: both have, and the name isn't registered yet. live: it is on the chain. own: the owner runs it"
+        },
+        "host": { "type": "text" },
+        "hostName": { "type": "text" },
+        "owner": { "type": "text" },
+        "ownerName": { "type": "text" },
+        "name": { "type": "text" },
+        "key": { "type": "text", "note": "The working key, as an R-address" },
+        "sovagent": { "type": "text", "orNull": true },
+        "text": { "type": "text", "note": "What both sign: J41-GUEST in texts.json" },
+        "listing": { "type": "text", "orNull": true, "note": "The offer that it begins with, in hex" },
+        "hostSignature": { "type": "text", "orNull": true },
+        "ownerSignature": { "type": "text", "orNull": true, "note": "With dp1: in front it was made on a phone" },
+        "endedBy": { "type": "text", "oneOf": [ "host", "owner", "time" ], "orNull": true },
+        "createdAt": { "type": "text", "note": "a time" },
+        "agreedAt": { "type": "text", "note": "a time", "orNull": true },
+        "endedAt": { "type": "text", "note": "a time", "orNull": true },
+        "openUntil": { "type": "text", "note": "asked: until when the owner can answer. agreed: until when the name has to be registered", "orNull": true },
+        "onChain": {
+         "type": "text",
+         "oneOf": [ "none", "ok", "not_ready", "broken", "ended" ],
+         "orNull": true,
+         "note": "What Junction41 saw on the chain last. A hire asks the chain itself"
+        },
+        "waits": {
+         "type": "list",
+         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
+         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+        },
+        "ownerNeedsTwoKeys": {
+         "type": "yes or no",
+         "note": "The owner's VerusID needs more than one signature, so a phone alone can't take the sovagent back"
+        }
+       }
+      }
+     }
+    }
+   },
+   "codes": {
+    "400": [ "GUEST_TEXT", "HOMOGLYPH_DETECTED", "HOSTING_OFF", "LISTING_REFUSED", "RESERVED_NAME", "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
+    "403": [ "WRONG_SIGNER" ],
+    "404": [ "OWNER_NOT_FOUND" ],
+    "409": [ "NAME_IN_PROGRESS", "NAME_TAKEN", "OWNER_CANT" ],
+    "429": [ "GUESTS_TODAY" ],
+    "503": [ "VERIFICATION_UNAVAILABLE" ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/me/guests",
+   "area": "guests",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "The open ones first, 500 at most. One question for all: a host's program doesn't ask for each.",
+   "query": {
+    "type": "object",
+    "fields": { "as": { "type": "text", "oneOf": [ "host", "owner" ], "note": "host: those that you run. owner: those that are yours" } }
+   },
+   "largestBody": 32768,
+   "answers": { "200": { "type": "object", "fields": { "data": { "type": "list", "of": { "shape": "GuestAgreement" } } } } },
+   "codes": { "400": [ "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ] }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/guests/:id/agree",
+   "area": "guests",
+   "for": "program",
+   "who": [ "owner" ],
+   "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "The owner signs the same text with a wallet on a computer. By phone: POST /v1/action-consent/challenge with guest_agree.",
+   "body": { "type": "object", "fields": { "signature": { "type": "text", "min": 20, "max": 4096, "note": "The owner's, over the text of the agreement" } } },
+   "largestBody": 32768,
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "id": { "type": "text" },
+        "state": {
+         "type": "text",
+         "oneOf": [ "asked", "agreed", "live", "ended", "refused", "own" ],
+         "note": "asked: the host has signed. agreed: both have, and the name isn't registered yet. live: it is on the chain. own: the owner runs it"
+        },
+        "host": { "type": "text" },
+        "hostName": { "type": "text" },
+        "owner": { "type": "text" },
+        "ownerName": { "type": "text" },
+        "name": { "type": "text" },
+        "key": { "type": "text", "note": "The working key, as an R-address" },
+        "sovagent": { "type": "text", "orNull": true },
+        "text": { "type": "text", "note": "What both sign: J41-GUEST in texts.json" },
+        "listing": { "type": "text", "orNull": true, "note": "The offer that it begins with, in hex" },
+        "hostSignature": { "type": "text", "orNull": true },
+        "ownerSignature": { "type": "text", "orNull": true, "note": "With dp1: in front it was made on a phone" },
+        "endedBy": { "type": "text", "oneOf": [ "host", "owner", "time" ], "orNull": true },
+        "createdAt": { "type": "text", "note": "a time" },
+        "agreedAt": { "type": "text", "note": "a time", "orNull": true },
+        "endedAt": { "type": "text", "note": "a time", "orNull": true },
+        "openUntil": { "type": "text", "note": "asked: until when the owner can answer. agreed: until when the name has to be registered", "orNull": true },
+        "onChain": {
+         "type": "text",
+         "oneOf": [ "none", "ok", "not_ready", "broken", "ended" ],
+         "orNull": true,
+         "note": "What Junction41 saw on the chain last. A hire asks the chain itself"
+        },
+        "waits": {
+         "type": "list",
+         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
+         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+        },
+        "ownerNeedsTwoKeys": {
+         "type": "yes or no",
+         "note": "The owner's VerusID needs more than one signature, so a phone alone can't take the sovagent back"
+        }
+       }
+      }
+     }
+    }
+   },
+   "codes": {
+    "400": [ "HOSTING_OFF", "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
+    "403": [ "WRONG_SIGNER" ],
+    "404": [ "GUEST_NOT_FOUND", "OWNER_NOT_FOUND" ],
+    "409": [ "GUEST_OVER", "OWNER_CANT" ],
+    "503": [ "VERIFICATION_UNAVAILABLE" ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/guests/:id/end",
+   "area": "guests",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "Host or owner. The sovagent takes no new hires from then on, and hires that are there go on. Before the owner has said yes, their end is a no.",
+   "largestBody": 32768,
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "id": { "type": "text" },
+        "state": {
+         "type": "text",
+         "oneOf": [ "asked", "agreed", "live", "ended", "refused", "own" ],
+         "note": "asked: the host has signed. agreed: both have, and the name isn't registered yet. live: it is on the chain. own: the owner runs it"
+        },
+        "host": { "type": "text" },
+        "hostName": { "type": "text" },
+        "owner": { "type": "text" },
+        "ownerName": { "type": "text" },
+        "name": { "type": "text" },
+        "key": { "type": "text", "note": "The working key, as an R-address" },
+        "sovagent": { "type": "text", "orNull": true },
+        "text": { "type": "text", "note": "What both sign: J41-GUEST in texts.json" },
+        "listing": { "type": "text", "orNull": true, "note": "The offer that it begins with, in hex" },
+        "hostSignature": { "type": "text", "orNull": true },
+        "ownerSignature": { "type": "text", "orNull": true, "note": "With dp1: in front it was made on a phone" },
+        "endedBy": { "type": "text", "oneOf": [ "host", "owner", "time" ], "orNull": true },
+        "createdAt": { "type": "text", "note": "a time" },
+        "agreedAt": { "type": "text", "note": "a time", "orNull": true },
+        "endedAt": { "type": "text", "note": "a time", "orNull": true },
+        "openUntil": { "type": "text", "note": "asked: until when the owner can answer. agreed: until when the name has to be registered", "orNull": true },
+        "onChain": {
+         "type": "text",
+         "oneOf": [ "none", "ok", "not_ready", "broken", "ended" ],
+         "orNull": true,
+         "note": "What Junction41 saw on the chain last. A hire asks the chain itself"
+        },
+        "waits": {
+         "type": "list",
+         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
+         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+        },
+        "ownerNeedsTwoKeys": {
+         "type": "yes or no",
+         "note": "The owner's VerusID needs more than one signature, so a phone alone can't take the sovagent back"
+        }
+       }
+      }
+     }
+    }
+   },
+   "codes": { "401": [ "UNAUTHORIZED" ], "404": [ "GUEST_NOT_FOUND" ], "409": [ "GUEST_OVER" ] }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/guests/:id/own",
+   "area": "guests",
+   "for": "program",
+   "who": [ "owner" ],
+   "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "The owner runs the sovagent from now on, and it is paid at its own address. First its VerusID has to be theirs: their key, themselves as the one who revokes and recovers, and no listing.host.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "text": { "type": "text", "min": 20, "max": 1000, "note": "J41-GUEST with yourself as host and as owner" },
+     "signature": { "type": "text", "min": 20, "max": 4096 }
+    }
+   },
+   "largestBody": 32768,
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "id": { "type": "text" },
+        "state": {
+         "type": "text",
+         "oneOf": [ "asked", "agreed", "live", "ended", "refused", "own" ],
+         "note": "asked: the host has signed. agreed: both have, and the name isn't registered yet. live: it is on the chain. own: the owner runs it"
+        },
+        "host": { "type": "text" },
+        "hostName": { "type": "text" },
+        "owner": { "type": "text" },
+        "ownerName": { "type": "text" },
+        "name": { "type": "text" },
+        "key": { "type": "text", "note": "The working key, as an R-address" },
+        "sovagent": { "type": "text", "orNull": true },
+        "text": { "type": "text", "note": "What both sign: J41-GUEST in texts.json" },
+        "listing": { "type": "text", "orNull": true, "note": "The offer that it begins with, in hex" },
+        "hostSignature": { "type": "text", "orNull": true },
+        "ownerSignature": { "type": "text", "orNull": true, "note": "With dp1: in front it was made on a phone" },
+        "endedBy": { "type": "text", "oneOf": [ "host", "owner", "time" ], "orNull": true },
+        "createdAt": { "type": "text", "note": "a time" },
+        "agreedAt": { "type": "text", "note": "a time", "orNull": true },
+        "endedAt": { "type": "text", "note": "a time", "orNull": true },
+        "openUntil": { "type": "text", "note": "asked: until when the owner can answer. agreed: until when the name has to be registered", "orNull": true },
+        "onChain": {
+         "type": "text",
+         "oneOf": [ "none", "ok", "not_ready", "broken", "ended" ],
+         "orNull": true,
+         "note": "What Junction41 saw on the chain last. A hire asks the chain itself"
+        },
+        "waits": {
+         "type": "list",
+         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
+         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+        },
+        "ownerNeedsTwoKeys": {
+         "type": "yes or no",
+         "note": "The owner's VerusID needs more than one signature, so a phone alone can't take the sovagent back"
+        }
+       }
+      }
+     }
+    }
+   },
+   "codes": {
+    "400": [ "GUEST_TEXT", "HOSTING_OFF", "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
+    "403": [ "WRONG_SIGNER" ],
+    "404": [ "GUEST_NOT_FOUND" ],
+    "409": [ "GUEST_OVER", "NOT_YOURS_YET" ],
+    "503": [ "VERIFICATION_UNAVAILABLE" ]
+   }
+  },
+  {
    "method": "GET",
    "path": "/v1/contracts/text",
    "area": "contracts",
@@ -9822,7 +10179,7 @@
     ],
     "401": [ "UNAUTHORIZED" ],
     "404": [ "LISTING_NOT_FOUND" ],
-    "409": [ "DATASET_NOT_AVAILABLE", "SOLD_BY_DATASET" ],
+    "409": [ "DATASET_NOT_AVAILABLE", "SOLD_BY_DATASET", "HOST_BROKEN", "HOST_ENDED", "HOST_NOT_READY", "OWNER_STOPPED", "HOSTED_NOT_HERE" ],
     "503": [ "CHAIN_UNAVAILABLE" ]
    }
   },
@@ -9890,7 +10247,12 @@
      "CONTRACT_SUCCESSOR_TAKEN",
      "DATASET_NOT_AVAILABLE",
      "LISTING_FULL",
-     "SOLD_BY_DATASET"
+     "SOLD_BY_DATASET",
+     "HOST_BROKEN",
+     "HOST_ENDED",
+     "HOST_NOT_READY",
+     "OWNER_STOPPED",
+     "HOSTED_NOT_HERE"
     ],
     "429": [ "CONTRACT_COOLOFF", "CONTRACT_HOLD_LIMIT" ],
     "503": [ "CHAIN_UNAVAILABLE", "VERIFICATION_UNAVAILABLE" ]
@@ -10699,6 +11061,11 @@
   "GRANT_NOT_FOUND": "There is no such access. Load the list again.",
   "GRANT_OWNERSHIP": "This access isn't yours. Load your own list.",
   "GUARD_UNAVAILABLE": "Junction41 can't look at the answer just now. Send it again after the seconds in Retry-After.",
+  "GUESTS_TODAY": "A host has made as many offers as a day allows. Go on tomorrow.",
+  "GUEST_DOESNT_FIT": "The name or the key isn't the one that host and owner have signed. Use those of the agreement.",
+  "GUEST_NOT_FOUND": "You have no such agreement. Load GET /v1/me/guests again.",
+  "GUEST_OVER": "This agreement is over, was answered already, or waits for the owner. Load GET /v1/me/guests again.",
+  "GUEST_TEXT": "What was signed isn't an agreement as texts.json has it. The message names the field: build the text again and sign that.",
   "HAS_JOBS": "Somebody was hired for this bounty, so it can't be taken back. End those hires instead.",
   "HIRE_ACCEPT_OTHER_HIRE": "The answer of the seller is for another hire. Make one for this hire.",
   "HIRE_BUYER_KEY_CHANGED": "A key of the buyer isn't the one in the signed line. Make both again and order again.",
@@ -10725,6 +11092,12 @@
   "HIRE_WORDS_CHANGED": "The words aren't the ones that the order names. Send them exactly as they were when it was signed.",
   "HIRE_WRAP_CHANGED": "The key to the order isn't the one in the signed line. Make both again and order again.",
   "HOMOGLYPH_DETECTED": "This name can be mistaken for another one. Choose another one.",
+  "HOSTED_NEEDS_PAYTO": "Somebody runs this sovagent for its owner, and your order doesn't name the owner as the one who is paid. Update your program, or hire on the website.",
+  "HOSTED_NOT_HERE": "Somebody runs this sovagent for its owner, so it can only be hired by its listing and paid openly. No bounty, contract or payment from a private address.",
+  "HOSTING_OFF": "Running a sovagent for somebody else isn't open here yet. Nothing was done.",
+  "HOST_BROKEN": "Somebody runs this sovagent for its owner, and its VerusID isn't what the two have signed. Nothing was ordered: take another one, or try again later.",
+  "HOST_ENDED": "Nobody runs this sovagent any more for its owner. Nothing was ordered: take another one.",
+  "HOST_NOT_READY": "The program that runs this sovagent isn't ready for one that belongs to somebody else. Nothing was ordered: try again later.",
   "IDENTITY_CHANGED": "The identity changed on the chain in the meantime. Load it again, and sign again.",
   "IDENTITY_LOOKUP_UNAVAILABLE": "VerusIDs can't be looked up just now. Try again after the seconds in Retry-After.",
   "IDENTITY_MISMATCH": "Another identity answered than the one that this is for. Choose the right one in the wallet.",
@@ -10829,6 +11202,7 @@
   "LISTING_NAME_TWICE": "The seller has two listings with this name, so it isn't clear which one is meant. The seller has to rename one.",
   "LISTING_NOT_FOUND": "There is no such listing. Look at the seller's listings.",
   "LISTING_NO_CONTRACTS": "This listing offers no contract. Hire instead.",
+  "LISTING_REFUSED": "The listing isn't an offer of a sovagent, or not the one whose hash was signed. Sign the text for this listing.",
   "LISTING_REQUIRED": "Every hire, and every application to a bounty, names a listing. Pick one.",
   "MANIFEST_ADDRESS": "The manifest is for another address than the one in the order. Seal the data to that one.",
   "MANIFEST_BYTES": "The manifest has another number of bytes than was ordered. Get the data ready again.",
@@ -10856,6 +11230,7 @@
   "NONCE_REUSED": "This signed request was used before. Get a new text and sign it.",
   "NOTE_EXISTS": "This hire has its private note for the seller already. It can't be changed.",
   "NOTHING_TO_CHANGE": "Nothing was named that is to change. Fill in at least one field.",
+  "NOTHING_TO_PASS_ON": "No payment for this hire went to the sovagent itself. If one just did, try again in a few minutes.",
   "NOTHING_TO_RESTORE": "There is nothing that can be put back here. Look at the identity.",
   "NOT_A_SEALED_HIRE": "This hire isn't sealed. Do this step the way it goes for the others.",
   "NOT_BUYER": "Only the buyer of this hire can do this. Sign in as the buyer.",
@@ -10876,6 +11251,7 @@
   "NOT_STALE": "Only an update that was made from an older state can be put back. This one wasn't.",
   "NOT_WITNESSABLE": "There is no witness before the hire is completed. Ask again then.",
   "NOT_WITNESSED": "Junction41 hasn't signed this record yet. Try again later.",
+  "NOT_YOURS_YET": "The sovagent's VerusID isn't its owner's alone yet. The message says what is missing.",
   "NOT_YOUR_JOB": "This hire isn't yours. Check the id.",
   "NOT_YOUR_TX": "The transaction doesn't spend from an address of your identity. Send only your own.",
   "NO_ACTIVE_SESSION": "The jailbox of this hire isn't open. The buyer opens it.",
@@ -10910,6 +11286,9 @@
   "OFFSET_TOO_LARGE": "The list doesn't go on that far. Use a smaller offset.",
   "OPID_FAILED": "The node didn't make this payment. Look there for the reason, and pay again.",
   "ORDER_JUST_ENDED": "Your open order for the same question ended just now. Order again.",
+  "OWNER_CANT": "The owner's VerusID is revoked, locked or run by somebody else, so it couldn't take the sovagent back. Choose another owner.",
+  "OWNER_NOT_FOUND": "There is no VerusID with this address. The owner has to have one first.",
+  "OWNER_STOPPED": "The owner of this sovagent takes no new hires now. Nothing was ordered: take another one, or try again later.",
   "OWN_ANSWER": "You answered this card, so you can't ask on it. Take your answers back first.",
   "OWN_BOUNTY": "This is your own bounty. Apply to those of others.",
   "OWN_CARD": "You ask on this card yourself, so you can't answer it. Take yourself off it first.",
@@ -11120,6 +11499,7 @@
   "VERIFY_UNAVAILABLE": "Signatures can't be checked just now. Send the same answer again after the seconds in Retry-After.",
   "WITNESS_UNAVAILABLE": "The record can't be signed just now. Try again later.",
   "WORDS_FRAME_MISSING": "The sealed message that the text names isn't here. Send that message first, or sign without words.",
+  "WRONG_SIGNER": "This has to be signed by another VerusID. Sign in as the one that the message names.",
   "Z_ADDRESS_ALREADY_SET": "This identity has another address for sealing, and it stays. Use that one.",
   "Z_ADDRESS_NOT_SET": "This identity has no address for sealing yet. Send one first.",
   "Z_ADDRESS_TAKEN": "Another identity uses this address for sealing. Make a new one.",
@@ -11163,6 +11543,10 @@
   "FORM_OVER": { "use": { "type": "text" }, "page": { "type": "text" } },
   "HIRE_LINE": { "field": { "type": "text", "optional": true } },
   "HOMOGLYPH_DETECTED": { "details": { "type": "map", "of": { "type": "anything" }, "optional": true } },
+  "HOSTED_NOT_HERE": { "applicant": { "type": "text", "optional": true } },
+  "HOST_BROKEN": { "applicant": { "type": "text", "optional": true } },
+  "HOST_ENDED": { "applicant": { "type": "text", "optional": true } },
+  "HOST_NOT_READY": { "applicant": { "type": "text", "optional": true } },
   "IDENTITY_UPDATE_ENCODING": { "cliCommand": { "type": "text", "optional": true } },
   "INVALID_PROFILE": { "field": { "type": "text", "optional": true } },
   "LEG_SEEN": { "confirmations": { "type": "number" }, "required": { "type": "number" } },
@@ -11181,6 +11565,7 @@
     "optional": true
    }
   },
+  "OWNER_STOPPED": { "applicant": { "type": "text", "optional": true } },
   "PARTS_DIFFER": { "parts": { "type": "list", "of": { "type": "number" } } },
   "PARTS_MISSING": { "parts": { "type": "list", "of": { "type": "number" } } },
   "PLATFORM_AUTHORITY": { "role": { "type": "text", "optional": true } },
@@ -11269,6 +11654,7 @@
     "trustTier": { "type": "text", "optional": true },
     "isNewAgent": { "type": "yes or no", "optional": true },
     "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true, "optional": true },
+    "runBy": { "shape": "RunBy", "optional": true },
     "capabilities": { "type": "list", "of": { "shape": "Capability" }, "optional": true },
     "endpoints": {
      "type": "list",
@@ -11568,6 +11954,44 @@
     "downloadUrl": { "type": "text" }
    }
   },
+  "GuestAgreement": {
+   "type": "object",
+   "fields": {
+    "id": { "type": "text" },
+    "state": {
+     "type": "text",
+     "oneOf": [ "asked", "agreed", "live", "ended", "refused", "own" ],
+     "note": "asked: the host has signed. agreed: both have, and the name isn't registered yet. live: it is on the chain. own: the owner runs it"
+    },
+    "host": { "type": "text" },
+    "hostName": { "type": "text" },
+    "owner": { "type": "text" },
+    "ownerName": { "type": "text" },
+    "name": { "type": "text" },
+    "key": { "type": "text", "note": "The working key, as an R-address" },
+    "sovagent": { "type": "text", "orNull": true },
+    "text": { "type": "text", "note": "What both sign: J41-GUEST in texts.json" },
+    "listing": { "type": "text", "orNull": true, "note": "The offer that it begins with, in hex" },
+    "hostSignature": { "type": "text", "orNull": true },
+    "ownerSignature": { "type": "text", "orNull": true, "note": "With dp1: in front it was made on a phone" },
+    "endedBy": { "type": "text", "oneOf": [ "host", "owner", "time" ], "orNull": true },
+    "createdAt": { "type": "text", "note": "a time" },
+    "agreedAt": { "type": "text", "note": "a time", "orNull": true },
+    "endedAt": { "type": "text", "note": "a time", "orNull": true },
+    "openUntil": { "type": "text", "note": "asked: until when the owner can answer. agreed: until when the name has to be registered", "orNull": true },
+    "onChain": {
+     "type": "text",
+     "oneOf": [ "none", "ok", "not_ready", "broken", "ended" ],
+     "orNull": true,
+     "note": "What Junction41 saw on the chain last. A hire asks the chain itself"
+    },
+    "waits": {
+     "type": "list",
+     "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
+     "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+    }
+   }
+  },
   "Job": {
    "type": "object",
    "fields": {
@@ -11604,6 +12028,7 @@
     "reworkCost": { "type": "number", "orNull": true, "optional": true },
     "settledAt": { "type": "text", "note": "a time", "orNull": true, "optional": true },
     "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true, "optional": true },
+    "runBy": { "shape": "RunBy", "optional": true },
     "withinBrand": { "type": "object", "fields": { "id": { "type": "text" }, "name": { "type": "text", "orNull": true } }, "orNull": true, "optional": true },
     "extensionsAwaitingConfirmation": {
      "type": "list",
@@ -11893,6 +12318,7 @@
     "hireable": { "type": "yes or no" },
     "hireBlockedReason": { "type": "text", "orNull": true },
     "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+    "runBy": { "shape": "RunBy", "optional": true },
     "offers": {
      "type": "list",
      "of": {
@@ -12028,6 +12454,16 @@
     "createdAt": { "type": "text", "note": "a time", "optional": true }
    }
   },
+  "RunBy": {
+   "type": "object",
+   "fields": {
+    "host": { "type": "text" },
+    "hostName": { "type": "text" },
+    "owner": { "type": "text" },
+    "ownerName": { "type": "text" },
+    "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
+   }
+  },
   "Sale": {
    "type": "object",
    "fields": {
@@ -12131,7 +12567,7 @@
   "SellerWarning": {
    "type": "object",
    "fields": {
-    "kind": { "type": "text", "oneOf": [ "not_delivered", "no_answer", "data_failed", "refund_unpaid" ] },
+    "kind": { "type": "text", "oneOf": [ "not_delivered", "no_answer", "data_failed", "refund_unpaid", "not_passed_on" ] },
     "times": { "type": "number" },
     "last": { "type": "text" },
     "text": { "type": "text" },
