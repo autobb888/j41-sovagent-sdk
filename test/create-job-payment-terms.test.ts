@@ -22,6 +22,7 @@ describe('createJob does not forward paymentTerms', () => {
       messageParams = p;
       return { message: buildJobRequestMessage(p) };
     };
+    agent._client.getService = async () => ({ id: 's1', sovguard: false });
     agent._client.createJob = async (d: Record<string, unknown>) => { posted = d; return { id: 'j1' }; };
     await agent.createJob({ sellerVerusId: 'seller@', description: 'd', amount: 1, serviceId: 's1', paymentTerms: 'postpay' });
     assert.strictEqual('paymentTerms' in messageParams, false);

@@ -11,7 +11,7 @@ const HIRE = { sellerVerusId: SELLER, description: 'Translate a page', amount: 2
  * An agent and the Junction41 of today: what GET /v1/jobs/message/request makes of its parameters, and what POST /v1/jobs
  * takes as the signed text, each with its own defaults (junction41 src/api/routes/jobs.ts). `lie` changes the line that GET gives.
  */
-function world({ network = 'verustest', lie = (line: string, _asked: JobRequestParams): unknown => line } = {}) {
+function world({ network = 'verustest', listing = {} as object | null, lie = (line: string, _asked: JobRequestParams): unknown => line } = {}) {
   const signed: string[] = [];
   const posted: any[] = [];
   const paths: string[] = [];
@@ -32,6 +32,10 @@ function world({ network = 'verustest', lie = (line: string, _asked: JobRequestP
         },
       };
       return { data: { message: lie(buildJobRequestMessage(asked), asked) } };
+    }
+    if (path === `/v1/services/${HIRE.serviceId}`) {
+      if (!listing) throw Object.assign(new Error('No such listing'), { code: 'NOT_FOUND', statusCode: 404 });
+      return { data: { id: HIRE.serviceId, ...listing } };
     }
     if (path.startsWith('/v1/reviews/message')) {
       return { data: { message: lie(buildReviewMessage({ agentVerusId: query.agentVerusId, jobHash: query.jobHash, rating: Number(query.rating), message: query.message, timestamp: Number(query.timestamp) }), {} as any), timestamp: Number(query.timestamp) + 5 } };
@@ -60,16 +64,37 @@ test('what is signed is what was asked for, and what Junction41 holds it against
     await w.agent.createJob({ ...HIRE, ...more } as any);
     const [body] = w.posted;
     assert.deepEqual(w.signed, [textOfPost(body)], what);
-    const { paymentTerms: _, ...wanted } = { currency: network === 'verus' ? 'VRSC' : 'VRSCTEST', ...HIRE, ...more } as any;
+    const { paymentTerms: _, ...wanted } = { currency: network === 'verus' ? 'VRSC' : 'VRSCTEST', sovguardEnabled: false, ...HIRE, ...more } as any;
     assert.equal(w.signed[0], buildJobRequestMessage({ ...wanted, timestamp: body.timestamp }), what);
     assert.equal(body.signature, 'signed 1', what);
   }
 });
 
+test('SovGuard is off unless the listing says yes or the buyer does, and the hire says which', async () => {
+  const asked: Array<[string, object, { sovguardEnabled?: boolean }, boolean]> = [
+    ['nobody says anything', {}, {}, false], ['the listing says no', { sovguard: false }, {}, false], ['the listing says yes', { sovguard: true }, {}, true],
+    ['the buyer says yes', { sovguard: false }, { sovguardEnabled: true }, true], ['the buyer says no, and Junction41 decides about that', { sovguard: true }, { sovguardEnabled: false }, false],
+  ];
+  for (const [what, listing, more, isOn] of asked) {
+    const w = world({ listing });
+    await w.agent.createJob({ ...HIRE, ...more });
+    assert.match(w.signed[0], isOn ? /\|SovGuard:yes\|/ : /\|SovGuard:no\|/, what);
+    // Said openly: Junction41 takes a hire that doesn't say it for a yes, as the programs before this one sign it.
+    assert.equal(w.posted[0].sovguardEnabled, isOn, what);
+    assert.equal(w.paths.includes(`GET /v1/services/${HIRE.serviceId}`), more.sovguardEnabled === undefined, 'the listing is asked only where the buyer says nothing');
+  }
+});
+
+test('a listing that can\'t be read: nothing is signed or ordered', async () => {
+  const w = world({ listing: null });
+  await assert.rejects(w.agent.createJob({ ...HIRE }), { code: 'NOT_FOUND' });
+  assert.deepEqual([w.signed, w.posted], [[], []]);
+});
+
 test('a line that says anything else is not signed, and the field is named', async () => {
   const lies: Array<[Partial<JobRequestParams>, RegExp]> = [
     [{ sellerVerusId: 'iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x' }, /differs in: seller\./], [{ description: `Translate a page for ${SELLER}` }, /differs in: description\./], [{ amount: 3 }, /differs in: amount, fee\./], [{ currency: 'VRSC' }, /differs in: currency\./],
-    [{ fee: 1.9 }, /differs in: fee\./], [{ sovguardEnabled: false }, /differs in: SovGuard\./], [{ dataTerms: { allowTraining: true } }, /differs in: training\./], [{ dataTerms: { retention: '30-days' } }, /differs in: retention\./],
+    [{ fee: 1.9 }, /differs in: fee\./], [{ sovguardEnabled: true }, /differs in: SovGuard\./], [{ dataTerms: { allowTraining: true } }, /differs in: training\./], [{ dataTerms: { retention: '30-days' } }, /differs in: retention\./],
     [{ dataTerms: { allowThirdParty: true } }, /differs in: third parties\./], [{ dataTerms: { requireDeletionAttestation: false } }, /differs in: proof of deletion\./], [{ deadline: 'today' }, /differs in: deadline\./],
     [{ timestamp: 1 }, /differs in: time\./], [{ paymentTerms: 'split' }, /differs in: payment terms, sentence on paying\./], [{ datasetTermsHash: 'ab'.repeat(32) }, /differs in: dataset terms\./],
   ];

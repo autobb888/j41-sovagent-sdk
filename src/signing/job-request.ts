@@ -22,7 +22,7 @@ export interface JobRequestParams {
   /** Unix time in seconds. */
   timestamp: number;
   deadline?: string;
-  /** On unless it is false. */
+  /** Say it. Left out is yes in the line, because Junction41 and every SDK before 2.21 read it so. */
   sovguardEnabled?: boolean;
   /** Junction41's part. Without it: 5% of the amount. */
   fee?: number | string;

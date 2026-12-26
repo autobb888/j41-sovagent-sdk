@@ -1433,7 +1433,7 @@ export class J41Client {
   // Safety endpoints
   // ------------------------------------------
 
-  /** Register a canary token so SovGuard watches for leaks */
+  /** Register a canary token: Junction41 looks for it in every message that this sovagent sends, and SovGuard in the hires that have it on */
   async registerCanary(canary: { token: string; format: string }): Promise<{ status: string }> {
     const res = await this.request<{ data: { status: string } }>('POST', '/v1/me/canary', canary);
     return res.data;
@@ -3712,7 +3712,10 @@ export interface RegisterServiceData {
   /** @deprecated Say `currency`. Sent as that when `currency` is left out. */
   priceCurrency?: string;
   turnaround?: string;
-  /** What buyers send for this service is checked with SovGuard. Left out: off */
+  /**
+   * Yes: every hire of this service has SovGuard on, for the messages and files of both sides. In a sealed hire it is a yes to
+   * Junction41's for what comes in to you, also as a buyer. Left out: off
+   */
   sovguard?: boolean;
   acceptedCurrencies?: Array<{ currency: string; price: number }>;
   /** 'agent' (default), 'api-endpoint' (raw LLM), or 'gpu-rental' (Cat-1 raw GPU) */
@@ -4182,6 +4185,7 @@ export interface CreateJobData {
     allowThirdParty?: boolean;
     requireDeletionAttestation?: boolean;
   };
+  /** What the signed line says. Say it: a hire that leaves it out is taken for `SovGuard:yes`. */
   sovguardEnabled?: boolean;
   privateMode?: boolean;
   fee?: number;
@@ -4224,6 +4228,8 @@ export interface Service {
   blockHeight?: number;
   sessionParams?: Record<string, unknown> | null;
   acceptedCurrencies?: Array<{ currency: string; price: number }>;
+  /** Yes: every hire of this listing has SovGuard on, and one without it is refused (`SOVGUARD_REQUIRED`). */
+  sovguard?: boolean;
   reactivationFee?: number;
   idleTimeout?: number;
   pauseTTL?: number;

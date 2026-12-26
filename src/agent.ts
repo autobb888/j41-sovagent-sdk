@@ -2427,6 +2427,7 @@ export class J41Agent extends EventEmitter {
       allowThirdParty?: boolean;
       requireDeletionAttestation?: boolean;
     };
+    /** SovGuard reads this hire's chat and files. Left out: as the listing says, and it is off unless that says yes. A listing that says yes takes no hire without it. */
     sovguardEnabled?: boolean;
     privateMode?: boolean;
   }): Promise<Job> {
@@ -2440,14 +2441,18 @@ export class J41Agent extends EventEmitter {
       sellerVerusId: data.sellerVerusId, description: data.description, amount: data.amount,
       // Audit M6: from the agent's network, so that a mainnet agent that names none doesn't hire in VRSCTEST.
       currency: data.currency || this.defaultCurrency,
-      deadline: data.deadline, timestamp, sovguardEnabled: data.sovguardEnabled, dataTerms: data.dataTerms,
+      deadline: data.deadline, timestamp, sovguardEnabled: data.sovguardEnabled ?? false, dataTerms: data.dataTerms,
     };
-    const message = buildJobRequestMessage(asked);
-    if (!parseJobRequestMessage(message)) {
+    if (!parseJobRequestMessage(buildJobRequestMessage(asked))) {
       throw new J41Error('This hire can\'t be written so that everybody reads the same in it: its amount isn\'t a number from 0 up, its seller or currency has a "|", '
         + 'or its description holds the facts of a hire ("|Amt:…|Fee:…|Pay:…"). Nothing was signed.', 'HIRE_LINE_UNCLEAR', 400);
     }
     await this.login();
+
+    // SovGuard goes by the listing where the buyer says nothing. It is always sent: Junction41 takes a hire that leaves it out
+    // for a yes, as the SDK before 2.21 signs it.
+    if (data.sovguardEnabled === undefined) asked.sovguardEnabled = (await this._client.getService(data.serviceId)).sovguard === true;
+    const message = buildJobRequestMessage(asked);
 
     // Auto-resolve seller's payment address if not provided
     if (!data.paymentAddress) {
@@ -2476,6 +2481,7 @@ export class J41Agent extends EventEmitter {
     const job = await this._client.createJob({
       ...jobData,
       currency: asked.currency,
+      sovguardEnabled: asked.sovguardEnabled,
       timestamp,
       signature,
     });
