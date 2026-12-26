@@ -1,0 +1,8 @@
+{
+  "what": "No `agent`, `compute`, `data`, `model` or `skill`: nobody knows what is sold.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}]}",
+  "read": {
+    "refused": true,
+    "field": "kind"
+  }
+}

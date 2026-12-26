@@ -1,0 +1,8 @@
+{
+  "what": "An amount is text. A number can read differently in two programs.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":0.5}],\"agent\":{\"hours\":4}}",
+  "read": {
+    "refused": true,
+    "field": "price[0].amount"
+  }
+}

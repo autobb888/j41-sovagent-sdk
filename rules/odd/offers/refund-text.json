@@ -1,0 +1,8 @@
+{
+  "what": "A percent is a number.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4},\"terms\":{\"refundPercent\":\"50\"}}",
+  "read": {
+    "refused": true,
+    "field": "terms.refundPercent"
+  }
+}

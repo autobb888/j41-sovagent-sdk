@@ -1,0 +1,8 @@
+{
+  "what": "Less than a day.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4},\"terms\":{\"complainHours\":23}}",
+  "read": {
+    "refused": true,
+    "field": "terms.complainHours"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "what": "The newest value cannot be taken. The listing is closed, and the one before it does not come back.",
+  "since": null,
+  "values": [
+    {
+      "height": 100,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}"
+    },
+    {
+      "height": 101,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4},\"terms\":{\"away\":\"money\"}}"
+    }
+  ],
+  "counts": [
+    {
+      "id": "page",
+      "closed": "terms.away"
+    }
+  ],
+  "unreadable": 0
+}

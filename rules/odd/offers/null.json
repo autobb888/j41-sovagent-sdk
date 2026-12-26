@@ -1,0 +1,8 @@
+{
+  "what": "The word null.",
+  "text": "null",
+  "read": {
+    "refused": true,
+    "field": "form"
+  }
+}

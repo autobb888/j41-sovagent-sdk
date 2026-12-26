@@ -1,0 +1,8 @@
+{
+  "what": "Two of them.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4},\"data\":{\"catalog\":\"abababababababababababababababababababababababababababababababab\"}}",
+  "read": {
+    "refused": true,
+    "field": "data"
+  }
+}

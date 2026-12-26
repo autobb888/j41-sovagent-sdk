@@ -349,6 +349,14 @@ export type { IdentityHistorySnapshot, VdxfHistoryEntry, HistoricalReview } from
 export { KEY_OWNER, KEY_ROWS, KEYS_WITHOUT_NEW_NAME, KeyNameError, keyAddress, fullKeyName, formOf, readKeys, writeKeys } from './keys/index.js';
 export type { KeyForm, KeyNameErrorCode, KeyNetwork, KeyRow, OldKey } from './keys/index.js';
 
+// Offers: one listing as its seller writes it on chain, what of all their values counts now, and what holds for a hire of it, in words.
+export {
+  OFFER_KINDS, OFFER_MAX_BYTES, OfferError, TERMS_FORMS, addUp, offerHash, offerMinutes, periodMinutes, readOffer, readSince, termsLines, termsOf, writeOffer,
+} from './offers/index.js';
+export type {
+  CountingOffer, Offer, OfferKind, OfferPack, OfferPrice, OfferPromises, OfferRead, OffersNow, OfferValue, Term, Terms, TermsDefaults, TermsForm,
+} from './offers/index.js';
+
 // Sealed hires: the lines that both sides sign, the keys of a hire, and its messages and files, which Junction41 passes on
 // without being able to read them.
 export {

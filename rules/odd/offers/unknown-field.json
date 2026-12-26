@@ -1,0 +1,11 @@
+{
+  "what": "Fields that this edition does not know. They are kept and named, and nobody acts on them.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4},\"terms\":{\"rework\":1,\"insured\":true},\"colour\":\"red\"}",
+  "read": {
+    "ok": true,
+    "unknown": [
+      "terms.insured",
+      "colour"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "what": "The same `id` twice in one update: the last one counts. A program that writes refuses this.",
+  "since": null,
+  "values": [
+    {
+      "height": 100,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"First\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}"
+    },
+    {
+      "height": 100,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"Second\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}"
+    }
+  ],
+  "counts": [
+    {
+      "id": "page",
+      "name": "Second"
+    }
+  ],
+  "unreadable": 0
+}

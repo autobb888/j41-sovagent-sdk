@@ -1,0 +1,8 @@
+{
+  "what": "The same currency, once in capitals and once without.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"},{\"currency\":\"vrsctest\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}",
+  "read": {
+    "refused": true,
+    "field": "price[1].currency"
+  }
+}

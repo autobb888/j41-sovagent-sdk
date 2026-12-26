@@ -1,0 +1,26 @@
+{
+  "what": "What comes after `retired` does not count.",
+  "since": null,
+  "values": [
+    {
+      "height": 100,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}"
+    },
+    {
+      "height": 101,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"retired\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}"
+    },
+    {
+      "height": 102,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}"
+    }
+  ],
+  "counts": [
+    {
+      "id": "page",
+      "name": "A page",
+      "status": "retired"
+    }
+  ],
+  "unreadable": 0
+}

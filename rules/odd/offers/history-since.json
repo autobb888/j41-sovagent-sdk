@@ -1,0 +1,21 @@
+{
+  "what": "What stands before the block in `listing.since` does not count.",
+  "since": 101,
+  "values": [
+    {
+      "height": 100,
+      "text": "{\"v\":1,\"id\":\"old\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}"
+    },
+    {
+      "height": 101,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}"
+    }
+  ],
+  "counts": [
+    {
+      "id": "page",
+      "name": "A page"
+    }
+  ],
+  "unreadable": 0
+}

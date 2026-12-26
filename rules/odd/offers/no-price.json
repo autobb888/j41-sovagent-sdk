@@ -1,0 +1,8 @@
+{
+  "what": "A sovagent without a price. A free one says the amount \"0\".",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"agent\":{\"hours\":4}}",
+  "read": {
+    "refused": true,
+    "field": "price"
+  }
+}

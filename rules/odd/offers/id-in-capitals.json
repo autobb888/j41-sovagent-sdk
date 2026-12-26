@@ -1,0 +1,8 @@
+{
+  "what": "Small letters, digits and `-`.",
+  "text": "{\"v\":1,\"id\":\"Page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}",
+  "read": {
+    "refused": true,
+    "field": "id"
+  }
+}

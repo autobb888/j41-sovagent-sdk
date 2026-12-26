@@ -1,0 +1,8 @@
+{
+  "what": "The 7 days to complain about data are not the seller's to change.",
+  "text": "{\"v\":1,\"id\":\"weather\",\"name\":\"Weather\",\"status\":\"active\",\"data\":{\"catalog\":\"abababababababababababababababababababababababababababababababab\"},\"terms\":{\"complainHours\":48}}",
+  "read": {
+    "refused": true,
+    "field": "terms.complainHours"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "what": "One currency with two prices. Nobody can say which one counts.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"},{\"currency\":\"VRSCTEST\",\"amount\":\"0.6\"}],\"agent\":{\"hours\":4}}",
+  "read": {
+    "refused": true,
+    "field": "price[1].currency"
+  }
+}

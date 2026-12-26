@@ -1,0 +1,8 @@
+{
+  "what": "Data says its prices in its catalog, so an offer for data has none.",
+  "text": "{\"v\":1,\"id\":\"weather\",\"name\":\"Weather\",\"status\":\"active\",\"data\":{\"catalog\":\"abababababababababababababababababababababababababababababababab\"},\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"1\"}]}",
+  "read": {
+    "refused": true,
+    "field": "price"
+  }
+}

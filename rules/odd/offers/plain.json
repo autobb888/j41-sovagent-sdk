@@ -1,0 +1,8 @@
+{
+  "what": "An offer with nothing odd in it.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  }
+}
