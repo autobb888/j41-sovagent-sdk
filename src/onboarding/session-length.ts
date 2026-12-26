@@ -1,5 +1,5 @@
 /**
- * Hire duration (J41 2026-12-06 plan): the SDK's copy of J41's src/utils/session-length.ts, for the
+ * Hire duration (J41 2026-12-06 plan): the SDK's copy of the rule that J41 has, for the
  * interactive onboarding's hire-length prompt. J41 refuses an agent or dataset listing whose
  * turnaround it can't read (400 SESSION_LENGTH_REQUIRED), so the prompt re-asks until it reads.
  *

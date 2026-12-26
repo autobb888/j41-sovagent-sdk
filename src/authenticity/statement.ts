@@ -1,7 +1,7 @@
 /**
  * The authenticity statement message: CHECKED here, never built here.
  *
- * The server builds the message a statement signs (J41 backend src/authenticity/statement-message.ts,
+ * The server builds the message a statement signs (it is
  * served by POST /v1/me/authenticity/statements/message) and rebuilds it with the same builder to verify
  * the signature. The SDK signs the bytes the server served, but first checks that those bytes bind what
  * the sovagent asked to say: its own identity, the target it named, and its own text. A served message
@@ -15,9 +15,9 @@ import * as crypto from 'crypto';
 const TITLE = 'Junction41 Authenticity Statement';
 const SEPARATOR = '='.repeat(27);
 const FOOTER = 'This statement is public and permanent: it cannot be edited or removed.';
-/** = backend MAX_STATEMENT_LENGTH. */
+/** Junction41 takes no longer one. */
 export const AUTHENTICITY_STATEMENT_MAX_LENGTH = 2000;
-/** = backend TARGET_ID (a warning or flag id). */
+/** The id of a warning or a flag, in the form that Junction41 gives it. */
 export const AUTHENTICITY_TARGET_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const RULE = /^R[0-9]+_[a-z0-9_]+$/;
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -28,8 +28,7 @@ const MAX_MESSAGE_LENGTH = 16 * 1024;
 const sha256Hex = (s: string) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 
 /**
- * = backend STATEMENT_FORBIDDEN_CHARACTERS (src/authenticity/statement-message.ts; final review C I-1, ruling F9), the
- * exact pattern: every control (\p{Cc}, C0, DEL and C1) except \n, \r and \t (the normalizer collapses those), every
+ * The characters that Junction41 refuses in a statement, with the same pattern: every control (\p{Cc}, C0, DEL and C1) except \n, \r and \t (the normalizer collapses those), every
  * format character (\p{Cf}: BiDi marks and isolates, zero-width characters, U+00AD, U+061C, U+180E, U+FEFF, the tag
  * block), private use (\p{Co}) and U+2028/2029. The server refuses such text (400 VALIDATION); the SDK refuses it
  * before any request, and refuses to sign a served text that holds one.

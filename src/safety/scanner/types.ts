@@ -1,10 +1,10 @@
 /**
- * Scanner types — VENDORED (trimmed) from @sovguard/engine src/types.ts.
+ * Scanner types — VENDORED (trimmed) from those of @sovguard/engine.
  *
  * Only the detection-layer types are copied here so the model-less scanner
  * (regex + indirect + perplexity) can run in-process inside the j41 SDK with no
  * native dependencies. Keep in sync with @sovguard/engine when those layers
- * change. See also the canary vendoring in ../canary.ts.
+ * change. See also the canary vendoring in safety/canary.ts.
  */
 
 export type Severity = 'low' | 'medium' | 'high';

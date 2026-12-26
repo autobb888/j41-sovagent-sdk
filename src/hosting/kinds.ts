@@ -1,6 +1,6 @@
 /**
- * Listing kinds the platform mints. Must stay in lockstep with
- * junction41/src/hosting/kinds.ts — agent | compute | data | model.
+ * Listing kinds the platform mints. agent | compute | data | model. The same four, in the
+ * same words, stand in the dispatcher and in Junction41 itself: one that is added goes into all three.
  *
  * Intended parents are sov<kind>@. VRSCTEST DeFi is off, so new names mint
  * under agentplatform@ and the real kind is config.kind. advertisedIdentity

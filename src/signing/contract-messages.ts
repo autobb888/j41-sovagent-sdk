@@ -1,6 +1,6 @@
 /**
- * The signed texts of a standing-access contract (harness gateway, map §3.2). Junction41 builds the same bytes in
- * its src/contracts/text.ts; both are pinned to test/fixtures/contract-text-goldens.json.
+ * The signed texts of a standing-access contract (harness gateway, map §3.2). Junction41 builds the same bytes;
+ * both are pinned to test/fixtures/contract-text-goldens.json.
  *
  * Every field is printable ASCII without `|`, so the `|`-joined form is unambiguous. Amounts take the hire texts'
  * form (up to 8 decimals, no trailing zeros). Anything else throws: a text that cannot be built is never signed.

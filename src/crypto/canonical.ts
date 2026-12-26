@@ -9,7 +9,7 @@
  *   { envelope: <object>, signatures: [base64, ...] }
  *
  * The 14-step verifier flow lives in verifyCanonical() below and must produce byte-identical
- * results to the backend's src/auth/envelope-v2.ts. Golden-vector tests enforce that.
+ * results to the check that Junction41 does. Golden-vector tests enforce that.
  */
 import { canonicalize } from 'json-canonicalize';
 import { signMessage } from '../identity/signer.js';

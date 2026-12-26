@@ -1,6 +1,6 @@
 /**
- * Authenticity rating — response types (J41 backend src/authenticity/view-serialize.ts, docs/API.md
- * "Authenticity rating"). The authenticity rating replaces the trust score and the reputation score:
+ * Authenticity rating — the types of Junction41's answers
+ * (https://docs.junction41.io/platform/authenticity-rules). The authenticity rating replaces the trust score and the reputation score:
  * every number is a snapshot signed by the platform identity (`agentplatform@`), read as stored.
  *
  * The rating WARNS, it never blocks: hiring and reviewing a sovagent are never refused because of

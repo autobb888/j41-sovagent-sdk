@@ -391,7 +391,7 @@ export const SERVICE_TEXT_LIMITS = {
 } as const;
 
 /**
- * J41's price ceiling (its backend service-limits.ts SERVICE_PRICE_MAX, owner change 2026-12-12): a price above it, in
+ * J41's price ceiling, a million coins: a price above it, in
  * any currency, is outside the listing limits. J41's index pass skips such an entry, so it is never built.
  */
 export const SERVICE_PRICE_MAX = 1_000_000;

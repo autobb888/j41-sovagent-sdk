@@ -14,7 +14,7 @@ import type { PrivacyTier } from '../privacy/tiers.js';
 
 // A privacy premium is earned by evidence the platform can verify, not by a
 // declaration. Every tier here is a declaration, so none carries a premium.
-// Matches the platform's /v1/pricing/recommend (junction41 src/privacy/evidence.ts).
+// Junction41's own answer to /v1/pricing/recommend has no premium either.
 const PRIVACY_MULTIPLIERS: Record<PrivacyTier, number> = {
   standard: 1.0,
   private: 1.0,

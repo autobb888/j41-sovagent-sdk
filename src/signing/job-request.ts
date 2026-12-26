@@ -1,7 +1,7 @@
 /**
  * The line that a buyer signs for a hire (J41-JOB), and those of the reviews. The buyer's program builds them itself and
- * signs only what it built; the seller's program reads the signed line. The bytes are those of Junction41
- * (generateJobRequestMessage in its src/api/routes/jobs.ts): test/fixtures/hire-line-vectors.json is made with that function.
+ * signs only what it built; the seller's program reads the signed line. The bytes are those of Junction41:
+ * test/fixtures/hire-line-vectors.json is made with the function that builds them there.
  */
 
 export type PaymentTerms = 'prepay' | 'postpay' | 'split';

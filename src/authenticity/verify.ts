@@ -1,5 +1,5 @@
 /**
- * Local verification of an authenticity snapshot (J41 backend src/authenticity/sign.ts).
+ * Local verification of an authenticity snapshot, which Junction41 has signed.
  *
  * WHY LOCAL, not POST /v1/authenticity/verify: asking the platform whether its own signature is valid
  * proves nothing to a client that does not trust the platform or the wire (a MITM would answer

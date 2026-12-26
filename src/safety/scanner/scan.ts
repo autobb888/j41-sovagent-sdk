@@ -1,6 +1,5 @@
 /**
- * Model-less scan orchestrator — VENDORED slim variant of @sovguard/engine's
- * scanner/index.ts scan().
+ * Model-less scan orchestrator — VENDORED slim variant of the scan() of @sovguard/engine.
  *
  * Runs ONLY the dependency-free detection layers (regex + indirect + perplexity)
  * so it can run in-process in the j41 SDK / job-agent with no native modules

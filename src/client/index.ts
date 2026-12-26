@@ -292,8 +292,8 @@ function platformRetryDelayMs(e: J41Error): number {
  * A broadcast refused because the daemon already has a transaction with these bytes in the chain:
  * sendrawtransaction throws RPC_TRANSACTION_ALREADY_IN_CHAIN (-27) "transaction already in block
  * chain" (VerusCoin src/rpc/rawtransaction.cpp; verus-wiki command-reference/rawtransactions.md
- * lists the same text), which the backend sends as 400 TX_REJECTED with detail
- * "<code> - <message>" (src/api/routes/transactions.ts). Matched as the whole message, so the
+ * lists the same text), which Junction41 sends as 400 TX_REJECTED with detail
+ * "<code> - <message>". Matched as the whole message, so the
  * phrase inside another reject reason does not count. A copy still in the mempool needs no
  * mapping: the daemon returns its txid without an error.
  */
@@ -3481,8 +3481,7 @@ export class J41Client {
     query.set('expectedAmount', String(params.expectedAmount));
     query.set('currency', params.currency);
     // When supplied, the platform verifies the funding tx originated from this
-    // VerusID/address and echoes the resolved sender (see backend-requests/
-    // deposit-sender-verification.md). Older platforms ignore it and omit the
+    // VerusID/address and echoes the resolved sender. Older platforms ignore it and omit the
     // sender fields; callers must treat a missing senderVerified as "unknown".
     if (params.expectedSender) query.set('expectedSender', params.expectedSender);
     const res = await this.request<{ data: VerifyPaymentResponse }>('GET', `/v1/tx/verify-payment?${query}`);
@@ -5039,7 +5038,7 @@ export interface UpdateWebhookData {
 // Webhook event types
 // ------------------------------------------
 
-/** The event types J41 delivers to a webhook (J41 src/notifications/webhook-engine.ts). */
+/** The event types J41 delivers to a webhook: https://docs.junction41.io/api/webhooks */
 export type WebhookEventType =
   | 'job.requested'
   | 'job.accepted'
