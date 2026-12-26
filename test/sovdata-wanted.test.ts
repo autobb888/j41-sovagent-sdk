@@ -51,6 +51,7 @@ test('the numbers of a card are the ones of the rules', () => {
   const names: Record<string, keyof typeof WANTED> = {
     'wanted-columns': 'columns', 'wanted-place': 'placeFrom', 'wanted-ends': 'endsAfterDays', 'wanted-kept': 'keptDays', 'wanted-open': 'openCards',
     'wanted-new': 'newCards', 'wanted-join': 'joinsADay', 'wanted-answers': 'answersOnCard', 'wanted-answers-day': 'answersADay', 'wanted-answers-all': 'answersOfAll',
+    'wanted-bought': 'boughtFrom', 'wanted-reports': 'reportsADay',
   };
   assert.deepEqual(Object.keys(said).filter((n) => n.startsWith('wanted-')).sort(), Object.keys(names).sort());
   for (const [name, key] of Object.entries(names)) assert.equal(said[name].value, WANTED[key], name);

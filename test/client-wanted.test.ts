@@ -31,9 +31,12 @@ test('each call has its address, and gives what stands in the answer', async () 
   assert.deepEqual(await c.answerWanted('c1', 'tides-2026'), page);
   assert.equal(await c.leaveWanted('c1'), undefined);
   assert.equal(await c.takeBackWantedAnswer('c1', 'tides-2026'), undefined);
+  assert.equal(await c.reportWanted('c1', 'advertising'), undefined);
+  assert.equal(await c.reportWanted('c1', 'dishonest', { seller: 'iSeller', datasetId: 'tides-2026' }), undefined);
   assert.deepEqual(asked, [
     ['GET', '/v1/wanted/c%2F1'], ['POST', '/v1/wanted', CARD], ['POST', '/v1/wanted/c1/me-too'], ['POST', '/v1/wanted/c1/answers', { datasetId: 'tides-2026' }],
     ['DELETE', '/v1/wanted/c1/me-too'], ['DELETE', '/v1/wanted/c1/answers/tides-2026'],
+    ['POST', '/v1/wanted/c1/report', { reason: 'advertising' }], ['POST', '/v1/wanted/c1/report', { reason: 'dishonest', seller: 'iSeller', datasetId: 'tides-2026' }],
   ]);
 });
 
@@ -63,7 +66,7 @@ test('an older Junction41 has no wanted cards, and a card that is gone is told a
   for (const call of [() => older.c.listWanted(), () => older.c.postWanted(CARD), () => older.c.leaveWanted('c1')]) {
     await assert.rejects(call(), (e: any) => e instanceof J41Error && e.statusCode === 404 && e.code === 'WANTED_NOT_THERE' && e.message === 'This server has no wanted cards yet.');
   }
-  for (const code of ['CARD_NOT_FOUND', 'DATASET_NOT_FOUND']) {
+  for (const code of ['CARD_NOT_FOUND', 'DATASET_NOT_FOUND', 'ANSWER_NOT_FOUND']) {
     await assert.rejects(client(refused(404, code)).c.answerWanted('c1', 'x'), (e: any) => e.code === code && e.message === 'm');
   }
 });

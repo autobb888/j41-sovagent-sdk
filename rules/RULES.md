@@ -178,16 +178,18 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **14.1** Somebody who looks for data puts up a card: a topic, a country or `world`, a place if they like, 1 to 20 columns with their types, how old the data may be, the most they pay for one row, and how many rows. A card has no free text. It binds nobody.
 
-**14.2** Nobody is told who asks, sellers included. Junction41 itself knows it, because one has to be signed in. A card shows how many ask, and how many of them bought here before: a paid hire of 1 VRSCTEST or more after refunds, not paid privately.
+**14.2** Nobody else is told who asks, sellers included. Junction41 itself knows it, because one has to be signed in. A card shows how many ask, and how many of them bought here before: a paid hire of 1 VRSCTEST or more after refunds, not paid privately, and not from themselves or an account of the same brand. Others see a new card, and any change of these numbers, from the next full hour. Whoever puts a card up or joins one sees their own part at once.
 
 **14.3** Others join a card. Whoever put it up has no other rights than they have, and nothing tells them apart. A card can't be changed. Everybody can take themselves off it.
 
-**14.4** The place can stay hidden until 5 people ask who bought here before. Then it is shown, and stays so. Until then the card says that there is a hidden place, and a search doesn't find it by the place.
+**14.4** The place can stay hidden until 5 people ask who bought here before. Then it is shown, and stays so. Until then the card says that there is a hidden place, and a search doesn't find it by the place. That keeps it from being read in passing, not from somebody who is set on finding out: a place that would give its asker away is better left out.
 
 **14.5** A seller answers with a dataset of rows that is for sale. How well it fits is counted from its catalog: first the columns, then price, age and rows. An answer is shown while its dataset is for sale, and that is bought like any other. Whoever asks on a card can't answer it.
 
-**14.6** Whoever asks hears of new answers at most once a day for each card (`wanted.answered`).
+**14.6** Whoever asks is told of a new answer (`wanted.answered`): which VerusID answered and how many answers there are, and nothing in the seller's own words. The answers of one seller on one card are announced at most once a day.
 
-**14.7** A card ends 60 days after the last one joined, or when nobody asks any more. Then only those who took part see it, for 90 days, and after that it is deleted.
+**14.7** A card ends 60 days after the last one joined, or at the next full hour once nobody asks any more. Then only those who took part see it, for 90 days, and after that it is deleted.
 
-**14.8** For each VerusID: 10 open cards, 5 new cards a day, joining 50 times a day, 3 answers on one card and 20 answers a day. A card holds 50 answers. When it is full, those that are no longer for sale make room. A day is one in UTC.
+**14.8** For each VerusID: 10 open cards, 5 new cards a day, joining 50 times a day, 3 answers on one card and 20 answers a day. A card holds 50 answers. When it is full, those that are no longer for sale make room, and then the one that fits least, for one that fits better. A day is one in UTC.
+
+**14.9** Whoever is signed in can report a card, or an answer on it, to Junction41 with one of four reasons: `unlawful`, `private_person`, `advertising`, `dishonest`. There is one report for each person and card, the latest one counts, and 10 reports a day. The people who run Junction41 read them and can hide the card. A report alone hides nothing, and nobody else learns of it.

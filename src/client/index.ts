@@ -11,7 +11,7 @@ import type { DataPolicyInput } from '../onboarding/finalize.js';
 import type { Question } from '../sovdata/question.js';
 import type { Manifest } from '../sovdata/manifest.js';
 import type { SaleTerms } from '../sovdata/terms.js';
-import type { WantedCard, WantedFit } from '../sovdata/wanted.js';
+import type { WantedCard, WantedFit, WantedReport } from '../sovdata/wanted.js';
 import type { ShownFrame } from '../sealed-hire/format/frame.js';
 import type { ShownOrder } from '../sealed-hire/format/packet.js';
 
@@ -3293,12 +3293,20 @@ export class J41Client {
     await this.wanted(this.request('DELETE', `/v1/wanted/${encodeURIComponent(cardId)}/answers/${encodeURIComponent(datasetId)}`, undefined, { resendOn: resendForWanted }));
   }
 
+  /**
+   * Reports a card, or one answer on it, to the people who run Junction41 (requires auth). One report for each card: a later one
+   * takes its place. The reasons are WANTED_REPORTS.
+   */
+  async reportWanted(cardId: string, reason: WantedReport, answer?: { seller: string; datasetId: string }): Promise<void> {
+    await this.wanted(this.request('POST', `/v1/wanted/${encodeURIComponent(cardId)}/report`, { reason, ...answer }, { resendOn: resendForWanted }));
+  }
+
   /** The answer, or WANTED_NOT_THERE when this Junction41 is older than the cards. */
   private async wanted<T>(answer: Promise<T>): Promise<T> {
     try {
       return await answer;
     } catch (e) {
-      if (e instanceof J41Error && e.statusCode === 404 && !['CARD_NOT_FOUND', 'DATASET_NOT_FOUND'].includes(e.code)) {
+      if (e instanceof J41Error && e.statusCode === 404 && !['CARD_NOT_FOUND', 'DATASET_NOT_FOUND', 'ANSWER_NOT_FOUND'].includes(e.code)) {
         throw new J41Error('This server has no wanted cards yet.', 'WANTED_NOT_THERE', 404);
       }
       throw e;
@@ -5029,7 +5037,7 @@ export interface WantedCardView extends Pick<WantedCard, 'topic' | 'country' | '
   placeHidden: boolean;
   /** Of maxPrice, which is for one row. */
   currency: string;
-  /** How many people ask, and how many of them have bought on Junction41 before. */
+  /** How many people ask, and how many of them have bought on Junction41 before. Changes show from the next full hour, your own at once. */
   asked: number;
   askedBought: number;
   /** How many datasets answer it that are for sale now. */
@@ -5055,12 +5063,13 @@ export interface WantedCardPage extends WantedCardView {
   you: WantedYou | null;
 }
 
-/** What `wanted.answered` tells who asks on a card, once a day for each card at most. */
+/** What `wanted.answered` tells who asks on a card, for each seller once a day at most. Nothing in it is in the seller's own words. */
 export interface WantedAnsweredWebhookData {
   cardId: string;
   topic: string;
   seller: string;
-  datasetId: string;
+  /** How many answers the card has now that are for sale. */
+  answers: number;
 }
 
 function wantedQuery(params: WantedSearchParams): string {
