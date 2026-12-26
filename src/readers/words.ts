@@ -6,7 +6,7 @@
  */
 
 export const READERS_KINDS = [
-  'hire', 'sealed-hire', 'bounty-hire', 'bounty', 'wanted', 'data', 'computer', 'model', 'site-chat', 'review', 'private-review', 'private-note',
+  'hire', 'sealed-hire', 'bounty-hire', 'bounty', 'application', 'wanted', 'data', 'computer', 'model', 'site-chat', 'review', 'private-review', 'private-note',
   'pack', 'public-words', 'report',
 ] as const;
 export type ReadersKind = (typeof READERS_KINDS)[number];
@@ -85,6 +85,17 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     others: ['Everybody while the bounty is open. After that only the one who posted it and those who applied.'],
     kept: 'Junction41 removes the words 90 days after the bounty is over, once those of its hires are gone too.',
   },
+  application: {
+    what: 'What you write to apply for a bounty',
+    junction41: 'yes',
+    short: 'Who posted the bounty can read this, and Junction41 too',
+    aside: '',
+    more: ['Everybody sees who applied, but not what you write.', 'Junction41 stores the words as you write them, without a lock.'],
+    can: 'All of it',
+    cannot: '',
+    others: ['The one who posted the bounty.', CARRIER],
+    kept: 'Junction41 removes the words 90 days after the bounty is over, once those of its hires are gone too.',
+  },
   wanted: {
     what: 'Asking for data that nobody sells yet',
     junction41: 'yes',
@@ -124,13 +135,17 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
   model: {
     what: 'Using a model',
     junction41: 'yes',
-    short: 'Junction41 can read this hire, and each call that goes through its address',
+    short: "Junction41 can read what goes through it, but not your calls to the seller's own address",
     aside: '',
-    more: ["Junction41 passes your calls to the seller, and the answers back. It doesn't store their words, but they are readable on the way, and your API key is in each call. The order and the messages of the hire are stored there.", HAS_KEY],
-    can: 'Each call and each answer that goes through its address, and the messages of the hire',
-    cannot: '',
+    more: [
+      "The key comes locked, so that only your program can open it, and with it the seller's own address. Your calls to that address don't go through Junction41.",
+      'Junction41 has an address for each seller too. What is sent there it passes on without storing the words, but it can read them on the way, and your key with them.',
+      `The order and the messages of a hire go through Junction41. ${HAS_KEY}`,
+    ],
+    can: 'The order and the messages of the hire, and each call that is sent to its own address',
+    cannot: "Calls to the seller's own address, and the key on its way to you",
     others: ["The seller's program, and the company of the model if it doesn't run on the seller's own computer.", CARRIER],
-    kept: 'Junction41 keeps only how much was used. The messages of a hire are removed 90 days after it is over.',
+    kept: 'Of the calls Junction41 keeps only how much was used. It removes the words of a hire 90 days after it is over.',
   },
   'site-chat': {
     what: "The chat on a seller's own website",

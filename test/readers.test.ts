@@ -28,10 +28,11 @@ test('the line of each thing that people do', () => {
     'sealed-hire': 'No server of Junction41 can read this hire',
     'bounty-hire': 'Junction41 can read this hire',
     bounty: "Everybody can read this bounty, Junction41's server too",
+    application: 'Who posted the bounty can read this, and Junction41 too',
     wanted: "Everybody can read this card, Junction41's server too",
     data: 'Junction41 can read this order, but not its data',
     computer: 'Junction41 can read this hire, and has the login to the computer',
-    model: 'Junction41 can read this hire, and each call that goes through its address',
+    model: "Junction41 can read what goes through it, but not your calls to the seller's own address",
     'site-chat': "Junction41 can't read this chat",
     review: "Everybody can read this review, Junction41's server too",
     'private-review': 'The seller and Junction41 can read these words',
@@ -81,7 +82,7 @@ test('the numbers in the words are those of the rules', () => {
   const days = Object.entries(read('defaults.json').junction41 as Record<string, { value: number; unit: string }>);
   const kept = (name: string) => days.find(([n]) => n === name)?.[1];
   assert.deepEqual([kept('texts'), kept('sealed-files-kept'), kept('data-kept')].map((n) => n && [n.value, n.unit]), [[90, 'days'], [7, 'days'], [7, 'days']]);
-  for (const kind of ['hire', 'bounty-hire', 'computer', 'model', 'data', 'bounty', 'sealed-hire', 'private-note'] as const) assert.match(whoCanRead(kind).kept, /90 days/, kind);
+  for (const kind of ['hire', 'bounty-hire', 'computer', 'model', 'data', 'bounty', 'application', 'sealed-hire', 'private-note'] as const) assert.match(whoCanRead(kind).kept, /90 days/, kind);
   assert.match(whoCanRead('sealed-hire').kept, /sealed files 7 days/);
   assert.match(whoCanRead('data').kept, /data 7 days after the payment/);
 });
