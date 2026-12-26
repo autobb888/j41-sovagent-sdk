@@ -19,6 +19,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   (a hire, a sealed hire, a bounty, buying data, a review and so on): the one line, what stands behind it, what Junction41 can read and what it can't, who
   else can, and when it goes. `make-rules.mjs --check` holds the addresses of Junction41 against it: a new one that takes something needs an entry.
   `scripts/export-readers.mjs` hands the folder to the website.
+- `rules/door.json`: the states, reasons, codes, events, numbers and lines of the calls with which a program on your own computer buys through
+  j41-dispatcher, and the codes and numbers of the chat on a seller's own website. The dispatcher reads its own words from a copy of it.
 - Builders for the texts that only the programs themselves had: `buildChatMessage`, `buildComputeAttachMessage`, `buildDataOpenMessage`,
   `buildShieldedPayMessage`, `buildStatusMessage`, `buildCompleteAndReviewMessage`, `buildAccessRequestMessage`, `buildAccessEnvelopeMessage`.
 - `identitySigned`, one answer to "has this VerusID signed this text?": the right VerusID, as many of its keys as it asks for, not revoked,
