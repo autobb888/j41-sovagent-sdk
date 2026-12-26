@@ -1,0 +1,78 @@
+{
+ "what": "Ways to write such a line that a hasty reader passes over.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "a/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\n\"hooks\" : {}\n---\n\n# Weather\n",
+  "b/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\n\"h\\u006foks\": {}\n---\n\n# Weather\n",
+  "c/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\n? hooks\n: {}\n---\n\n# Weather\n",
+  "d/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\n<<: *x\n---\n\n# Weather\n",
+  "e/SKILL.md": "---\n{hooks: {}}\n---\n",
+  "f/SKILL.md": "---\n  hooks: {}\n---\n",
+  "g/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\nAllowed_Tools: Bash\n---\n\n# Weather\n",
+  "h/SKILL.md": "---\nname: x\nno end\n",
+  "i/SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\n# hooks: only a note\ntext: |\n  hooks: only a text\n---\n\n# Weather\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [],
+ "orders": [
+  {
+   "code": "HOOK",
+   "file": "a/SKILL.md",
+   "line": 4,
+   "text": "\"hooks\" : {}"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "b/SKILL.md",
+   "line": 4,
+   "text": "\"h\\u006foks\": {}"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "c/SKILL.md",
+   "line": 4,
+   "text": "? hooks"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "c/SKILL.md",
+   "line": 5,
+   "text": ": {}"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "d/SKILL.md",
+   "line": 4,
+   "text": "<<: *x"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "e/SKILL.md",
+   "line": 2,
+   "text": "{hooks: {}}"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "f/SKILL.md",
+   "line": 2,
+   "text": "hooks: {}"
+  },
+  {
+   "code": "RIGHTS",
+   "file": "g/SKILL.md",
+   "line": 4,
+   "text": "Allowed_Tools: Bash"
+  },
+  {
+   "code": "UNCLEAR",
+   "file": "h/SKILL.md",
+   "line": 1,
+   "text": "---"
+  }
+ ]
+}

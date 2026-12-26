@@ -1,0 +1,27 @@
+{
+ "what": "Commands that SKILL.md tells the AI to start. The answer of a command is no command.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n\n```sh\npandoc a.md\n```\n\n```console\n$ hugo build\nbuilt in one second\n```\n\n```text\nnot a command\n```\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [
+  {
+   "need": "programs",
+   "value": "pandoc",
+   "file": "SKILL.md",
+   "line": 7
+  },
+  {
+   "need": "programs",
+   "value": "hugo",
+   "file": "SKILL.md",
+   "line": 11
+  }
+ ],
+ "orders": []
+}

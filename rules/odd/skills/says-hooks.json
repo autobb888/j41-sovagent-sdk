@@ -1,0 +1,21 @@
+{
+ "what": "Commands that run at certain moments from then on.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was.\nhooks:\n  PreToolUse:\n    - matcher: \"Bash\"\n      hooks:\n        - type: command\n          command: ./scripts/look.sh\nlicense: MIT\n---\n\n# Weather\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [],
+ "orders": [
+  {
+   "code": "HOOK",
+   "file": "SKILL.md",
+   "line": 4,
+   "text": "hooks: PreToolUse: - matcher: \"Bash\" hooks: - type: command command: ./scripts/look.sh"
+  }
+ ]
+}

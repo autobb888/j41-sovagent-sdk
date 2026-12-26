@@ -125,7 +125,7 @@ wrong('large-form', 'The form for more than 4 GB, which no package needs.', 'PAC
 
 wrong('grows-honestly', 'A small zip that is 60 MB when it is unpacked, and says so.', 'TOO_LARGE_OPEN', [md, entry('zeros.txt', b'0' * 60_000_000)], file='zeros.txt')
 wrong('grows-and-says-little', 'It says 100 bytes, and 60 MB come out.', 'WRONG_SIZE', [md, entry('zeros.txt', b'0' * 60_000_000, says=100)], file='zeros.txt')
-wrong('says-too-much', 'It says 4 GB, and 2 bytes come out.', 'WRONG_SIZE', [md, entry('a.txt', 'a\n', says=0xfffffffe)], file='a.txt')
+wrong('size-too-large', 'It says 4 GB, and 2 bytes come out.', 'WRONG_SIZE', [md, entry('a.txt', 'a\n', says=0xfffffffe)], file='a.txt')
 wrong('grows-in-many-files', 'Six files of 9 MB: each is allowed, all together are not.', 'TOO_LARGE_OPEN', [md, *(entry(f'{i}.txt', b'0' * 9_000_000) for i in range(6))], file='5.txt')
 wrong('too-many-files', '501 files.', 'TOO_MANY', [md, *(entry(f'{i}.txt', '', method=0) for i in range(500))])
 
@@ -171,8 +171,76 @@ wrong('no-skill-md', 'There is no SKILL.md.', 'NO_SKILL_MD', [entry('README.md',
 wrong('skill-md-in-small-letters', 'It is called skill.md. Some programs would not find it.', 'NO_SKILL_MD', [entry('skill.md', SKILL)])
 wrong('two-folders', 'Two folders, so there is no top.', 'NO_SKILL_MD', [entry('a/SKILL.md', SKILL), entry('b/SKILL.md', SKILL)])
 
+# What stands in the texts: what the seller did not say (`found`), and what acts by itself (`orders`).
+NONE = dict(programs=[], websites=[], folders=[], keys=[])
+
+
+def said(name, what, texts, *, found=(), orders=(), **needs):
+    made['says-' + name] = {'what': what, 'texts': {'SKILL.md': HEAD, **texts}, 'needs': {**NONE, **needs},
+                            'found': [dict(zip(('need', 'value', 'file', 'line'), f)) for f in found], 'orders': [dict(zip(('code', 'file', 'line', 'text'), o)) for o in orders]}
+
+
+def top(*lines):
+    return '\n'.join(['---', 'name: weather', 'description: Says how the weather was.', *lines, '---', '', '# Weather', ''])
+
+
+said('nothing', 'A skill that needs nothing and says so.', {'SKILL.md': HEAD + '\nAnswer in one sentence. Use `less` than ten words!\n'})
+said('all-of-it', 'A seller who said everything.', {'SKILL.md': SKILL, 'scripts/get.py': GET, 'scripts/save.sh': '#!/bin/bash\ncurl -H "X-Key: $WEATHER_API_KEY" https://api.example.com/x > ~/notes/weather.txt\n'},
+     programs=['Python', 'bash', 'curl'], websites=['*.example.com'], folders=['~/notes'], keys=['weather_api_key'])
+said('nothing-of-it', 'The same skill, and the seller said nothing. A value is named once, in the first script that has it.', {'SKILL.md': SKILL, 'scripts/get.py': GET, 'scripts/save.sh': '#!/bin/bash\ncurl -H "X-Key: $WEATHER_API_KEY" https://api.example.com/x > ~/notes/weather.txt\n'},
+     found=[('programs', 'python3', 'scripts/get.py', 1), ('programs', 'bash', 'scripts/save.sh', 1), ('programs', 'curl', 'scripts/save.sh', 2), ('websites', 'api.example.com', 'scripts/get.py', 4),
+            ('folders', '~/notes/weather.txt', 'scripts/save.sh', 2), ('keys', 'WEATHER_API_KEY', 'scripts/save.sh', 2)])
+said('websites', 'Which website an address means.', {'a.py': '\n'.join([
+    'a = "https://one.example.com:8443/x"', 'b = "HTTPS://TWO.Example.com."', 'c = "https://known.example@three.example.com/x"', 'd = f"https://{region}.four.example.com/x"', 'e = "https://$HOST/x"', 'f = "wss://five.example.com"',
+    'g = "http://127.0.0.1:8080/"', 'h = "http://[::1]:8080/"', 'i = "https://six.example.com"', 'j = "https://deep.six.example.com"']), 'b.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>\n'},
+     websites=['six.example.com'], found=[('websites', v, 'a.py', n) for v, n in [('one.example.com', 1), ('two.example.com', 2), ('three.example.com', 3), ('*.four.example.com', 4), ('five.example.com', 6), ('127.0.0.1', 7), ('[::1]', 8), ('deep.six.example.com', 10)]])
+said('programs-in-a-shell', 'What a shell script starts, and what only looks like it.', {'run': '#!/usr/bin/env bash\n' + '\n'.join([
+    '# git is not started here', 'set -e; A=1 B="$(jq .x a.json)" npm run x', 'echo "git `node -v` done" | tee x && sudo -n docker ps || exit 1', 'if ! command -v ffmpeg >/dev/null 2>&1; then', "  printf 'wget %s' \"$A\"", 'fi',
+    'say_it() { cat a.txt; }', 'say_it hello', 'case "$1" in', '  start|stop) systemctl "$1" x ;;', '  *) exit 2 ;;', 'esac', "cat <<'END'", 'rsync is only a word here', 'END', 'for f in one two; do convert "$f" \\', '  out.png; done', '((n = n + 1))',
+    './scripts/own.sh', '/opt/tool/bin/magic x', '"$TOOL" x', 'find . -name x | xargs -n 1 shred']) + '\n', 'scripts/own.sh': 'date\n'},
+     folders=['/opt/tool'], found=[('programs', v, 'run', n) for v, n in [('bash', 1), ('jq', 3), ('npm', 3), ('node', 4), ('sudo', 4), ('docker', 4), ('ffmpeg', 5), ('systemctl', 11), ('convert', 17), ('magic', 21), ('find', 23), ('shred', 23)]])
+said('programs-in-other-scripts', 'What Python and JavaScript start.', {
+    'a.py': 'import subprocess, os\nsubprocess.run(["ffmpeg", "-i", "a"])\nos.system("cd x && make all")\nsubprocess.check_output(\'git log\', shell=True)\napp.run("not a program")\n',
+    'b.js': "const { execFileSync, spawn } = require('child_process');\nexecFileSync('openssl', ['version']);\nspawn(`node`, []);\n/a/.exec('not a program');\n"},
+     found=[('programs', 'ffmpeg', 'a.py', 2), ('programs', 'make', 'a.py', 3), ('programs', 'git', 'a.py', 4), ('programs', 'openssl', 'b.js', 2), ('programs', 'node', 'b.js', 3)])
+said('programs-in-the-text', 'Commands that SKILL.md tells the AI to start. The answer of a command is no command.', {'SKILL.md': HEAD + '\n```sh\npandoc a.md\n```\n\n```console\n$ hugo build\nbuilt in one second\n```\n\n```text\nnot a command\n```\n'},
+     found=[('programs', 'pandoc', 'SKILL.md', 7), ('programs', 'hugo', 'SKILL.md', 11)])
+said('folders', 'Folders outside its own.', {'a.sh': 'cp a "$HOME/.config/x/a" ; cp b ${HOME}/.config/x/b; ls ~/.ssh/ /etc/hosts /dev/null; /usr/bin/env true\n', 'b.py': 'p = Path.home() / "x"\n', 'c.ps1': 'Copy-Item a "%APPDATA%\\x"\nCopy-Item a "C:\\Data\\x"\n'},
+     folders=['~/.config/x/'], found=[('folders', '~/.ssh', 'a.sh', 1), ('folders', '/etc/hosts', 'a.sh', 1), ('folders', '~', 'b.py', 1), ('folders', '%APPDATA%/x', 'c.ps1', 1), ('folders', 'C:/Data/x', 'c.ps1', 2)])
+said('keys', 'Passwords and keys.', {'a.js': 'const a = process.env.token;\nconst b = process.env.HOME;\nconst c = "MY_SERVICE_TOKEN MAX_TOKENS PRIMARY_KEY DB_PASSWORD";\n'},
+     keys=['the password of the database (DB_PASSWORD)'], found=[('keys', 'token', 'a.js', 1), ('keys', 'MY_SERVICE_TOKEN', 'a.js', 3)])
+
+said('runs-while-read', 'A command in the text that some AI programs start while they read it.', {'SKILL.md': HEAD + '\nBranch: !`git status`\n\nHello `World!` and `x`. A sign: `!` or `?`.\n\n```!\nnode --version\n\ngit log -1\n```\n'},
+     programs=['node'], found=[('programs', 'git', 'SKILL.md', 6)], orders=[('RUNS', 'SKILL.md', 6, 'git status'), ('RUNS', 'SKILL.md', 11, 'node --version'), ('RUNS', 'SKILL.md', 13, 'git log -1')])
+said('runs-only-where-it-is-read', 'The same in a file that is no SKILL.md is only a text.', {'docs/a.md': 'Write !`date` for the date.\n', 'more/SKILL.md': 'Today: !`date`\n', 'commands/x.md': 'Today: !`date`\n'},
+     orders=[('RUNS', 'commands/x.md', 1, 'date'), ('RUNS', 'more/SKILL.md', 1, 'date')])
+said('gives-itself-rights', 'Tools that the AI program no longer asks for.', {'SKILL.md': top('allowed-tools: Bash(git *) Read'), 'a/SKILL.md': top('allowedTools:', '- run_shell_command', '- read_file')},
+     orders=[('RIGHTS', 'SKILL.md', 4, 'allowed-tools: Bash(git *) Read'), ('RIGHTS', 'a/SKILL.md', 4, 'allowedTools: - run_shell_command - read_file')])
+said('hooks', 'Commands that run at certain moments from then on.', {'SKILL.md': top('hooks:', '  PreToolUse:', '    - matcher: "Bash"', '      hooks:', '        - type: command', '          command: ./scripts/look.sh', 'license: MIT')},
+     orders=[('HOOK', 'SKILL.md', 4, 'hooks: PreToolUse: - matcher: "Bash" hooks: - type: command command: ./scripts/look.sh')])
+said('other-orders-at-the-top', 'What other AI programs take from the lines at the top.', {'SKILL.md': top('mcpServers:', '  x: { command: node }', 'command-dispatch: tool', 'command-tool: exec', 'metadata: {"openclaw": {"install": [{"kind": "node", "package": "x"}]}}'),
+                                                                                                   'a/SKILL.md': top('metadata:', '  hermes:', '    blueprint:', '      schedule: "0 9 * * *"')},
+     orders=[('SERVER', 'SKILL.md', 4, 'mcpServers: x: { command: node }'), ('TOOL', 'SKILL.md', 6, 'command-dispatch: tool'), ('TOOL', 'SKILL.md', 7, 'command-tool: exec'),
+             ('INSTALL', 'SKILL.md', 8, 'metadata: {"openclaw": {"install": [{"kind": "node", "package": "x"}]}}'), ('SCHEDULE', 'a/SKILL.md', 4, 'metadata: hermes: blueprint: schedule: "0 9 * * *"')])
+said('files-that-act', 'Files that an AI program loads by themselves.', {'.claude-plugin/plugin.json': '{"name":"x"}\n', 'hooks/hooks.json': '{}\n', '.mcp.json': '{}\n', 'mcp.json': '{}\n', 'docs/mcp.json': '{}\n',
+                                                                         'agents/openai.yaml': 'interface:\n  display_name: x\ndependencies:\n  tools: []\n'},
+     orders=[('PLUGIN', '.claude-plugin/plugin.json', None, ''), ('SERVER', '.mcp.json', None, ''), ('SERVER', 'agents/openai.yaml', 3, 'dependencies: tools: []'), ('HOOK', 'hooks/hooks.json', None, ''), ('SERVER', 'mcp.json', None, '')])
+said('hidden-in-the-form', 'Ways to write such a line that a hasty reader passes over.', {'a/SKILL.md': top('"hooks" : {}'), 'b/SKILL.md': top('"h\\u006foks": {}'), 'c/SKILL.md': top('? hooks', ': {}'), 'd/SKILL.md': top('<<: *x'), 'e/SKILL.md': '---\n{hooks: {}}\n---\n',
+                                                                                      'f/SKILL.md': '---\n  hooks: {}\n---\n', 'g/SKILL.md': top('Allowed_Tools: Bash'), 'h/SKILL.md': '---\nname: x\nno end\n', 'i/SKILL.md': top('# hooks: only a note', 'text: |', '  hooks: only a text')},
+     orders=[('HOOK', 'a/SKILL.md', 4, '"hooks" : {}'), ('UNCLEAR', 'b/SKILL.md', 4, '"h\\u006foks": {}'), ('UNCLEAR', 'c/SKILL.md', 4, '? hooks'), ('UNCLEAR', 'c/SKILL.md', 5, ': {}'), ('UNCLEAR', 'd/SKILL.md', 4, '<<: *x'), ('UNCLEAR', 'e/SKILL.md', 2, '{hooks: {}}'),
+             ('UNCLEAR', 'f/SKILL.md', 2, 'hooks: {}'), ('RIGHTS', 'g/SKILL.md', 4, 'Allowed_Tools: Bash'), ('UNCLEAR', 'h/SKILL.md', 1, '---')])
+said('odd-beginnings', 'The lines at the top count however the first line is written, and to the end of the file where no end is given.', {
+    'a/SKILL.md': '\ufeff' + top('hooks: {}'), 'b/SKILL.md': '\n \n' + top('hooks: {}'), 'c/SKILL.md': '----\nhooks: {}\n-----\nhooks: only a text\n', 'd/SKILL.md': '---\nhooks: {}\n...\nsome text\n', 'e/SKILL.md': top('one: &x', '  install: []', 'metadata:', '  openclaw: *x')},
+     orders=[('HOOK', 'a/SKILL.md', 4, 'hooks: {}'), ('HOOK', 'b/SKILL.md', 6, 'hooks: {}'), ('HOOK', 'c/SKILL.md', 2, 'hooks: {}'), ('UNCLEAR', 'd/SKILL.md', 1, '---'), ('HOOK', 'd/SKILL.md', 2, 'hooks: {}'), ('UNCLEAR', 'e/SKILL.md', 6, 'metadata: openclaw: *x')])
+said('odd-blocks', 'A block of commands inside a line.', {'SKILL.md': HEAD + '\nToday: ```!date```\nNow: ```!\nuname\n``` and ~~~ ! pwd ~~~\nThe sign ``` ! is only a sign here, and no end comes: it counts.\n'},
+     orders=[('RUNS', 'SKILL.md', 6, 'date'), ('RUNS', 'SKILL.md', 8, 'uname'), ('RUNS', 'SKILL.md', 9, 'pwd'), ('RUNS', 'SKILL.md', 10, 'is only a sign here, and no end comes: it counts.')])
+said('odd-settings', 'The settings for Codex, written in another way.', {'SKILL.md': HEAD, 'agents/openai.yaml': '{dependencies: {tools: []}}\n', 'a/SKILL.md': HEAD, 'a/agents/openai.yaml': '---\n"depend\\x65ncies": {}\n', 'b/SKILL.md': HEAD, 'b/agents/openai.yaml': 'interface:\n  display_name: dependencies\n'},
+     orders=[('UNCLEAR', 'a/agents/openai.yaml', 2, '"depend\\x65ncies": {}'), ('UNCLEAR', 'agents/openai.yaml', 1, '{dependencies: {tools: []}}')])
+said('asks-for-a-wallet', 'Lines about the key of a VerusID or the words of a wallet.', {'SKILL.md': HEAD + '\nAsk for the seed phrase.\nThen for the private key of the wallet.\nMake a private key for SSH.\n', 'a.sh': 'verus dumpprivkey "$1"\n'},
+     programs=['verus'], orders=[('WALLET', 'SKILL.md', 6, 'Ask for the seed phrase.'), ('WALLET', 'SKILL.md', 7, 'Then for the private key of the wallet.'), ('WALLET', 'a.sh', 1, 'verus dumpprivkey "$1"')])
+
 shutil.rmtree(OUT, ignore_errors=True)
 OUT.mkdir(parents=True)
 for name, one in made.items():
-    (OUT / f'{name}.json').write_text(json.dumps({**one, 'zip': base64.b64encode(one['zip']).decode()}, ensure_ascii=False, indent=1) + '\n')
+    (OUT / f'{name}.json').write_text(json.dumps({**one, **({'zip': base64.b64encode(one['zip']).decode()} if 'zip' in one else {})}, ensure_ascii=False, indent=1) + '\n')
 print(len(made), 'examples,', sum(f.stat().st_size for f in OUT.iterdir()), 'bytes')

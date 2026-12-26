@@ -132,6 +132,13 @@
   "requests": { "value": 600, "unit": "times", "rule": "11.4" },
   "requests-open": { "value": 300, "unit": "times", "rule": "11.4" },
   "connections-ip": { "value": 200, "unit": "chat connections", "rule": "11.4" },
-  "connections-identity": { "value": 25, "unit": "chat connections", "rule": "11.4" }
+  "connections-identity": { "value": 25, "unit": "chat connections", "rule": "11.4" },
+  "skill-packed": { "value": 20, "unit": "MB", "rule": "15.1" },
+  "skill-open": { "value": 50, "unit": "MB", "rule": "15.1" },
+  "skill-files": { "value": 500, "unit": "files", "rule": "15.1" },
+  "skill-path": { "value": 200, "unit": "bytes", "rule": "15.1" },
+  "skill-needs": { "value": 20, "unit": "entries", "rule": "15.5" },
+  "skill-need": { "value": 100, "unit": "characters", "rule": "15.5" },
+  "skill-shown": { "value": 50, "unit": "findings", "rule": "15.6" }
  }
 }

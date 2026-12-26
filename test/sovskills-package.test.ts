@@ -11,7 +11,7 @@ import { LIMITS, REFUSALS, checkFileList, compareFiles, fileList, readPackage, s
 
 const ODD = path.join(__dirname, '..', 'rules', 'odd', 'skills');
 const hashes = { sha256: (bytes: Uint8Array) => sha256(bytes) };
-const odd = fs.readdirSync(ODD).sort().map((name) => ({ name, ...JSON.parse(fs.readFileSync(path.join(ODD, name), 'utf8')) }));
+const odd = fs.readdirSync(ODD).sort().map((name) => ({ name, ...JSON.parse(fs.readFileSync(path.join(ODD, name), 'utf8')) })).filter((o) => o.zip !== undefined);
 const zipOf = (name: string) => new Uint8Array(Buffer.from(odd.find((o) => o.name === `${name}.json`).zip, 'base64'));
 const bytes = (text: string) => new TextEncoder().encode(text);
 

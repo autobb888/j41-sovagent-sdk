@@ -82,6 +82,8 @@ test('make-rules --check passes here, and names what is wrong anywhere else', (t
   };
   spoil('src/signing/messages.ts', '|I accept this job and commit', '|I accept this job, and commit', /J41-ACCEPT doesn't have the form/);
   spoil('rules/texts.json', '"state": "over"', '"state": "used"', /texts\.json isn't what the code says/);
+  spoil('rules/skills.json', '"The zip is damaged."', '"The zip is fine."', /skills\.json isn't what the code says/);
+  spoil('src/sovskills/words.ts', 'openBytes: 50 *', 'openBytes: 60 *', /skill-open is 50, and the SDK keeps to 60/);
   spoil('rules/schema.json', '"values": "each"', '"values": "many"', /schema\.json isn't what the code says/);
   spoil('rules/RULES.md', 'Junction41\'s fee is 5% of', 'Junction41\'s fee is 6% of', /fee is 5 %, and rule 5\.1 says something else/);
   spoil('rules/RULES.md', '**7.4**', '**7.9**', /7\.9 is out of order/);

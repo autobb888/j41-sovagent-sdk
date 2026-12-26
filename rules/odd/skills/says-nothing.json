@@ -1,0 +1,14 @@
+{
+ "what": "A skill that needs nothing and says so.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n\nAnswer in one sentence. Use `less` than ten words!\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [],
+ "orders": []
+}

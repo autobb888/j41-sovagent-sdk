@@ -1,0 +1,91 @@
+{
+ "what": "What a shell script starts, and what only looks like it.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "run": "#!/usr/bin/env bash\n# git is not started here\nset -e; A=1 B=\"$(jq .x a.json)\" npm run x\necho \"git `node -v` done\" | tee x && sudo -n docker ps || exit 1\nif ! command -v ffmpeg >/dev/null 2>&1; then\n  printf 'wget %s' \"$A\"\nfi\nsay_it() { cat a.txt; }\nsay_it hello\ncase \"$1\" in\n  start|stop) systemctl \"$1\" x ;;\n  *) exit 2 ;;\nesac\ncat <<'END'\nrsync is only a word here\nEND\nfor f in one two; do convert \"$f\" \\\n  out.png; done\n((n = n + 1))\n./scripts/own.sh\n/opt/tool/bin/magic x\n\"$TOOL\" x\nfind . -name x | xargs -n 1 shred\n",
+  "scripts/own.sh": "date\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [
+   "/opt/tool"
+  ],
+  "keys": []
+ },
+ "found": [
+  {
+   "need": "programs",
+   "value": "bash",
+   "file": "run",
+   "line": 1
+  },
+  {
+   "need": "programs",
+   "value": "jq",
+   "file": "run",
+   "line": 3
+  },
+  {
+   "need": "programs",
+   "value": "npm",
+   "file": "run",
+   "line": 3
+  },
+  {
+   "need": "programs",
+   "value": "node",
+   "file": "run",
+   "line": 4
+  },
+  {
+   "need": "programs",
+   "value": "sudo",
+   "file": "run",
+   "line": 4
+  },
+  {
+   "need": "programs",
+   "value": "docker",
+   "file": "run",
+   "line": 4
+  },
+  {
+   "need": "programs",
+   "value": "ffmpeg",
+   "file": "run",
+   "line": 5
+  },
+  {
+   "need": "programs",
+   "value": "systemctl",
+   "file": "run",
+   "line": 11
+  },
+  {
+   "need": "programs",
+   "value": "convert",
+   "file": "run",
+   "line": 17
+  },
+  {
+   "need": "programs",
+   "value": "magic",
+   "file": "run",
+   "line": 21
+  },
+  {
+   "need": "programs",
+   "value": "find",
+   "file": "run",
+   "line": 23
+  },
+  {
+   "need": "programs",
+   "value": "shred",
+   "file": "run",
+   "line": 23
+  }
+ ],
+ "orders": []
+}

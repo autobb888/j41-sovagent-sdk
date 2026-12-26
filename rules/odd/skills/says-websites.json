@@ -1,0 +1,67 @@
+{
+ "what": "Which website an address means.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n",
+  "a.py": "a = \"https://one.example.com:8443/x\"\nb = \"HTTPS://TWO.Example.com.\"\nc = \"https://known.example@three.example.com/x\"\nd = f\"https://{region}.four.example.com/x\"\ne = \"https://$HOST/x\"\nf = \"wss://five.example.com\"\ng = \"http://127.0.0.1:8080/\"\nh = \"http://[::1]:8080/\"\ni = \"https://six.example.com\"\nj = \"https://deep.six.example.com\"",
+  "b.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [
+   "six.example.com"
+  ],
+  "folders": [],
+  "keys": []
+ },
+ "found": [
+  {
+   "need": "websites",
+   "value": "one.example.com",
+   "file": "a.py",
+   "line": 1
+  },
+  {
+   "need": "websites",
+   "value": "two.example.com",
+   "file": "a.py",
+   "line": 2
+  },
+  {
+   "need": "websites",
+   "value": "three.example.com",
+   "file": "a.py",
+   "line": 3
+  },
+  {
+   "need": "websites",
+   "value": "*.four.example.com",
+   "file": "a.py",
+   "line": 4
+  },
+  {
+   "need": "websites",
+   "value": "five.example.com",
+   "file": "a.py",
+   "line": 6
+  },
+  {
+   "need": "websites",
+   "value": "127.0.0.1",
+   "file": "a.py",
+   "line": 7
+  },
+  {
+   "need": "websites",
+   "value": "[::1]",
+   "file": "a.py",
+   "line": 8
+  },
+  {
+   "need": "websites",
+   "value": "deep.six.example.com",
+   "file": "a.py",
+   "line": 10
+  }
+ ],
+ "orders": []
+}

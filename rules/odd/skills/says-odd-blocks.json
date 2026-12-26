@@ -1,0 +1,39 @@
+{
+ "what": "A block of commands inside a line.",
+ "texts": {
+  "SKILL.md": "---\nname: weather\ndescription: Says how the weather was. Use it when somebody asks for the weather of a day.\n---\n\nToday: ```!date```\nNow: ```!\nuname\n``` and ~~~ ! pwd ~~~\nThe sign ``` ! is only a sign here, and no end comes: it counts.\n"
+ },
+ "needs": {
+  "programs": [],
+  "websites": [],
+  "folders": [],
+  "keys": []
+ },
+ "found": [],
+ "orders": [
+  {
+   "code": "RUNS",
+   "file": "SKILL.md",
+   "line": 6,
+   "text": "date"
+  },
+  {
+   "code": "RUNS",
+   "file": "SKILL.md",
+   "line": 8,
+   "text": "uname"
+  },
+  {
+   "code": "RUNS",
+   "file": "SKILL.md",
+   "line": 9,
+   "text": "pwd"
+  },
+  {
+   "code": "RUNS",
+   "file": "SKILL.md",
+   "line": 10,
+   "text": "is only a sign here, and no end comes: it counts."
+  }
+ ]
+}
