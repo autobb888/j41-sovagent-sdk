@@ -1,6 +1,6 @@
-/** Making and checking the main account's signature of a link (src/brands/). It looks nothing up: whoever asks brings the keys. */
+/** Making and checking the main account's signature of a link (src/brands/), and checking what Junction41 signed for a brand. It looks nothing up: whoever asks brings the keys. */
 import { createHash } from 'node:crypto';
-import { buildBrandLinkText, type BrandLink, type BrandNetwork } from '../brands/form.js';
+import { buildBrandCheckedText, buildBrandLinkText, type BrandChecked, type BrandLink, type BrandNetwork } from '../brands/form.js';
 import type { KeyHolder } from '../identity/key-holder.js';
 import { identitySigned, type IdentitySignedResult, type SignerKeys } from './identity-signed.js';
 
@@ -14,6 +14,18 @@ export function brandLinkSigned(p: {
   return identitySigned({
     identity: { iaddress: p.link.brand, keys: p.keys }, text: buildBrandLinkText({ network: p.network, brand: p.link.brand, member: p.member }), signatures: p.link.signature,
     form: p.link.form === 'signdata' ? 'data' : 'message', at: p.now === undefined ? { height: p.link.height } : { now: p.now }, network: p.network,
+  });
+}
+
+/**
+ * Has Junction41 signed that it looked at this brand? `junction41`: its i-address, from your own settings and never from the value. `keys`: those
+ * that it had at the block `height`. It counts while the brand has the keys that it had at that block, up to `until`, and until Junction41 ends it.
+ */
+export function brandCheckedSigned(p: { checked: BrandChecked; brand: string; junction41: string; keys: SignerKeys; network: BrandNetwork }): IdentitySignedResult {
+  if (p.checked.by !== p.junction41) return { ok: false, why: 'WRONG_IDENTITY' };
+  return identitySigned({
+    identity: { iaddress: p.junction41, keys: p.keys }, text: buildBrandCheckedText({ network: p.network, brand: p.brand, website: p.checked.website, until: p.checked.until }),
+    signatures: p.checked.signature, form: 'data', at: { height: p.checked.height }, network: p.network,
   });
 }
 

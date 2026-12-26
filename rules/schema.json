@@ -1025,6 +1025,13 @@
    "The main account has not ended it, is not revoked, and carries no link of its own.",
    "30 blocks are on top of the one that holds it."
   ],
+  "checkCounts": [
+   "Junction41's VerusID signed it for this very VerusID, with the keys that it had at the block `height`.",
+   "The VerusID of the brand held it first in that block or up to 1,440 blocks later.",
+   "It is the newest value under brand.checked, and `until` is not over. That is a year at most.",
+   "The brand has the keys that it had at `height`, and is not revoked.",
+   "Junction41 has not ended it: with this VerusID under `ended`, or with `linksFrom`, in brand.ended on its own VerusID."
+  ],
   "values": {
    "brand.profile": {
     "v": {
@@ -1129,13 +1136,13 @@
      "keptBy": "nobody yet"
     },
     "website": {
-     "form": "https address, up to 300",
-     "what": "It names the VerusID of the brand, too.",
+     "form": "https address of a site, without a path",
+     "what": "Its `/.well-known/j41-brand.txt` names the i-address of the brand, on a line of its own.",
      "keptBy": "nobody yet"
     },
     "height": {
      "form": "a block number",
-     "what": "When it was looked at.",
+     "what": "When it was looked at: the block that the signature names.",
      "keptBy": "nobody yet"
     },
     "until": {
@@ -1145,7 +1152,7 @@
     },
     "signature": {
      "form": "base64",
-     "what": "",
+     "what": "Junction41's signature over J41-BRAND-CHECKED|v:1 (texts.json) as data, of its whole VerusID.",
      "keptBy": "nobody yet"
     }
    }

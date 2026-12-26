@@ -54,6 +54,8 @@ export const VALUES = {
   code: ['[a-z0-9_]{1,40}', 'Why, as a word.'],
   word: ['[a-z0-9_-]+', 'One of a few fixed words.'],
   network: ['verustest|verus', 'The chain, as the programs of Verus call it.'],
+  site: ['none|https://[a-z0-9.-]{3,}(?::[0-9]{1,5})?', 'The https address of a website without a path, in small letters, or none.'],
+  block: ['[1-9][0-9]*', 'The number of a block.'],
   nonce: ['[0-9A-Za-z_-]{1,128}', 'Random, and it counts once.'],
 };
 
@@ -72,7 +74,7 @@ const AGES = [
   [{ old: null, ahead: 900 }, ['J41-KEY-V2|sovguard-sig', 'J41-KEY-V2|sovguard-kem']],
   [{ old: 604800, ahead: 300 }, ['J41-FRESH']],
   [{ old: 600, ahead: 600 }, CONTRACTS],
-  [null, ['J41-BRAND-LINK|v:1', 'J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
+  [null, ['J41-BRAND-LINK|v:1', 'J41-BRAND-CHECKED|v:1', 'J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
 ];
 export function maxAgeOf(id) {
   const found = AGES.filter(([, ids]) => ids.includes(id));
@@ -370,6 +372,16 @@ export function textsOf(sdk, more, made) {
       ],
       pieces: [...v1('J41-BRAND-LINK'), field('Net', 'network'), field('Brand', 'address', 'The main account, who signs.'), field('Member', 'address', 'The other account.'), fixed("Both accounts belong to one owner, and hires between them count for nobody's rating.")],
       examples: [[{ network: 'verustest', brand: SELLER, member: BUYER }], [{ network: 'verustest', brand: BUYER, member: SELLER }]],
+    },
+    {
+      id: 'J41-BRAND-CHECKED|v:1', state: 'off', signedBy: 'Junction41', what: 'Junction41 looked at who holds this VerusID. The brand writes the signature into its own VerusID, under `brand.checked`. No program writes that key yet.',
+      builder: 'buildBrandCheckedText',
+      notes: [
+        'It is signed as data (signdata), by the whole VerusID, and the signature names its block. `brand` in schema.json says when it counts.',
+        'It says that whoever holds the VerusID was signed in at Junction41, and with a website that `/.well-known/j41-brand.txt` there names the VerusID. It says nothing about how good somebody is: show it only together with what was looked at and when.',
+      ],
+      pieces: [...v1('J41-BRAND-CHECKED'), field('Net', 'network'), field('Brand', 'address', 'The main account.'), field('Website', 'site', '`none` if none was named.'), field('Until', 'block', 'The last block for which it counts.'), fixed('Junction41 looked at who holds this VerusID, not at how good its work is.')],
+      examples: [[{ network: 'verustest', brand: SELLER, website: 'https://shop.example', until: 1900000 }], [{ network: 'verustest', brand: BUYER, until: 1900001 }]],
     },
     ...standing,
     {

@@ -381,13 +381,13 @@ export type {
 
 // Brands: one owner's accounts, linked to a main account. What stands on their VerusIDs, which links count, and the signature of one.
 export {
-  BRAND_LINK_DEEP, BRAND_LINK_LASTS, BRAND_LINK_NONE, BRAND_PROFILE_MAX_BYTES, BRAND_VALUE_MAX_BYTES, BrandError, blockOfSignature, buildBrandLinkText, endedAt, endedIn, linkCounts, linksIn,
-  readBrandChecked, readBrandEnded, readBrandLink, readBrandProfile, writeBrandEnded, writeBrandLink, writeBrandProfile,
+  BRAND_CHECK_LASTS, BRAND_LINK_DEEP, BRAND_LINK_LASTS, BRAND_LINK_NONE, BRAND_PROFILE_MAX_BYTES, BRAND_VALUE_MAX_BYTES, BrandError, blockOfSignature, buildBrandCheckedText, buildBrandLinkText, endedAt, endedIn, linkCounts, linksIn,
+  readBrandChecked, readBrandEnded, readBrandLink, readBrandProfile, writeBrandChecked, writeBrandEnded, writeBrandLink, writeBrandProfile,
 } from './brands/index.js';
 export type {
   BrandChecked, BrandEnded, BrandLink, BrandLinkForm, BrandNetwork, BrandProfile, BrandValue, DeadLink, EndedLinks, LinkTime, MemberLinks, NoLink, PlacedValue,
 } from './brands/index.js';
-export { brandLinkSigned, signBrandLink } from './signing/brand-link.js';
+export { brandCheckedSigned, brandLinkSigned, signBrandLink } from './signing/brand-link.js';
 
 // The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
 export { READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type SovguardFor, type WhoCanRead } from './readers/index.js';

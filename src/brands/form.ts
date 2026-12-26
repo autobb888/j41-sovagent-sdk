@@ -54,10 +54,13 @@ export interface BrandChecked {
   v: 1;
   /** Who checked, by i-address. */
   by: string;
+  /** Only the site, as in https://example.com: what stands behind it can change. */
   website?: string;
+  /** The block that the signature names: when it was looked at. */
   height: number;
-  /** The last block for which it counts. */
+  /** The last block for which it counts, a year later at most. */
   until: number;
+  /** Over buildBrandCheckedText as data (signdata), of the whole VerusID. */
   signature: string;
 }
 
@@ -75,6 +78,8 @@ export class BrandError extends Error {
 export const BRAND_PROFILE_MAX_BYTES = 1500;
 /** Any other value: what one value on the chain holds. */
 export const BRAND_VALUE_MAX_BYTES = 5000;
+/** What Junction41 looked at counts for so many blocks at the most, about a year. */
+export const BRAND_CHECK_LASTS = 525_600;
 /** The most keys that a VerusID can have. */
 const KEYS_MAX = 25;
 
@@ -84,6 +89,19 @@ export function buildBrandLinkText(p: { network: BrandNetwork; brand: string; me
   if (!I_ADDRESS.test(p.brand)) throw new BrandError('brand');
   if (!I_ADDRESS.test(p.member) || p.member === p.brand) throw new BrandError('member');
   return `J41-BRAND-LINK|v:1|Net:${p.network}|Brand:${p.brand}|Member:${p.member}|Both accounts belong to one owner, and hires between them count for nobody's rating.`;
+}
+
+const SITE = /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9](?::\d{1,5})?$/;
+const isSite = (v: unknown): boolean => typeof v === 'string' && v.length <= 300 && SITE.test(v);
+const isBlock = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 0xffffffff;
+
+/** What Junction41 signs when it has looked at a brand. It is for this VerusID alone, so nobody else can take it over. */
+export function buildBrandCheckedText(p: { network: BrandNetwork; brand: string; website?: string; until: number }): string {
+  if (p.network !== 'verustest' && p.network !== 'verus') throw new BrandError('network');
+  if (!I_ADDRESS.test(p.brand)) throw new BrandError('brand');
+  if (p.website !== undefined && !isSite(p.website)) throw new BrandError('website');
+  if (!isBlock(p.until)) throw new BrandError('until');
+  return `J41-BRAND-CHECKED|v:1|Net:${p.network}|Brand:${p.brand}|Website:${p.website ?? 'none'}|Until:${p.until}|Junction41 looked at who holds this VerusID, not at how good its work is.`;
 }
 
 const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
@@ -129,7 +147,7 @@ const PROFILE = shaped({
 const LINK = shaped({ v: VERSION, brand: need(ADDRESS), signature: need(text(1, 4096)), form: need(when((v) => v === 'signmessage' || v === 'signdata')) });
 /** As many as fit into one value; the next ones go into another. */
 const ENDED = shaped({ v: VERSION, linksFrom: may(BLOCK), ended: may(listed(100, shaped({ member: need(ADDRESS), height: need(BLOCK) }))) });
-const CHECKED = shaped({ v: VERSION, by: need(ADDRESS), website: may(HTTPS), height: need(BLOCK), until: need(BLOCK), signature: need(text(1, 4096)) });
+const CHECKED = shaped({ v: VERSION, by: need(ADDRESS), website: may(when(isSite)), height: need(BLOCK), until: need(BLOCK), signature: need(text(1, 4096)) });
 
 function read<T>(hex: unknown, check: Check, max = BRAND_VALUE_MAX_BYTES, more?: (value: any) => string | null): BrandValue<T> {
   if (typeof hex === 'string' && hex.length / 2 > max) return { ok: false, field: 'size' };
@@ -169,4 +187,6 @@ const saysSomething = (e: BrandEnded): string | null => (e.linksFrom === undefin
 export const readBrandEnded = (hex: unknown): BrandValue<BrandEnded> => read(hex, ENDED, undefined, saysSomething);
 export const writeBrandEnded = (ended: BrandEnded): string => write(ended, ENDED, readBrandEnded);
 
-export const readBrandChecked = (hex: unknown): BrandValue<BrandChecked> => read(hex, CHECKED);
+const checkFits = (c: BrandChecked): string | null => (blockOfSignature(c.signature, 'signdata') !== c.height ? 'signature' : c.until <= c.height || c.until > c.height + BRAND_CHECK_LASTS ? 'until' : null);
+export const readBrandChecked = (hex: unknown): BrandValue<BrandChecked> => read(hex, CHECKED, undefined, checkFits);
+export const writeBrandChecked = (checked: BrandChecked): string => write(checked, CHECKED, readBrandChecked);

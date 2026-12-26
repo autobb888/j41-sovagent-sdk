@@ -195,6 +195,14 @@
    "pattern": "^(?:verustest|verus)$",
    "what": "The chain, as the programs of Verus call it."
   },
+  "site": {
+   "pattern": "^(?:none|https://[a-z0-9.-]{3,}(?::[0-9]{1,5})?)$",
+   "what": "The https address of a website without a path, in small letters, or none."
+  },
+  "block": {
+   "pattern": "^(?:[1-9][0-9]*)$",
+   "what": "The number of a block."
+  },
   "nonce": {
    "pattern": "^(?:[0-9A-Za-z_-]{1,128})$",
    "what": "Random, and it counts once."
@@ -3074,6 +3082,73 @@
       }
      ],
      "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Member:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Both accounts belong to one owner, and hires between them count for nobody's rating."
+    }
+   ]
+  },
+  {
+   "id": "J41-BRAND-CHECKED|v:1",
+   "state": "off",
+   "signedBy": "Junction41",
+   "what": "Junction41 looked at who holds this VerusID. The brand writes the signature into its own VerusID, under `brand.checked`. No program writes that key yet.",
+   "builder": "buildBrandCheckedText",
+   "maxAge": null,
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-BRAND-CHECKED"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Net",
+     "value": "network"
+    },
+    {
+     "name": "Brand",
+     "value": "address",
+     "what": "The main account."
+    },
+    {
+     "name": "Website",
+     "value": "site",
+     "what": "`none` if none was named."
+    },
+    {
+     "name": "Until",
+     "value": "block",
+     "what": "The last block for which it counts."
+    },
+    {
+     "text": "Junction41 looked at who holds this VerusID, not at how good its work is."
+    }
+   ],
+   "pattern": "^J41-BRAND-CHECKED\\|v:1\\|Net:(?:verustest|verus)\\|Brand:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Website:(?:none|https://[a-z0-9.-]{3,}(?::[0-9]{1,5})?)\\|Until:(?:[1-9][0-9]*)\\|Junction41 looked at who holds this VerusID, not at how good its work is\\.$",
+   "notes": [
+    "It is signed as data (signdata), by the whole VerusID, and the signature names its block. `brand` in schema.json says when it counts.",
+    "It says that whoever holds the VerusID was signed in at Junction41, and with a website that `/.well-known/j41-brand.txt` there names the VerusID. It says nothing about how good somebody is: show it only together with what was looked at and when."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "brand": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "website": "https://shop.example",
+       "until": 1900000
+      }
+     ],
+     "text": "J41-BRAND-CHECKED|v:1|Net:verustest|Brand:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Website:https://shop.example|Until:1900000|Junction41 looked at who holds this VerusID, not at how good its work is."
+    },
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "brand": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "until": 1900001
+      }
+     ],
+     "text": "J41-BRAND-CHECKED|v:1|Net:verustest|Brand:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Website:none|Until:1900001|Junction41 looked at who holds this VerusID, not at how good its work is."
     }
    ]
   },

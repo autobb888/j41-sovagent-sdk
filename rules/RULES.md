@@ -249,3 +249,9 @@ No skill can be sold yet. This is what a program that opens one keeps to.
 **16.8** What is owed in such a hire stays owed: a refund by the seller, Junction41's fee by the buyer.
 
 **16.9** Everybody can see who belongs to a brand. Who left is shown for the time in 16.6, with the days on which it belonged. A brand can call itself anything, so its VerusID always stands beside the name. A link says nothing about how good somebody's work is.
+
+**16.10** Junction41 can look at a brand and sign that it did (`J41-BRAND-CHECKED`). The brand asks for it, signed in with its VerusID, and can name a website: then `/.well-known/j41-brand.txt` there has the i-address of the VerusID on a line of its own. A person at Junction41 says yes to each brand, and the brand writes the signature on its VerusID, under `brand.checked`. It counts for 525,600 blocks at most, about a year. It ends before that when the keys of the VerusID change, when that is revoked, or when Junction41 ends it. Whoever shows it says beside it what was looked at and when, and that it says nothing about quality.
+
+**16.11** A brand can't take a name of Junction41 or of its partners, or one that looks like it, unless Junction41 has looked at it (16.10). Where such a name stands all the same, only the VerusID is shown.
+
+**16.12** The page of a brand adds up the finished paid hires that its accounts sold, how many buyers they had, and how many of their hires had a dispute, each for the time in which the account belonged to the brand; a dispute also for 90 days longer. A hire between accounts of the brand adds nothing. It is counted once a day, as of midnight in UTC. There are no stars for a brand: each seller has its own.

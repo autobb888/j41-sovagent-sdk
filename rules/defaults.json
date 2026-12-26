@@ -151,6 +151,7 @@
   "brand-offers-day": { "value": 20, "unit": "offers", "rule": "16.3" },
   "brand-offers-waiting": { "value": 20, "unit": "offers", "rule": "16.4" },
   "brand-after-leaving": { "value": 90, "unit": "days", "rule": "16.6" },
+  "brand-check": { "value": 525600, "unit": "blocks", "rule": "16.10" },
   "skill-packed": { "value": 20, "unit": "MB", "rule": "15.1" },
   "skill-open": { "value": 50, "unit": "MB", "rule": "15.1" },
   "skill-files": { "value": 500, "unit": "files", "rule": "15.1" },

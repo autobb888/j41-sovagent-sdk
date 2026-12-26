@@ -141,7 +141,9 @@ const BRANDS = {
     ended: f('up to 100 of { member: i-address, height: a block number }', 'Every link with this member whose signature names this block or an earlier one is over.'),
   },
   'brand.checked': {
-    v: f('1', 'The form.'), by: f('i-address', "Junction41's VerusID."), website: f(HTTPS, 'It names the VerusID of the brand, too.'), height: f('a block number', 'When it was looked at.'), until: f('a block number', 'It counts up to this block.'), signature: f('base64', ''),
+    v: f('1', 'The form.'), by: f('i-address', "Junction41's VerusID."), website: f('https address of a site, without a path', 'Its `/.well-known/j41-brand.txt` names the i-address of the brand, on a line of its own.'),
+    height: f('a block number', 'When it was looked at: the block that the signature names.'), until: f('a block number', 'It counts up to this block.'),
+    signature: f('base64', "Junction41's signature over J41-BRAND-CHECKED|v:1 (texts.json) as data, of its whole VerusID."),
   },
 };
 /** When a link counts: src/brands/counts.ts. */
@@ -151,6 +153,15 @@ const linkRule = (sdk) => [
   'Nothing else came after it under brand.link of the member. The same two can link again, with a signature that names a later block than the one that is over.',
   'The main account has not ended it, is not revoked, and carries no link of its own.',
   `${sdk.BRAND_LINK_DEEP} blocks are on top of the one that holds it.`,
+];
+
+/** When the word of Junction41 about a brand counts. */
+const checkRule = (sdk) => [
+  "Junction41's VerusID signed it for this very VerusID, with the keys that it had at the block `height`.",
+  `The VerusID of the brand held it first in that block or up to ${sdk.BRAND_LINK_LASTS.toLocaleString('en-US')} blocks later.`,
+  'It is the newest value under brand.checked, and `until` is not over. That is a year at most.',
+  'The brand has the keys that it had at `height`, and is not revoked.',
+  'Junction41 has not ended it: with this VerusID under `ended`, or with `linksFrom`, in brand.ended on its own VerusID.',
 ];
 
 export function schemaOf(sdk) {
@@ -199,7 +210,7 @@ export function schemaOf(sdk) {
     },
     brand: {
       about: 'The values under brand.*. No account writes one yet. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does, and under brand.profile the brand has no page as long as it is the newest.',
-      linkCounts: linkRule(sdk), values: BRANDS,
+      linkCounts: linkRule(sdk), checkCounts: checkRule(sdk), values: BRANDS,
     },
   };
 }
