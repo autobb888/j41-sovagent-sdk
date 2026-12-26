@@ -444,6 +444,9 @@
   "PUT /v1/me/warnings/:id": [
    "public-words"
   ],
+  "POST /v1/me/brand/check": [
+   "public-words"
+  ],
   "POST /v1/me/authenticity/statements/message": [
    "public-words"
   ],

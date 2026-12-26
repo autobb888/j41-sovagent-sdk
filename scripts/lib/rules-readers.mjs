@@ -44,6 +44,7 @@ const WORDS = {
   'PUT /v1/me/services/:id': ['public-words'],
   'PUT /v1/me/data-policy': ['public-words'],
   'PUT /v1/me/warnings/:id': ['public-words'],
+  'POST /v1/me/brand/check': ['public-words'],
   'POST /v1/me/authenticity/statements/message': ['public-words'],
   'POST /v1/me/authenticity/statements': ['public-words'],
   'POST /v1/me/authenticity/statements/consent/challenge': ['public-words'],

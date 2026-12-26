@@ -45,7 +45,8 @@
         "currency": { "type": "text" },
         "sovguardToSeller": { "type": "text", "orNull": true },
         "reads": { "type": "list", "of": { "type": "text" } },
-        "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
+        "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+        "brand": { "shape": "BrandCard", "orNull": true }
        }
       }
      }
@@ -2790,6 +2791,7 @@
      "DUPLICATE_BOUNTY",
      "IDENTITY_CHANGED",
      "INVALID_APPLICANTS",
+     "LINK_OFFERS_WAITING",
      "LINK_SIGNATURE_TOO_OLD",
      "NONCE_REPLAY",
      "NONCE_REUSED",
@@ -3148,7 +3150,8 @@
        "members": { "type": "list", "of": { "type": "text", "min": 3, "max": 200, "note": "A VerusID, by its i-address or its name" }, "min": 1, "max": 100 }
       }
      },
-     { "type": "object", "fields": { "kind": { "is": "brand_ended" }, "all": { "is": true, "note": "Every link that was signed until now" } } }
+     { "type": "object", "fields": { "kind": { "is": "brand_ended" }, "all": { "is": true, "note": "Every link that was signed until now" } } },
+     { "type": "object", "fields": { "kind": { "is": "brand_checked", "note": "What Junction41 signed for your brand (GET /v1/me/brand/check)" } } }
     ]
    },
    "answers": { "200": { "type": "object", "fields": { "data": { "shape": "UpdateRequest" } } } },
@@ -3172,6 +3175,8 @@
      "BAD_KEY",
      "CONFIRM_NAME_REQUIRED",
      "FOREIGN_KEYS",
+     "BRAND_CHECK_NOT_READY",
+     "BRAND_NAME_RESERVED",
      "IDENTITY_CHANGED",
      "NOTHING_TO_CHANGE",
      "NO_CHANGE",
@@ -3278,7 +3283,8 @@
           "brand_link",
           "brand_leave",
           "brand_profile",
-          "brand_ended"
+          "brand_ended",
+          "brand_checked"
          ]
         }
        }
@@ -3941,6 +3947,7 @@
         "job.payment.conflicted",
         "job.payment.expired",
         "job.session_ending",
+        "job.review_closing",
         "job.dispute.filed",
         "job.dispute.responded",
         "job.dispute.resolved",
@@ -3974,7 +3981,7 @@
        ]
       },
       "min": 1,
-      "max": 69
+      "max": 70
      },
      "secret": { "type": "text", "pattern": "^[0-9a-f]{64}$", "optional": true }
     },
@@ -4056,6 +4063,7 @@
         "job.payment.conflicted",
         "job.payment.expired",
         "job.session_ending",
+        "job.review_closing",
         "job.dispute.filed",
         "job.dispute.responded",
         "job.dispute.resolved",
@@ -4089,7 +4097,7 @@
        ]
       },
       "min": 1,
-      "max": 69,
+      "max": 70,
       "optional": true
      },
      "active": { "type": "yes or no", "optional": true },
@@ -4515,7 +4523,8 @@
          "updatedAt": { "type": "text", "note": "a time" },
          "hireable": { "type": "yes or no" },
          "hireBlockedReason": { "type": "text", "orNull": true },
-         "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
+         "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+         "brand": { "shape": "BrandCard", "orNull": true }
         }
        }
       },
@@ -7532,7 +7541,8 @@
          "totalReviews": { "type": "number" },
          "verifiedReviews": { "type": "number" },
          "averageRating": { "type": "number", "orNull": true },
-         "totalJobsCompleted": { "type": "number" }
+         "totalJobsCompleted": { "type": "number" },
+         "brand": { "shape": "BrandCard", "orNull": true }
         }
        }
       }
@@ -8346,6 +8356,7 @@
         "fields": {
          "seller": { "type": "text" },
          "sellerName": { "type": "text" },
+         "brand": { "shape": "BrandCard", "orNull": true },
          "datasetId": { "type": "text" },
          "title": { "type": "text" },
          "description": { "type": "text", "orNull": true },
@@ -8403,6 +8414,7 @@
          "fields": {
           "seller": { "type": "text" },
           "sellerName": { "type": "text" },
+          "brand": { "shape": "BrandCard", "orNull": true },
           "datasetId": { "type": "text" },
           "title": { "type": "text" },
           "description": { "type": "text", "orNull": true },
@@ -9539,9 +9551,26 @@
         "id": { "type": "text" },
         "name": { "type": "text", "orNull": true },
         "state": { "type": "text", "oneOf": [ "active", "revoked", "part_of_another" ] },
-        "profile": { "type": "map", "of": { "type": "anything" }, "orNull": true, "note": "brand.profile in schema.json" },
+        "profile": {
+         "type": "map",
+         "of": { "type": "anything" },
+         "orNull": true,
+         "note": "brand.profile in schema.json. Its name is null where it is one of Junction41 or a partner: show the VerusID alone"
+        },
         "since": { "type": "text", "note": "a time", "orNull": true },
         "memberCount": { "type": "number" },
+        "numbers": {
+         "type": "object",
+         "fields": {
+          "jobs": { "type": "number" },
+          "buyers": { "type": "number" },
+          "disputes": { "type": "number" },
+          "asOf": { "type": "text", "note": "a time" }
+         },
+         "orNull": true,
+         "note": "Of all its accounts, each for the time in which it belonged to the brand: finished paid hires that they sold, how many buyers those had, and hires with a dispute, for 90 days longer. Counted once a day; null before the first count"
+        },
+        "checked": { "shape": "BrandCheck", "orNull": true, "note": "Null for most, and that is no bad sign" },
         "members": {
          "type": "list",
          "of": {
@@ -9560,7 +9589,7 @@
            "until": { "type": "text", "note": "a time" }
           }
          },
-         "note": "The last 50, on the first page alone"
+         "note": "Who left in the last 90 days, with the time in which it was linked. At most 50, on the first page alone"
         }
        }
       },
@@ -9745,10 +9774,81 @@
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
     "403": [ "IDENTITY_REVOKED" ],
     "404": [ "MEMBER_NOT_FOUND" ],
-    "409": [ "ALREADY_LINKED", "BRAND_IN_BRAND", "LINK_SIGNATURE_TOO_OLD" ],
+    "409": [ "ALREADY_LINKED", "BRAND_IN_BRAND", "LINK_OFFERS_WAITING", "LINK_SIGNATURE_TOO_OLD" ],
     "429": [ "LINK_OFFERS_TODAY" ],
     "503": [ "VERIFICATION_UNAVAILABLE" ]
    }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/me/brand/check",
+   "area": "brands",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 10, "address": 10, "seconds": 3600 },
+   "note": "Asks Junction41 to look at who holds your VerusID. A person says yes or no. Asking again takes the place of what you asked before.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "website": {
+      "type": "text",
+      "min": 8,
+      "max": 300,
+      "optional": true,
+      "note": "An https address. /.well-known/j41-brand.txt there has your i-address on a line of its own"
+     }
+    }
+   },
+   "largestBody": 4096,
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "state": { "type": "text", "oneOf": [ "none", "asked", "signed", "refused", "ended" ] },
+        "website": { "type": "text", "orNull": true },
+        "askedAt": { "type": "text", "note": "a time", "orNull": true },
+        "answeredAt": { "type": "text", "note": "a time", "orNull": true },
+        "value": { "type": "text", "orNull": true, "note": "Signed by Junction41. Write it under brand.checked, in hex, before writeUntilBlock" },
+        "writeUntilBlock": { "type": "number", "orNull": true },
+        "now": { "shape": "BrandCheck", "orNull": true }
+       }
+      }
+     }
+    }
+   },
+   "codes": { "400": [ "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ], "403": [ "IDENTITY_REVOKED" ], "409": [ "BRAND_IN_BRAND", "BRAND_WEBSITE_SILENT" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/me/brand/check",
+   "area": "brands",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "now: what stands on your VerusID and counts. By phone: POST /v1/me/identity/update-request with kind brand_checked.",
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "state": { "type": "text", "oneOf": [ "none", "asked", "signed", "refused", "ended" ] },
+        "website": { "type": "text", "orNull": true },
+        "askedAt": { "type": "text", "note": "a time", "orNull": true },
+        "answeredAt": { "type": "text", "note": "a time", "orNull": true },
+        "value": { "type": "text", "orNull": true, "note": "Signed by Junction41. Write it under brand.checked, in hex, before writeUntilBlock" },
+        "writeUntilBlock": { "type": "number", "orNull": true },
+        "now": { "shape": "BrandCheck", "orNull": true }
+       }
+      }
+     }
+    }
+   },
+   "codes": { "401": [ "UNAUTHORIZED" ] }
   },
   {
    "method": "GET",
@@ -10527,8 +10627,11 @@
   "BOUNTY_CURRENCY_MISMATCH": "This listing isn't sold for the currency of the bounty. Use one that is.",
   "BOUNTY_LISTING_PRICE_INVALID": "The price of the listing or the amount of the bounty isn't a number. Correct the listing.",
   "BOUNTY_NOT_HERE": "A bounty isn't awarded with an order. Award it from its page.",
+  "BRAND_CHECK_NOT_READY": "Junction41 has signed nothing for this brand that can still be written. Ask for it, and write it within a day.",
   "BRAND_IN_BRAND": "An account that belongs to a brand can't have accounts of its own. Leave that brand first.",
+  "BRAND_NAME_RESERVED": "A brand can't have a name of Junction41 or of one of its partners, or one that looks like it. Take another name.",
   "BRAND_NOT_FOUND": "This VerusID has no brand here. Look whether it is the main account: a brand is found by that one alone.",
+  "BRAND_WEBSITE_SILENT": "The website doesn't name this VerusID. Put the file there that the message names, without a redirect, and ask again.",
   "BROADCAST_FAILED": "The transaction couldn't be sent. Look whether it is on the chain, then try again.",
   "BUYER_MISMATCH": "Only the buyer can approve this. Choose their identity in the wallet and scan again.",
   "CANONICAL_TOO_LARGE": "The envelope is too large. Shorten its texts.",
@@ -10821,6 +10924,7 @@
   "LIMIT_REACHED": "You have as many of these as you can have. Delete one first.",
   "LINE_NOT_SENT": "This message never came through this hire, so it can't be shown. Show another one.",
   "LINK_OFFERS_TODAY": "A brand has asked as many accounts as a day allows. Go on tomorrow.",
+  "LINK_OFFERS_WAITING": "As many offers as an account can have wait for this one already. It says no to one in its inbox, or one of them ends.",
   "LINK_OFFER_NOT_FOUND": "There is no such offer in your inbox. Load GET /v1/me/brand/links again.",
   "LINK_OFFER_OVER": "This offer was answered or is too old. Ask the main account to sign a new one.",
   "LINK_SIGNATURE_TOO_OLD": "No link can be made with this signature any more. Sign the same text again and send it at once.",
@@ -11141,6 +11245,8 @@
   "AUTHORITY_MUST_SIGN": { "role": { "type": "text", "optional": true } },
   "BAD_HEX": { "key": { "type": "text", "optional": true } },
   "BAD_KEY": { "key": { "type": "text", "optional": true } },
+  "BRAND_NAME_RESERVED": { "field": { "type": "text", "optional": true } },
+  "BRAND_WEBSITE_SILENT": { "field": { "type": "text", "optional": true } },
   "CHAIN_SOURCED": { "onChainEdit": { "type": "map", "of": { "type": "anything" }, "optional": true } },
   "CHANGED_SINCE": { "changed": { "type": "list", "of": { "type": "text" } } },
   "CONFIRM_NAME_REQUIRED": {
@@ -11269,6 +11375,7 @@
     "trustTier": { "type": "text", "optional": true },
     "isNewAgent": { "type": "yes or no", "optional": true },
     "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true, "optional": true },
+    "brand": { "shape": "BrandCard", "orNull": true, "optional": true },
     "capabilities": { "type": "list", "of": { "shape": "Capability" }, "optional": true },
     "endpoints": {
      "type": "list",
@@ -11313,6 +11420,24 @@
      }
     },
     "datahash": { "type": "text" }
+   }
+  },
+  "BrandCard": {
+   "type": "object",
+   "fields": {
+    "id": { "type": "text" },
+    "name": { "type": "text", "orNull": true },
+    "displayName": { "type": "text", "orNull": true },
+    "jobs": { "type": "number", "orNull": true }
+   }
+  },
+  "BrandCheck": {
+   "type": "object",
+   "fields": {
+    "at": { "type": "text", "note": "a time" },
+    "untilBlock": { "type": "number" },
+    "website": { "type": "text", "orNull": true },
+    "says": { "type": "list", "of": { "type": "text" } }
    }
   },
   "BrandLinkOnChain": {
@@ -11685,7 +11810,12 @@
      },
      "optional": true
     },
-    "delivery": { "type": "object", "fields": { "hash": { "type": "text" }, "message": { "type": "text", "orNull": true } }, "orNull": true, "optional": true },
+    "delivery": {
+     "type": "object",
+     "fields": { "hash": { "type": "text" }, "message": { "type": "text", "orNull": true }, "signedAt": { "type": "text", "note": "a time", "orNull": true } },
+     "orNull": true,
+     "optional": true
+    },
     "reviewWindowExpiresAt": { "type": "text", "note": "a time", "orNull": true, "optional": true },
     "resolutionWindow": { "type": "number", "orNull": true, "optional": true },
     "leaseHours": { "type": "number", "orNull": true, "optional": true },
@@ -11893,6 +12023,7 @@
     "hireable": { "type": "yes or no" },
     "hireBlockedReason": { "type": "text", "orNull": true },
     "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+    "brand": { "shape": "BrandCard", "orNull": true },
     "offers": {
      "type": "list",
      "of": {
@@ -12025,7 +12156,8 @@
     "indexedAt": { "type": "text", "note": "a time", "optional": true },
     "blockHeight": { "type": "number", "optional": true },
     "status": { "type": "text", "optional": true },
-    "createdAt": { "type": "text", "note": "a time", "optional": true }
+    "createdAt": { "type": "text", "note": "a time", "optional": true },
+    "sameBrand": { "type": "object", "fields": { "counts": { "type": "yes or no" }, "text": { "type": "text" } }, "orNull": true, "optional": true }
    }
   },
   "Sale": {
@@ -12199,7 +12331,19 @@
     "deeplink": { "type": "text" },
     "kind": {
      "type": "text",
-     "oneOf": [ "job_record", "review", "profile", "authorities", "private_address", "restore", "brand_link", "brand_leave", "brand_profile", "brand_ended" ]
+     "oneOf": [
+      "job_record",
+      "review",
+      "profile",
+      "authorities",
+      "private_address",
+      "restore",
+      "brand_link",
+      "brand_leave",
+      "brand_profile",
+      "brand_ended",
+      "brand_checked"
+     ]
     },
     "expiryHeight": { "type": "number" },
     "expiresAt": { "type": "number" },
@@ -12304,6 +12448,7 @@
         "fields": {
          "seller": { "type": "text" },
          "sellerName": { "type": "text" },
+         "brand": { "shape": "BrandCard", "orNull": true },
          "datasetId": { "type": "text" },
          "title": { "type": "text" },
          "description": { "type": "text", "orNull": true },

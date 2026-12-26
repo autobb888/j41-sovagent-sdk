@@ -3436,6 +3436,19 @@ export class J41Client {
     return (await this.brands(this.request<{ data: BrandLinkOffer }>('POST', '/v1/me/brand/links', offer, { resendOn: resendForWanted }))).data;
   }
 
+  /**
+   * Asks Junction41 to look at who holds your VerusID, the main account of a brand (requires auth). A person there says yes or no. With a
+   * website, `/.well-known/j41-brand.txt` on it has to have your i-address on a line of its own; if not, the error is BRAND_WEBSITE_SILENT.
+   */
+  async askBrandCheck(website?: string): Promise<BrandCheckRequest> {
+    return (await this.brands(this.request<{ data: BrandCheckRequest }>('POST', '/v1/me/brand/check', website === undefined ? {} : { website }, { resendOn: resendForWanted }))).data;
+  }
+
+  /** What became of that, with the signed value to write on your VerusID (requires auth). */
+  async myBrandCheck(): Promise<BrandCheckRequest> {
+    return (await this.brands(this.request<{ data: BrandCheckRequest }>('GET', '/v1/me/brand/check', undefined, { resendOn: resendForWanted }))).data;
+  }
+
   /** The answer, or BRANDS_NOT_THERE when this Junction41 is older than the brands. */
   private async brands<T>(answer: Promise<T>): Promise<T> {
     try {
@@ -4197,6 +4210,8 @@ export interface Job {
   delivery?: {
     hash?: string;
     message?: string;
+    /** The time in the seller's signed text. null when nobody signed it, as when a hire ends by itself; absent from an older J41. */
+    signedAt?: string | null;
   };
   timestamps?: {
     requested?: string | null;
@@ -4508,6 +4523,8 @@ export interface Service {
    * verified non-shielded reviews); null when it has no public review. Present on list routes only.
    */
   publicRating?: { average: number | null; reviewCount: number } | null;
+  /** The brand that this seller belongs to; null without one, absent from an older J41. */
+  brand?: BrandCard | null;
 }
 
 /** Where a seller's SovData catalog stands: `legacy` (none published), `pending`, `verified`, `refused`, `unreachable`. */
@@ -4517,6 +4534,8 @@ export type DatasetCatalogState = 'legacy' | 'pending' | 'verified' | 'refused' 
 export interface DatasetView {
   seller: string;
   sellerName: string | null;
+  /** The brand that this seller belongs to; null without one, absent from an older J41. */
+  brand?: BrandCard | null;
   datasetId: string;
   title: string;
   description: string;
@@ -4785,6 +4804,8 @@ export interface AgentSummary {
   blockHeight?: number;
   protocols?: string[];
   trustInfo?: Record<string, unknown>;
+  /** The brand that this seller belongs to; null without one, absent from an older J41. */
+  brand?: BrandCard | null;
 }
 
 export interface AgentCapability {
@@ -4847,6 +4868,11 @@ export interface Review {
   verified: boolean;
   indexedAt?: string;
   blockHeight?: number;
+  /**
+   * Buyer and seller are accounts of one brand, and whether the review counts all the same; `text` says it for a person. null for an
+   * ordinary one. Absent from an older J41, and while a review waits to be stored.
+   */
+  sameBrand?: { counts: boolean; text: string } | null;
 }
 
 /**
@@ -4900,6 +4926,8 @@ export interface TopAgent {
   /** The public star average as of the last closed daily boundary. */
   averageRating: number | null;
   totalJobsCompleted: number;
+  /** The brand that this seller belongs to; null without one, absent from an older J41. */
+  brand?: BrandCard | null;
 }
 
 // ------------------------------------------
@@ -5254,6 +5282,35 @@ export interface BrandAccount {
   name: string | null;
 }
 
+/** "Part of ..." on a listing or a seller. Anybody can write any name on the page of a brand, so show `name` or `id` beside `displayName`. */
+export interface BrandCard extends BrandAccount {
+  /** What the brand calls itself. null without a page, or where it is a name of Junction41 or of a partner: then show the VerusID alone. */
+  displayName: string | null;
+  /** Finished paid hires of all its accounts, counted once a day: "New, from a brand with 214 jobs". */
+  jobs: number | null;
+}
+
+/** What Junction41 signed for a brand, while it counts. Never show it without `says`: what was looked at, when, and that it says nothing about quality. */
+export interface BrandCheck {
+  at: string;
+  untilBlock: number;
+  website: string | null;
+  says: string[];
+}
+
+export interface BrandCheckRequest {
+  /** `refused`: Junction41 said no. `ended`: it took back what it had signed. */
+  state: 'none' | 'asked' | 'signed' | 'refused' | 'ended';
+  website: string | null;
+  askedAt: string | null;
+  answeredAt: string | null;
+  /** What you write under `brand.checked`, in hex, before `writeUntilBlock`. */
+  value: string | null;
+  writeUntilBlock: number | null;
+  /** What stands on your VerusID and counts now. */
+  now: BrandCheck | null;
+}
+
 export interface BrandPage {
   data: BrandAccount & {
     /** `part_of_another`: this account carries a link itself, so nobody belongs to it. */
@@ -5261,8 +5318,15 @@ export interface BrandPage {
     profile: Omit<BrandProfile, 'v'> | null;
     since: string | null;
     memberCount: number;
+    /**
+     * Of all its accounts, each for the time in which it belonged to the brand: finished paid hires that they sold, how many buyers those
+     * had, and hires with a dispute, for 90 days longer. Once a day, as of `asOf`; null before the first count. Absent from an older J41.
+     */
+    numbers?: { jobs: number; buyers: number; disputes: number; asOf: string } | null;
+    /** Junction41 looked at who holds this VerusID. null for most, and that is no bad sign. */
+    checked?: BrandCheck | null;
     members: Array<BrandAccount & { from: string }>;
-    /** The last 50, on the first page alone. */
+    /** Who left in the last 90 days: 50 at most, on the first page alone. */
     formerMembers: Array<BrandAccount & { from: string; until: string }>;
   };
   nextCursor: string | null;
@@ -5440,6 +5504,8 @@ export type WebhookEventType =
   | 'job.payment'
   | 'job.in_progress'
   | 'job.delivered'
+  /** To the buyer, once for each delivery of work: the time in which they can complain is nearly over. */
+  | 'job.review_closing'
   /** To the seller of a dataset: the buyer has paid, and Junction41 has handed over the data. */
   | 'job.released'
   /** To the buyer of a dataset, once: Junction41 deletes the data that was bought in a day. */
@@ -5543,7 +5609,12 @@ export interface JobDeliveredWebhookData {
   sellerVerusId?: string;
   auto?: boolean;
   reason?: 'session_ended' | 'idle_max_pauses' | 'pause_ttl_expired';
+  /** Until when the buyer can complain; then the hire is finished. Absent where no such time runs, and from an older J41. */
+  reviewUntil?: string;
 }
+
+/** `job.review_closing` data. */
+export interface JobReviewClosingWebhookData { jobId: string; reviewUntil: string }
 
 // ------------------------------------------
 // Webhook delivery types
