@@ -10,7 +10,7 @@ import { WANTED } from '../src/sovdata/wanted';
 
 const ROOT = path.join(__dirname, '..');
 const read = (name: string) => JSON.parse(fs.readFileSync(path.join(ROOT, 'rules', name), 'utf8'));
-const all = (kind: ReadersKind) => { const r = whoCanRead(kind); return [r.short, ...r.more, r.can, r.cannot, ...r.others, r.kept]; };
+const all = (kind: ReadersKind) => { const r = whoCanRead(kind); return [r.short, r.aside, ...r.more, r.can, r.cannot, ...r.others, r.kept]; };
 
 test('a lock is closed only where no server of Junction41 can read it', () => {
   const closed = READERS_KINDS.filter((kind) => whoCanRead(kind).lock === 'closed');
@@ -31,7 +31,7 @@ test('the line of each thing that people do', () => {
     wanted: "Everybody can read this card, Junction41's server too",
     data: 'Junction41 can read this order, but not its data',
     computer: 'Junction41 can read this hire, and has the login to the computer',
-    model: 'Junction41 can read each call that goes through its address',
+    model: 'Junction41 can read this hire, and each call that goes through its address',
     'site-chat': "Junction41 can't read this chat",
     review: "Everybody can read this review, Junction41's server too",
     'private-review': 'The seller and Junction41 can read these words',
@@ -64,10 +64,11 @@ test('nothing is guessed', () => {
 
 test('each entry is whole, and "encrypted" never stands alone as if Junction41 could not read it', () => {
   for (const kind of READERS_KINDS) {
-    const { what, short, more, can, cannot, others, kept, always, page } = whoCanRead(kind);
+    const { what, short, aside, more, can, cannot, others, kept, always, page } = whoCanRead(kind);
     for (const line of [what, short, can]) assert.match(line, /^[A-Z].*[^.]$/, `${kind}: ${line}`);
     for (const line of [...more, ...others, always]) assert.match(line, /^[A-Z].*\.$/, `${kind}: ${line}`);
-    if (kept) assert.match(kept, /\.$/, kind);
+    for (const line of [aside, kept]) if (line) assert.match(line, /\.$/, kind);
+    assert.equal(aside !== '', kind === 'data', kind); // "but not its data" isn't all of it
     assert.ok(more.length > 0 && others.length > 0, kind);
     assert.equal(page, READERS_PAGE);
     if (whoCanRead(kind).junction41 === 'no') assert.notEqual(cannot, '', kind);

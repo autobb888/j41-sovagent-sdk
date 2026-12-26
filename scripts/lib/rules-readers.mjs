@@ -79,7 +79,7 @@ const NO_WORDS = {
 };
 
 export const readersOf = ({ READERS, SEALED_WITH_SOVGUARD, ALWAYS_SEEN, READERS_PAGE }) => ({
-  about: 'Who can read what a person writes or uploads, one entry for each thing that people do. Say it before it is sent: `short` always, and `more`, `others` and `kept` when somebody asks. `junction41`: can a server of Junction41 read it? '
+  about: 'Who can read what a person writes or uploads, one entry for each thing that people do. Say it before it is sent: `short` always, with `aside` if there is one, and `more`, `others` and `kept` when somebody asks. `junction41`: can a server of Junction41 read it? '
     + 'A closed lock belongs to "no" alone. `can` and `cannot` are what Junction41 can read and what it can\'t; an empty one means nothing. `sovguard` is a sealed hire with Junction41\'s SovGuard on for one side or both: its line takes the place of `short`, '
     + 'and that one server reads what is said in `gets`. A private note goes to the seller, so there only `seller` counts. `always` is true of everything. `addresses`: which of these goes in at which address of api.json; `noWords` are the others that take something, with the reason. '
     + 'whoCanRead(kind, {sovguard}) of the package gives the same lines.',

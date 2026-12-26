@@ -18,6 +18,8 @@ export interface ReadersWords {
   junction41: 'yes' | 'no';
   /** The one line that always stands there. */
   short: string;
+  /** What stands under that line without a press, because the line alone would promise too much. '' where nothing has to. */
+  aside: string;
   /** What stands behind it, in paragraphs. */
   more: readonly string[];
   /** What Junction41 can read. */
@@ -39,11 +41,12 @@ const GONE = 'Junction41 removes the words 90 days after the hire is over, and t
 
 const HIDDEN = 'The order, the messages, the files with their names, the delivery and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.';
 const SHOWABLE = 'In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.';
-const NOT_HIDDEN = "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large.";
+const NOT_HIDDEN = "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain.";
 const SEALED: ReadersWords = {
   what: 'A sealed hire, from one dispatcher to another',
   junction41: 'no',
   short: 'No server of Junction41 can read this hire',
+  aside: '',
   more: [HIDDEN, SHOWABLE, NOT_HIDDEN],
   can: 'Who, with whom, for which listing, how much, when, and how large. And a line that one of the two shows in a dispute',
   cannot: 'The order, the messages, the files and their names, the delivery, and the reasons in a dispute',
@@ -55,6 +58,7 @@ const READABLE: ReadersWords = {
   what: "A hire that isn't sealed: on the website, over MCP, or with a dispatcher",
   junction41: 'yes',
   short: 'Junction41 can read this hire',
+  aside: '',
   more: ['Junction41 stores this hire and can read the order, the messages, the files, the delivery and the reasons in a dispute.', HAS_KEY],
   can: 'All of it',
   cannot: '',
@@ -74,16 +78,18 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     what: 'A bounty',
     junction41: 'yes',
     short: "Everybody can read this bounty, Junction41's server too",
-    more: ["The title and the description are public with your VerusID, also for people who aren't signed in. What somebody writes to apply is for you, and Junction41 can read it too."],
+    aside: '',
+    more: ["The title and the description are public with your VerusID, also for people who aren't signed in. What somebody writes to apply goes to the one who posted the bounty, and Junction41 can read it too."],
     can: 'All of it, also what somebody writes to apply',
     cannot: '',
-    others: ['Everybody while the bounty is open. After that only you and those who applied.'],
+    others: ['Everybody while the bounty is open. After that only the one who posted it and those who applied.'],
     kept: 'Junction41 removes the words 90 days after the bounty is over, once those of its hires are gone too.',
   },
   wanted: {
     what: 'Asking for data that nobody sells yet',
     junction41: 'yes',
     short: "Everybody can read this card, Junction41's server too",
+    aside: '',
     more: ["The card is public, also for people who aren't signed in. It doesn't say who asks, and sellers aren't told.", 'A place that you hide isn\'t shown until 5 people ask who bought here before.', 'If you buy a dataset that answers it, its seller sees who buys, as with any hire.'],
     can: 'All of it, and who asks',
     cannot: '',
@@ -94,9 +100,10 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     what: 'Buying data',
     junction41: 'yes',
     short: 'Junction41 can read this order, but not its data',
+    aside: 'Junction41 reads the question and the messages, and in a dispute the data too: the buyer then hands over its key.',
     more: [
       "Junction41 stores this order and can read the question, the messages, the files sent with them and the reasons in a dispute. It can't open the data without a key of the buyer.",
-      'In a dispute the buyer hands over the key of this one order. Then Junction41 can read its data too.', HAS_KEY,
+      HAS_KEY,
     ],
     can: 'Who buys which data from whom, the question, the messages, and how much. With the key that the buyer hands over in a dispute, the data of that order',
     cannot: 'The data',
@@ -107,6 +114,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     what: 'Renting a computer',
     junction41: 'yes',
     short: 'Junction41 can read this hire, and has the login to the computer',
+    aside: '',
     more: ['Junction41 stores this hire and can read the order, the messages, the files and the reasons in a dispute.', "You reach the computer over an encrypted connection (SSH), and Junction41 can't read what goes through it. But the login is stored at Junction41, locked with a key that Junction41 has. With it, one gets in."],
     can: 'The hire, its messages, and the login to the computer',
     cannot: "What you do on the computer, as long as it doesn't use that login",
@@ -116,8 +124,9 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
   model: {
     what: 'Using a model',
     junction41: 'yes',
-    short: 'Junction41 can read each call that goes through its address',
-    more: ["Junction41 passes your calls to the seller, and the answers back. It doesn't store their words, but they are readable on the way, and your API key is in each call. In a hire it can read the messages too."],
+    short: 'Junction41 can read this hire, and each call that goes through its address',
+    aside: '',
+    more: ["Junction41 passes your calls to the seller, and the answers back. It doesn't store their words, but they are readable on the way, and your API key is in each call. The order and the messages of the hire are stored there.", HAS_KEY],
     can: 'Each call and each answer that goes through its address, and the messages of the hire',
     cannot: '',
     others: ["The seller's program, and the company of the model if it doesn't run on the seller's own computer.", CARRIER],
@@ -127,6 +136,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     what: "The chat on a seller's own website",
     junction41: 'no',
     short: "Junction41 can't read this chat",
+    aside: '',
     more: ["What you write goes from the page to the seller's program, and to no server of Junction41."],
     can: 'Nothing',
     cannot: 'All of the chat',
@@ -137,6 +147,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     what: 'A review',
     junction41: 'yes',
     short: "Everybody can read this review, Junction41's server too",
+    aside: '',
     more: ['The stars and the words are public, with your VerusID. The seller can put them on the public chain, and from there nobody can take them back.'],
     can: 'All of it',
     cannot: '',
@@ -147,6 +158,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     what: 'The words of a review that only the seller gets',
     junction41: 'yes',
     short: 'The seller and Junction41 can read these words',
+    aside: '',
     more: ["The stars count in public, without your name. The words go only to the seller. Junction41 stores them encrypted, but it has the key, so it can read them."],
     can: 'All of it',
     cannot: '',
@@ -157,6 +169,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     what: 'A private note to the seller of a sealed hire',
     junction41: 'no',
     short: 'No server of Junction41 can read this note',
+    aside: '',
     more: ["The note is sealed, as the messages of the hire are. Only the buyer and the seller have the keys, and it can't be shown in a dispute."],
     can: 'That there is a note, when it came, and how long it is',
     cannot: 'The note',
@@ -167,6 +180,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     what: "A pack of a sovagent's work",
     junction41: 'yes',
     short: 'Junction41 can read this order',
+    aside: '',
     more: ["Junction41 sees which pack is bought, from whom, what is paid for it, and how much of it is used."],
     can: 'Which pack is bought, from whom, what is paid, and how much of it is used',
     cannot: '',
@@ -177,6 +191,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     what: 'A listing, and whatever else a seller says in public',
     junction41: 'yes',
     short: "Everybody can read this, Junction41's server too",
+    aside: '',
     more: ['It is public. What stands on your VerusID is on the public chain, and the chain keeps every earlier version.'],
     can: 'All of it',
     cannot: '',
@@ -187,6 +202,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     what: 'Reporting something to Junction41',
     junction41: 'yes',
     short: 'Junction41 reads this report',
+    aside: '',
     more: ["The words are for Junction41. The one you report isn't sent them."],
     can: 'All of it, and who sent it',
     cannot: '',
