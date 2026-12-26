@@ -68,21 +68,22 @@ export class OfferError extends Error {
 export const OFFER_MAX_BYTES = 5000;
 const MAX_AMOUNT = 1_000_000;
 
-type Check = (value: any, at: string) => string | null;
+// The checks from here to `listed`, `unknownIn`, `ordered` and `hexOf` are for src/brands/form.ts as well; index.ts doesn't give them out.
+export type Check = (value: any, at: string) => string | null;
 interface Field { check: Check; needed?: boolean }
 type Shape = Readonly<Record<string, Field>>;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const when = (fits: (v: any) => boolean): Check => (v, at) => (fits(v) ? null : at);
-const whole = (min: number, max: number) => when((v) => Number.isSafeInteger(v) && v >= min && v <= max);
+export const when = (fits: (v: any) => boolean): Check => (v, at) => (fits(v) ? null : at);
+export const whole = (min: number, max: number) => when((v) => Number.isSafeInteger(v) && v >= min && v <= max);
 const oneOf = (...words: string[]) => when((v) => words.includes(v));
-const matching = (form: RegExp) => when((v) => typeof v === 'string' && form.test(v));
+export const matching = (form: RegExp) => when((v) => typeof v === 'string' && form.test(v));
 /** Control characters, other line ends, and those that turn the direction of a text: with them one thing reads as another. */
 const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/;
 /** Something that a person sees: no blank, nothing without a width. */
 const SEEN = /[^\s\p{Cf}\u115f\u1160\u2800\u3164\uffa0]/u;
 /** Words for people. Characters as Junction41 counts them: an emoji is one. A line break (\n) only where `isLine` is false. */
-const text = (min: number, max: number, isLine = true) => when((v) => typeof v === 'string' && [...v].length >= min && [...v].length <= max
+export const text = (min: number, max: number, isLine = true) => when((v) => typeof v === 'string' && [...v].length >= min && [...v].length <= max
   && !HIDDEN.test(isLine ? v : v.replace(/\n/g, '')) && !/[\ud800-\udfff]/u.test(v) && (v === '' || SEEN.test(v)));
 const list = (max: number, each: Check, min = 0): Check => (v, at) => {
   if (!Array.isArray(v) || v.length < min || v.length > max) return at;
@@ -92,12 +93,12 @@ const list = (max: number, each: Check, min = 0): Check => (v, at) => {
   }
   return null;
 };
-const need = (check: Check): Field => ({ check, needed: true });
-const may = (check: Check): Field => ({ check });
+export const need = (check: Check): Field => ({ check, needed: true });
+export const may = (check: Check): Field => ({ check });
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
-const I_ADDRESS = /^i[1-9A-HJ-NP-Za-km-z]{33}$/;
-const HASH = /^[0-9a-f]{64}$/;
+export const I_ADDRESS = /^i[1-9A-HJ-NP-Za-km-z]{33}$/;
+export const HASH = /^[0-9a-f]{64}$/;
 /** A name, never an address and never with @: else one currency would have several. The addresses are in rules/defaults.json. */
 const currency = when((v) => typeof v === 'string' && v.length <= 20 && !I_ADDRESS.test(v) && /^[^\s\\/:*?"<>|@.]+(?:\.[^\s\\/:*?"<>|@.]+)*$/.test(v) && /^[\x21-\x7e]+$/.test(v));
 /** Text, because a number can read differently in two programs. */
@@ -113,7 +114,7 @@ const minutesIn = (length: unknown): number | null => {
 const length = (least: number) => when((v) => (minutesIn(v) ?? 0) >= least);
 
 /** An object with these fields, in this order. What it has beside them is allowed, and named by unknownIn. */
-const shaped = (shape: Shape): Check => Object.assign((v: any, at: string) => {
+export const shaped = (shape: Shape): Check => Object.assign((v: any, at: string) => {
   if (!isObject(v)) return at || 'form';
   for (const [name, { check, needed }] of Object.entries(shape)) {
     const here = at ? `${at}.${name}` : name;
@@ -124,7 +125,7 @@ const shaped = (shape: Shape): Check => Object.assign((v: any, at: string) => {
   }
   return null;
 }, { shape });
-const listed = (max: number, each: Check, min = 0): Check => Object.assign(list(max, each, min), { each });
+export const listed = (max: number, each: Check, min = 0): Check => Object.assign(list(max, each, min), { each });
 
 const PRICE = shaped({ currency: need(currency), amount: need(amount(8)) });
 const PACK = shaped({
@@ -190,7 +191,7 @@ function together(o: any): string | null {
 
 type WithShape = Check & { shape?: Shape; each?: WithShape };
 
-function unknownIn(v: any, check: WithShape, at = ''): string[] {
+export function unknownIn(v: any, check: WithShape, at = ''): string[] {
   if (check.each) return (v as unknown[]).flatMap((x, i) => unknownIn(x, check.each!, `${at}[${i}]`));
   if (!check.shape) return [];
   return Object.keys(v).flatMap((name) => {
@@ -201,7 +202,7 @@ function unknownIn(v: any, check: WithShape, at = ''): string[] {
 }
 
 /** The same, with the known fields first and in their order. */
-function ordered(v: any, check: WithShape): any {
+export function ordered(v: any, check: WithShape): any {
   if (check.each) return v.map((x: unknown) => ordered(x, check.each!));
   if (!check.shape) return v;
   const known = Object.entries(check.shape).filter(([name]) => Object.hasOwn(v, name)).map(([name, f]) => [name, ordered(v[name], f.check)]);
@@ -211,7 +212,7 @@ function ordered(v: any, check: WithShape): any {
 const HEX = /^(?:[0-9a-fA-F]{2})*$/;
 const bytesOf = (hex: unknown): Uint8Array | null =>
   (typeof hex === 'string' && HEX.test(hex) ? Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16)) : null);
-const hexOf = (bytes: Uint8Array): string => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+export const hexOf = (bytes: Uint8Array): string => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
 /** What a value says as JSON, however it is written, or undefined. A name that stands twice says its last value. */
 export function anyJsonIn(hex: unknown): { value: unknown; said: string } | undefined {

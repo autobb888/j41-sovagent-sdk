@@ -191,6 +191,10 @@
    "pattern": "^(?:[a-z0-9_-]+)$",
    "what": "One of a few fixed words."
   },
+  "network": {
+   "pattern": "^(?:verustest|verus)$",
+   "what": "The chain, as the programs of Verus call it."
+  },
   "nonce": {
    "pattern": "^(?:[0-9A-Za-z_-]{1,128})$",
    "what": "Random, and it counts once."
@@ -3009,6 +3013,67 @@
       }
      ],
      "text": "J41-FRESH|iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|4|1766469600"
+    }
+   ]
+  },
+  {
+   "id": "J41-BRAND-LINK|v:1",
+   "state": "off",
+   "signedBy": "the main account of a brand",
+   "what": "Another account belongs to the same owner. That account says yes by writing the signature into its own VerusID, under `brand.link`. No program writes that key yet.",
+   "builder": "buildBrandLinkText",
+   "maxAge": null,
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-BRAND-LINK"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Net",
+     "value": "network"
+    },
+    {
+     "name": "Brand",
+     "value": "address",
+     "what": "The main account, who signs."
+    },
+    {
+     "name": "Member",
+     "value": "address",
+     "what": "The other account."
+    },
+    {
+     "text": "Both accounts belong to one owner, and hires between them count for nobody's rating."
+    }
+   ],
+   "pattern": "^J41-BRAND-LINK\\|v:1\\|Net:(?:verustest|verus)\\|Brand:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Member:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Both accounts belong to one owner, and hires between them count for nobody's rating\\.$",
+   "notes": [
+    "It has no time. The signature names its block, and it has to stand on the VerusID of the member within a day of it. `brand` in schema.json says when a link counts.",
+    "Only a signature of the whole VerusID counts, by a node (signmessage) or as data (signdata). It holds as many keys as the main account asks for."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "brand": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "member": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x"
+      }
+     ],
+     "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Member:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Both accounts belong to one owner, and hires between them count for nobody's rating."
+    },
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "brand": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "member": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW"
+      }
+     ],
+     "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Member:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Both accounts belong to one owner, and hires between them count for nobody's rating."
     }
    ]
   },

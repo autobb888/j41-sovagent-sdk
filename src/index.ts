@@ -378,6 +378,16 @@ export type {
   Coin, CountingOffer, Offer, OfferKind, OfferPack, OfferPrice, OfferPromises, OfferRead, OffersNow, OfferValue, PriceNow, Term, Terms, TermsDefaults, TermsForm,
 } from './offers/index.js';
 
+// Brands: one owner's accounts, linked to a main account. What stands on their VerusIDs, which links count, and the signature of one.
+export {
+  BRAND_LINK_DEEP, BRAND_LINK_LASTS, BRAND_LINK_NONE, BRAND_PROFILE_MAX_BYTES, BRAND_VALUE_MAX_BYTES, BrandError, blockOfSignature, buildBrandLinkText, endedAt, endedIn, linkCounts, linksIn,
+  readBrandChecked, readBrandEnded, readBrandLink, readBrandProfile, writeBrandEnded, writeBrandLink, writeBrandProfile,
+} from './brands/index.js';
+export type {
+  BrandChecked, BrandEnded, BrandLink, BrandLinkForm, BrandNetwork, BrandProfile, BrandValue, DeadLink, EndedLinks, LinkTime, MemberLinks, NoLink, PlacedValue,
+} from './brands/index.js';
+export { brandLinkSigned, signBrandLink } from './signing/brand-link.js';
+
 // The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
 export { READS_STEPS, checkedAnswer, checkedMore, stepWords, type SignedStep, type SteppedJob } from './hires/steps.js';
 export { READS_HIRE, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';

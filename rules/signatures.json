@@ -758,6 +758,96 @@
    "says": "ok"
   },
   {
+   "what": "A brand's link on the chain, signed by both keys that the main account asks for (signmessage).",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn|Member:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Both accounts belong to one owner, and hires between them count for nobody's rating.",
+   "signatures": "AbA1FQACQR+23uWxJzii0T2KawTHINgZEAOiOm5l7tYRKlPMFlGkKBhYHTM67XRTPLZGkV+ZYLZ3fEVGKyQGk4v5kievQBAMQR8rsw6bL1UT8+ZKoE6RPIFPw0Fwle4ZbDZodgDrlAFY6jDA/tPEYhlKX0XN6Y6d9ynSgTiaQHNQu6OM/u0aDpPv",
+   "form": "message",
+   "at": {
+    "height": 1390000
+   },
+   "says": "ok"
+  },
+  {
+   "what": "The same with two of three keys, signed as data.",
+   "identity": {
+    "iaddress": "iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha",
+    "keys": {
+     "iaddress": "iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7",
+      "RRCwm8TY9NB8o658ksmucf3Yc6V6Dp52nf"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha|Member:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Both accounts belong to one owner, and hires between them count for nobody's rating.",
+   "signatures": "AgWwNRUAAkEgjqzzMqDUk5pz1fZaVJYuY0YesJrH6lLn2G1VN5RtYa1VKWF2/gA2B35jryIk4G0nhcFeUptvF6LPUALsG1Cr2UEgHMNSFJhLOHZrk5+wg3Qnav04xLQeMIQ40QeUciPhCCNOALDkhR6mI10htErcxOUPSD4mJu9OSWybGl4F8d6iQQ==",
+   "form": "data",
+   "at": {
+    "height": 1390000
+   },
+   "says": "ok"
+  },
+  {
+   "what": "The same with one key where two are asked for.",
+   "identity": {
+    "iaddress": "iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha",
+    "keys": {
+     "iaddress": "iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7",
+      "RRCwm8TY9NB8o658ksmucf3Yc6V6Dp52nf"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha|Member:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Both accounts belong to one owner, and hires between them count for nobody's rating.",
+   "signatures": "AgWwNRUAAUEgjqzzMqDUk5pz1fZaVJYuY0YesJrH6lLn2G1VN5RtYa1VKWF2/gA2B35jryIk4G0nhcFeUptvF6LPUALsG1Cr2Q==",
+   "form": "data",
+   "at": {
+    "height": 1390000
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
+   "what": "The same signature under a link with another member.",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn|Member:iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha|Both accounts belong to one owner, and hires between them count for nobody's rating.",
+   "signatures": "AbA1FQACQR+23uWxJzii0T2KawTHINgZEAOiOm5l7tYRKlPMFlGkKBhYHTM67XRTPLZGkV+ZYLZ3fEVGKyQGk4v5kievQBAMQR8rsw6bL1UT8+ZKoE6RPIFPw0Fwle4ZbDZodgDrlAFY6jDA/tPEYhlKX0XN6Y6d9ynSgTiaQHNQu6OM/u0aDpPv",
+   "form": "message",
+   "at": {
+    "height": 1390000
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
    "what": "On the chain: the signature names another block.",
    "identity": {
     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",

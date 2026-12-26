@@ -35,10 +35,10 @@ const KEYS = {
   'listing.keybinding': ['not decided', 'Kept for sealing keys that come with a listing.', LATER],
   'listing.access': ['not decided', 'Kept for who may hire.', LATER],
   'listing.host': ['not decided', "Kept for a seller who runs somebody else's sovagent.", LATER],
-  'brand.profile': ['not decided', 'Kept for the page of a brand.', LATER],
-  'brand.link': ['not decided', 'Kept for which sellers belong to a brand.', LATER],
-  'brand.ended': ['not decided', 'Kept for what ended.', LATER],
-  'brand.checked': ['not decided', 'Kept for what was checked.', LATER],
+  'brand.profile': ['compact JSON, plain hex', "The page of a brand, on its main account, as in `brand.profile` below: at most 1,500 bytes. The newest value counts. It says who they are; the VerusID beside it says that it is they.", LATER],
+  'brand.link': ['compact JSON, plain hex', 'On every other account of the same owner: the main account and its signature, as in `brand.link` below. The newest value counts. The text null ends it, and any other link does too. A signature that something else came after is over for good, also when it is written again.', LATER],
+  'brand.ended': ['compact JSON, plain hex', 'On the main account: which links it has ended, as in `brand.ended` below. All values that were ever written add up. A block above that of the update itself does not count.', LATER],
+  'brand.checked': ['compact JSON, plain hex', "On the main account: what Junction41 looked at, with the signature of its VerusID, as in `brand.checked` below. It says nothing of quality.", LATER],
   'terms.dispute': ['JSON', 'What the seller wants to happen in a dispute. Older setups wrote it without asking, so it binds nobody.', NOBODY],
   'terms.session': ['JSON', 'Limits of a session: duration, tokenLimit, imageLimit, messageLimit, maxFileSize, allowedFileTypes.', NOBODY],
   'terms.policy': ['JSON', 'datapolicy, trustlevel, disputeresolution, kind. Older setups wrote them without asking, so all but kind bind nobody.', 'Junction41, for kind; the rest nobody'],
@@ -123,6 +123,36 @@ const OFFER = {
   'skill.catalog': f('64 hex digits', 'Kept until skills can be sold.'),
 };
 
+/** The values under brand.*, all four in the form of an offer. The code that reads and writes them is src/brands/. */
+const HTTPS = 'https address, up to 300';
+const BRANDS = {
+  'brand.profile': {
+    v: f('1', 'The form.'), name: f('text, 1 to 64', 'The name of the brand. Anybody can write any name, so the VerusID stands beside it.'), tagline: f('text, up to 120', ''), about: f('text, up to 2,000, may have \\n', ''),
+    logo: f(`{ url: ${HTTPS}, sha256 }`, 'Nobody shows it yet.'), website: f(HTTPS, ''), contact: f('text, up to 120', ''), links: f(`up to 8 of { kind: a-z, 0-9 and -, up to 20; url: ${HTTPS} }`, ''),
+    languages: f('up to 10, as en or pt-BR, each once', ''), featured: f('up to 6 i-addresses, each once', 'Linked accounts to show first.'),
+  },
+  'brand.link': {
+    v: f('1', 'The form.'), brand: f('i-address', 'The main account.'),
+    signature: f('base64', "The main account's signature over J41-BRAND-LINK|v:1 (texts.json), of its whole VerusID: it names its block and holds as many keys as the VerusID asks for. One of a single key by itself (65 bytes) names no block and is refused."),
+    form: f('signmessage or signdata', 'How it was signed: by a node over the text, or over its SHA-256 as data, as a phone and a program do it.'),
+  },
+  'brand.ended': {
+    v: f('1', 'The form.'), linksFrom: f('a block number', 'Every link whose signature names an earlier block is over, with every member.'),
+    ended: f('up to 100 of { member: i-address, height: a block number }', 'Every link with this member whose signature names this block or an earlier one is over.'),
+  },
+  'brand.checked': {
+    v: f('1', 'The form.'), by: f('i-address', "Junction41's VerusID."), website: f(HTTPS, 'It names the VerusID of the brand, too.'), height: f('a block number', 'When it was looked at.'), until: f('a block number', 'It counts up to this block.'), signature: f('base64', ''),
+  },
+};
+/** When a link counts: src/brands/counts.ts. */
+const linkRule = (sdk) => [
+  'The main account signed it, with the keys that it had at the block that the signature names.',
+  `The member's VerusID held it first in that block or up to ${sdk.BRAND_LINK_LASTS.toLocaleString('en-US')} blocks later. Before that block it is worth nothing.`,
+  'Nothing else came after it under brand.link of the member. The same two can link again, with a signature that names a later block than the one that is over.',
+  'The main account has not ended it, is not revoked, and carries no link of its own.',
+  `${sdk.BRAND_LINK_DEEP} blocks are on top of the one that holds it.`,
+];
+
 export function schemaOf(sdk) {
   const used = new Set();
   const keys = sdk.KEY_ROWS.map((row) => {
@@ -166,6 +196,10 @@ export function schemaOf(sdk) {
       words: 'Texts for people (names, text, category, units, lists of texts) have no control characters, no other line ends and none that turn the direction of a text (U+061C, U+200E, U+200F, U+2028 to U+202E, U+2066 to U+2069). Only `text` can have \\n. One that is not empty has something to see.',
       currency: "A currency has its name, up to 20 characters without @, in capitals or not. Its address is refused here: `currencies` in defaults.json has both.",
       fields: OFFER,
+    },
+    brand: {
+      about: 'The values under brand.*. No account writes one yet. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does.',
+      linkCounts: linkRule(sdk), values: BRANDS,
     },
   };
 }
