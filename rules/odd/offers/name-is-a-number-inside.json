@@ -1,0 +1,8 @@
+{
+  "what": "The same inside of another field, also of one that nobody knows.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"},\"later\":[{\"0\":\"x\"}]}",
+  "read": {
+    "refused": true,
+    "field": "form"
+  }
+}

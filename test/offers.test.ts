@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as sdk from '../src/index.js';
 import {
-  OFFER_KINDS, OFFER_MAX_BYTES, OfferError, TERMS_FORMS, addUp, offerHash, offerMinutes, readOffer, readSince, termsLines, termsOf, writeOffer,
+  OFFER_KINDS, OFFER_MAX_BYTES, OfferError, TERMS_FORMS, addUp, lengthWords, newWord, offerHash, offerMinutes, priceNow, readOffer, readSince, sinceNow, termsLines, termsOf, writeOffer,
   type Offer, type TermsDefaults,
 } from '../src/offers/index.js';
 
@@ -17,7 +17,8 @@ const ODD = path.join(ROOT, 'rules', 'odd', 'offers');
 const hex = (text: string) => Buffer.from(text, 'utf8').toString('hex');
 const text = (value: string) => Buffer.from(value, 'hex').toString('utf8');
 const odd = fs.readdirSync(ODD).sort().map((name) => ({ name, ...JSON.parse(fs.readFileSync(path.join(ODD, name), 'utf8')) }));
-const PAGE: Offer = { v: 1, id: 'page', name: 'A page', status: 'active', price: [{ currency: 'VRSCTEST', amount: '0.5' }], agent: { hours: 4 } };
+const COIN = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules', 'defaults.json'), 'utf8')).currencies[0];
+const PAGE: Offer = { v: 1, id: 'page', name: 'A page', status: 'active', price: [{ currency: 'VRSCTEST', amount: '0.5' }], agent: { length: '240m' } };
 const DATA: Offer = { v: 1, id: 'weather', name: 'Weather', status: 'active', data: { catalog: 'ab'.repeat(32) } };
 const FULL: Offer = {
   v: 1, id: 'page-1', name: 'Eine Seite für dich 🌍', text: 'One page.\nWith two lines.', category: 'writing', status: 'active',
@@ -25,7 +26,7 @@ const FULL: Offer = {
   terms: { refundPercent: 50, refundHours: 96, complainHours: 48, rework: 1, away: 'time', stopped: 'unused' },
   packs: [{ id: 'fifty', name: '50 questions', unit: 'question', units: 50, days: 30, price: { currency: 'VRSCTEST', amount: '5' } }],
   hosting: { open: true, cut: 20, approval: 'auto' }, contract: { pass: true },
-  agent: { hours: 1.5, type: 'autonomous', models: ['m-1'], can: ['write'], speaks: ['en'], extensionPercent: 5 },
+  agent: { length: '90m', type: 'autonomous', models: ['m-1'], can: ['write'], speaks: ['en'], extensionPercent: 5 },
 };
 
 for (const one of odd.filter((o) => o.read)) {
@@ -33,6 +34,7 @@ for (const one of odd.filter((o) => o.read)) {
     const read = readOffer(hex(one.text));
     assert.deepEqual(read.ok ? { ok: true, unknown: read.unknown } : { refused: read.refused, field: read.field }, one.read);
     if (read.ok) assert.deepEqual(read.offer, JSON.parse(one.text));
+    if (one.hire) assert.deepEqual(read.ok && priceNow(read.offer, COIN), one.hire);
   });
 }
 
@@ -46,7 +48,8 @@ for (const one of odd.filter((o) => o.counts)) {
 }
 
 test('there is an example for each thing that a seller can get wrong, and no other file in the folder', () => {
-  assert.ok(odd.length >= 32);
+  assert.ok(odd.length >= 68);
+  assert.deepEqual([...new Set(odd.filter((o) => o.name.startsWith('right-')).map((o) => OFFER_KINDS.find((kind) => kind in JSON.parse(o.text))))].sort(), ['agent', 'compute', 'data', 'model']);
   assert.deepEqual(odd.filter((o) => !!o.read === !!o.counts), []);
 });
 
@@ -95,18 +98,87 @@ test('one that writes a name of every object is not taken for the field', () => 
 test('the length of a hire', () => {
   assert.equal(offerMinutes(FULL), 90);
   assert.equal(offerMinutes(DATA), null);
-  const compute = (period: string) => readOffer(hex(JSON.stringify({ v: 1, id: 'gpu', name: 'A computer', status: 'active', price: PAGE.price, compute: { period } })));
-  for (const [period, minutes] of [['60m', 60], ['24h', 1440], ['7d', 10080]] as const) {
-    const read = compute(period);
-    assert.equal(read.ok && offerMinutes(read.offer), minutes, period);
+  const read = (kind: 'agent' | 'compute', length: unknown) => {
+    const one = readOffer(hex(JSON.stringify({ v: 1, id: 'one', name: 'One of them', status: 'active', price: PAGE.price, [kind]: { length } })));
+    return one.ok ? offerMinutes(one.offer) : one.field;
+  };
+  for (const [kind, least] of [['agent', 60], ['compute', 1]] as const) {
+    for (const minutes of [least, 100, 10080]) assert.equal(read(kind, `${minutes}m`), minutes, `${kind} ${minutes}m`);
+    for (const wrong of [`${least - 1}m`, '10081m', '060m', '90', '90M', '1.5h', '4h', '2d', ' 90m', '90m ', '-90m', '9e1m', '', 90, null]) assert.equal(read(kind, wrong), `${kind}.length`, `${kind} ${wrong}`);
   }
-  for (const period of ['59m', '8d', '0h', '1.5h', '1w', '']) assert.deepEqual(compute(period), { ok: false, refused: true, field: 'compute.period' }, period);
+  assert.deepEqual([1, 45, 60, 90, 100, 240, 1440, 10080].map(lengthWords), ['1 minute', '45 minutes', '1 hour', '1.5 hours', '1 hour 40 minutes', '4 hours', '24 hours', '7 days']);
 });
 
 test('listing.since is a block number and nothing else', () => {
   assert.equal(readSince(hex('1234567')), 1234567);
   for (const wrong of ['0', '-1', '1.5', '"12"', '1e3', '0012', 'null', '']) assert.equal(readSince(hex(wrong)), null, wrong);
   assert.equal(readSince(undefined), null);
+  const v = (text: string, height?: number | null) => ({ value: hex(text), height });
+  assert.equal(sinceNow([]), undefined, 'never written: nothing is cut off');
+  assert.equal(sinceNow([v('250', 100)]), 250);
+  assert.equal(sinceNow([v('900', 300), v('250', 100)]), 900, 'the newest by its block');
+  assert.equal(sinceNow([v('250', 100), v('900', null)]), 250, 'one that waits for a block');
+  assert.equal(sinceNow([v('250', 100), v('"900"', 300)]), null, 'the newest cannot be read: the one before does not come back');
+});
+
+test('addUp goes by the blocks, and asks for them where they matter', () => {
+  const one = (name: string) => writeOffer({ ...PAGE, name });
+  const names = (now: ReturnType<typeof addUp>) => now.offers.map((o) => o.offer?.name);
+  assert.deepEqual(names(addUp([one('first'), one('second')])), ['second'], 'without blocks: the order in which they are given');
+  assert.deepEqual(names(addUp([{ value: one('first'), height: 7 }, { value: one('second'), height: 7 }])), ['second'], 'the last of one update');
+  assert.throws(() => addUp([one('first')], 250), /block/);
+  assert.throws(() => addUp([{ value: one('first') }], 250), /block/);
+  assert.throws(() => addUp([one('first'), { value: one('second'), height: 7 }]), /block/);
+  for (const height of ['200', 1.5, NaN]) assert.throws(() => addUp([{ value: one('first'), height: height as number }]), /block/, String(height));
+  assert.deepEqual(names(addUp([{ value: one('first'), height: 300 }, { value: one('second'), height: 0 }, { value: one('third'), height: -1 }])), ['first'], 'not in a block yet');
+  for (const since of [null, 0, NaN, -1, 1.5, '250' as unknown as number]) assert.deepEqual(addUp([{ value: one('first'), height: 300 }], since), { offers: [], unreadable: [] }, String(since));
+  const long = hex(JSON.stringify({ ...PAGE, later: 'x'.repeat(OFFER_MAX_BYTES) }));
+  assert.deepEqual(addUp([{ value: one('first'), height: 100 }, { value: long, height: 200 }]).offers, [{ id: 'page', hex: long, offer: null, field: 'size' }]);
+  assert.deepEqual(addUp([{ value: one('first'), height: 100 }, { value: hex('{"id":7}'), height: 200 }, { value: 'zz', height: 200 }]).unreadable, [hex('{"id":7}'), 'zz']);
+});
+
+test('an id that changed its kind comes back with the first kind alone', () => {
+  const data = writeOffer({ ...DATA, id: 'page' });
+  const now = (...values: string[]) => addUp(values).offers.map((o) => o.offer?.name ?? (o as { field: string }).field);
+  assert.deepEqual(now(writeOffer(PAGE), data), ['kind']);
+  assert.deepEqual(now(writeOffer(PAGE), data, data), ['kind']);
+  assert.deepEqual(now(writeOffer(PAGE), data, writeOffer(PAGE)), ['A page']);
+  assert.deepEqual(now(data, writeOffer(PAGE)), ['kind']);
+});
+
+test('words that a person reads have no control or direction characters, and something to see', () => {
+  const name = (name: string) => { const read = readOffer(hex(JSON.stringify({ ...PAGE, name }))); return read.ok || read.field; };
+  for (const good of ['A page', 'Eine Seite für dich 🌍', 'صفحة ويب', '👩‍💻 work']) assert.equal(name(good), true, good);
+  for (const wrong of ['A\npage', 'A\tpage', 'A\u0085page', 'A\u2028page', 'A\u200fpage', 'A\u2066page', '\u200b\u200b\u200b', '\u3164\u3164\u3164', '\u00a0\u00a0\u00a0']) assert.equal(name(wrong), 'name', JSON.stringify(wrong));
+  const text = (text: string) => { const read = readOffer(hex(JSON.stringify({ ...PAGE, text }))); return read.ok || read.field; };
+  assert.equal(text(''), true);
+  assert.equal(text('One.\nTwo.'), true);
+  for (const wrong of ['  ', '\n', 'One.\r\nTwo.', 'One\u202etwo']) assert.equal(text(wrong), 'text', JSON.stringify(wrong));
+});
+
+test('the price that counts is the one in the coin of the chain', () => {
+  const costs = (price: Offer['price'], more = {}) => priceNow({ ...PAGE, price, ...more } as Offer, COIN);
+  assert.deepEqual(costs([{ currency: 'vrsctest', amount: '3' }]), { isForHire: true, least: '3' });
+  assert.deepEqual(costs([{ currency: 'VRSC', amount: '3' }]), { isForHire: true, least: '3' }, 'the name that older listings use');
+  const model = (currency: string, price?: Offer['price']) => priceNow({ v: 1, id: 'm', name: 'A model', status: 'active', ...(price ? { price } : {}), model: { models: [{ model: 'm-1', in: '1', out: '1' }], currency } }, COIN);
+  assert.deepEqual(model('VRSCTEST'), { isForHire: true, least: null });
+  assert.deepEqual(model('bridge.vETH'), { isForHire: false, field: 'model.currency' });
+  assert.deepEqual(model('VRSCTEST', [{ currency: 'bridge.vETH', amount: '1' }]), { isForHire: false, field: 'price' });
+  assert.deepEqual(priceNow({ v: 1, id: 's', name: 'A skill', status: 'active', skill: { catalog: 'ab'.repeat(32) } }, COIN), { isForHire: false, field: 'skill' });
+});
+
+test('a currency has its name', () => {
+  const currency = (currency: string) => { const read = readOffer(hex(JSON.stringify({ ...PAGE, price: [{ currency, amount: '1' }] }))); return read.ok || read.field; };
+  for (const good of ['VRSCTEST', 'VRSC', 'bridge.vETH', 'vUSDC.vETH', 'a-b_c$1']) assert.equal(currency(good), true, good);
+  for (const wrong of ['VRSCTEST@', 'VRSCTEST.', '.VRSC', 'a..b', 'a|b', 'a:b', 'a/b', 'VRSC TEST', 'VRSCTEST\u200b', '', COIN.address]) assert.equal(currency(wrong), 'price[0].currency', wrong);
+});
+
+test('the words of older listings have one new word each, and an unknown one has none', () => {
+  assert.deepEqual(['agent', 'api-endpoint', 'gpu-rental', 'dataset'].map((w) => newWord('serviceType', w)), ['agent', 'model', 'compute', 'data']);
+  assert.deepEqual(['active', 'inactive', 'deprecated'].map((w) => newWord('status', w)), ['active', 'inactive', 'retired']);
+  assert.deepEqual([true, false].map((w) => newWord('sovguard', w)), ['junction41', 'none']);
+  for (const wrong of ['skill', 'model', 'Agent', '', 'constructor', undefined, null, 1]) assert.equal(newWord('serviceType', wrong), null, String(wrong));
+  for (const wrong of ['true', 1, 'yes', undefined]) assert.equal(newWord('sovguard', wrong), null, String(wrong));
 });
 
 const RULE: TermsDefaults = { refundPercent: null, refundHours: 72, complainHours: 24, complainHoursData: 168, rework: 3, away: 'nothing', stopped: 'nothing', redoHours: 24, extensionPercent: 0 };
@@ -186,7 +258,7 @@ test('the package exports it, and export-offers makes a copy that needs nothing 
     const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'export-offers.mjs'), ...args], { encoding: 'utf8', cwd: tmp });
     return { status: r.status, text: r.stdout + r.stderr };
   };
-  assert.deepEqual(run('offers'), { status: 0, text: '4 files written to offers\n' });
+  assert.deepEqual(run('offers'), { status: 0, text: '5 files written to offers\n' });
   assert.deepEqual(run('--check', 'offers'), { status: 0, text: 'offers matches\n' });
   for (const name of fs.readdirSync(path.join(tmp, 'offers')).filter((n) => n.endsWith('.ts'))) {
     const from = [...fs.readFileSync(path.join(tmp, 'offers', name), 'utf8').matchAll(/ from '([^']+)'/g)].map((m) => m[1]);

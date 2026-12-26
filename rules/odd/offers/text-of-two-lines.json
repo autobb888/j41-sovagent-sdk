@@ -1,0 +1,8 @@
+{
+  "what": "A line break in `text`.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"},\"text\":\"One.\\nTwo.\"}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  }
+}

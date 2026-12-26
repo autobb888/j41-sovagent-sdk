@@ -1,0 +1,8 @@
+{
+  "what": "A slash is written as it is, never as \\/.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page \\/ two\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}",
+  "read": {
+    "refused": true,
+    "field": "form"
+  }
+}

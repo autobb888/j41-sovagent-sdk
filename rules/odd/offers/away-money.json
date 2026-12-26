@@ -1,6 +1,6 @@
 {
   "what": "An unknown value in a known field closes the offer.",
-  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4},\"terms\":{\"away\":\"money\"}}",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"},\"terms\":{\"away\":\"money\"}}",
   "read": {
     "refused": true,
     "field": "terms.away"

@@ -1,0 +1,8 @@
+{
+  "what": "The same, where it stands in front already.",
+  "text": "{\"7\":1,\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}",
+  "read": {
+    "refused": true,
+    "field": "form"
+  }
+}

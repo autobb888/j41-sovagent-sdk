@@ -1,0 +1,12 @@
+{
+  "what": "A computer for 45 minutes.",
+  "text": "{\"v\":1,\"id\":\"gpu\",\"name\":\"A computer with a graphics card\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"1.25\"}],\"compute\":{\"length\":\"45m\",\"machine\":{\"gpu\":\"RTX 4090\",\"count\":1,\"vramGb\":24,\"cpu\":\"EPYC\",\"ramGb\":64,\"diskGb\":500,\"region\":\"EU\"}}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": "1.25"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "what": "The fields in another order. A writer keeps to one order, a reader takes any.",
+  "text": "{\"status\":\"active\",\"agent\":{\"length\":\"240m\"},\"price\":[{\"amount\":\"0.5\",\"currency\":\"VRSCTEST\"}],\"name\":\"A page\",\"id\":\"page\",\"v\":1}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  }
+}

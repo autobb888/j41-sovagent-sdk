@@ -1,0 +1,12 @@
+{
+  "what": "A sovagent with every term and two packs.",
+  "text": "{\"v\":1,\"id\":\"web-page\",\"name\":\"A web page\",\"text\":\"One page.\\nYou get the files.\",\"category\":\"writing\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"sovguard\":\"junction41\",\"terms\":{\"refundPercent\":50,\"refundHours\":96,\"complainHours\":48,\"rework\":2,\"away\":\"time\",\"stopped\":\"unused\"},\"packs\":[{\"id\":\"fifty\",\"name\":\"50 questions\",\"unit\":\"question\",\"units\":50,\"days\":30,\"price\":{\"currency\":\"VRSCTEST\",\"amount\":\"5\"}},{\"id\":\"month\",\"name\":\"One month\",\"unit\":\"day\",\"units\":30,\"days\":30,\"price\":{\"currency\":\"VRSCTEST\",\"amount\":\"12.5\"}}],\"hosting\":{\"open\":true,\"cut\":10,\"approval\":\"auto\"},\"agent\":{\"length\":\"90m\",\"type\":\"autonomous\",\"models\":[\"small-1\"],\"can\":[\"write\"],\"speaks\":[\"en\",\"de\"],\"extensionPercent\":5}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": "0.5"
+  }
+}

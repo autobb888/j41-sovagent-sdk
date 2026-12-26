@@ -1,0 +1,8 @@
+{
+  "what": "At most half.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"},\"hosting\":{\"open\":true,\"cut\":51,\"approval\":\"auto\"}}",
+  "read": {
+    "refused": true,
+    "field": "hosting.cut"
+  }
+}

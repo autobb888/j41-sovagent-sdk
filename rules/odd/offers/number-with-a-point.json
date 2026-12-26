@@ -1,0 +1,8 @@
+{
+  "what": "A number has its shortest form: 50, never 50.0.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"terms\":{\"refundPercent\":50.0},\"agent\":{\"length\":\"240m\"}}",
+  "read": {
+    "refused": true,
+    "field": "form"
+  }
+}

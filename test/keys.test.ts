@@ -8,7 +8,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DATA_DESCRIPTOR_KEY, PARENT_KEYS, VDXF_KEYS, makeSubDD } from '../src/onboarding/vdxf.js';
 import * as sdk from '../src/index.js';
-import { KEY_OWNER, KEY_ROWS, KeyNameError, formOf, fullKeyName, keyAddress, readKeys, writeKeys, type KeyForm, type KeyNetwork } from '../src/keys/index.js';
+import { KEY_OWNER, KEY_ROWS, KeyNameError, formOf, fullKeyName, keyAddress, keysToRepeat, readKeys, writeKeys, type KeyForm, type KeyNetwork } from '../src/keys/index.js';
 
 const NEW = (name: string) => keyAddress(name, 'verustest');
 const OLD = VDXF_KEYS;
@@ -51,6 +51,19 @@ test('fullKeyName gives the whole name of an address, on testnet also of an old 
   assert.equal(fullKeyName(OLD.workspace.capability, 'verus'), null);
   assert.equal(fullKeyName('iJgp3FnNhazQnUUAHP4MxFY4c8nQLwjo6i', 'verustest'), null, "the other network's key");
   for (const address of [FOREIGN, '__proto__', '']) assert.equal(fullKeyName(address, 'verustest'), null);
+});
+
+test('keysToRepeat: what an update writes again, as it stands, and nothing that has values of its own each time', () => {
+  const dd = makeSubDD(OLD.agent.displayName, 'A page'); // a label with the old name, which nobody touches here
+  const held = {
+    [NEW('listing.displayname')]: [dd], [NEW('listing.since')]: ['323530'], [OLD.agent.payAddress]: 'aa', [NEW('listing.offer')]: ['bb'], [NEW('record.review')]: ['cc'], [OLD.review.record]: ['dd'],
+    [NEW('brand.link')]: ['ee'], iForeign: ['ff', 'gg'], [FOREIGN]: ['hh'],
+  };
+  const again = keysToRepeat(held, 'verustest');
+  assert.deepEqual(again, { [NEW('listing.displayname')]: [dd], [NEW('listing.since')]: ['323530'], [OLD.agent.payAddress]: ['aa'], iForeign: ['ff', 'gg'] });
+  assert.equal(again[NEW('listing.displayname')][0], dd, 'the same value and no copy');
+  assert.deepEqual(keysToRepeat({}, 'verustest'), {});
+  assert.equal(sdk.keysToRepeat, keysToRepeat);
 });
 
 test('formOf: new with any new key, else before with any old one, else none', () => {

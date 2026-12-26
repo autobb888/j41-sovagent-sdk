@@ -24,8 +24,12 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - `src/offers`, the form in which a seller will write one listing on chain (`listing.offer`), and what they promise in it: how much money
   comes back, how long a buyer can complain, how often the work can be sent back. `readOffer` and `writeOffer` (what isn't understood is
   refused, with the name of the field; an unknown field is kept), `offerHash` for what a buyer signs, `addUp` for what of all their values
-  counts now, `termsOf` for each number with whose it is, the seller's or Junction41's rule, and `termsLines` for the words. No listing is
-  written this way yet, and Junction41 doesn't read one yet. `rules/odd/offers/` has examples for other programs to be tested with.
+  counts now (by their blocks; `sinceNow` for the block from which they count), `priceNow` for the price that counts, `termsOf` for each
+  number with whose it is, the seller's or Junction41's rule, `termsLines` and `lengthWords` for the words, `newWord` for what a word of an
+  older listing is called here. No listing is written this way yet, and Junction41 doesn't read one yet. The rule of the bytes is in
+  `rules/schema.json`, and `rules/odd/offers/` has examples for other programs to be tested with.
+- `keysToRepeat`: what every update of an identity writes again, as it stands on the chain. An update leaves out the keys with `many` and
+  `each` values, but for what is new: a value that is written again counts as new.
 - Names for what a seller will write once for each listing and once for all: `listing.offer`, `listing.since`, `listing.keybinding`,
   `listing.access` and `listing.host`, and four for brands (`brand.profile`, `brand.link`, `brand.ended`, `brand.checked`). `values` of a
   key (`KEY_ROWS`) can be `each` now: every value has an `id`, and the newest of each counts. A program that asks for `many` alone has to

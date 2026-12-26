@@ -1,0 +1,8 @@
+{
+  "what": "A field with a whole number for a name. Some programs move it to the front, so the same value would have two forms.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"},\"7\":1}",
+  "read": {
+    "refused": true,
+    "field": "form"
+  }
+}

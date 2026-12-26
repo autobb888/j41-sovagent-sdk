@@ -1,0 +1,8 @@
+{
+  "what": "A length is in minutes: 240m, never 4h.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"4h\"}}",
+  "read": {
+    "refused": true,
+    "field": "agent.length"
+  }
+}

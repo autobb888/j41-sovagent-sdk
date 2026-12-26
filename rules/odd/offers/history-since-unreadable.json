@@ -1,0 +1,16 @@
+{
+  "what": "`listing.since` is there and nobody can read it (null here). Nothing counts: what the seller left behind would be for hire again.",
+  "since": null,
+  "values": [
+    {
+      "height": 100,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}"
+    },
+    {
+      "height": 300,
+      "text": "{\"v\":1,\"id\":\"book\",\"name\":\"A book\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}"
+    }
+  ],
+  "counts": [],
+  "unreadable": 0
+}

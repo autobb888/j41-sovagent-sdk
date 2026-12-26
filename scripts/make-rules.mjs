@@ -128,6 +128,8 @@ if (!zero) problems.push('rules/defaults.json: the edition in force is missing')
 for (const edition of defaults.editions) {
   try { sdk.termsLines(sdk.termsOf('agent', edition.terms)); } catch (e) { problems.push(`rules/defaults.json: edition ${edition.id}: ${e.message}`); }
 }
+const coins = defaults.currencies.filter((c) => c.isOwnCoin);
+if (coins.length !== 1 || coins[0].address !== src('sealed-hire/sovguard/identity-signature.ts').CHAIN_OF.verustest) problems.push("rules/defaults.json: `currencies` names the chain's own coin once, with the address of the chain");
 const own = { 'order-text': sdk.HIRE_TEXT_MAX, 'sealed-file': sdk.HIRE_FILE_MAX / 1024 / 1024, 'sealed-files': sdk.HIRE_FILES_MAX };
 for (const [name, value] of Object.entries(own)) if (defaults.junction41[name]?.value !== value) problems.push(`rules/defaults.json: ${name} is ${defaults.junction41[name]?.value}, and the SDK keeps to ${value}`);
 

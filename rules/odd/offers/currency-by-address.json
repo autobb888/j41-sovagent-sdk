@@ -1,0 +1,8 @@
+{
+  "what": "A currency has its name. Its address stands in defaults.json.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}",
+  "read": {
+    "refused": true,
+    "field": "price[0].currency"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "what": "An `id` keeps its kind for good. Another kind closes it, until a value of the first kind comes.",
+  "values": [
+    {
+      "height": 100,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}"
+    },
+    {
+      "height": 200,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"Now data\",\"status\":\"active\",\"data\":{\"catalog\":\"abababababababababababababababababababababababababababababababab\"}}"
+    }
+  ],
+  "counts": [
+    {
+      "id": "page",
+      "closed": "kind"
+    }
+  ],
+  "unreadable": 0
+}

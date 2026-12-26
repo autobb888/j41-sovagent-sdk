@@ -1,6 +1,6 @@
 {
   "what": "A later form. Whoever knows only the first one closes it.",
-  "text": "{\"v\":2,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}",
+  "text": "{\"v\":2,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}",
   "read": {
     "refused": true,
     "field": "v"

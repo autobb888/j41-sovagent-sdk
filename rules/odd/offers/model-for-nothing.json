@@ -1,0 +1,8 @@
+{
+  "what": "A model has no free hire: what is paid in advance is above 0.",
+  "text": "{\"v\":1,\"id\":\"small-model\",\"name\":\"A small model\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0\"}],\"model\":{\"models\":[{\"model\":\"small-1\",\"in\":\"0.000001\",\"out\":\"0.000002\"}],\"currency\":\"VRSCTEST\",\"limits\":{\"requestsPerMinute\":60,\"tokensPerMinute\":100000}}}",
+  "read": {
+    "refused": true,
+    "field": "price[0].amount"
+  }
+}

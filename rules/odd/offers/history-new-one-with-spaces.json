@@ -1,0 +1,20 @@
+{
+  "what": "The newest value is not compact. It names its `id`, so it closes that listing: the old price is not for sale any more.",
+  "values": [
+    {
+      "height": 100,
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}"
+    },
+    {
+      "height": 200,
+      "text": "{\"v\":1, \"id\":\"page\", \"name\":\"A page\", \"status\":\"active\", \"price\":[{\"currency\":\"VRSCTEST\", \"amount\":\"5\"}], \"agent\":{\"length\":\"240m\"}}"
+    }
+  ],
+  "counts": [
+    {
+      "id": "page",
+      "closed": "form"
+    }
+  ],
+  "unreadable": 0
+}

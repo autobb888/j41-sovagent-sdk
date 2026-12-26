@@ -1,5 +1,5 @@
 {
- "about": "What holds where a seller says nothing, and Junction41's own numbers. A hire keeps the edition that was in force when it was made. A default is Junction41's rule and never a promise of the seller, so it never names money. `rule` is the rule in RULES.md that says it.",
+ "about": "What holds where a seller says nothing, and Junction41's own numbers. A hire keeps the edition that was in force when it was made. A default is Junction41's rule and never a promise of the seller, so it never names money. `rule` is the rule in RULES.md that says it. `currencies` is the one table of names and addresses: an offer and a signed text have the name, a payment on the chain the address. The own coin is the only one that is taken; `also` is what older listings call it.",
  "inForce": "0",
  "editions": [
   {
@@ -60,6 +60,9 @@
     "refundPercent: null means that nothing is promised."
    ]
   }
+ ],
+ "currencies": [
+  { "name": "VRSCTEST", "address": "iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq", "isOwnCoin": true, "also": ["VRSC"] }
  ],
  "junction41": {
   "fee": { "value": 5, "unit": "%", "rule": "5.1" },

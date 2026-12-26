@@ -1,0 +1,12 @@
+{
+  "what": "Two prices in the chain's own coin, once under its name and once under another one that older listings use. Nobody can say which one counts.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSC\",\"amount\":\"1\"},{\"currency\":\"VRSCTEST\",\"amount\":\"9\"}],\"agent\":{\"length\":\"240m\"}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": false,
+    "field": "price"
+  }
+}

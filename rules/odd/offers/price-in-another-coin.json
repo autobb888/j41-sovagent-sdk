@@ -1,0 +1,12 @@
+{
+  "what": "No price in the chain's own coin: a right value, and not for hire. Its seller is told.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"bridge.vETH\",\"amount\":\"0.001\"}],\"agent\":{\"length\":\"240m\"}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": false,
+    "field": "price"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "what": "A rented computer needs a length.",
+  "text": "{\"v\":1,\"id\":\"gpu\",\"name\":\"A computer\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"compute\":{}}",
+  "read": {
+    "refused": true,
+    "field": "compute.length"
+  }
+}

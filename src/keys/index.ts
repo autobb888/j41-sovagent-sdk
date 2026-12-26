@@ -139,6 +139,20 @@ export function readKeys<T>(cmm: Record<string, T[] | T>, network: KeyNetwork): 
   return Object.fromEntries(out);
 }
 
+/** An instruction to remove something (`vrsc::identity.multimapremove`). Written again, it would remove what came after it. */
+const REMOVAL = 'i5Zkx5Z7tEfh42xtKfwbJ5LgEWE9rEgpFY';
+
+/**
+ * What every update of an identity writes again, out of the content that it has now: the keys with one value and those that aren't
+ * ours, each value as it stands on the chain. Never build them from files of your own: they may be older than what is there, and a
+ * hash of the value would be another one. Keys with `many` and `each` are left out: there an update writes only what is new.
+ */
+export function keysToRepeat<T>(cmm: Record<string, T[] | T>, network: KeyNetwork): Record<string, T[]> {
+  const { rows } = lookup(network);
+  return Object.fromEntries(Object.entries(cmm).filter(([address]) => address !== REMOVAL && (rows.get(address)?.values ?? 'one') === 'one')
+    .map(([address, values]) => [address, [...list(values)]]));
+}
+
 /**
  * The same content under the names an identity of this form has: `before` gives the newest old ones, on testnet; all else the new.
  * It takes a map in either form. A key without an old name can't be written to an identity that is on the old ones.

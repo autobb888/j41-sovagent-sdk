@@ -1,0 +1,8 @@
+{
+  "what": "A character that turns the direction of the text: it would read as another name.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page \u202exyz\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}",
+  "read": {
+    "refused": true,
+    "field": "name"
+  }
+}

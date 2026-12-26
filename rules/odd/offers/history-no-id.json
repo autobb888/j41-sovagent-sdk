@@ -1,10 +1,9 @@
 {
   "what": "A value without an `id`: nobody knows which listing was meant. The others stay as they are.",
-  "since": null,
   "values": [
     {
       "height": 100,
-      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}"
+      "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}"
     },
     {
       "height": 101,

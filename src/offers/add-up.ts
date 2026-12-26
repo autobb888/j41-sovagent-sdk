@@ -1,15 +1,15 @@
 /**
  * What of all the values that a seller has written under `listing.offer` counts now. Updates add up: a value counts until a newer
- * one with the same `id` comes, so an update holds only what changes.
+ * one with the same `id` comes. So an update writes only what is new there: an old value that is written again is the newest.
  */
-import { jsonIn, readOffer, type Offer } from './form.js';
+import { OFFER_KINDS, anyJsonIn, jsonIn, readOffer, type Offer, type OfferKind } from './form.js';
 
-/** One value, with the block that it stands in, where that is known. `null`: it still waits for one, so it doesn't count yet. */
+/** One value, with the block that it stands in. null, 0 or less: it still waits for one, so it doesn't count yet. */
 export type OfferValue = string | { value: string; height?: number | null };
 
 export type CountingOffer =
   | { id: string; hex: string; offer: Offer; unknown: string[] }
-  /** The newest value of this `id` can't be taken: the listing is closed, and the one before it doesn't come back. */
+  /** The newest value of this `id` can't be taken: the listing is closed until a right one comes, and the one before it doesn't come back. */
   | { id: string; hex: string; offer: null; field: string };
 
 export interface OffersNow {
@@ -19,34 +19,57 @@ export interface OffersNow {
   unreadable: string[];
 }
 
-/** The block in `listing.since`, or null when it is no block number. The newest value of that key counts. */
+/** The values that stand in a block, oldest first; in one block in the order given. Values are given all with their block, or all without. */
+function inOrder(values: readonly OfferValue[], needsBlock: boolean): Array<{ hex: string; height: number }> {
+  const all = values.map((one) => (typeof one === 'string' ? { hex: one, height: undefined } : { hex: one.value, height: one.height }));
+  const isBare = !needsBlock && all.every((one) => one.height === undefined);
+  if (!isBare && !all.every((one) => one.height === null || Number.isSafeInteger(one.height))) throw new Error('Each value has to come with its block: without it nobody can say which one is the newest.');
+  return all.map(({ hex, height }) => ({ hex, height: isBare ? 1 : height ?? 0 })).filter((one) => one.height > 0).sort((a, b) => a.height - b.height);
+}
+
+/** The block in one value of `listing.since`, or null when it is no block number. */
 export function readSince(hex: unknown): number | null {
   const value = jsonIn(hex);
   return Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : null;
 }
 
 /**
- * `values`: oldest first, as a node gives them. `since`: the block in `listing.since`; what stands in an earlier one doesn't count.
- * Of a value without a height the caller says by giving it that it counts: ask the node from that block on. The last of two in one
- * update counts. `retired` is for good: nothing that comes later under that `id` counts, until the seller starts again with a new `listing.since`.
+ * What `listing.since` says, out of every value that it ever had: it counts until a newer one comes, also when later updates leave it
+ * out. undefined: it was never written. null: the newest can't be read, and then no offer counts.
+ */
+export function sinceNow(values: readonly OfferValue[]): number | null | undefined {
+  const newest = inOrder(values, false).pop();
+  return newest && readSince(newest.hex);
+}
+
+/**
+ * `values`: all of them, in any order; their blocks decide, and in one block the last given. `since`: what sinceNow says. What stands in
+ * an earlier block doesn't count; with null, or anything else that is no block, nothing does. Leave it out where it was never written.
+ *
+ * `retired` closes an `id` for as long as this `since` counts: nothing that comes later under it does. And an `id` keeps the kind of its
+ * first right value: another kind closes it.
  */
 export function addUp(values: readonly OfferValue[], since?: number | null): OffersNow {
   const offers = new Map<string, CountingOffer>();
+  const kinds = new Map<string, OfferKind>();
   const unreadable: string[] = [];
-  for (const one of values) {
-    const { value: hex, height } = typeof one === 'string' ? { value: one, height: undefined } : one;
-    if (height !== undefined && (height === null || !(height > 0) || (since && height < since))) continue;
+  if (since !== undefined && !(Number.isSafeInteger(since) && since! > 0)) return { offers: [], unreadable };
+  for (const { hex, height } of inOrder(values, since !== undefined)) {
+    if (height < (since ?? 0)) continue;
     const read = readOffer(hex);
     const id = read.ok ? read.offer.id : idIn(hex);
-    if (id === null) unreadable.push(hex);
-    else if (offers.get(id)?.offer?.status !== 'retired') {
-      offers.set(id, read.ok ? { id, hex, offer: read.offer, unknown: read.unknown } : { id, hex, offer: null, field: read.field });
-    }
+    if (id === null) { unreadable.push(hex); continue; }
+    if (offers.get(id)?.offer?.status === 'retired') continue;
+    if (!read.ok) { offers.set(id, { id, hex, offer: null, field: read.field }); continue; }
+    const kind = OFFER_KINDS.find((k) => Object.hasOwn(read.offer, k))!;
+    if (!kinds.has(id)) kinds.set(id, kind);
+    offers.set(id, kinds.get(id) === kind ? { id, hex, offer: read.offer, unknown: read.unknown } : { id, hex, offer: null, field: 'kind' });
   }
   return { offers: [...offers.values()], unreadable };
 }
 
+/** The `id` in a value that isn't taken: one that wants to end or change a listing closes it, however badly it is written. */
 function idIn(hex: unknown): string | null {
-  const id = (jsonIn(hex) as { id?: unknown } | null | undefined)?.id;
+  const id = (anyJsonIn(hex)?.value as { id?: unknown } | null | undefined)?.id;
   return typeof id === 'string' && id !== '' ? id : null;
 }

@@ -1,11 +1,11 @@
 {
  "about": "The keys that Junction41 reads on a VerusID, on testnet. Made from src/keys/table.ts of the SDK. A key is found by its address, which is a hash of its whole name. An identity that never moved has the names under `before`, and is read just the same. `keptBy` says who acts on a value: what nobody keeps to is no promise.",
  "values": {
-  "one": "The newest value counts.",
-  "many": "Every value is a record of its own. Read the whole history (getidentitycontent), not only the present state.",
-  "each": "Every value has an id, and the newest of each id counts. Read the whole history here too."
+  "one": "The present state counts. So every update writes all of these again, as they stand on the chain and never from files of your own: what an update leaves out is gone. Only listing.since is read over the whole history.",
+  "many": "Every value is a record of its own. Read the whole history (getidentitycontent), not only the present state. An update writes only what is new.",
+  "each": "Every value has an id, and the newest of each id counts, by its block. Read the whole history here too. An update writes only what is new: an old value that is written again counts as the newest."
  },
- "forms": "A value is hex. Under the keys that sellers use today it stands in a DataDescriptor whose label is the key; those that say \"plain hex\" stand without one. One value holds at most 5,000 bytes, and one VerusID at most 5,728 together. Every update writes the whole of what the VerusID holds: read it, change it, write all of it back.",
+ "forms": "A value is hex. Under the keys that sellers use today it stands in a DataDescriptor whose label is the key; those that say \"plain hex\" stand without one. One value holds at most 5,000 bytes, and one VerusID at most 5,728 together. An update replaces what the VerusID holds. So read it, and write again every key with one value and every key that isn't one of these, byte for byte. Of a key with many or each write only what is new.",
  "keys": [
   {
    "name": "schema.root",
@@ -223,7 +223,7 @@
    "address": "iDHhkXo1kDobUv9kZGZYd1X1mQQPFdxytF",
    "values": "one",
    "form": "a block number as text, plain hex",
-   "what": "From this block on the seller is read by their offers. What they wrote before under listing.* and brand.* does not count any more; what stands under record.* always does.",
+   "what": "From this block on the seller is read by their offers, and no offer from an earlier block counts. It counts from the day it is written until a newer one comes, also when a later update leaves it out. Is the newest one no block number, no offer counts. It cuts off nothing under brand.* and record.*.",
    "keptBy": "nobody yet"
   },
   {
@@ -735,7 +735,24 @@
   }
  ],
  "entry": {
-  "about": "One entry in the list of agent.services: a listing as sellers write it today. A field that you do not know is kept and not acted on.",
+  "about": "One entry in the list of agent.services: a listing as sellers write it today. A field that you do not know is kept and not acted on. `newWords` says what its words are called in an offer. A word that is not there has no new one, and nobody guesses.",
+  "newWords": {
+   "serviceType": {
+    "agent": "agent",
+    "api-endpoint": "model",
+    "gpu-rental": "compute",
+    "dataset": "data"
+   },
+   "status": {
+    "active": "active",
+    "inactive": "inactive",
+    "deprecated": "retired"
+   },
+   "sovguard": {
+    "true": "junction41",
+    "false": "none"
+   }
+  },
   "fields": {
    "name": {
     "form": "text, 3 to 100",
@@ -830,7 +847,17 @@
   }
  },
  "offer": {
-  "about": "One value of listing.offer. No seller writes one yet, and Junction41 does not read one yet. The bytes are compact JSON: no spaces between, each name once, fields in the order below. Exactly one of agent, compute, data, model and skill is there. An unknown field is kept and not acted on. An unknown value in a known field closes the listing. Examples, right and wrong, are in odd/offers/.",
+  "about": "One value of listing.offer. No seller writes one yet, and Junction41 does not read one yet. Exactly one of agent, compute, data, model and skill is there. An unknown field is kept and not acted on. An unknown value in a known field closes the listing. So does a value that breaks the rule of the bytes, if it is JSON and has a text as id; without one nobody knows which listing was meant. Examples, right and wrong, are in odd/offers/.",
+  "bytes": [
+   "The value is what JSON.stringify of JavaScript writes, in UTF-8, and nothing else. Read it, build it again, and compare every byte.",
+   "No spaces and no line ends between the parts. Each name stands once in its object.",
+   "A text has \\\" \\\\ \\b \\f \\n \\r \\t for those characters, and \\u001f with small letters for the other ones below a space. Every other character stands as it is: never \\/ and never \\u00e9. Half of a pair, which is no character, stands as \\ud83d.",
+   "A number has its shortest form: 50, never 50.0 or 5e1.",
+   "No name consists of digits alone, at any depth, also in a field that you do not know: some programs would move it to the front.",
+   "A writer keeps to the order of the fields below, with unknown ones last as they came. A reader takes any order."
+  ],
+  "words": "Texts for people (names, text, category, units, lists of texts) have no control characters, no other line ends and none that turn the direction of a text (U+061C, U+200E, U+200F, U+2028 to U+202E, U+2066 to U+2069). Only `text` can have \\n. One that is not empty has something to see.",
+  "currency": "A currency has its name, up to 20 characters without @, in capitals or not. Its address is refused here: `currencies` in defaults.json has both.",
   "fields": {
    "v": {
     "form": "1",
@@ -839,7 +866,7 @@
    },
    "id": {
     "form": "a-z, 0-9 and -, up to 32, beginning with a letter or a digit",
-    "what": "The listing's name for programs. It never changes.",
+    "what": "The listing's name for programs. It never changes, and neither does its kind: another kind under the same id closes it.",
     "keptBy": "nobody yet"
    },
    "name": {
@@ -859,12 +886,12 @@
    },
    "status": {
     "form": "active, inactive or retired",
-    "what": "retired is for good: nothing that comes later under this id counts.",
+    "what": "retired closes this id for as long as the same listing.since counts: nothing that comes later under it does. Whoever sells it again takes a new id.",
     "keptBy": "nobody yet"
    },
    "price": {
     "form": "list of { currency, amount }, each currency once; amount is text with up to 8 decimals, as \"0.5\"",
-    "what": "What one hire costs. Only for agent and compute, where it has to be there. Data has its prices in its catalog, a model in its block.",
+    "what": "What one hire costs. For agent and compute it has to be there. For a model it is the least that a buyer pays in advance, above 0; nothing there: the least amount of any hire. Not for data, which has its prices in its catalog, and not for a skill. The price in the chain's own coin counts. Without exactly one an offer isn't for hire, and its seller is told.",
     "keptBy": "nobody yet"
    },
    "sovguard": {
@@ -913,18 +940,18 @@
     "keptBy": "nobody yet"
    },
    "hosting": {
-    "form": "{ open, cut, approval }",
-    "what": "Whether others may show this listing and what they earn. Kept until that can be done.",
+    "form": "{ open: true or false, cut: 0 to 50, approval: auto or manual }",
+    "what": "Whether others may show this listing, their share in percent, and whether the seller looks at each site first. Only with all three, and open true. Kept until that can be done.",
     "keptBy": "nobody yet"
    },
    "contract": {
-    "form": "object",
-    "what": "Standing access. Carried as it is, and switched off.",
+    "form": "anything",
+    "what": "Standing access, kept until that can be done. Nobody reads it, and a reader of v 1 never refuses an offer for what stands there.",
     "keptBy": "nobody yet"
    },
-   "agent.hours": {
-    "form": "1 to 168, in whole minutes",
-    "what": "How long a hire is, as 4 or 1.5. Nothing there: 60 minutes.",
+   "agent.length": {
+    "form": "text: whole minutes and m, from 60m to 10080m",
+    "what": "How long a hire is. People see hours. Nothing there: `minutes` of the edition.",
     "keptBy": "nobody yet"
    },
    "agent.type": {
@@ -942,9 +969,9 @@
     "what": "What more time costs on top of the price. Nothing there: 0.",
     "keptBy": "nobody yet"
    },
-   "compute.period": {
-    "form": "text as 90m, 4h or 2d, from 1 hour to 7 days",
-    "what": "How long one hire is. It has to be there.",
+   "compute.length": {
+    "form": "text: whole minutes and m, from 1m to 10080m",
+    "what": "How long one hire is. People see hours. It has to be there.",
     "keptBy": "nobody yet"
    },
    "compute.machine": {
@@ -973,7 +1000,7 @@
     "keptBy": "nobody yet"
    },
    "model.currency": {
-    "form": "text, up to 20",
+    "form": "a name of a currency",
     "what": "It has to be there.",
     "keptBy": "nobody yet"
    },

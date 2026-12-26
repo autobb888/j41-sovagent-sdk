@@ -1,0 +1,8 @@
+{
+  "what": "Nobody reads `contract` yet, so whatever stands there closes nothing.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"},\"contract\":\"later\"}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  }
+}

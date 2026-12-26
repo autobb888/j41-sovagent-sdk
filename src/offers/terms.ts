@@ -71,6 +71,13 @@ export function termsOf(offer: Offer | OfferKind, defaults: TermsDefaults): Term
 
 const time = (hours: number): string => (hours > 72 && hours % 24 === 0 ? `${hours / 24} days` : `${hours} hour${hours === 1 ? '' : 's'}`);
 
+/** A length for people, as `1.5 hours` or `1 hour 40 minutes`: they never see `90m`. */
+export function lengthWords(minutes: number): string {
+  if (minutes % 30 === 0 && minutes >= 60) return time(minutes / 60);
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+  return [...(hours ? [time(hours)] : []), `${rest} minute${rest === 1 ? '' : 's'}`].join(' ');
+}
+
 /** Each term in words, one line each, in the order in which a buyer needs them. */
 const WORDS: { [K in keyof Terms]?: (value: any) => string | null } = {
   refundPercent: (n: number | null) => {

@@ -1,6 +1,6 @@
 {
   "what": "`id` stands twice in one value. Two programs would read two listings, so it is no offer.",
-  "text": "{\"v\":1,\"id\":\"page\",\"id\":\"other\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"hours\":4}}",
+  "text": "{\"v\":1,\"id\":\"page\",\"id\":\"other\",\"name\":\"A page\",\"text\":\"Writes one page.\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}",
   "read": {
     "refused": true,
     "field": "form"

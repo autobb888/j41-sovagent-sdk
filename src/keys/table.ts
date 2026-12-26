@@ -23,8 +23,10 @@ export interface OldKey { name: string; address: string }
 export interface KeyRow {
   name: string;
   /**
-   * `one`: the newest value counts. `many`: every value is a record of its own. `each`: every value has an `id`, and the newest of
-   * each `id` counts. So `many` and `each` are read over the whole history (`getidentitycontent`): the current state shows the last update alone.
+   * `one`: the present state counts, so every update writes it again (keysToRepeat). Only `listing.since` counts from its first
+   * write until a newer one, also where a later update left it out. `many`: every value is a record of its own. `each`: every value
+   * has an `id`, and the newest of each `id` counts. So `many`, `each` and `listing.since` are read over the whole history
+   * (`getidentitycontent`), and an update writes only what is new there: a value written again counts as new.
    */
   values: 'one' | 'many' | 'each';
   /** False: the name is settled, and nothing writes it yet. */

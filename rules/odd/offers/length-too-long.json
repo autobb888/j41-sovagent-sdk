@@ -1,0 +1,8 @@
+{
+  "what": "Seven days are 10080m.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"10081m\"}}",
+  "read": {
+    "refused": true,
+    "field": "agent.length"
+  }
+}

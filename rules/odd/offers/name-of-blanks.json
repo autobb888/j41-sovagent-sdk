@@ -1,0 +1,8 @@
+{
+  "what": "A name that nobody can see.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"   \",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"}}",
+  "read": {
+    "refused": true,
+    "field": "name"
+  }
+}

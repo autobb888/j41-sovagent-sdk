@@ -1,0 +1,8 @@
+{
+  "what": "auto or manual.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\"},\"hosting\":{\"open\":true,\"cut\":10,\"approval\":\"maybe\"}}",
+  "read": {
+    "refused": true,
+    "field": "hosting.approval"
+  }
+}

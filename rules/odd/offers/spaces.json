@@ -1,6 +1,6 @@
 {
   "what": "The same content with spaces between. The value is compact JSON, so that a name that stands twice shows.",
-  "text": "{\"v\": 1, \"id\": \"page\", \"name\": \"A page\", \"text\": \"Writes one page.\", \"status\": \"active\", \"price\": [{\"currency\": \"VRSCTEST\", \"amount\": \"0.5\"}], \"agent\": {\"hours\": 4}}",
+  "text": "{\"v\": 1, \"id\": \"page\", \"name\": \"A page\", \"text\": \"Writes one page.\", \"status\": \"active\", \"price\": [{\"currency\": \"VRSCTEST\", \"amount\": \"0.5\"}], \"agent\": {\"length\": \"240m\"}}",
   "read": {
     "refused": true,
     "field": "form"

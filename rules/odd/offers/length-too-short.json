@@ -1,0 +1,8 @@
+{
+  "what": "A sovagent is hired for an hour at least.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"59m\"}}",
+  "read": {
+    "refused": true,
+    "field": "agent.length"
+  }
+}
