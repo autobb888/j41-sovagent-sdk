@@ -45,7 +45,7 @@ it('and those of the program that uses it, for a client and for an agent', async
 
 it('a name or a version that isn\'t one is left out, and the request still goes', async () => {
   for (const app of [{ name: 'My App', version: '1.0.0' }, { name: 'dispatcher', version: 'latest' }, { name: 'dispatcher', version: '2.39' }, { name: 'a\r\nCookie: x', version: '1.0.0' },
-    { name: 'x'.repeat(41), version: '1.0.0' }, { name: 'dispatcher', version: '1.0.0 on bigbox' }, { name: 'dispatcher' }, null, 'dispatcher/2.39.0']) {
+    { name: 'x'.repeat(41), version: '1.0.0' }, { name: 'dispatcher', version: '1.0.0 on my-computer' }, { name: 'dispatcher' }, null, 'dispatcher/2.39.0']) {
     assert.equal((await asked({ app: app as never })).client, OWN, JSON.stringify(app));
   }
 });

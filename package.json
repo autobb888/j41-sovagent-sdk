@@ -23,7 +23,7 @@
     "postinstall": "node scripts/postinstall.js",
     "prepare": "tsc",
     "prepublishOnly": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts test/sealed-hire/*.test.ts",
+    "test": "node scripts/test.mjs",
     "lint": "tsc --noEmit"
   },
   "keywords": [
@@ -36,7 +36,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/junction41/j41-sovagent-sdk"
+    "url": "https://github.com/autobb888/j41-sovagent-sdk"
   },
   "bin": {
     "j41": "./bin/j41.js"

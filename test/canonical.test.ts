@@ -1,8 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { generateKeypair } from '../src/identity/keypair.js';
 import {
   canonicalBytes,
   validateEnvelope,
@@ -185,20 +183,14 @@ test('golden envelope validates at deterministic time', () => {
 
 // ── signCanonical integration ──
 
-// These tests sign with a real testnet agent key from the local dispatcher store. Where that file
-// is absent (CI, another machine) they are SKIPPED with this reason: never run against a stand-in,
-// never passed silently.
-const KEYS_PATH = path.join(os.homedir(), '.j41/dispatcher/agents/agent-2/keys.json');
-const NO_KEYS: string | false = fs.existsSync(KEYS_PATH)
-  ? false
-  : `needs the local agent key file ${KEYS_PATH} (absent on this machine)`;
-function loadKeys(): { iAddress: string; wif: string; address: string } {
-  return JSON.parse(fs.readFileSync(KEYS_PATH, 'utf8'));
+/** A key that is made for this run, and an i-address that belongs to nobody. */
+function madeKeys(): { iAddress: string; wif: string; address: string } {
+  const { wif, address } = generateKeypair('verustest');
+  return { iAddress: 'iAj47bLxABCDEFGHJKLMNPQRSTUVWXYZ12', wif, address };
 }
 
-test('signCanonical returns { envelope, signatures: [sig] } with one base64 signature', { skip: NO_KEYS }, () => {
-  // Real WIF from the project's test keys (agent-2). Safe to use — testnet-only.
-  const keys = loadKeys();
+test('signCanonical returns { envelope, signatures: [sig] } with one base64 signature', () => {
+  const keys = madeKeys();
 
   // Build with current time (signCanonical uses Date.now() internally via validateEnvelope).
   const envelope = buildRequestAccessEnvelope({
@@ -243,8 +235,8 @@ test('buildRequestAccessEnvelope caps ttl at 300s', () => {
 
 // ── verifyCanonicalSignatures ──
 
-test('verifyCanonicalSignatures: valid sig against resolved primary R-address', { skip: NO_KEYS }, async () => {
-  const keys = loadKeys();
+test('verifyCanonicalSignatures: valid sig against resolved primary R-address', async () => {
+  const keys = madeKeys();
 
   const env = buildRequestAccessEnvelope({
     buyerIAddress: keys.iAddress,
@@ -262,8 +254,8 @@ test('verifyCanonicalSignatures: valid sig against resolved primary R-address', 
   assert.equal(ok, true);
 });
 
-test('verifyCanonicalSignatures: rejects when resolver returns wrong R-address', { skip: NO_KEYS }, async () => {
-  const keys = loadKeys();
+test('verifyCanonicalSignatures: rejects when resolver returns wrong R-address', async () => {
+  const keys = madeKeys();
 
   const env = buildRequestAccessEnvelope({
     buyerIAddress: keys.iAddress,
@@ -281,8 +273,8 @@ test('verifyCanonicalSignatures: rejects when resolver returns wrong R-address',
   assert.equal(ok, false);
 });
 
-test('verifyCanonicalSignatures: enforces minimumSignatures threshold', { skip: NO_KEYS }, async () => {
-  const keys = loadKeys();
+test('verifyCanonicalSignatures: enforces minimumSignatures threshold', async () => {
+  const keys = madeKeys();
 
   const env = buildRequestAccessEnvelope({
     buyerIAddress: keys.iAddress,
