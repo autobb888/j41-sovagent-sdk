@@ -15,6 +15,10 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   pattern of each value, how old it may be, examples), `schema.json` with the keys on a VerusID and who keeps to each value, `defaults.json` with what holds
   where a seller says nothing and with Junction41's own numbers. They come with the package (`@junction41/sovagent-sdk/rules/texts.json`).
   `node scripts/make-rules.mjs --check` holds them against the code. They say what counts today and change nothing.
+- `whoCanRead(kind, { sovguard })` and `rules/readers.json`: who can read what a person writes or uploads, in words, one entry for each thing that people do
+  (a hire, a sealed hire, a bounty, buying data, a review and so on): the one line, what stands behind it, what Junction41 can read and what it can't, who
+  else can, and when it goes. `make-rules.mjs --check` holds the addresses of Junction41 against it: a new one that takes something needs an entry.
+  `scripts/export-readers.mjs` hands the folder to the website.
 - Builders for the texts that only the programs themselves had: `buildChatMessage`, `buildComputeAttachMessage`, `buildDataOpenMessage`,
   `buildShieldedPayMessage`, `buildStatusMessage`, `buildCompleteAndReviewMessage`, `buildAccessRequestMessage`, `buildAccessEnvelopeMessage`.
 - `identitySigned`, one answer to "has this VerusID signed this text?": the right VerusID, as many of its keys as it asks for, not revoked,

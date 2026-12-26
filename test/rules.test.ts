@@ -84,6 +84,8 @@ test('make-rules --check passes here, and names what is wrong anywhere else', (t
   spoil('rules/texts.json', '"state": "over"', '"state": "used"', /texts\.json isn't what the code says/);
   spoil('rules/skills.json', '"The zip is damaged."', '"The zip is fine."', /skills\.json isn't what the code says/);
   spoil('src/sovskills/words.ts', 'openBytes: 50 *', 'openBytes: 60 *', /skill-open is 50, and the SDK keeps to 60/);
+  spoil('rules/readers.json', '"junction41": "yes"', '"junction41": "no"', /readers\.json isn't what the code says/);
+  spoil('scripts/lib/rules-readers.mjs', "'POST /v1/wanted': ['wanted']", "'POST /v1/wanted': ['card']", /has the kind card, which isn't there/);
   spoil('rules/schema.json', '"values": "each"', '"values": "many"', /schema\.json isn't what the code says/);
   spoil('rules/RULES.md', 'Junction41\'s fee is 5% of', 'Junction41\'s fee is 6% of', /fee is 5 %, and rule 5\.1 says something else/);
   spoil('rules/RULES.md', '**7.4**', '**7.9**', /7\.9 is out of order/);
@@ -95,8 +97,15 @@ test('make-rules --check passes here, and names what is wrong anywhere else', (t
   spoil('scripts/lib/rules-texts.mjs', "'J41-STATUS',", '', /J41-STATUS doesn't say how old it may be/);
 
   const api = path.join(tmp, 'rules', 'api.json');
-  fs.writeFileSync(api, JSON.stringify({ routes: [{ method: 'GET', path: '/v1/services', for: 'program' }] }));
-  assert.match(run(tmp, 'make-rules.mjs', '--check').text, /api\.json is there/);
+  // Each address where something goes in has an entry on who can read it (readers.json).
+  const { addresses, noWords } = read('readers.json');
+  const known = [...Object.keys(addresses), ...Object.values<string[]>(noWords).flat()].map((name) => ({ method: name.split(' ')[0], path: name.split(' ')[1], for: 'program' }));
+  const withRoutes = (...routes: object[]) => { fs.writeFileSync(api, JSON.stringify({ routes })); return run(tmp, 'make-rules.mjs', '--check').text; };
+  const get = { method: 'GET', path: '/v1/services', for: 'program' };
+  assert.match(withRoutes(get, ...known), /api\.json is there/);
+  assert.match(withRoutes(get, ...known, { method: 'POST', path: '/v1/letters', for: 'program', off: true }), /api\.json is there/);
+  assert.match(withRoutes(get, ...known, { method: 'POST', path: '/v1/letters', for: 'program' }), /^POST \/v1\/letters is new: say in .* who can read what goes in there\n$/);
+  assert.match(withRoutes(get, ...known.slice(1)), /^rules\/readers\.json: Junction41 has no POST \/v1\/jobs \(any more\)\n$/);
   fs.writeFileSync(api, JSON.stringify({ routes: [{ method: 'GET', path: '/v1/admin', for: 'own' }] }));
   assert.match(run(tmp, 'make-rules.mjs', '--check').text, /GET \/v1\/admin is our own/);
   // The list comes from the server, so it doesn't go back there.
