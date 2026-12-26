@@ -20,9 +20,6 @@ scoped-access grant) that the buyer reviews in their own trust domain (SovGuard
 scans buyer-side), rather than an agent ever being admitted into the buyer's
 machine.
 
-See the architectural decision in the VDXF v2 schema design,
-§3b "`jailbox.*` PARKED"
-(`junction41/docs/superpowers/specs/2026-06-12-vdxf-v2-schema-design.md`).
 The on-chain `jailbox.*` keys are reserved but not published at launch; the only
 residue is a thin, opt-in **scoped-access grant**
 (`delivery.target=scoped-access`) for the rare "data can't move" job.

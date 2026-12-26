@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Assemble the outside reviewer's hand-off folder for j41-seal-v2 (NOT committed anywhere):
 # the packet, the proof draft, the rev5 design excerpts (§6.1–§6.6 and §6.9), the vectors and the
-# provenance record. Usage: bash scripts/seal-v2-review-bundle.sh <out-dir> [path-to-rev5.md]
+# provenance record. Usage: bash scripts/seal-v2-review-bundle.sh <out-dir> <path-to-rev5.md>
 set -euo pipefail
-OUT="${1:?usage: seal-v2-review-bundle.sh <out-dir> [rev5.md]}"
-REV5="${2:-/home/bigbox/security-audits/2026-12-07-platform-blind-j41-design.md}"
+OUT="${1:?usage: seal-v2-review-bundle.sh <out-dir> <rev5.md>}"
+REV5="${2:?the design (rev5) isn't in this repo: name the file}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$OUT"
 cp "$ROOT/docs/crypto/seal-v2-review-packet.md" "$ROOT/docs/crypto/seal-v2-proof.md" "$ROOT/vendor/PROVENANCE.md" "$OUT/"

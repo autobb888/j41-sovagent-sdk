@@ -6,7 +6,7 @@
 WebAssembly. Seal v2 uses it for the Verus half of the hybrid wrap. It is loaded only by
 `src/crypto/seal-v2/verus-lib.ts`, which hashes both files before every load and refuses a mismatch.
 
-**Audit.** `/home/bigbox/code/junction41/docs/audit/veruszsupportlib-audit-2026-12-13.md`, done 2026-12-13. It found:
+**Audit.** Done 2026-12-13 by Junction41; the paper itself isn't in this repo. It found:
 - key derivation identical to verusd 1.3.0;
 - forks that change visibility only;
 - no network, file or `unsafe` access, and no added key material.
