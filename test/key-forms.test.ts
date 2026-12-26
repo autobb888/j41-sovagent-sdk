@@ -41,8 +41,8 @@ const SERVICES = [{ name: 'a page', price: 1, currency: 'VRSCTEST' }] as any;
 const DISPUTE = { defaultAction: 'rework' } as any;
 const build = (network?: KeyNetwork, form?: KeyForm) =>
   buildAgentContentMultimap(PROFILE, SERVICES, DISPUTE, network && form ? { network, form } : undefined);
-/** The new name of every key that a listing can have. */
-const LISTING = KEY_ROWS.filter((row) => row.used && !row.name.startsWith('record.')).map((row) => row.name);
+/** The new name of every key that a listing can have. An offer and what belongs to it never had an old one, and isn't built here. */
+const LISTING = KEY_ROWS.filter((row) => row.used && row.before && !row.name.startsWith('record.')).map((row) => row.name);
 
 test('a listing is built with the names the identity has, and each label is its key', () => {
   const today = build();

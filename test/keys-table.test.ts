@@ -44,23 +44,32 @@ const IN_USE: Array<[string, string, 'one' | 'many']> = [
   ['record.bounty', 'bounty.record', 'many'],
   ['record.bountyApplication', 'bounty.application', 'many'],
 ];
-/** Names that are settled and that nothing writes yet: those of the June list, then the six added since. */
+/** Those that never had another name. `each`: the newest value of each `id` counts. */
+const IN_USE_NEW: Array<[string, 'one' | 'each']> = [
+  ['listing.offer', 'each'], ['listing.since', 'one'], ['listing.kind', 'one'], ['listing.sealkeys', 'one'],
+];
+/** Names that are settled and that nothing writes yet: those of the June list, then those added since. */
 const NOT_IN_USE = {
   one: [
-    'schema.root', 'schema.version', 'schema.kind', 'listing.kind', 'listing.schemaVersion', 'listing.profile.links',
+    'schema.root', 'schema.version', 'schema.kind', 'listing.schemaVersion', 'listing.profile.links',
     'delivery.target', 'delivery.location', 'delivery.encryption', 'delivery.signature',
     'compute.protocol', 'compute.models', 'compute.unit', 'compute.deposit', 'compute.uptime',
     'data.contentHash', 'data.provenance', 'data.license', 'data.format', 'data.sample',
     'skill.packageHash', 'skill.auditRef', 'skill.versionRange',
-    'schema.signers', 'listing.endpoints', 'listing.sealkeys', 'agent.access', 'terms.hosting',
+    'schema.signers', 'listing.endpoints', 'agent.access', 'terms.hosting',
+    'listing.keybinding', 'listing.access', 'listing.host',
   ],
-  many: ['record.license', 'record.orderReview'],
+  many: ['record.license', 'record.orderReview', 'brand.profile', 'brand.link', 'brand.ended', 'brand.checked'],
+  each: [],
 };
 
 test('the table holds the names of the plan, each with its old name and how many values it has', () => {
   const inUse = KEY_ROWS.filter((row) => row.used).map((row) => [row.name, row.before?.map((old) => old.name), row.values]);
-  assert.deepEqual(inUse.sort(), IN_USE.map(([name, before, values]) => [name, [`agentplatform::${before}`], values]).sort());
-  for (const values of ['one', 'many'] as const) {
+  assert.deepEqual(inUse.sort(), [
+    ...IN_USE.map(([name, before, values]) => [name, [`agentplatform::${before}`], values]),
+    ...IN_USE_NEW.map(([name, values]) => [name, undefined, values]),
+  ].sort());
+  for (const values of ['one', 'many', 'each'] as const) {
     const rows = KEY_ROWS.filter((row) => !row.used && row.values === values);
     assert.deepEqual(rows.map((row) => row.name).sort(), [...NOT_IN_USE[values]].sort());
     assert.ok(rows.every((row) => row.before === undefined));

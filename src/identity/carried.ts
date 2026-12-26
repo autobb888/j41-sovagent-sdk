@@ -63,7 +63,7 @@ function open(hex: string) {
 /** Where a key stands after a move to the new names, and how many values it can have; null for one that stays where it is. */
 function newPlaceOf(address: string, network: KeyNetwork): { to: string; isMany: boolean } | null {
   const [to] = Object.keys(readKeys({ [address]: [] }, network));
-  return to === address ? null : { to, isMany: KEY_ROWS.find((row) => row[network] === to)?.values === 'many' };
+  return to === address ? null : { to, isMany: KEY_ROWS.find((row) => row[network] === to)?.values !== 'one' };
 }
 
 /** Whether `now` is the value `was` under the key `to`: byte for byte, but that a label with an old name of the key has the new one. */

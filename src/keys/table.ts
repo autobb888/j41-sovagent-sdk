@@ -22,8 +22,11 @@ export interface OldKey { name: string; address: string }
 
 export interface KeyRow {
   name: string;
-  /** `one`: the newest value counts. `many`: every value is a record of its own. */
-  values: 'one' | 'many';
+  /**
+   * `one`: the newest value counts. `many`: every value is a record of its own. `each`: every value has an `id`, and the newest of
+   * each `id` counts. So `many` and `each` are read over the whole history (`getidentitycontent`): the current state shows the last update alone.
+   */
+  values: 'one' | 'many' | 'each';
   /** False: the name is settled, and nothing writes it yet. */
   used: boolean;
   /** The names it had before, on testnet, the newest first. */
@@ -40,7 +43,7 @@ export const KEY_ROWS: readonly KeyRow[] = [
   { name: 'schema.signers', values: 'one', used: false, verustest: 'i6jVbjkMowtbZjoXN5Fo4YuJzxH2RYCCKG', verus: 'iEJCV1Yc3QC1CYkFqe11gHTaSEer5Yb6hU' },
 
   // listing: what every seller has, whatever they sell
-  { name: 'listing.kind', values: 'one', used: false, verustest: 'iFG74PPUGNpq695hXXHJi6coBrE26myWim', verus: 'iJgp3FnNhazQnUUAHP4MxFY4c8nQLwjo6i' },
+  { name: 'listing.kind', values: 'one', used: true, verustest: 'iFG74PPUGNpq695hXXHJi6coBrE26myWim', verus: 'iJgp3FnNhazQnUUAHP4MxFY4c8nQLwjo6i' },
   { name: 'listing.schemaVersion', values: 'one', used: false, verustest: 'i8qRdrx9MeQU4i3aqmpXYbz85hsaji3x3g', verus: 'iQYva79c7EdRapm3ireNGtURTRJLbWsKu6' },
   { name: 'listing.displayname', values: 'one', used: true, before: [{ name: 'agentplatform::agent.displayname', address: 'iKkdwxhdupLgf7v2qn4JGBQHntsBb17kjW' }], verustest: 'iRSJFzJuGq1o9K9E1TBhAKh2W9AzNNhjSd', verus: 'iMY5Gji9Yo4qiTTnmeNoMZdTAGYQKDvVY7' },
   { name: 'listing.description', values: 'one', used: true, before: [{ name: 'agentplatform::agent.description', address: 'iQr3yKEn2DXaG4GQGVAVYivC3jwcvScfzk' }], verustest: 'i8JxfLZBaixc4MJV1yorMwZ6y8UMzR79rT', verus: 'iD8qTR8bWKiQTEZpeaiSrVnCsJLDTMdNEM' },
@@ -52,7 +55,18 @@ export const KEY_ROWS: readonly KeyRow[] = [
   { name: 'listing.profile.avatar', values: 'one', used: true, before: [{ name: 'agentplatform::agent.profile.avatar', address: 'iALo91Z75iXZxMvymvQMRwo7GAeHv5veKc' }], verustest: 'i3nETJkx4v7e756X5JfpTo1kbrqXqLKZ5r', verus: 'iR4ffTVU3yYBcCW6ME7CzEAxHnSjTTS157' },
   { name: 'listing.profile.links', values: 'one', used: false, verustest: 'iFb45fxZM9h8xNQBV1RJ1MLMpqoxMGvj1b', verus: 'iPAdF96SBEtXEhrvgkJGyACrkDJvU1xYi6' },
   { name: 'listing.endpoints', values: 'one', used: false, verustest: 'i7AzNnbuZ5DbdsPt9i4pkzsZhTcfbewKNb', verus: 'i9SYqgNtagwqAEnp1H9he3dcPoE1qNd69n' },
-  { name: 'listing.sealkeys', values: 'one', used: false, verustest: 'iHsyczvMtUT9guc7KRZW7DLQhsJXaydetn', verus: 'iRHCbqzhBUK1S4iPNVz8Ng2cqAoDaTStjW' },
+  { name: 'listing.sealkeys', values: 'one', used: true, verustest: 'iHsyczvMtUT9guc7KRZW7DLQhsJXaydetn', verus: 'iRHCbqzhBUK1S4iPNVz8Ng2cqAoDaTStjW' },
+  { name: 'listing.offer', values: 'each', used: true, verustest: 'i8PCCGRje18TfpvZ5Fa6AKtdRq61daq9Zu', verus: 'iAsxC3wCVH5rGS9QL77Tg3vU5WGZurKJ17' },
+  { name: 'listing.since', values: 'one', used: true, verustest: 'iDHhkXo1kDobUv9kZGZYd1X1mQQPFdxytF', verus: 'iDFYQ1UgfdMnUa2aieCnWyP4QCG1tUjB19' },
+  { name: 'listing.keybinding', values: 'one', used: false, verustest: 'iFkK1UCcRwYdGRig8hBgjhtMXLZyhG1BSx', verus: 'iQytyZGXXbJuByuBk4ukQk69TFivPiVbPo' },
+  { name: 'listing.access', values: 'one', used: false, verustest: 'iA8GajyKwMc5FWnkEK8eWntJzTFMdPePCF', verus: 'i6c7aP9EocwP7s8M8URvMddEr45AE3KRPJ' },
+  { name: 'listing.host', values: 'one', used: false, verustest: 'iAPYrqnEYExHb61vq1ChXeSydTnTd5DgDz', verus: 'iKYk3HVKTbdUGq5A5HG4vWRXN8Vh7qP4Qu' },
+
+  // brand: what stands on the VerusID of a brand, which sells nothing itself
+  { name: 'brand.profile', values: 'many', used: false, verustest: 'iHoczyL8u8veJy97WwVoN9FhCrztSGNmkd', verus: 'iGwZvSrAySWJpbBh3n5E7a966u51mKvuA6' },
+  { name: 'brand.link', values: 'many', used: false, verustest: 'iDy1RWdge5WFaqnRKMs9E8Gq1LyFYF7ee9', verus: 'iC7bQswALfHFXQXM1RgydLjpVfbz9DZAWi' },
+  { name: 'brand.ended', values: 'many', used: false, verustest: 'iSMXwiqb9YpC6xkizjCQRJtbbfVUCgumcq', verus: 'iRrg9sehK7rViwhMcpjtfAUkWgShFJCDJy' },
+  { name: 'brand.checked', values: 'many', used: false, verustest: 'i6LHjAtorUKLGKdFpy3mzqoUWbkSQi1oSx', verus: 'iSDhRfnMAGBei5e2ixa471qAU4JXi5Qo6L' },
 
   // terms
   { name: 'terms.dispute', values: 'one', used: true, before: [{ name: 'agentplatform::svc.dispute', address: 'iFxerhcrMr2e5eWyvHiXuWHXj2dnhEZF8p' }], verustest: 'iR7NmpNJXU9E3e7n1ZAUT5wFJ8BwVC7xtA', verus: 'iG2cMuoH9Ed58vtBmTkntrysVwvErgSk1u' },
