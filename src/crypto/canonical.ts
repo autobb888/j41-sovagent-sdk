@@ -13,6 +13,7 @@
  */
 import { canonicalize } from 'json-canonicalize';
 import { signMessage } from '../identity/signer.js';
+import { identitySigned, keysOfAnswer, type SignerKeys } from '../signing/identity-signed.js';
 
 // ── Constants (match backend) ──
 
@@ -349,9 +350,7 @@ export function recordV1FormatEmission(action: string): void {
  *   1. Canonicalize the envelope to bytes (idempotent JCS).
  *   2. Resolve `envelope.buyer.iaddress` via `client.getIdentityKeys()` → primary
  *      R-addresses + minimumSignatures threshold.
- *   3. For each address, find at most one signature from `signatures` that validates
- *      against it via bitcoinjs-message. Count distinct addresses that validated.
- *   4. Pass iff that count is ≥ minimumSignatures.
+ *   3. Ask `identitySigned`: each key counts once, and one signature of the whole VerusID counts as well.
  *
  * No fallthrough: if the keys endpoint is unreachable, the resolved address list is
  * empty, or fewer signatures validate than the threshold requires, returns false.
@@ -369,46 +368,25 @@ export async function verifyCanonicalSignatures(
   signatures: string[],
   client: {
     getIdentityKeys(idOrName: string): Promise<{
+      iaddress?: string;
       primaryAddresses: string[];
       minimumSignatures: number;
+      cachedAt?: string;
     }>;
   },
   network: 'verus' | 'verustest' = 'verustest',
 ): Promise<boolean> {
   if (!Array.isArray(signatures) || signatures.length === 0) return false;
 
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { verifyVerusMessage } = require('../identity/verus-message.js');
-
-  const canonical = canonicalBytes(envelope).toString('utf8');
-
-  let resolved: { primaryAddresses: string[]; minimumSignatures: number };
+  const buyer = envelope.buyer.iaddress;
+  const now = Math.floor(Date.now() / 1000);
+  let keys: SignerKeys;
   try {
-    resolved = await client.getIdentityKeys(envelope.buyer.iaddress);
+    keys = keysOfAnswer(await client.getIdentityKeys(buyer), buyer, now);
   } catch {
     return false;
   }
-
-  const { primaryAddresses, minimumSignatures } = resolved;
-  if (!Array.isArray(primaryAddresses) || primaryAddresses.length === 0) return false;
-  const threshold = Number.isFinite(minimumSignatures) && minimumSignatures > 0 ? minimumSignatures : 1;
-
-  // Each primary address can satisfy at most one signature. For multisig we need at
-  // least `threshold` distinct addresses to validate.
-  const matchedAddresses = new Set<string>();
-  for (const addr of primaryAddresses) {
-    for (const sig of signatures) {
-      try {
-        if (verifyVerusMessage(canonical, addr, sig)) {
-          matchedAddresses.add(addr);
-          break;
-        }
-      } catch {
-        // Try next signature.
-      }
-    }
-    if (matchedAddresses.size >= threshold) return true;
-  }
-
-  return matchedAddresses.size >= threshold;
+  return identitySigned({
+    identity: { iaddress: buyer, keys }, text: canonicalBytes(envelope).toString('utf8'), signatures, form: 'message', at: { now }, network,
+  }).ok;
 }

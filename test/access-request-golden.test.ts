@@ -9,12 +9,10 @@
  *   1. buildAccessRequest (the buyer's signer) signs the template applied to its own fields;
  *   2. verifyAccessRequest (the dispatcher's check) accepts a signature over each backend string, so it rebuilds them
  *      byte for byte (an ECDSA signature fails on any changed byte);
- *   3. a Verus Mobile data signature ("dp1:…", what the phone path forwards) is not something verifyAccessRequest can
- *      check today: it expects a 65-byte signmessage signature by a primary R-address. The dispatcher must learn the
- *      dp1 check before a phone request can be served (J41 refuses the phone code until the dispatcher's /j41/health
- *      lists "dp1" in accessSignatures).
+ *   3. what only has the shape of a phone's data signature ("dp1:…") does not count. One that is real does
+ *      (identity-signed.test.ts).
  *
- * No SDK source is touched: the signed bytes are unchanged.
+ * The signed bytes are unchanged.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,7 +68,7 @@ test("the dispatcher's verifyAccessRequest rebuilds each backend string byte for
   }
 });
 
-test('a Verus Mobile data signature (dp1:…) is not checkable by verifyAccessRequest today', async () => {
+test('something that only has the shape of a phone signature (dp1:…) does not count', async () => {
   const phone = golden.cases.find((c: { name: string }) => c.name.startsWith('phone:'));
   const client = {
     getAgent: async () => ({}),

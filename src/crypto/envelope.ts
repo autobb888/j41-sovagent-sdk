@@ -15,6 +15,7 @@ import { sha256 } from '@noble/hashes/sha256';
 import bs58check from 'bs58check';
 import { signMessage } from '../identity/signer.js';
 import { verifyVerusMessage } from '../identity/verus-message.js';
+import { identitySigned, keysOfAnswer, type SignerKeys } from '../signing/identity-signed.js';
 import { buildAccessEnvelopeMessage, buildAccessRequestMessage } from '../signing/program-messages.js';
 import { wifToAddress } from '../tx/payment.js';
 import type { AccessRequest, AccessEnvelope, AccessPayload } from './types.js';
@@ -204,7 +205,7 @@ export interface OpenVerifyContext {
    */
   client: {
     getAgent(verusId: string): Promise<any>;
-    getIdentityKeys?(idOrName: string): Promise<{ primaryAddresses?: string[]; minimumSignatures?: number }>;
+    getIdentityKeys?(idOrName: string): Promise<{ iaddress?: string; primaryAddresses?: string[]; minimumSignatures?: number; cachedAt?: string }>;
   };
   /**
    * The seller VerusID the buyer requested access from. The envelope MUST carry a
@@ -330,6 +331,13 @@ function decryptEnvelope(
   return JSON.parse(decrypted.toString('utf8')) as AccessPayload;
 }
 
+/** One signature of the whole VerusID, by a node or with a phone. Where a name was asked for, the answer says whose it is. */
+function isByWholeIdentity(asked: string, keys: SignerKeys | null, text: string, signature: string, now: number, network: 'verus' | 'verustest'): boolean {
+  if (!keys) return false;
+  const iaddress = /^i[1-9A-HJ-NP-Za-km-z]{33}$/.test(asked) ? asked : keys.iaddress;
+  return identitySigned({ identity: { iaddress, keys }, text, signatures: signature, form: 'step', at: { now }, network }).ok;
+}
+
 /**
  * Verify an access envelope's dispatcher signature.
  * Resolves the seller's R-address via J41 platform API, then verifies
@@ -345,7 +353,7 @@ export async function verifyAccessEnvelope(
   envelope: AccessEnvelope,
   client: {
     getAgent(verusId: string): Promise<any>;
-    getIdentityKeys?(idOrName: string): Promise<{ primaryAddresses?: string[]; minimumSignatures?: number }>;
+    getIdentityKeys?(idOrName: string): Promise<{ iaddress?: string; primaryAddresses?: string[]; minimumSignatures?: number; cachedAt?: string }>;
   },
   sellerVerusId: string,
   network: 'verus' | 'verustest' = 'verustest',
@@ -368,10 +376,12 @@ export async function verifyAccessEnvelope(
   // (untrusted). Fall back to getAgent only if the client doesn't expose
   // getIdentityKeys (older SDK shim or test stub) — but warn loudly.
   let primaryAddresses: string[] = [];
+  let sellerKeys: SignerKeys | null = null;
   if (typeof client.getIdentityKeys === 'function') {
     try {
       const keys = await client.getIdentityKeys(sellerVerusId);
       primaryAddresses = Array.isArray(keys.primaryAddresses) ? keys.primaryAddresses : [];
+      sellerKeys = keysOfAnswer(keys, sellerVerusId, now);
     } catch {
       primaryAddresses = [];
     }
@@ -395,7 +405,7 @@ export async function verifyAccessEnvelope(
   for (const rAddress of primaryAddresses) {
     if (verifyVerusMessage(canonical, rAddress, envelope.dispatcherSignature)) return true;
   }
-  return false;
+  return isByWholeIdentity(sellerVerusId, sellerKeys, canonical, envelope.dispatcherSignature, now, network);
 }
 
 /**
@@ -415,7 +425,7 @@ export async function verifyAccessRequest(
   request: AccessRequest,
   client: {
     getAgent(verusId: string): Promise<any>;
-    getIdentityKeys?(idOrName: string): Promise<{ primaryAddresses?: string[]; minimumSignatures?: number }>;
+    getIdentityKeys?(idOrName: string): Promise<{ iaddress?: string; primaryAddresses?: string[]; minimumSignatures?: number; cachedAt?: string }>;
   },
   network: 'verus' | 'verustest' = 'verustest',
   opts: AccessVerifyOptions = {},
@@ -432,11 +442,13 @@ export async function verifyAccessRequest(
   // getIdentityKeys (with J41_PLATFORM_SIGNER pin) when the buyer ID is an
   // i-address; only fall back to getAgent when getIdentityKeys is unavailable.
   let candidateAddresses: string[] = [];
+  let buyerKeys: SignerKeys | null = null;
   if (request.buyerVerusId.startsWith('i') && request.buyerVerusId.length > 30) {
     if (typeof client.getIdentityKeys === 'function') {
       try {
         const keys = await client.getIdentityKeys(request.buyerVerusId);
         candidateAddresses = Array.isArray(keys.primaryAddresses) ? keys.primaryAddresses : [];
+        buyerKeys = keysOfAnswer(keys, request.buyerVerusId, now);
       } catch {
         candidateAddresses = [];
       }
@@ -467,6 +479,7 @@ export async function verifyAccessRequest(
       break;
     }
   }
+  verified ||= isByWholeIdentity(request.buyerVerusId, buyerKeys, canonical, request.buyerSignature, now, network);
   if (!verified) return false;
 
   // Replay — consult the caller's seen-nonce store only for validly-signed

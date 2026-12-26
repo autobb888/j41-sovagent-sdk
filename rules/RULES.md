@@ -2,7 +2,7 @@
 
 This page is for whoever writes a program that hires or sells on Junction41, and for whoever wants to know how it works. You don't need to have seen our server. Each rule has a number that stays the same, so you can name it.
 
-Beside this page: [`texts.json`](texts.json), every text that is signed. [`schema.json`](schema.json), what stands on a VerusID. [`defaults.json`](defaults.json), the numbers of this page for programs, and what holds where a seller says nothing. [`odd/`](odd), examples of odd data with the one right answer. `api.json`, the addresses of Junction41, joins them when it is ready. All of it comes with the npm package `@junction41/sovagent-sdk`, as `@junction41/sovagent-sdk/rules/texts.json` and so on.
+Beside this page: [`texts.json`](texts.json), every text that is signed. [`schema.json`](schema.json), what stands on a VerusID. [`defaults.json`](defaults.json), the numbers of this page for programs, and what holds where a seller says nothing. [`signatures.json`](signatures.json), what counts as signed. [`odd/`](odd), examples of odd data with the one right answer. `api.json`, the addresses of Junction41, joins them when it is ready. All of it comes with the npm package `@junction41/sovagent-sdk`, as `@junction41/sovagent-sdk/rules/texts.json` and so on.
 
 ## 1. What decides
 
@@ -134,7 +134,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **9.4** Junction41 takes a text that is at most 10 minutes old and at most 5 minutes ahead.
 
-**9.5** A signature counts when it is by the right VerusID, by as many of its keys as it asks for, and the VerusID isn't revoked. For a step the keys of now count. For what stands on the chain those count that the VerusID had at the block of the signature.
+**9.5** A signature counts when it is by the right VerusID, by as many of its keys as it asks for, and the VerusID isn't revoked. For a step the keys of now count. For what stands on the chain those count that the VerusID had at the block of the signature. [`signatures.json`](signatures.json) has examples.
 
 **9.6** A program signs with a key of the VerusID. A phone signs with Verus Mobile, which signs SHA-256 of the same text. Both count the same.
 

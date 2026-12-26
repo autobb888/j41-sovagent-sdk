@@ -216,6 +216,10 @@ export {
   type VdxfUpdateResult,
 } from './onboarding/vdxf.js';
 
+// Has this VerusID signed this text? One answer for every place that asks.
+export { identitySigned, keysOfAnswer, PHONE_MARK, KEYS_MAX_AGE } from './signing/identity-signed.js';
+export type { IdentitySignedParams, IdentitySignedResult, NotSigned, SignatureForm, SignerKeys } from './signing/identity-signed.js';
+
 // Signing message builders (M2)
 export {
   buildAcceptMessage,

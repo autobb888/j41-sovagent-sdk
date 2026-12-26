@@ -1,0 +1,679 @@
+{
+ "about": "Has this VerusID signed this text? Each example has the one right answer: ok, or why not. `identity.keys` is what was looked up; `readAt` is when. `form`: message (signmessage), data (signdata over SHA-256 of the text), or step (either; a phone writes dp1: in front). A single text in `signatures` is one signature, a list means that the text allows several. `at`: now for a step, height for what stands on the chain. The keys are made up and hold nothing.",
+ "network": "verustest",
+ "examples": [
+  {
+   "what": "One key, signed by it alone.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "ok"
+  },
+  {
+   "what": "One key, signed by a node for the whole VerusID.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "AbA1FQABQSA4TR4chNjUKKMz4eyRrpMt04IpDEbOAKxWteenSkBuPBmPqAZ4RPXoJXjRVr1m19EaUg6HSiRJpSETyrB6Nnw6",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "ok"
+  },
+  {
+   "what": "One key, signed with a phone.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "dp1:AgWwNRUAAUEfKeEZYUQTMIHZac0xN+USQj5TmoEbuswQUbYKqtdkysYaJ+PoM0kgAfM4rM8v7AukLuzPhfFxDBX7Eb//O7rZfQ==",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "ok"
+  },
+  {
+   "what": "A key that is not one of theirs.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "IMmKh6BdkzN1ScYaGTKFtL6YXxp4fiRuaviujVjUAneIU+ND8jQm0qczu2FsfuXoOuDsOPuo+5xnNI4pFykTdUo=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
+   "what": "Their key under another text.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "IAYn78DFNPSkNWfjHQcpvBabRtQlQVGWeB/pEFQnMmJSLJ0HpMo6533VpYXExnfSvdPMSFWmQF3erqD3i38zjsI=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
+   "what": "A phone, another text.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "dp1:AgWwNRUAAUEfFy2v4E1RMMXaoh4SdCj6rZow/hSZFKAMkPJA7o5l/e4PrqLe5pR/w/6FAkVqVWhT+2ooLpXDYFOvjQekB1vxIQ==",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
+   "what": "Two keys are asked for, and both signed in one signature.",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "AbA1FQACQR/rla02Cjr9IbX7jQ0ARUMqK8sKt9zwezZMqoh0BYEHFE8t0KVlACdZeu0DUMElEAU17DjNfZtyaTCJWcbXHUDTQSBSVNKtTBDO0JTveIJqnzb7QJbPLW6eavIhwM78MdVeBxB67GfKV8Ny8NMR/toTuMTGyNu2gGXYp6xECf+WA2+n",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "ok"
+  },
+  {
+   "what": "The same with a phone.",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "dp1:AgWwNRUAAkEgu34tuVCEs5Rj0RWnd16FThtcVIFnpOxhmoqDRx2YFkVrC1QR6QJfBQw9SRIuFzNh2V7P64UGAwxAXS6/eW1o60EfGMHjX+dFGuLCAK4e9z7qOd/2i4qq5u97x0U/IZ0O1WBSweL/6//1H0Tve5KZgfcz30z1qvM+/3/dTe43UzErAQ==",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "ok"
+  },
+  {
+   "what": "Two keys are asked for, and each signed by itself. The text allows a list.",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": [
+    "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+    "IGhWUH2iHXCkUTdbxbazpieCz2kSgri70tQ66K/rZB65Sh5QVUGm64w9qEcrsM8wCi/X4ReuRvOGSWDCuR9ds68="
+   ],
+   "form": "message",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "ok"
+  },
+  {
+   "what": "Two keys are asked for, and one signed.",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
+   "what": "Two keys are asked for, and one signed twice.",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": [
+    "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+    "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc="
+   ],
+   "form": "message",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
+   "what": "One key twice in one signature is one key.",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "AbA1FQACQR/rla02Cjr9IbX7jQ0ARUMqK8sKt9zwezZMqoh0BYEHFE8t0KVlACdZeu0DUMElEAU17DjNfZtyaTCJWcbXHUDTQR/rla02Cjr9IbX7jQ0ARUMqK8sKt9zwezZMqoh0BYEHFE8t0KVlACdZeu0DUMElEAU17DjNfZtyaTCJWcbXHUDT",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
+   "what": "A phone with one of two keys.",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "dp1:AgWwNRUAAUEgu34tuVCEs5Rj0RWnd16FThtcVIFnpOxhmoqDRx2YFkVrC1QR6QJfBQw9SRIuFzNh2V7P64UGAwxAXS6/eW1o6w==",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
+   "what": "One of theirs and one of somebody else.",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": [
+    "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+    "IMmKh6BdkzN1ScYaGTKFtL6YXxp4fiRuaviujVjUAneIU+ND8jQm0qczu2FsfuXoOuDsOPuo+5xnNI4pFykTdUo="
+   ],
+   "form": "message",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
+   "what": "Three keys, two are asked for: the first and the last.",
+   "identity": {
+    "iaddress": "iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha",
+    "keys": {
+     "iaddress": "iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7",
+      "RRCwm8TY9NB8o658ksmucf3Yc6V6Dp52nf"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "AbA1FQACQR+8cK4dP2iGY+tIrTyAON/yQ0vBlY2HSZPQvQQqAPvNIh4dFsqV+CZQcx627VqAF2QEh5pXioHoQYGo2zLjUalsQSDwyLCM5u0w6GEYx878AAsEkZ52j9E112OcmjwkyVw4dCAi2DYC4CfqkJgFZL4LWqeREuds5spCx+riWbpSIUXx",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "ok"
+  },
+  {
+   "what": "Three keys, two are asked for: one signed.",
+   "identity": {
+    "iaddress": "iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha",
+    "keys": {
+     "iaddress": "iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7",
+      "RRCwm8TY9NB8o658ksmucf3Yc6V6Dp52nf"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "AbA1FQABQSDwyLCM5u0w6GEYx878AAsEkZ52j9E112OcmjwkyVw4dCAi2DYC4CfqkJgFZL4LWqeREuds5spCx+riWbpSIUXx",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
+   "what": "Three keys, one is asked for: any of them.",
+   "identity": {
+    "iaddress": "iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha",
+    "keys": {
+     "iaddress": "iFNprA96C1hRMn9SvEtZB5E6QwoQ2BN5Ha",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7",
+      "RRCwm8TY9NB8o658ksmucf3Yc6V6Dp52nf"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "IFePivJytuSGeFhPdESEOfiOfUcBQLD5cox7vdCFFjlQC0N3C55aSq7hl3PzvEhCKPL49EqkoLa7VQyfLGoB1pU=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "ok"
+  },
+  {
+   "what": "Revoked: nobody can sign for it.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630,
+     "isRevoked": true
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "REVOKED"
+  },
+  {
+   "what": "The keys were looked up ten minutes ago.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469060
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "ok"
+  },
+  {
+   "what": "The keys were looked up longer ago.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469059
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "KEYS_OLD"
+  },
+  {
+   "what": "Nobody says when the keys were looked up.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "KEYS_OLD"
+  },
+  {
+   "what": "The keys of a namesake: another VerusID.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iRkotbmctJSCndQvnoSbXpsPqX4BrjTSLg",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "WRONG_IDENTITY"
+  },
+  {
+   "what": "Signed by a node for a namesake with the same key.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "AbA1FQABQR8gjg/94zkSoxMW6d2YtaMN8QEeuEbxcLUYWAa1eghKt3N7FYd5uPrqduh9Eil0jwIyJA3Kq+l4/WCwizDc7bB3",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "TOO_FEW_KEYS"
+  },
+  {
+   "what": "No keys were found.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "NO_KEYS"
+  },
+  {
+   "what": "It asks for no key at all: that cannot be.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 0,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "NO_KEYS"
+  },
+  {
+   "what": "No signature.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "SIGNATURE_FORM"
+  },
+  {
+   "what": "Words in place of a signature.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "signed, honestly",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "SIGNATURE_FORM"
+  },
+  {
+   "what": "A phone's signature where only signmessage counts.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "dp1:AgWwNRUAAUEfKeEZYUQTMIHZac0xN+USQj5TmoEbuswQUbYKqtdkysYaJ+PoM0kgAfM4rM8v7AukLuzPhfFxDBX7Eb//O7rZfQ==",
+   "form": "message",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "SIGNATURE_FORM"
+  },
+  {
+   "what": "A single key's signature where only signdata counts.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "H7bZdMXZ1FjEmlmYz/9mog4XDxygOditQ+tyBcjylYrwVtebKbnBXSrLcJfccU499uC+e/2tH6Jdbpm5rUmVSpc=",
+   "form": "data",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "SIGNATURE_FORM"
+  },
+  {
+   "what": "On the chain: the keys at the block that the signature names.",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "AgWwNRUAAkEgu34tuVCEs5Rj0RWnd16FThtcVIFnpOxhmoqDRx2YFkVrC1QR6QJfBQw9SRIuFzNh2V7P64UGAwxAXS6/eW1o60EfGMHjX+dFGuLCAK4e9z7qOd/2i4qq5u97x0U/IZ0O1WBSweL/6//1H0Tve5KZgfcz30z1qvM+/3/dTe43UzErAQ==",
+   "form": "data",
+   "at": {
+    "height": 1390000
+   },
+   "says": "ok"
+  },
+  {
+   "what": "On the chain: the signature names another block.",
+   "identity": {
+    "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+    "keys": {
+     "iaddress": "iFzmF7U3cstWxGJjKjjEU2Cs6F2LXcNfVn",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ",
+      "RDJrWJMsyGz1KiNjKCGwhMcz2bcaq6rMA7"
+     ],
+     "minimumSignatures": 2,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work.",
+   "signatures": "AgWxNRUAAkEfy7H6VJIIwkKBiM5seb8WKX5wVhZebY5KICDoqHkHgAxZ4IA0a2NmJwAhmIZNH2wAK9biZjPSOIkaH7U4w2/c8EEgHNCI1AbnqBWWqdD8U/htXDmPlaOFUI0KNWld801ir6ZxxsFI9zg69eU+0xFRDAoYa3mfraBB/RZWrspfaW6Jaw==",
+   "form": "data",
+   "at": {
+    "height": 1390000
+   },
+   "says": "WRONG_HEIGHT"
+  }
+ ]
+}

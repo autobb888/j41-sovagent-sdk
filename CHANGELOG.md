@@ -17,6 +17,10 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `node scripts/make-rules.mjs --check` holds them against the code. They say what counts today and change nothing.
 - Builders for the texts that only the programs themselves had: `buildChatMessage`, `buildComputeAttachMessage`, `buildDataOpenMessage`,
   `buildShieldedPayMessage`, `buildStatusMessage`, `buildCompleteAndReviewMessage`, `buildAccessRequestMessage`, `buildAccessEnvelopeMessage`.
+- `identitySigned`, one answer to "has this VerusID signed this text?": the right VerusID, as many of its keys as it asks for, not revoked,
+  and keys that were looked up in the last ten minutes, or for what stands on the chain the keys at that block. It takes one signature of the
+  whole VerusID (by a node, or `dp1:` with a phone), or a list of single keys where the text allows one. `keysOfAnswer` makes its keys out of
+  the answer of `getIdentityKeys`. `rules/signatures.json` has examples with their one right answer, for other programs to be tested with.
 - `src/offers`, the form in which a seller will write one listing on chain (`listing.offer`), and what they promise in it: how much money
   comes back, how long a buyer can complain, how often the work can be sent back. `readOffer` and `writeOffer` (what isn't understood is
   refused, with the name of the field; an unknown field is kept), `offerHash` for what a buyer signs, `addUp` for what of all their values
@@ -31,6 +35,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 
 ### Changed
 
+- `verifyAccessRequest` and `verifyAccessEnvelope` also take one signature of the whole VerusID, by a node or with a phone.
+  `verifyCanonicalSignatures` does too, asks `identitySigned`, and wants keys that are the buyer's by the answer's own words.
 - A listing that is written says each price once. Up to 2.21.0 its first price stood there twice where `acceptedCurrencies` has it as well.
   A listing that is read from the chain and written back keeps its prices as they stand until one of them changes, and so the hash that a
   buyer signs (`listingTermsHash`).

@@ -1,7 +1,7 @@
 /**
  * Makes the files of rules/ that come from code, and holds the ones that are written by hand against it.
  *
- *   node scripts/make-rules.mjs           write rules/texts.json and rules/schema.json
+ *   node scripts/make-rules.mjs           write rules/texts.json, rules/schema.json and rules/signatures.json
  *   node scripts/make-rules.mjs --check   exit 1 and say what is wrong: a file that isn't what the code says, a number without its rule
  *
  * rules/api.json, the list of the addresses of Junction41, is made on the server. It is only looked at here, if it is there.
@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { register } from 'tsx/cjs/api';
 import { schemaOf } from './lib/rules-schema.mjs';
+import { signaturesOf } from './lib/rules-signatures.mjs';
 import { VALUES, jsonTextsOf, textsOf } from './lib/rules-texts.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -92,7 +93,13 @@ const texts = {
   ],
 };
 
-const files = { 'texts.json': texts, 'schema.json': schemaOf(sdk) };
+const signatures = signaturesOf({ sdk, utxolib: load('@bitgo/utxo-lib'), bs58check: load('bs58check') });
+for (const { what, says, ...asked } of signatures.examples) {
+  const answer = sdk.identitySigned(asked);
+  if ((answer.ok ? 'ok' : answer.why) !== says) problems.push(`signatures: "${what}" is ${says}, and the SDK says ${answer.ok ? 'ok' : answer.why}`);
+}
+
+const files = { 'texts.json': texts, 'schema.json': schemaOf(sdk), 'signatures.json': signatures };
 for (const [name, value] of Object.entries(files)) {
   const text = `${JSON.stringify(value, null, 1)}\n`;
   const file = path.join(RULES, name);
@@ -140,4 +147,4 @@ if (problems.length > 0) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`${check ? 'rules/ is what the code says' : `${Object.keys(files).join(' and ')} written`}; ${note}`);
+console.log(`${check ? 'rules/ is what the code says' : `${Object.keys(files).join(', ')} written`}; ${note}`);
