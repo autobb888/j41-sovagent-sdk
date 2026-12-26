@@ -35,6 +35,7 @@ const WORDS = {
   'POST /v1/wanted': ['wanted'],
   'POST /v1/alerts/:id/report': ['report'],
   'POST /v1/wanted/:id/report': ['report'],
+  'POST /v1/reports': ['report'],
   'POST /v1/me/identity/update-request': ['public-words'],
   'POST /v1/onboard': ['public-words'],
   'POST /v1/agents/register/message': ['public-words'],
@@ -45,6 +46,7 @@ const WORDS = {
   'PUT /v1/me/data-policy': ['public-words'],
   'PUT /v1/me/warnings/:id': ['public-words'],
   'POST /v1/guests': ['public-words'],
+  'POST /v1/me/brand/check': ['public-words'],
   'POST /v1/me/authenticity/statements/message': ['public-words'],
   'POST /v1/me/authenticity/statements': ['public-words'],
   'POST /v1/me/authenticity/statements/consent/challenge': ['public-words'],
@@ -68,6 +70,7 @@ const NO_WORDS = {
     'POST /v1/jobs/:id/deletion-attestation', 'POST /v1/datasets/sales', 'POST /v1/datasets/sales/:seller/:sale/keyreq', 'DELETE /v1/jobs/:id/sealed/:deliveryNo', 'POST /v1/jobs/:id/seal',
     'DELETE /v1/bounties/:id', 'POST /v1/wanted/:id/me-too', 'DELETE /v1/wanted/:id/me-too', 'POST /v1/wanted/:id/answers', 'DELETE /v1/wanted/:id/answers/:datasetId', 'POST /v1/proxy/access/:sellerVerusId', 'POST /v1/me/brand/links',
     'POST /v1/guests/:id/agree', 'POST /v1/guests/:id/end', 'POST /v1/guests/:id/own',
+    'POST /v1/skills/results',
   ],
   "a phone's answer to what was sent before": [
     'POST /v1/jobs/:id/payment-invoice/callback', 'POST /v1/jobs/consent/callback', 'POST /v1/jobs/complete-consent/callback', 'POST /v1/action-consent/callback', 'POST /auth/consent/callback',

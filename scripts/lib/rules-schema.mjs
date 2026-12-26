@@ -17,7 +17,7 @@ const KEYS = {
   'schema.version': ['text', 'Kept for the owner of the names.', LATER],
   'schema.kind': ['text', 'Kept for the owner of the names.', LATER],
   'schema.signers': ['JSON', 'The keys that sign for Junction41.', LATER],
-  'listing.kind': ['text', 'What is sold here: agent, compute, data or model (skill later). It comes with listing.since.', LATER],
+  'listing.kind': ['text', 'What is sold here: agent, compute, data, model or skill. It comes with listing.since.', LATER],
   'listing.schemaVersion': ['text', 'Kept.', LATER],
   'listing.displayname': ['text', 'The name that people see, 1 to 64 characters.', SHOWN],
   'listing.description': ['text', 'What this seller does, up to 1,000 characters.', SHOWN],
@@ -65,6 +65,9 @@ const KEPT = ['agent.access', 'delivery.', 'compute.', 'data.', 'skill.'];
 
 const f = (form, what, keptBy = LATER) => ({ form, what, keptBy });
 const AMOUNT = 'text with up to 8 decimals, as "0.5"';
+/** The same in an entry and in an offer: src/packs/packs.ts reads both. */
+const PACKS = [`up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is ${AMOUNT}`,
+  'Packs of a sovagent\'s work, as 50 questions in 30 days. To be sold: id is 1 to 16 of a-z, 0-9 and -, name one line of 1 to 60 characters, unit one word of 1 to 16 small letters, units 1 to 1,000,000, days 1 to 365, and the amount 0.5 to 50 of the chain\'s own coin. One that isn\'t so closes them all, and the rest of the listing stays.'];
 
 /** One entry of agent.services, as sellers write it today. */
 const ENTRY = {
@@ -86,6 +89,7 @@ const ENTRY = {
   resolutionWindow: f('minutes', 'How long the seller has for a refund, 72 to 168 hours.', J41),
   refundPolicy: f('{ policy, percent }', 'Older setups wrote it without asking, so it binds nobody.', NOBODY),
   costBreakdown: f('object', "The seller's own reckoning.", SHOWN),
+  packs: f(...PACKS, BOTH),
 };
 
 /** One value of listing.offer. The code that reads and writes it is src/offers/. */
@@ -96,16 +100,16 @@ const OFFER = {
   text: f('text, up to 1,000', 'What is offered.'),
   category: f('text, up to 50', ''),
   status: f('active, inactive or retired', 'retired closes this id for as long as the same listing.since counts: nothing that comes later under it does. Whoever sells it again takes a new id.'),
-  price: f(`list of { currency, amount }, each currency once; amount is ${AMOUNT}`, "What one hire costs. For agent and compute it has to be there. For a model it is the least that a buyer pays in advance, above 0; nothing there: the least amount of any hire. Not for data, which has its prices in its catalog, and not for a skill. The price in the chain's own coin counts. Without exactly one an offer isn't for hire, and its seller is told."),
+  price: f(`list of { currency, amount }, each currency once; amount is ${AMOUNT}`, "What one hire costs. For agent and compute it has to be there. For a model it is the least that a buyer pays in advance, above 0; nothing there: the least amount of any hire. Not for data and not for skills, which have their prices in the catalog. The price in the chain's own coin counts. Without exactly one an offer isn't for hire, and its seller is told."),
   sovguard: f('none, junction41 or own', 'Who checks what comes to the seller. Nothing there: none.'),
   'terms.refundPercent': f('0 to 100', 'The least that comes back when the buyer is right or when nothing is delivered. 0: nothing, in both cases. Nothing there: nothing is promised. The buyer is right when the seller agrees.'),
   'terms.refundHours': f('72 to 168', 'How long the seller has to pay a refund. Nothing there: `refundHours` of the edition.'),
-  'terms.complainHours': f('24 to 168', 'How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; For a rented computer it is as long as the rented time runs, and for data `complainHoursData`: neither is the seller\'s to change.'),
-  'terms.rework': f('0 to 10', 'How often the work can be sent back without paying more, both ways together. Nothing there: `rework` of the edition. Not for data.'),
+  'terms.complainHours': f('24 to 168', 'How long a buyer can complain after a delivery. Nothing there: `complainHours` of the edition; For a rented computer it is as long as the rented time runs, and for data and skills `complainHoursData`: neither is the seller\'s to change.'),
+  'terms.rework': f('0 to 10', 'How often the work can be sent back without paying more, both ways together. Nothing there: `rework` of the edition. Not for data and not for skills.'),
   'terms.away': f('nothing or time', 'time: time that the seller was away is added at the end, by hand. Junction41 does not measure it. Nothing there: nothing.'),
-  'terms.stopped': f('nothing or unused', "unused: when a pack ends halfway, the share for what wasn't used comes back. Nothing there: nothing."),
+  'terms.stopped': f('nothing or unused', "unused: when the seller ends a pack halfway, the share for what wasn't used comes back. Nothing there: nothing.", BOTH),
   'terms.judge': f('i-address', 'Kept. Do not write it: nobody decides yet.'),
-  packs: f(`up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is ${AMOUNT}`, "Ready-made packs, as 50 questions in 30 days. Kept until packs can be sold."),
+  packs: f(...PACKS, BOTH),
   hosting: f('{ open: true or false, cut: 0 to 50, approval: auto or manual }', 'Whether others may show this listing, their share in percent, and whether the seller looks at each site first. Only with all three, and open true. Kept until that can be done.'),
   contract: f('anything', 'Standing access, kept until that can be done. Nobody reads it, and a reader of v 1 never refuses an offer for what stands there.'),
   'agent.length': f('text: whole minutes and m, from 60m to 10080m', 'How long a hire is. People see hours. Nothing there: `minutes` of the edition.'),
@@ -120,7 +124,7 @@ const OFFER = {
   'model.models': f('list of { model, in, out }; prices are text with up to 12 decimals', 'The price of one token in and out. It has to be there.'),
   'model.currency': f('a name of a currency', 'It has to be there.'),
   'model.limits': f('{ requestsPerMinute, tokensPerMinute }', 'How much one buyer may use.'),
-  'skill.catalog': f('64 hex digits', 'Kept until skills can be sold.'),
+  'skill.catalog': f('64 hex digits', 'The same for skills: a catalog of version 2, whose entries are packages. It has to be there.'),
 };
 
 /** The values under brand.*, all four in the form of an offer. The code that reads and writes them is src/brands/. */
@@ -141,7 +145,9 @@ const BRANDS = {
     ended: f('up to 100 of { member: i-address, height: a block number }', 'Every link with this member whose signature names this block or an earlier one is over.'),
   },
   'brand.checked': {
-    v: f('1', 'The form.'), by: f('i-address', "Junction41's VerusID."), website: f(HTTPS, 'It names the VerusID of the brand, too.'), height: f('a block number', 'When it was looked at.'), until: f('a block number', 'It counts up to this block.'), signature: f('base64', ''),
+    v: f('1', 'The form.'), by: f('i-address', "Junction41's VerusID."), website: f('https address of a site, without a path', 'Its `/.well-known/j41-brand.txt` names the i-address of the brand, on a line of its own.'),
+    height: f('a block number', 'When it was looked at: the block that the signature names.'), until: f('a block number', 'It counts up to this block.'),
+    signature: f('base64', "Junction41's signature over J41-BRAND-CHECKED|v:1 (texts.json) as data, of its whole VerusID."),
   },
 };
 /** The value under listing.host, and who is paid then: src/guests/. */
@@ -158,6 +164,15 @@ const linkRule = (sdk) => [
   'Nothing else came after it under brand.link of the member. The same two can link again, with a signature that names a later block than the one that is over.',
   'The main account has not ended it, is not revoked, and carries no link of its own.',
   `${sdk.BRAND_LINK_DEEP} blocks are on top of the one that holds it.`,
+];
+
+/** When the word of Junction41 about a brand counts. */
+const checkRule = (sdk) => [
+  "Junction41's VerusID signed it for this very VerusID, with the keys that it had at the block `height`.",
+  `The VerusID of the brand held it first in that block or up to ${sdk.BRAND_LINK_LASTS.toLocaleString('en-US')} blocks later.`,
+  'It is the newest value under brand.checked, and `until` is not over. That is a year at most.',
+  'The brand has the keys that it had at `height`, and is not revoked.',
+  'Junction41 has not ended it: with this VerusID under `ended`, or with `linksFrom`, in brand.ended on its own VerusID.',
 ];
 
 export function schemaOf(sdk) {
@@ -210,7 +225,7 @@ export function schemaOf(sdk) {
     },
     brand: {
       about: 'The values under brand.*. No account writes one yet. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does, and under brand.profile the brand has no page as long as it is the newest.',
-      linkCounts: linkRule(sdk), values: BRANDS,
+      linkCounts: linkRule(sdk), checkCounts: checkRule(sdk), values: BRANDS,
     },
   };
 }

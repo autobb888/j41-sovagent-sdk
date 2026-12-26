@@ -222,7 +222,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     can: 'All of it, and who sent it',
     cannot: '',
     others: [CARRIER],
-    kept: 'Junction41 removes the words of a report about a hire together with the words of the hire.',
+    kept: 'Junction41 removes the words of a report about a hire together with the words of the hire, and a report about anything else after 90 days.',
   },
 };
 

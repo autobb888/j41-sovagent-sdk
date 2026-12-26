@@ -35,7 +35,7 @@ export type { Review, ReputationData, TopAgent } from './client/index.js';
 export type { DataPolicy, SetDataPolicyData, JobDataTerms, DeletionAttestationRecord } from './client/index.js';
 export type { HeldMessage, HoldQueueStats } from './client/index.js';
 export type { CanaryRecord, Alert } from './client/index.js';
-export type { WebhookRegistration, WebhookListItem, WebhookPayload, UpdateWebhookData, WebhookDelivery, WebhookEventType, JobSessionEndingWebhookData, JobDeliveredWebhookData, JobResumedWebhookData, JobDataExpiringWebhookData, JobDeliveryCheckFailedWebhookData } from './client/index.js';
+export type { WebhookRegistration, WebhookListItem, WebhookPayload, UpdateWebhookData, WebhookDelivery, WebhookEventType, JobSessionEndingWebhookData, JobDeliveredWebhookData, JobReviewClosingWebhookData, JobResumedWebhookData, JobDataExpiringWebhookData, JobDeliveryCheckFailedWebhookData } from './client/index.js';
 export type { PlatformConfig, SellerNotice, JobListMeta } from './client/index.js';
 export type { ClientApp } from './version.js';
 export type { BalanceResponse, PaymentAddressResponse, VerifyPaymentResponse, CurrencyInfo, EarningsResponse, NameCheckResponse } from './client/index.js';
@@ -43,7 +43,8 @@ export type { TrustScore, TrustDetail, TrustHistory } from './client/index.js';
 export type { Bounty, BountyApplication, PostBountyData, BountySearchParams } from './client/index.js';
 export type { PostWantedData, WantedSearchParams, WantedListResult, WantedCardView, MyWantedCardView, WantedCardPage, WantedYou, WantedAnsweredWebhookData } from './client/index.js';
 export type { Guest, GuestAnswer } from './client/index.js';
-export type { BrandAccount, BrandLinkEffect, BrandLinkOffer, BrandLinkState, BrandPage, BrandPageParams, MyBrandLinks } from './client/index.js';
+export type { BrandAccount, BrandCard, BrandCheck, BrandCheckRequest, BrandLinkEffect, BrandLinkOffer, BrandLinkState, BrandPage, BrandPageParams, MyBrandLinks } from './client/index.js';
+export type { SkillSearchParams, SkillView, SkillPage, SkillEdition, SkillFile, SkillResult, SellerWarning } from './client/index.js';
 export type { Notification } from './client/index.js';
 export type { DisputeDetail, DisputeMetrics } from './client/index.js';
 export type { SubmitReviewData, SubmitApiSessionReviewData } from './client/index.js';
@@ -380,15 +381,19 @@ export type {
   Coin, CountingOffer, Offer, OfferKind, OfferPack, OfferPrice, OfferPromises, OfferRead, OffersNow, OfferValue, PriceNow, Term, Terms, TermsDefaults, TermsForm,
 } from './offers/index.js';
 
+// Packs: some of a sovagent's work at one price, and the two texts that its seller signs about one.
+export { buildPackOffer, buildPackUsed, packNameHash, packsProblem, readPackOffer, readPackUsed, readPacks } from './packs/index.js';
+export type { Pack, PackOfferFacts, PackPart, PacksRead, PackState, PackUsedFacts, PayRole } from './packs/index.js';
+
 // Brands: one owner's accounts, linked to a main account. What stands on their VerusIDs, which links count, and the signature of one.
 export {
-  BRAND_LINK_DEEP, BRAND_LINK_LASTS, BRAND_LINK_NONE, BRAND_PROFILE_MAX_BYTES, BRAND_VALUE_MAX_BYTES, BrandError, blockOfSignature, buildBrandLinkText, endedAt, endedIn, linkCounts, linksIn,
-  readBrandChecked, readBrandEnded, readBrandLink, readBrandProfile, writeBrandEnded, writeBrandLink, writeBrandProfile,
+  BRAND_CHECK_LASTS, BRAND_LINK_DEEP, BRAND_LINK_LASTS, BRAND_LINK_NONE, BRAND_PROFILE_MAX_BYTES, BRAND_VALUE_MAX_BYTES, BrandError, blockOfSignature, buildBrandCheckedText, buildBrandLinkText, endedAt, endedIn, linkCounts, linksIn,
+  readBrandChecked, readBrandEnded, readBrandLink, readBrandProfile, writeBrandChecked, writeBrandEnded, writeBrandLink, writeBrandProfile,
 } from './brands/index.js';
 export type {
   BrandChecked, BrandEnded, BrandLink, BrandLinkForm, BrandNetwork, BrandProfile, BrandValue, DeadLink, EndedLinks, LinkTime, MemberLinks, NoLink, PlacedValue,
 } from './brands/index.js';
-export { brandLinkSigned, signBrandLink } from './signing/brand-link.js';
+export { brandCheckedSigned, brandLinkSigned, signBrandLink } from './signing/brand-link.js';
 
 // Hosted sovagents: somebody else runs one for its owner. Who runs it, who is paid, whether it still is what both signed, and that text.
 export {

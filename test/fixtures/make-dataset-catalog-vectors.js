@@ -94,7 +94,9 @@ add('not_utf8', Buffer.concat([Buffer.from('{"v":1,"datasets":[],"x":"'), Buffer
 add('not_json', '{"v":1,', bad('NOT_JSON', 'the catalog is not JSON'));
 add('proto_key', `{"v":1,"datasets":[],"__proto__":{"a":1}}`, bad('NOT_JSON', 'the catalog has a forbidden key'));
 add('constructor_key', `{"v":1,"datasets":[{"datasetId":"a","constructor":1}]}`, bad('NOT_JSON', 'the catalog has a forbidden key'));
-add('version_2', cat([ds('alpha')], 2), bad('BAD_VERSION', 'the catalog version must be 1'));
+// What version 2 has more is in test/sovdata-catalog-v2.test.ts.
+add('version_2', cat([ds('alpha')], 2), { ok: true, count: 1 });
+add('version_3', cat([ds('alpha')], 3), bad('BAD_VERSION', 'the catalog version must be 1'));
 add('version_missing', JSON.stringify({ datasets: [] }), bad('BAD_VERSION', 'the catalog version must be 1'));
 add('datasets_not_array', '{"v":1,"datasets":{}}', bad('BAD_RECORD', 'datasets must be a list'));
 add('duplicate_field_name', one({ fields: [{ name: 'color', type: 'string' }, { name: 'color', type: 'number' }] }), bad('BAD_RECORD', 'fields[1] name "color" is declared twice'));

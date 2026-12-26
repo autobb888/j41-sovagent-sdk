@@ -49,7 +49,7 @@ for (const one of odd.filter((o) => o.counts)) {
 
 test('there is an example for each thing that a seller can get wrong, and no other file in the folder', () => {
   assert.ok(odd.length >= 68);
-  assert.deepEqual([...new Set(odd.filter((o) => o.name.startsWith('right-')).map((o) => OFFER_KINDS.find((kind) => kind in JSON.parse(o.text))))].sort(), ['agent', 'compute', 'data', 'model']);
+  assert.deepEqual([...new Set(odd.filter((o) => o.name.startsWith('right-')).map((o) => OFFER_KINDS.find((kind) => kind in JSON.parse(o.text))))].sort(), ['agent', 'compute', 'data', 'model', 'skill']);
   assert.deepEqual(odd.filter((o) => !!o.read === !!o.counts), []);
 });
 
@@ -166,7 +166,7 @@ test('the price that counts is the one in the coin of the chain', () => {
   assert.deepEqual(model('VRSCTEST'), { isForHire: true, least: null });
   assert.deepEqual(model('bridge.vETH'), { isForHire: false, field: 'model.currency' });
   assert.deepEqual(model('VRSCTEST', [{ currency: 'bridge.vETH', amount: '1' }]), { isForHire: false, field: 'price' });
-  assert.deepEqual(priceNow({ v: 1, id: 's', name: 'A skill', status: 'active', skill: { catalog: 'ab'.repeat(32) } }, COIN), { isForHire: false, field: 'skill' });
+  assert.deepEqual(priceNow({ v: 1, id: 's', name: 'A skill', status: 'active', skill: { catalog: 'ab'.repeat(32) } }, COIN), { isForHire: true, least: null }, 'its prices are in the catalog');
 });
 
 test('a currency has its name', () => {
@@ -196,6 +196,9 @@ test("each term is the seller's or Junction41's rule", () => {
   });
   assert.deepEqual(by(termsOf(DATA, RULE)), { refundPercent: [null, 'rule'], refundHours: [72, 'rule'], complainHours: [168, 'rule'], judge: [null, 'rule'], redoHours: [24, 'rule'] });
   assert.deepEqual(by(termsOf('compute', RULE)).complainHours, ['lease', 'rule']);
+  const skill = termsOf({ v: 1, id: 's', name: 'A skill', status: 'active', skill: { catalog: 'ab'.repeat(32) } }, RULE);
+  assert.deepEqual(by(skill), by(termsOf('data', RULE)), 'a skill is sold as data is');
+  assert.ok(termsLines(skill).includes("If the skill fails its check, the seller has 24 hours for a second try. After that the whole price comes back. (Junction41's rule)"));
   const model = (terms?: Offer['terms']): Offer => ({ v: 1, id: 'm', name: 'A model', status: 'active', terms, model: { models: [{ model: 'm-1', in: '0.000001', out: '0.000002' }], currency: 'VRSCTEST' } });
   assert.deepEqual(Object.keys(termsOf(model(), RULE)), ['kind', 'givesNothingBack', 'refundPercent', 'refundHours', 'judge']);
   assert.deepEqual(termsOf(model({ away: 'time' }), RULE).away, { value: 'time', by: 'seller' }, 'what a seller promises is never left out');

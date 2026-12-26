@@ -1,0 +1,8 @@
+{
+  "what": "A skill is sold the way data is: a wrong one is sent again, and nobody works on it.",
+  "text": "{\"v\":1,\"id\":\"skills\",\"name\":\"My skills\",\"status\":\"active\",\"skill\":{\"catalog\":\"abababababababababababababababababababababababababababababababab\"},\"terms\":{\"rework\":1}}",
+  "read": {
+    "refused": true,
+    "field": "terms.rework"
+  }
+}

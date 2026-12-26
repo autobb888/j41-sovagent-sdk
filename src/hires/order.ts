@@ -3,7 +3,7 @@
  * looks at before it takes one. Both are only held against what this program knows itself; the text is always built here.
  */
 import { randomBytes } from 'node:crypto';
-import { J41Error } from '../client/index.js';
+import { J41Error, type BrandCard } from '../client/index.js';
 import { listingTermsHash } from '../sealed-hire/format/index.js';
 import type { HiredListing } from '../sealed-hire/format/fields.js';
 import { offerHash, readOffer } from '../offers/index.js';
@@ -24,6 +24,8 @@ export interface OrderFacts extends HiredListing {
   sovguardToSeller: 'j41' | null;
   /** The new texts that the seller's program reads. */
   reads: string[];
+  /** The brand that the seller belongs to; null without one, absent from an older J41. */
+  brand?: BrandCard | null;
 }
 
 const wrong = (what: string): J41Error => new J41Error(`What Junction41 says about this listing doesn't fit together: ${what}. Nothing was signed and nothing was ordered.`, 'ORDER_FACTS_WRONG', 502);

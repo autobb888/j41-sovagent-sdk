@@ -2,13 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as sdk from '../src/index.js';
 import {
-  BRAND_LINK_NONE, BRAND_PROFILE_MAX_BYTES, BrandError, blockOfSignature, brandLinkSigned, buildBrandLinkText, endedAt, endedIn, generateKeypair, linkCounts, linksIn, localKeyHolder, readBrandChecked,
-  readBrandEnded, readBrandLink, readBrandProfile, signBrandLink, signMessage, writeBrandEnded, writeBrandLink, writeBrandProfile, type BrandLink, type BrandProfile, type LinkTime,
+  BRAND_CHECK_LASTS, BRAND_LINK_NONE, BRAND_PROFILE_MAX_BYTES, BrandError, blockOfSignature, brandCheckedSigned, brandLinkSigned, buildBrandCheckedText, buildBrandLinkText, endedAt, endedIn, generateKeypair, linkCounts, linksIn, localKeyHolder, readBrandChecked,
+  readBrandEnded, readBrandLink, readBrandProfile, signBrandLink, signMessage, writeBrandChecked, writeBrandEnded, writeBrandLink, writeBrandProfile, type BrandChecked, type BrandLink, type BrandProfile, type LinkTime,
 } from '../src/index.js';
 import { KEY_ROWS } from '../src/keys/index.js';
 
@@ -122,9 +123,42 @@ test('what was ended and what was checked', () => {
   const both = { v: 1 as const, linksFrom: 900, ended: [{ member: MEMBER, height: 950 }] };
   assert.deepEqual(readBrandEnded(writeBrandEnded(both)), { ok: true, value: both, unknown: [] });
   for (const wrong of [{ v: 1 }, { v: 1, ended: [] }, { v: 1, linksFrom: 0 }, { v: 1, ended: [{ member: MEMBER }] }, { v: 1, ended: [{ member: 'x@', height: 5 }] }, { v: 1, linksFrom: '900' }]) assert.equal(readBrandEnded(hex(wrong)).ok, false, JSON.stringify(wrong));
-  const checked = { v: 1 as const, by: OTHER_MAIN, height: 900, until: 526500, signature: 'AAAA' };
-  assert.deepEqual(readBrandChecked(hex(checked)), { ok: true, value: checked, unknown: [] });
-  assert.equal(readBrandChecked(hex({ ...checked, until: null })).ok, false);
+});
+
+test('what Junction41 looked at: for this brand alone, for a year at most, and signed with its keys of that block', async () => {
+  const website = 'https://shop.example';
+  const text = (more = {}) => buildBrandCheckedText({ network: 'verustest', brand: MAIN, until: 1900000, ...more });
+  assert.equal(text(), `J41-BRAND-CHECKED|v:1|Net:verustest|Brand:${MAIN}|Website:none|Until:1900000|Junction41 looked at who holds this VerusID, not at how good its work is.`);
+  assert.equal(text({ website }), text().replace('none', website));
+  for (const [field, wrong] of [['network', { network: 'x' }], ['brand', { brand: 'main@' }], ['until', { until: 0 }], ['until', { until: '5' }],
+    ...['http://shop.example', 'https://shop.example/', 'https://shop.example/a|Until:5', 'https://SHOP.example', 'https://10.0.0.1', 'https://a@shop.example', 'shop.example'].map((w) => ['website', { website: w }] as const)] as const) {
+    assert.throws(() => text(wrong), (e: BrandError) => e instanceof BrandError && e.field === field, JSON.stringify(wrong));
+  }
+
+  const signed = async (over: { brand?: string; website?: string; until?: number } = {}, height = 1400000): Promise<BrandChecked> => {
+    const until = over.until ?? 1900000;
+    const datahashHex = createHash('sha256').update(buildBrandCheckedText({ network: 'verustest', brand: over.brand ?? MAIN, website: over.website, until })).digest('hex');
+    const signature = await holders(A)[0].signDatahash({ signerIAddress: OTHER_MAIN, datahashHex, blockHeight: height });
+    return { v: 1, by: OTHER_MAIN, ...(over.website ? { website: over.website } : {}), height, until, signature };
+  };
+  const checked = await signed({ website });
+  const read = readBrandChecked(writeBrandChecked(checked));
+  assert.deepEqual(read, { ok: true, value: checked, unknown: [] });
+  for (const wrong of [{ until: null }, { until: 1400000 }, { until: 1400000 + BRAND_CHECK_LASTS + 1 }, { height: 1400001 }, { signature: 'AAAA' }, { website: 'https://shop.example/x' }, { by: 'x@' }]) {
+    assert.equal(readBrandChecked(hex({ ...checked, ...wrong })).ok, false, JSON.stringify(wrong));
+  }
+  const says = (c: BrandChecked, more: Partial<Parameters<typeof brandCheckedSigned>[0]> = {}) => {
+    const said = brandCheckedSigned({ checked: c, brand: MAIN, junction41: OTHER_MAIN, keys: keysOf(OTHER_MAIN, [A]), network: 'verustest', ...more });
+    return said.ok ? 'ok' : said.why;
+  };
+  assert.equal(says(checked), 'ok');
+  assert.equal(says(await signed()), 'ok');
+  assert.equal(says(checked, { brand: MEMBER }), 'TOO_FEW_KEYS', 'copied by another brand');
+  assert.equal(says({ ...checked, until: 1900001 }), 'TOO_FEW_KEYS', 'made longer');
+  assert.equal(says({ ...checked, website: 'https://other.example' }), 'TOO_FEW_KEYS', 'for another website');
+  assert.equal(says(checked, { keys: keysOf(OTHER_MAIN, [B]) }), 'TOO_FEW_KEYS');
+  assert.equal(says({ ...checked, by: MEMBER }), 'WRONG_IDENTITY', 'somebody else checked');
+  assert.equal(says(checked, { junction41: MEMBER, keys: keysOf(MEMBER, [A]) }), 'WRONG_IDENTITY');
 });
 
 // ── Which links count ────────────────────────────────────────────────────────

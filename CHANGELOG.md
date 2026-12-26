@@ -31,7 +31,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   owns it, `payAddressesOf` which addresses count as paying it: ask that in place of "is it one of the seller's own addresses". `guestFault` and `guestFits` say
   whether a VerusID still is what host and owner signed, `authorityFault` whether a VerusID may be somebody's right to revoke and recover. `buildGuestText`,
   `readGuestText` and `guestSigned` are for the text itself (`J41-GUEST|v:1`), `writeListingHost` and `readListingHost` for the value on chain.
-  `rules/odd/hosting/` has the examples, and part 16 of `RULES.md` the rules. `scripts/export-guests.mjs` hands the folder to the backend.
+  `rules/odd/hosting/` has the examples, and part 19 of `RULES.md` the rules. `scripts/export-guests.mjs` hands the folder to the backend.
 - `offerToRun`, `myGuests`, `agreeToHost`, `endHosting` and `runItMyself`: the calls of host and owner, and `guestId` as the last value of `onboard` and
   `onboardWithSignature`, with which a host registers the agreed name. They answer `HOSTING_NOT_THERE` on a server that is older, and
   `HOSTING_OFF` while it isn't open; `GET /v1/version` then has no `guests.v1` among its features.
@@ -47,6 +47,13 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `brandLinkSigned` to check it, and `linksIn`, `endedIn`, `linkCounts` for which links count out of all that was ever written. The rule is in `rules/schema.json` under
   `brand`. No program writes these keys yet. In the client: `getBrand`, `getBrandListings`, `myBrandLinks`, `brandLinkEffect` (what a link costs, before anybody signs)
   and `offerBrandLink`. A Junction41 that is older than the brands answers `BRANDS_NOT_THERE`.
+- `buildBrandCheckedText`, `writeBrandChecked` and `brandCheckedSigned`: what Junction41 signs when it has looked at who holds the VerusID of a brand
+  (`J41-BRAND-CHECKED|v:1`, a year at most). `client.askBrandCheck` asks for it, with a website or without, and `client.myBrandCheck` gives the signed value to
+  write under `brand.checked`. A page that shows it shows the sentences in `checked.says` with it.
+- `brand` on `Service`, `DatasetView`, `AgentSummary`, `OrderFacts` and `TopAgent`: the brand that the seller belongs to, with its VerusID. `BrandPage` has `numbers`,
+  counted once a day, and `checked`. `Review.sameBrand` says that buyer and seller belong to one brand, and whether the review counts.
+- The webhook event `job.review_closing`, once for each delivery of work: the time in which the buyer can complain is nearly over. `job.delivered` says with
+  `reviewUntil` when that is, and `Job.delivery.signedAt` when the seller signed the delivery.
 - `keysToRepeat`: what every update of an identity writes again, as it stands on the chain. An update leaves out the keys with `many` and
   `each` values, but for what is new: a value that is written again counts as new.
 - A new order for a hire that isn't sealed, `J41-HIRE|v:1`, and the seller's yes to it, `J41-HIRE-ACCEPT|v:1`. It names both sides by address, the listing and
@@ -54,6 +61,10 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   Junction41's SovGuard reads what comes in to it. `buildHireV1`, `readHireV1`, `hireRef` (its hash is the number of the hire), `hireFee`, `wordsHash`,
   `buildHireAcceptV1`, `readHireAcceptV1`; `scripts/export-hire-texts.mjs` hands the file to other programs.
 - The order of a sealed hire says what its terms are made of with `form` in `buildHireLine`: `J41-JOB|v:3`. Without `form` it is `v:2`, byte for byte as before.
+- Packs, some of a sovagent's work at one price: `packs` in `ServiceInput`, written to the listing and read from it, `readPacks` for what of
+  them can be sold and `packsProblem` for why not, and the two texts that a seller signs about one, `J41-PACK-OFFER|v:1` and `J41-USED|v:1`
+  (`buildPackOffer`, `readPackOffer`, `buildPackUsed`, `readPackUsed`). Before, `packs` of a listing on the VerusID was only carried along. The rules are in part 16 of
+  `rules/RULES.md`. Junction41 sells no packs yet: it says so with `orders.v1` in `features` when it does. `scripts/export-packs.mjs` hands the files to other programs.
 - `reads` in the settings of `J41Client` and `J41Agent`: the new texts that a program reads, each by a word (`hire-1`), said with every request in the
   header `X-J41-Reads`. Only a program that says so gets a new order, and only then `createJob` signs one, for a seller who reads it too. Without it nothing changes.
   `Service.reads` and `AgentDetail.reads` say what a seller's program reads.
@@ -77,11 +88,21 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `listWanted`, `getWanted`, `postWanted`, `meTooWanted`, `leaveWanted`, `answerWanted`, `takeBackWantedAnswer` and `myWanted` read the cards, put
   one up, join it and answer it with a dataset, and `reportWanted` reports one to Junction41; the webhook event is `wanted.answered`. No answer says who asks. A Junction41 that is older than
   the cards gives the error `WANTED_NOT_THERE`.
-- `@junction41/sovagent-sdk/sovskills` opens a skill package (a folder with a `SKILL.md`, as one zip), in Node and in a browser. No skill can be sold yet.
+- `@junction41/sovagent-sdk/sovskills` opens a skill package (a folder with a `SKILL.md`, as one zip), in Node and in a browser.
   `readPackage` gives the files and texts, or why it is refused; `fileList`, `checkFileList` and `compareFiles` are for the list of the files; `checkNeeds`
   reads what the seller says that a skill needs, `compareNeeds` finds what the files show beyond that, and `ordersIn` finds the lines and files that
   act by themselves. It writes nothing, starts nothing and asks nobody. The words are in `rules/skills.json`, examples in `rules/odd/skills/` on GitHub (not in the npm package), and
   `scripts/export-sovskills.mjs` hands the folder to other programs.
+- Skills through the client: `getSkills`, `getSkill` (every file, what it needs, what others found in it), `getSkillEdition`, `getWithdrawnSkills` (the signed list
+  that a program asks for before it adds one) and `postSkillResult`. A Junction41 that is older than the skills answers `SKILLS_NOT_THERE`. `skill` is a fifth
+  kind of listing for `onboard` and `register`.
+- `report(kind, id, reason)` reports a listing, a skill or a brand to Junction41.
+- Skills can be listed and sold: `validateCatalog` reads a catalog of version 2, whose entries can be packages (`kind: 'package'` with `format`, `licence`, `needs`,
+  `filesSha256`, and a price for the whole or `free: true`). It needs `checkNeeds` of `sovskills` in its `deps` for them; without it, a package is refused. In
+  version 2 an entry of another kind and a field that this version doesn't know are passed over and named in `passedOver`. Version 1 reads as before. An offer
+  (`src/offers`) with `skill` is for hire, with the terms of data.
+- `buildPackageResult` and `readPackageResult` for what somebody found in a skill (`J41-PACKAGE-RESULT|v:1`), `withdrawnList` and `checkWithdrawn` for the list of
+  withdrawn skills that Junction41 signs (`J41-WITHDRAWN|v:1`), `filesPath` and `freePackagePath` for where a seller's program has the files.
 - `Job.terms` (`JobTerms`): what was fixed when the job was made, and holds whatever its listing says later.
 - `Job.payment.addressUnknown`: whose the pay address is can't be told at the moment. `address` is null then. Read the job again.
 

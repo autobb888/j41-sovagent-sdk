@@ -18,6 +18,7 @@ import type { KeyHolder } from '../identity/key-holder.js';
 import { hasFeature } from '../backend-features.js';
 import { parseServicePricing, validServicePrice } from './service-pricing.js';
 import { KEY_ROWS, formOf, keyAddress, readKeys, writeKeys, type KeyForm, type KeyNetwork } from '../keys/index.js';
+import { packsProblem } from '../packs/index.js';
 
 // --- Constants ---
 
@@ -529,6 +530,11 @@ function serializeService(svc: ServiceInput): Record<string, unknown> {
   if (svc.resolutionWindow != null) obj.resolutionWindow = svc.resolutionWindow;
   if (svc.refundPolicy) obj.refundPolicy = svc.refundPolicy;
   if (svc.costBreakdown) obj.costBreakdown = svc.costBreakdown;
+  if (svc.packs) {
+    const wrong = packsProblem(svc.packs);
+    if (wrong) throw Object.assign(new Error(`BAD_PACKS: service "${svc.name}": ${wrong}`), { code: 'BAD_PACKS' });
+    obj.packs = svc.packs;
+  }
   return obj;
 }
 
@@ -753,6 +759,7 @@ function decodeService(svc: Record<string, any>): ServiceInput {
   if (typeof svc.serviceType === 'string') svcInput.serviceType = svc.serviceType as ServiceInput['serviceType'];
   if (typeof svc.catalog === 'string' && CATALOG_HASH.test(svc.catalog)) svcInput.catalog = svc.catalog;
   if (acceptedCurrencies) svcInput.acceptedCurrencies = acceptedCurrencies;
+  if (svc.packs !== undefined && packsProblem(svc.packs) === null) svcInput.packs = svc.packs as ServiceInput['packs'];
   if (svc.resolutionWindow != null) {
     const rw = safeNumber(svc.resolutionWindow, 0, VDXF_MAX_NUMBER);
     if (rw !== undefined) svcInput.resolutionWindow = rw;

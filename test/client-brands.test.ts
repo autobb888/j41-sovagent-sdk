@@ -32,9 +32,13 @@ test('each call has its address, and gives what stands in the answer', async () 
   assert.deepEqual(await c.brandLinkEffect('a/b'), page.data);
   await c.brandLinkEffect('iBrand', 'member');
   assert.deepEqual(await c.offerBrandLink(OFFER), page.data);
+  assert.deepEqual(await c.askBrandCheck('https://shop.example'), page.data);
+  await c.askBrandCheck();
+  assert.deepEqual(await c.myBrandCheck(), page.data);
   assert.deepEqual(asked, [
     ['GET', '/v1/brands/my%20brand%40'], ['GET', '/v1/brands/iBrand?cursor=n%2B1&limit=5'], ['GET', '/v1/brands/iBrand/listings?kind=data&limit=5'], ['GET', '/v1/me/brand/links'],
     ['GET', '/v1/me/brand/links/a%2Fb/effect?as=main'], ['GET', '/v1/me/brand/links/iBrand/effect?as=member'], ['POST', '/v1/me/brand/links', OFFER],
+    ['POST', '/v1/me/brand/check', { website: 'https://shop.example' }], ['POST', '/v1/me/brand/check', {}], ['GET', '/v1/me/brand/check'],
   ]);
 });
 

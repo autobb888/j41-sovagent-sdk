@@ -35,7 +35,7 @@ export type ContentFailure =
 /** At most one entry for each code: the first that was found. A row is named by its place in the answer, from 1. */
 export interface ContentCheck {
   ok: boolean;
-  /** How many rows the content has. 0 for a file, and if the content was refused before its lines were counted. */
+  /** How many rows the content has. 0 for a file or a package, and if the content was refused before its lines were counted. */
   rows: number;
   failures: { code: ContentFailure; detail: string }[];
 }
@@ -59,7 +59,7 @@ const LINE_BREAK = 10;
  * in a dispute two of them pay the buyer back.
  */
 function checkCaller({ terms, record }: Delivered, h: Hashes): void {
-  if (!isObject(record) || !isObject(record.edition) || !Array.isArray(record.fields) || !['rows', 'file'].includes(record.kind)) {
+  if (!isObject(record) || !isObject(record.edition) || !Array.isArray(record.fields) || !['rows', 'file', 'package'].includes(record.kind)) {
     throw new TypeError('The record is not one of a checked catalog.');
   }
   const { rows, edition } = record;
@@ -104,7 +104,7 @@ function checkWhole(d: Delivered, h: Hashes, fail: Fail): number {
   const isPublished = hash === d.terms.editionSha256;
   if (!isNamed) fail('CONTENT_HASH', 'The seller signed for other data than this.');
   if (!isPublished) fail('EDITION_HASH', `The data isn't edition ${d.terms.edition} as the seller published it.`);
-  if (!isNamed || !isPublished || d.record.kind === 'file') return 0;
+  if (!isNamed || !isPublished || d.record.kind !== 'rows') return 0;
   // These are the published bytes, so a line nobody can read is no reason to refuse them. A wrong count is the catalog's fault.
   const rows = countLines(d.content);
   if (rows !== d.record.rows) fail('ROW_COUNT', `This edition has ${rows} rows, and the seller's catalog says ${d.record.rows}.`);

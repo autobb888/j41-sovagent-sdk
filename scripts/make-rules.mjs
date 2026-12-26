@@ -35,7 +35,7 @@ const sdk = src('index.ts');
 const { sha256 } = load('@noble/hashes/sha256');
 const more = {
   ...src('sealed-hire/sovguard/bindings.ts'), ...src('sealed-hire/sovguard/answer.ts'), ACTIONS: src('crypto/canonical.ts').ACTIONS,
-  lines: src('signing/messages.ts'), canonicalize: load('json-canonicalize').canonicalize, jcsDatahash: sdk.jcsDatahash, data: src('sovdata/index.ts'), hashes: { sha256: (bytes) => sha256(bytes) },
+  lines: src('signing/messages.ts'), canonicalize: load('json-canonicalize').canonicalize, jcsDatahash: sdk.jcsDatahash, data: src('sovdata/index.ts'), skills: src('sovskills/index.ts'), hashes: { sha256: (bytes) => sha256(bytes) },
 };
 const made = {
   vectors: json('test', 'sealed-hire', 'vectors.json'), contracts: json('test', 'fixtures', 'contract-text-goldens.json'),
@@ -156,8 +156,9 @@ const own = {
   'order-text': sdk.HIRE_TEXT_MAX, 'sealed-file': sdk.HIRE_FILE_MAX / 1024 / 1024, 'sealed-files': sdk.HIRE_FILES_MAX, 'sealed-message': src('crypto/seal-v2/wire.ts').MAX_WIRE_CHARS,
   'data-rows': more.data.MAX_SALE_ROWS, 'data-size': more.data.MAX_SALE_BYTES / 1024 / 1024,
   'text-old': maxAgeOf('J41-ACCEPT').old / 60, 'text-ahead': maxAgeOf('J41-ACCEPT').ahead / 60, 'review-old': maxAgeOf('J41-REVIEW').old / 3600, 'way-old': maxAgeOf('J41-DATA-OPEN').old / 60,
+  'brand-offer': sdk.BRAND_LINK_LASTS, 'brand-counts-after': sdk.BRAND_LINK_DEEP, 'brand-check': sdk.BRAND_CHECK_LASTS,
   'skill-packed': skills.LIMITS.packedBytes / 1024 / 1024, 'skill-open': skills.LIMITS.openBytes / 1024 / 1024, 'skill-files': skills.LIMITS.files, 'skill-path': skills.LIMITS.pathBytes,
-  'skill-needs': skills.LIMITS.needs, 'skill-need': skills.LIMITS.needChars, 'skill-shown': skills.LIMITS.shown,
+  'skill-needs': skills.LIMITS.needs, 'skill-need': skills.LIMITS.needChars, 'skill-shown': skills.LIMITS.shown, 'skill-licence': more.data.LICENCE_MAX,
 };
 for (const [name, value] of Object.entries(own)) if (defaults.junction41[name]?.value !== value) problems.push(`rules/defaults.json: ${name} is ${defaults.junction41[name]?.value}, and the SDK keeps to ${value}`);
 
