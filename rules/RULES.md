@@ -108,7 +108,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **7.1** The buyer can send the work back 3 times, while they look at it. The seller then works on, within the same hire.
 
-**7.2** Either side can complain (`J41-DISPUTE`), as long as the hire isn't over. A hire with a price has to be paid first. The reason for a complaint, or for work that is sent back, has at most 2,000 characters.
+**7.2** Either side can complain (`J41-DISPUTE`), as long as the hire isn't over. A hire with a price has to be paid first. The reason for a complaint, or for work that is sent back, has at most 2,000 characters. A seller's own complaint never keeps the buyer out: as long as nobody has answered it, the buyer's takes its place, with a time of its own for the answer. What the seller wrote stays to be read. The seller can't answer their own complaint with a no.
 
 **7.3** The seller answers within 72 hours (`J41-DISPUTE-RESPOND`): money back, with how much of the price; the work again, for nothing or for a price; or no. Until the seller has answered, the buyer can take a complaint back.
 
@@ -124,9 +124,11 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **7.9** After a breakdown the seller's program can propose a refund to the seller. It is sent only with the seller's own yes, and Junction41 names no share.
 
-**7.10** Junction41 shows a warning beside a seller for what its programs saw, or for the seller's own silence: buyers paid and no work was delivered; buyers complained and got no answer; data failed its check; money that was promised back didn't come. It says how many buyers and when the last time was, and never who or what about. It decides nothing: it stops no hire, moves nobody down a list and changes no rating.
+**7.10** Junction41 shows a warning beside a seller for what its programs saw, or for the seller's own silence: buyers paid, no work was delivered, and the seller never wrote to them or their program didn't start, until 72 hours after the end of the hire or after the seller's own complaint; buyers complained and got no answer; data failed its check; money that was promised back didn't come. It says how many buyers and when the last time was, and never who or what about. It decides nothing: it stops no hire, moves nobody down a list and changes no rating.
 
-**7.11** A warning goes when the seller delivers after all, answers, or pays back what their terms say (the whole price, if they name nothing), when the buyer says that the matter is settled, and in any case 90 days after the last one of its kind. The seller reads which hire it is about, and can put one sentence of up to 280 characters beside it. Hires between accounts of one owner make none, nor do buyers who always complain and are hardly ever right. Nothing from before the day on which this rule went live counts.
+**7.11** A warning goes when the seller delivers after all, answers, or pays back. Money that was promised back and didn't come: what was agreed, late too, if it is no less than their terms say. No work, or data that failed its check: what their terms say, and the whole price if they name nothing. The seller can pay that back after the hire is over as well: they name the transaction, and Junction41 holds it against the chain. A warning also goes when the buyer says that the matter is settled, and in any case 90 days after the last one of its kind.
+
+**7.12** The seller reads which hire a warning is about and what makes it go, and can put one sentence of up to 280 characters beside it. Everybody can read that sentence, so it names no VerusID, no address, no transaction and no hire. Hires between accounts of one owner make no warning, nor do buyers who always complain and are hardly ever right. A complaint that nobody answered never counts against its buyer. Nothing from before the day on which this rule went live counts.
 
 ## 8. Where the seller says nothing
 
