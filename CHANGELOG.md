@@ -106,7 +106,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   act by themselves. It writes nothing, starts nothing and asks nobody. The words are in `rules/skills.json`, examples in `rules/odd/skills/` on GitHub (not in the npm package), and
   `scripts/export-sovskills.mjs` hands the folder to other programs.
 - Skills through the client: `getSkills`, `getSkill` (every file, what it needs, what others found in it), `getSkillEdition`, `getWithdrawnSkills` (the signed list
-  that a program asks for before it adds one) and `postSkillResult`. A Junction41 that is older than the skills answers `SKILLS_NOT_THERE`. `skill` is a fifth
+  that a program asks for before it adds one; Junction41 signs it anew every day, and `checkWithdrawn` with `oldest: 3` refuses one that is older than
+  three days, `skill-list-old` in `rules/defaults.json`) and `postSkillResult`. A Junction41 that is older than the skills answers `SKILLS_NOT_THERE`. `skill` is a fifth
   kind of listing for `onboard` and `register`.
 - `report(kind, id, reason)` reports a listing, a skill, a seller or a brand to Junction41.
 - `selectBountyClaimants` takes `listings`, what you read of each winner's listing: if one changed since, nobody is awarded. The types know what
