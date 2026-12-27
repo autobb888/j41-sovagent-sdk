@@ -134,4 +134,7 @@ it('coinsLeftAlone: how many, how much of the coin, and what else they hold, by 
   });
   assert.deepEqual(coinsLeftAlone([at(R, 5, PLAIN.R), at(ID, 0, '1b04030001011504')]), { count: 0, satoshis: 0, currencies: [] }, 'an output with nothing in it, like the VerusID itself, is no money');
   assert.deepEqual(coinsLeftAlone(undefined as never), { count: 0, satoshis: 0, currencies: [] });
+  for (const odd of [[null], [{}], 'x', [{ ...TOKEN, amount: '10' }]]) {
+    assert.deepEqual(coinsLeftAlone([at(R, 5, PLAIN.R, { otherCurrencies: odd })]), { count: 1, satoshis: 5, currencies: [] }, 'an answer that can\'t be read still keeps it out of a payment');
+  }
 });

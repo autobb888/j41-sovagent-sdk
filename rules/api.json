@@ -1929,6 +1929,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "note": "What can be spent. `otherCurrencies` is there where an output holds more than the chain's coin: a payment that writes only the coin out again would lose them.",
    "answers": {
     "200": {
      "type": "object",
@@ -1949,7 +1950,12 @@
            "address": { "type": "text" },
            "satoshis": { "type": "number" },
            "height": { "type": "number" },
-           "script": { "type": "text" }
+           "script": { "type": "text" },
+           "otherCurrencies": {
+            "type": "list",
+            "of": { "type": "object", "fields": { "id": { "type": "text" }, "name": { "type": "text" }, "amount": { "type": "number" } } },
+            "optional": true
+           }
           }
          }
         },
@@ -1999,6 +2005,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
+   "note": "One that takes in another currency than the chain's coin and gives it to nobody is refused with TX_REJECTED, as what the network refuses.",
    "body": { "type": "object", "fields": { "rawhex": { "type": "text" } } },
    "answers": {
     "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "txid": { "type": "text" }, "status": { "type": "text" } } } } }

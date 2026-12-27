@@ -25,7 +25,9 @@ export interface CoinsLeftAlone {
 export function coinsLeftAlone(coins: readonly Utxo[] | null | undefined): CoinsLeftAlone {
   const left = (coins ?? []).filter((c) => !isPlainCoin(c) && (c.satoshis > 0 || c.otherCurrencies?.length));
   const currencies = new Map<string, CoinsLeftAlone['currencies'][number]>();
-  for (const { id, name, amount } of left.flatMap((c) => c.otherCurrencies ?? [])) {
+  for (const other of left.flatMap((c) => c.otherCurrencies ?? [])) {
+    const { id, name, amount } = other ?? {};
+    if (typeof id !== 'string' || typeof name !== 'string' || typeof amount !== 'number') continue;
     currencies.set(id, { id, name, amount: Math.round(((currencies.get(id)?.amount ?? 0) + amount) * 1e8) / 1e8 });
   }
   return { count: left.length, satoshis: left.reduce((sum, c) => sum + c.satoshis, 0), currencies: [...currencies.values()] };
