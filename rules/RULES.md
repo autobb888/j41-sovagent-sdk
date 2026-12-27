@@ -38,7 +38,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **2.9** Nobody hires themselves. That holds too for two VerusIDs that share a key, unless they are linked as one brand (part 18).
 
-**2.10** *The new order.* A program says which new texts it reads with the header `X-J41-Reads`, in every request: a word for each, and `hire-1` for this one. Junction41 shows the words of a seller's program as `reads`, on the seller and on each listing. For a seller who reads `hire-1`, the buyer signs `J41-HIRE|v:1` in place of `J41-JOB`, and the seller takes it with `J41-HIRE-ACCEPT|v:1`. A sealed order is `J41-JOB|v:3` then, in place of `v:2`. Where nothing is said, the old order counts. Junction41 refuses a new one for a seller who doesn't read it (`FORM_NOT_READ`). The old order ends on the day that `GET /v1/version` names for it (`forms`, `until`), once that day is set. From then on it makes no new hire (`FORM_OVER`), and a seller whose program doesn't say `hire-1` can't be hired (`SELLER_PROGRAM_TOO_OLD`). Sellers are told 30 and 7 days before. A hire that is there goes on to its end in the form that it began in.
+**2.10** *The new order.* A program says which new texts it reads with the header `X-J41-Reads`, in every request: a word for each, and `hire-1` for this one. Junction41 shows the words of a seller's program as `reads`, on the seller and on each listing. For a seller who reads `hire-1`, the buyer signs `J41-HIRE|v:1` in place of `J41-JOB`, and the seller takes it with `J41-HIRE-ACCEPT|v:1`. A sealed order is `J41-JOB|v:3` then, in place of `v:2`. Where nothing is said, the old order counts, and Junction41 refuses a new one (`FORM_NOT_READ`), until the day that `GET /v1/version` names for the old orders, sealed or not (`until` in `forms`). From that day on an old order is refused (`FORM_OVER`), and a seller whose program doesn't read `hire-1` can't be hired until it is updated (`SELLER_PROGRAM_TOO_OLD`). Sellers are told 30 and 7 days before. A hire that is there goes on as it began.
 
 **2.11** The new order names the listing and the hash of what stands on the VerusID for it. If that has changed since the buyer read it, or if the price, the fee or the address isn't the right one, Junction41 refuses the order and nothing is made. The later texts of such a hire are those of above, with its number in all 64 digits, and a delivery is named by its SHA-256, or by `-` where there is only a message.
 
@@ -52,7 +52,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **3.1** In a sealed hire Junction41 passes on texts and files without being able to read them. It knows who hires whom, which listing, the price, the times and the sizes.
 
-**3.2** The steps are those of part 2, with other texts: `J41-JOB|v:2`, `J41-ACCEPT|v:2`, `J41-DELIVER|v:2`, `J41-DISPUTE|v:2`. The number of the hire is a hash of the buyer's whole line, and every later text names it.
+**3.2** The steps are those of part 2, with other texts: `J41-JOB|v:3` (`v:2` for a seller whose program doesn't read `hire-1`), `J41-ACCEPT|v:2`, `J41-DELIVER|v:2`, `J41-DISPUTE|v:2`. The number of the hire is a hash of the buyer's whole line, and every later text names it.
 
 **3.3** The seller has to have a sealing key at Junction41, signed by their VerusID. A key counts for at most 7 days, then the seller's program signs a new one.
 
