@@ -128,6 +128,19 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 
 ### Changed
 
+**Look at these before you update a program of your own.** No name left the package.
+
+- **The clock of your machine counts.** A signature is checked with keys that were looked up in the last ten minutes. On a machine whose clock is more than
+  5 minutes behind or 10 minutes ahead, no signature counts.
+- **A stand-in for `getIdentityKeys`**, in a test or a proxy of yours, has to say `minimumSignatures`, as Junction41 does. Without it no signature counts.
+- **A signing broker of your own** meets a new request, `{ type: 'step', jobId, text }`, which moves money inside a hire: read the text before you sign it
+  (`readMoreV1`, `readMoreYesV1`, `readDisputeAnswerV1`, `readReworkYesV1`). For a hire in the new form, `{ type: 'accept' }` wants the new text. Both come only to a program that says so in `reads`.
+- **Lists that got longer:** `'skill'` in `LISTING_KINDS`, `kind: 'package'` in a catalog, `'each'` in `KeyRow.values`, `v: 3` and a `termsHash` of `null` in
+  `HireLine`. A `switch` in TypeScript that names every value has to name these too.
+- **A catalog with skills is of version 2.** An SDK up to 2.21 refuses it whole (`BAD_VERSION`). A catalog with data alone stays at version 1. Sell data and skills from two VerusIDs, as j41-dispatcher does.
+- **To write a listing can throw:** `PRICE_SAID_TWICE` (below) and `BAD_PACKS`.
+- **With `reads` the order is the new one,** and there SovGuard is off unless you ask for it: `sovguardEnabled` left out means no. A listing that asks for SovGuard refuses such an order.
+
 - `verifyAccessRequest` and `verifyAccessEnvelope` also take one signature of the whole VerusID, by a node or with a phone.
   `verifyCanonicalSignatures` does too, asks `identitySigned`, and wants keys that are the buyer's by the answer's own words.
 - A listing that is written says each price once. Up to 2.21.0 its first price stood there twice where `acceptedCurrencies` has it as well.
