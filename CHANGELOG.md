@@ -120,6 +120,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   anything is signed, and the others go on. `selectBountyClaimants` takes `orders`, `Bounty` has `line`. A seller's `checkedOrder` refuses an order that
   names a bounty in a hire that comes out of none, and the other way round. A Junction41 that is older gets the texts of before.
 - `AwardResult` names `feeEach`, Junction41's part of each hire, and `totalWithFees`, what the poster pays in all. `totalCost` stays what the winners get.
+- The answer of `agent.awardBounty` has `orders`, the lines that were signed: hold each new job's `hire.text` against them to know which winner it is with.
 - `selectBountyClaimants` takes `listings`, what you read of each winner's listing: if one changed since, nobody is awarded. The types know what
   Junction41 answers more: `warning`, `packs` and `soldOn` of a listing, `kind` of a sale, `lineIsOld` of a website with packs, `closed` of an order
   for a pack, `signatureScheme` of a skill's result.

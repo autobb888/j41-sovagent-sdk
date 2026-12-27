@@ -57,7 +57,7 @@ import type { AuthenticityStatementPosted, AuthenticityVerifyResult } from './au
 import type { VerifyAuthenticityOptions } from './authenticity/verify.js';
 import { resolveIdentityName } from './authenticity/resolve.js';
 import { takesForm, tellFormEnd } from './backend-features.js';
-import { checkedBountyOrders, newAward, newBounty, type AwardResult, type BountyOrders } from './hires/bounty.js';
+import { checkedBountyOrders, newAward, newBounty, type Award, type AwardResult, type BountyOrders } from './hires/bounty.js';
 
 /**
  * The server accepts a statement signed at most 600 s ago (backend isStatementTimestampFresh). A
@@ -2510,11 +2510,13 @@ export class J41Agent extends EventEmitter {
    *
    * `look` gets what Junction41 says before anything is signed: with what each one is hired, and who can't be hired any more (`refused`). Give false
    * back and nothing is signed; the answer is null then. Without it the others go on. `refused` of the answer names everybody who wasn't hired.
+   * `orders` has the lines that were signed here. A job of `jobsCreated` is the one whose `hire.text` is such a line: the line says who the seller is and
+   * what they are paid. Of whoever is hired in the text of before it has none.
    *
    * @throws J41Error `BOUNTY_DIFFERS`, `ORDER_FACTS_WRONG`: what Junction41 says isn't what you signed, or doesn't fit together. `NO_WINNER`: none
    *   of them can be hired. `INVALID_APPLICANTS`. Nothing is signed then.
    */
-  async awardBounty(bountyId: string, applicantIds: string[], opts: { sovguardEnabled?: boolean; look?: (facts: BountyOrders) => boolean | Promise<boolean> } = {}): Promise<(AwardResult & { refused: NonNullable<AwardResult['refused']> }) | null> {
+  async awardBounty(bountyId: string, applicantIds: string[], opts: { sovguardEnabled?: boolean; look?: (facts: BountyOrders) => boolean | Promise<boolean> } = {}): Promise<(AwardResult & { refused: NonNullable<AwardResult['refused']>; orders: Award['orders'] }) | null> {
     if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     await this.login();
     const bounty = await this._client.getBounty(bountyId);
@@ -2523,7 +2525,7 @@ export class J41Agent extends EventEmitter {
       const chosen = (bounty.applications ?? []).filter((one) => applicantIds.includes(one.id));
       if (!chosen.length || chosen.length !== applicantIds.length) throw new J41Error('One of the chosen applications isn\'t there. Nothing was signed.', 'INVALID_APPLICANTS', 400);
       const signature = await this._signMessageBuilt(buildBountyAwardMessage(bountyId, chosen.map((one) => one.applicant_verus_id), now));
-      return { refused: [], ...await this._client.selectBountyClaimants(bountyId, { applicantIds, signature, timestamp: now }) };
+      return { refused: [], ...await this._client.selectBountyClaimants(bountyId, { applicantIds, signature, timestamp: now }), orders: [] };
     }
     const facts = checkedBountyOrders(await this._client.getBountyOrders(bountyId, applicantIds), applicantIds);
     if (opts.look && !(await opts.look(facts))) return null;
@@ -2535,7 +2537,7 @@ export class J41Agent extends EventEmitter {
       ...(before ? { applicantIds: before.applicantIds, listings: before.listings, timestamp: before.timestamp, signature: await this._signMessageBuilt(before.message) } : {}),
     });
     this.emit('bounty:awarded', { id: bountyId, jobIds: done.jobsCreated });
-    return { ...done, refused: [...facts.refused, ...(done.refused ?? [])] };
+    return { ...done, refused: [...facts.refused, ...(done.refused ?? [])], orders };
   }
 
   /**

@@ -68,6 +68,7 @@ test('every winner is hired with an order of their own, all signed in one go', a
   const [{ body }] = posted();
   assert.deepEqual(Object.keys(body), ['orders']);
   assert.deepEqual(body.orders.map((one: any) => one.applicantId), ['a-1', 'a-2']);
+  assert.deepEqual(done?.orders, body.orders.map(({ applicantId, line }: any) => ({ applicantId, line })), 'what was signed here, to hold the hires against');
   for (const [i, { line, signature }] of body.orders.entries()) {
     const read = readHireV1(line);
     assert.deepEqual([read.from, read.to, read.amount, read.bountyHash], [POSTER, [ONE, TWO][i], '5', bountyHash(LINE)]);
@@ -94,8 +95,9 @@ test('who can\'t be hired any more is named before anything is signed, and the o
 
 test('a winner with an older program is awarded beside the orders, in the text of before', async () => {
   const { agent, posted } = world({ orders: { line: LINE, winners: [WINNERS[0], { ...WINNERS[1], order: order(TWO, { reads: [] }) }], refused: [] } });
-  await agent.awardBounty('b-1', ['a-1', 'a-2']);
+  const done = await agent.awardBounty('b-1', ['a-1', 'a-2']);
   const [{ body }] = posted();
+  assert.deepEqual(done?.orders, [{ applicantId: 'a-1', line: body.orders[0].line }], 'the other has none');
   assert.deepEqual([body.orders.length, body.applicantIds, body.listings], [1, ['a-2'], [{ applicantId: 'a-2', serviceId: 's-2', termsHash: listingTermsHash(ENTRY) }]]);
   assert.equal(body.signature, signMessage(WIF, buildBountyAwardMessage('b-1', [TWO], body.timestamp), 'verustest'));
 });
