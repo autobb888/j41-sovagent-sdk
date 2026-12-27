@@ -47,13 +47,13 @@ describe('what can hold nothing but the coin', () => {
   it('by the script: that of an address, of a public key, of a VerusID', () => {
     for (const script of [PLAIN.R, PLAIN.ID, `21${'02'.padEnd(66, 'ab')}ac`, PLAIN.R.toUpperCase()]) assert.equal(isPlainCoin(at(R, 5, script)), true, script);
     // The change of a wallet that has sent some of the other currency, one with the other currency alone, a VerusID itself, nothing, and a script with something behind it.
-    for (const script of [MIXED.R, MIXED.ID, MIXED.R.replace('82dbea9300', '81cce3cd00'), '1b04030001011504', '', `${PLAIN.R}00`, `00${PLAIN.R}`, `${PLAIN.ID}75`]) assert.equal(isPlainCoin(at(R, 5, script)), false, script);
+    for (const script of [MIXED.R, MIXED.ID, MIXED.R.replace('82dbea9300', '81cce3cd00'), '1b04030001011504', `${PLAIN.R}00`, `00${PLAIN.R}`, `${PLAIN.ID}75`]) assert.equal(isPlainCoin(at(R, 5, script)), false, script);
   });
   it('and by what Junction41 says of it, also beside a plain script; without a script the node refuses what isn\'t plain', () => {
     assert.equal(isPlainCoin(at(R, 5, PLAIN.R, { otherCurrencies: [{ ...TOKEN, amount: 1 }] })), false);
     assert.equal(isPlainCoin(at(R, 5, PLAIN.R, { otherCurrencies: [] })), true);
     const { script, ...bare } = at(R, 5, PLAIN.R);
-    assert.equal(isPlainCoin(bare), true);
+    for (const none of [{}, { script: '' }, { script: null as unknown as string }]) assert.equal(isPlainCoin({ ...bare, ...none }), true);
   });
 });
 

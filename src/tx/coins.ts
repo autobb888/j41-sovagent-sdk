@@ -12,7 +12,7 @@ const PLAIN = /^(?:21[0-9a-f]{66}ac|76a914[0-9a-f]{40}88ac|050403000000cc1b04030
 
 /** An output that a payment can spend without losing anything. Where the script isn't given, it is signed as a plain one, and the node refuses it if it isn't. */
 export const isPlainCoin = (coin: Pick<Utxo, 'script' | 'otherCurrencies'>): boolean =>
-  !coin.otherCurrencies?.length && (coin.script === undefined || PLAIN.test(coin.script));
+  !coin.otherCurrencies?.length && (!coin.script || PLAIN.test(coin.script));
 
 /** What a payment leaves where it is: so many outputs, how much of the chain's coin is in them, and what else, as far as Junction41 says it. */
 export interface CoinsLeftAlone {
