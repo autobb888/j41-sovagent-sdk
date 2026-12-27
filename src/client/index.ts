@@ -3629,6 +3629,15 @@ export class J41Client {
     return (await this.guests(this.request<{ data: GuestAnswer }>('POST', `/v1/guests/${encodeURIComponent(guestId)}/own`, signed, { resendOn: resendForWanted }))).data;
   }
 
+  /**
+   * A buyer paid a hosted sovagent itself, and the host passed that on to its owner: names the transaction, so that no warning comes, or an earlier one
+   * goes (requires auth, as the host or as the sovagent). Junction41 looks at it on the chain. `waiting`: no block has it yet; it is looked at again for
+   * a day, and the same call says how it stands. One transaction may pass on several payments; `hires` are those.
+   */
+  async passedOn(guestId: string, txid: string): Promise<PassedOn> {
+    return (await this.guests(this.request<{ data: PassedOn }>('POST', `/v1/guests/${encodeURIComponent(guestId)}/passed-on`, { txid }, { resendOn: resendForWanted }))).data;
+  }
+
   /** The answer, or HOSTING_NOT_THERE when this Junction41 is older than hosted sovagents. */
   private async guests<T>(answer: Promise<T>): Promise<T> {
     try {
@@ -5702,8 +5711,9 @@ export interface Guest {
   openUntil: string | null;
   /** What Junction41 saw on the chain last. */
   onChain: 'none' | 'ok' | 'not_ready' | 'broken' | 'ended' | null;
-  /** Payments that went to the sovagent itself and belong to its owner. The owner says on Junction41 that one has arrived. */
-  waits: Array<{ jobId: string; amount: string; paidAt: string }>;
+  /** Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on (`passedOn`), or when the owner says that one
+   * has arrived. `atKey`: it lies at the address of the sovagent's key, and not at its VerusID. An older Junction41 doesn't say. */
+  waits: Array<{ jobId: string; amount: string; paidAt: string; atKey?: boolean }>;
   /** These three only with `myGuests('owner')`. Since when the owner takes no new hires: only they lift it, with POST /v1/agents/:id/status. */
   stoppedAt?: string | null;
   hires?: OwnersHires;
@@ -5722,6 +5732,8 @@ export interface GuestAnswer extends Guest {
   /** The owner's VerusID needs more than one signature, so a phone alone can't take the sovagent back. */
   ownerNeedsTwoKeys: boolean;
 }
+
+export interface PassedOn { txid: string; state: 'waiting' | 'counts'; hires: string[] }
 
 export interface MyBrandLinks {
   data: {
