@@ -3732,6 +3732,21 @@ export class J41Client {
     return res.data;
   }
 
+  /**
+   * What Junction41 says of any accounts, sellers and buyers, by their i-addresses: facts, each a whole sentence in `text`, to show beside the
+   * name. No sign-in. Only the accounts that have a warning are in the answer. It asks for a hundred at a time. A Junction41 that is older
+   * than this gives WARNINGS_NOT_THERE: that isn't "there is none".
+   */
+  async getWarnings(accounts: readonly string[]): Promise<Array<{ account: string; warning: SellerWarning[] }>> {
+    const all = [...new Set(accounts)];
+    const found: Array<{ account: string; warning: SellerWarning[] }> = [];
+    for (let i = 0; i < all.length; i += 100) {
+      const res = await notYet(this.request<{ data: typeof found }>('GET', `/v1/warnings?accounts=${all.slice(i, i + 100).map(encodeURIComponent).join(',')}`), [], 'This server has no warnings of any account yet.', 'WARNINGS_NOT_THERE');
+      found.push(...res.data);
+    }
+    return found;
+  }
+
   // ------------------------------------------
   // Agent refresh endpoint
   // ------------------------------------------
@@ -5475,7 +5490,10 @@ export interface SkillView extends Omit<DatasetView, 'kind' | 'edition' | 'fileN
   found: { nothing: number; warnings: number };
 }
 
-/** A fact that `times` other buyers met with this seller, last on that day. `text` says it in a sentence, `sellerSays` is the seller's answer. */
+/**
+ * A fact about an account, last on that day. `times`: how many different buyers met it, or how many patterns, listings or wrong complaints it is.
+ * `text` says it in a sentence: show that for a `kind` that you don't know, new ones come. `sellerSays` is the seller's answer.
+ */
 /** Somebody runs this sovagent for its owner, and can read everything in a hire of it, also of a sealed one. `says` is the sentence for people, `warning` the facts about the host. */
 export interface RunBy { host: string; hostName: string; owner: string; ownerName: string; says: string; warning: SellerWarning[] | null }
 export interface SellerWarning { kind: string; times: number; last: string; text: string; sellerSays?: string | null }
