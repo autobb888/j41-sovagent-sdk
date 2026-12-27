@@ -110,9 +110,9 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **7.1** The buyer can send the work back 3 times, while they look at it. The seller then works on, within the same hire.
 
-**7.2** Either side can complain (`J41-DISPUTE`), as long as the hire isn't over. A hire with a price has to be paid first. The reason for a complaint, or for work that is sent back, has at most 2,000 characters. A seller's own complaint never keeps the buyer out: as long as nobody has answered it, the buyer's takes its place, with a time of its own for the answer. What the seller wrote stays to be read. The seller can't answer their own complaint with a no.
+**7.2** Either side can complain (`J41-DISPUTE`), as long as the hire isn't over. A hire with a price has to be paid first. The reason for a complaint, or for work that is sent back, has at most 2,000 characters. A seller's own complaint never keeps the buyer out: as long as the two have agreed on nothing, the buyer's takes its place, with a time of its own for the answer, also when the seller has offered the work again. After a yes to that offer it does so once the seller's time for the work is over. A buyer who says nothing to a seller's own complaint, or to an offer on it, loses nothing by that. What the seller wrote stays to be read. The seller can't answer their own complaint with a no.
 
-**7.3** The seller answers within 72 hours (`J41-DISPUTE-RESPOND`): money back, with how much of the price; the work again, for nothing or for a price; or no. Until the seller has answered, the buyer can take a complaint back.
+**7.3** The seller answers within 72 hours (`J41-DISPUTE-RESPOND`): money back, with how much of the price; the work again, for nothing or for a price; or no. Until the seller has answered, the buyer can take their own complaint back.
 
 **7.4** The buyer is right when the seller agrees. Nobody else decides that. Junction41 shows what was promised and what happened.
 

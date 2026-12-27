@@ -7733,7 +7733,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "saleKey goes with a dispute about a dataset that was bought sealed. Junction41 opens the data with it, once, and checks it.",
+   "note": "saleKey goes with a dispute about a dataset that was bought sealed. Junction41 opens the data with it, once, and checks it. The buyer's complaint takes the place of one that the seller raised, also after the seller offered the work again, until the buyer says yes to that, and once more when the time for that work is over.",
    "body": {
     "either": [
      {
@@ -8010,6 +8010,7 @@
     "403": [ "NOT_BUYER" ],
     "404": [ "NOT_FOUND" ],
     "409": [
+     "CONFLICT",
      "DISPUTE_CHANGED",
      "HIRE_PAYMENT_UNSETTLED",
      "NO_SIGNED_STEPS",
