@@ -112,13 +112,13 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **7.2** Either side can complain (`J41-DISPUTE`), as long as the hire isn't over. A hire with a price has to be paid first. The reason for a complaint, or for work that is sent back, has at most 2,000 characters. A seller's own complaint never keeps the buyer out: as long as the two have agreed on nothing, the buyer's takes its place, with a time of its own for the answer, also when the seller has offered the work again. After a yes to that offer it does so once the seller's time for the work is over. A buyer who says nothing to a seller's own complaint, or to an offer on it, loses nothing by that. What the seller wrote stays to be read. The seller can't answer their own complaint with a no.
 
-**7.3** The seller answers within 72 hours (`J41-DISPUTE-RESPOND`): money back, with how much of the price; the work again, for nothing or for a price; or no. Until the seller has answered, the buyer can take their own complaint back.
+**7.3** The seller answers within 72 hours (`J41-DISPUTE-RESPOND`): money back, with how much of the price; the work again, for nothing or for a price; or no. Until the seller has answered, the buyer can take their own complaint back; nobody takes back the other's.
 
 **7.4** The buyer is right when the seller agrees. Nobody else decides that. Junction41 shows what was promised and what happened.
 
 **7.5** Money back: the seller sends it and gives Junction41 the transaction, within 72 hours, or as long as the listing says, up to 168 hours. Junction41 looks on the chain whether it came.
 
-**7.6** The work again: the buyer accepts the offer (`J41-REWORK-ACCEPT`). Has it a price, they pay that within 24 hours, else the offer is gone and the seller answers again. If the buyer doesn't want it, they say no, without signing anything, and the seller answers again.
+**7.6** The work again: the buyer accepts the offer (`J41-REWORK-ACCEPT`). Has it a price, they pay that within 24 hours, else the offer is gone and the seller answers again. If the buyer doesn't want it, they say no, without signing anything, and the seller answers again. The seller has 72 hours for the work, from the yes, or from the payment if it has a price. If it isn't there by then, the buyer can complain anew, and that promise doesn't count as one of the times that they may send work back.
 
 **7.7** Junction41's fee doesn't come back. The one exception is an order for data whose data was wrong (4.3).
 
@@ -126,9 +126,9 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **7.9** After a breakdown the seller's program can propose a refund to the seller. It is sent only with the seller's own yes, and Junction41 names no share.
 
-**7.10** Junction41 shows a warning beside a seller for what its programs saw, or for the seller's own silence: buyers paid, no work was delivered, and the seller never wrote to them or their program didn't start, until 72 hours after the end of the hire or after the seller's own complaint; buyers complained and got no answer; data failed its check; money that was promised back didn't come. It says how many buyers and when the last time was, and never who or what about. It decides nothing: it stops no hire, moves nobody down a list and changes no rating.
+**7.10** Junction41 shows a warning beside a seller for what its programs saw, or for the seller's own silence: buyers paid, no work was delivered, and the seller never wrote to them or their program didn't start, until 72 hours after the end of the hire or after the seller's own complaint; work that was promised after a complaint, in a hire that was paid, didn't come in its time; buyers complained and got no answer; data failed its check; money that was promised back didn't come. It says how many buyers and when the last time was, and never who or what about. It decides nothing: it stops no hire, moves nobody down a list and changes no rating.
 
-**7.11** A warning goes when the seller delivers after all, answers, or pays back. Money that was promised back and didn't come: what was agreed, late too, if it is no less than their terms say. No work, or data that failed its check: what their terms say, and the whole price if they name nothing. The seller can pay that back after the hire is over as well: they name the transaction, and Junction41 holds it against the chain. A warning also goes when the buyer says that the matter is settled, and in any case 90 days after the last one of its kind.
+**7.11** A warning goes when the seller delivers after all, answers, or pays back. Money that was promised back and didn't come: what was agreed, late too, if it is no less than their terms say. No work, or data that failed its check: what their terms say, and the whole price if they name nothing. The seller can pay that back after the hire is over as well: they name the transaction, and Junction41 holds it against the chain. A warning also goes when the buyer says that the matter is settled, also while promised work is late, and in any case 90 days after the last one of its kind.
 
 **7.12** The seller reads which hire a warning is about and what makes it go, and can put one sentence of up to 280 characters beside it. Everybody can read that sentence, so it names no VerusID, no address, no transaction and no hire. Hires between accounts of one owner make no warning, nor do buyers who always complain and are hardly ever right. A complaint that nobody answered never counts against its buyer. Nothing from before the day on which this rule went live counts.
 
@@ -252,7 +252,7 @@ A skill is a folder with instructions for an AI program. Whoever sells one has a
 
 **16.2** For each order the seller's program signs what is sold and exactly what is paid to whom (`J41-PACK-OFFER|v:1`), within 10 minutes. Nobody is shown an address before that. The amounts can then be paid for 7 days. The buyer signs nothing: whoever pays these amounts takes this offer.
 
-**16.3** The price is paid in parts: first the seller's, to the seller's VerusID, then Junction41's. Together they are the price on the listing, to the last satoshi. Junction41's part is 5% of the first 100 dollars of the price and 2% of the rest, at most 150 dollars. Its last digits differ from order to order, and an order is known by them. So pay exactly what is asked. A payment of another amount belongs to no order: a seller finds it on the list of what goes back, or Junction41 does.
+**16.3** The price is paid in parts: first the seller's, to the seller's VerusID, then Junction41's. Together they are the price on the listing, to the last satoshi. Junction41's part is 5% of the first 100 dollars of the price and 2% of the rest, at most 150 dollars. Its last digits differ from order to order, and an order is known by them. So pay exactly what is asked. A payment of another amount belongs to no order: a seller finds it on the list of what goes back, or Junction41 does. So does another amount that came beside the right one.
 
 **16.4** Junction41's part is asked for only once the seller's is on its way and the seller's program has said that it is ready. If it doesn't say so within 10 minutes, the buyer is told, and can stop.
 
