@@ -10,7 +10,7 @@ import { inspect } from 'node:util';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { J41Client, J41Error, SALE_DECLINE_REASONS, type Job, type SaleStage } from '../src/client/index.js';
+import { HIRE_DECLINE_REASONS, J41Client, J41Error, SALE_DECLINE_REASONS, type Job, type SaleStage } from '../src/client/index.js';
 import { MAX_PART_BYTES } from '../src/sovdata/index.js';
 import { DELIVERY, DATASETS, JOB, ORDER, PRICE } from './fixtures/sale-answers.js';
 import { aSignature } from './helpers/a-signature';
@@ -125,6 +125,7 @@ const QUESTION = { buy: 'rows', where: [{ field: 'genre', op: 'in', value: ['Sci
 const SEAL = { manifest: { v: 1, job: 'h' } as any, timestamp: 1_765_900_000, signature: SIG };
 /** The job as both parties read it, with its sale at this stage. */
 const jobAt = (stage: SaleStage, id = ID): Job => ({ ...JOB, id, sale: { ...JOB.sale!, stage } });
+const DECLINED = { ...JOB, id: ID, status: 'cancelled', sale: null, declined: { reason: 'no_time', message: 'The seller has no time for this now. Try again later, or look for another seller.', note: 'Ask me again in March.' } } as Job;
 const price = (c: J41Client) => c.getDatasetPrice('Orchard & Co.@', 'na/movies', { edition: 3, question: QUESTION as any });
 
 describe('what is sent, and what comes back', () => {
@@ -141,6 +142,10 @@ describe('what is sent, and what comes back', () => {
       { method: 'POST', url: `/v1/jobs/${ID_PATH}/decline`, body: { reason: 'edition_gone', note: 'It is older than 8 days.' } }, { body: { data: jobAt('declined') } }, jobAt('declined')],
     ['declineSale without a note', (c) => c.declineSale(ID, { reason: 'too_large' }),
       { method: 'POST', url: `/v1/jobs/${ID_PATH}/decline`, body: { reason: 'too_large' } }, { body: { data: jobAt('declined') } }, jobAt('declined')],
+    ['declineSale because the seller picks', (c) => c.declineSale(ID, { reason: 'invite_only' }),
+      { method: 'POST', url: `/v1/jobs/${ID_PATH}/decline`, body: { reason: 'invite_only' } }, { body: { data: jobAt('declined') } }, jobAt('declined')],
+    ['declineJob', (c) => c.declineJob(ID, { reason: 'no_time', note: 'Ask me again in March.' }),
+      { method: 'POST', url: `/v1/jobs/${ID_PATH}/decline`, body: { reason: 'no_time', note: 'Ask me again in March.' } }, { body: { data: DECLINED } }, DECLINED],
     ['getSealedDelivery', (c) => c.getSealedDelivery(ID), { method: 'GET', url: `/v1/jobs/${ID_PATH}/sealed` }, { body: { data: DELIVERY } }, DELIVERY],
   ];
   for (const [name, call, want, reply, result] of CASES) {
@@ -365,7 +370,7 @@ describe('what is sent again, and what isn\'t', () => {
   const part = (c: J41Client) => c.getSealedPart(ID, 1, 2).then(async (p) => { for await (const _ of p.body); });
   const REPEATABLE: Array<[string, (c: J41Client) => Promise<unknown>]> = [
     ['putSealedPart', (c) => put(c)], ['getSealedPart', part], ['getDatasetPrice', price], ['getSealedDelivery', (c) => c.getSealedDelivery(ID)],
-    ['sealSale', (c) => c.sealSale(ID, SEAL)], ['declineSale', (c) => c.declineSale(ID, { reason: 'too_large' })],
+    ['sealSale', (c) => c.sealSale(ID, SEAL)], ['declineSale', (c) => c.declineSale(ID, { reason: 'too_large' })], ['declineJob', (c) => c.declineJob(ID, { reason: 'other' })],
   ];
   const ONCE: Array<[string, (c: J41Client) => Promise<unknown>]> = [
     ['newSaleNumber', (c) => c.newSaleNumber('s@')], ['clearSealedParts', (c) => c.clearSealedParts(ID, 1)],
@@ -558,6 +563,7 @@ describe('anything but the right answer is an error', () => {
       { ...jobAt('sealed'), sale: {} }, ...(['hired', 'declined', 'unanswered', 'closed'] as const).map((stage) => jobAt(stage))]],
     ['declineSale', (c) => c.declineSale(ID, { reason: 'too_large' }), [null, true, {}, jobAt('declined', 'job-open'), without(jobAt('declined'), 'id'), { ...jobAt('declined'), sale: null },
       ...(['hired', 'sealed', 'released', 'unanswered', 'expired', 'closed'] as const).map((stage) => jobAt(stage))]],
+    ['declineJob', (c) => c.declineJob(ID, { reason: 'no_time' }), [null, {}, { ...DECLINED, id: 'job-open' }, { ...DECLINED, status: 'requested' }]],
   ];
   for (const [name, call, forms] of CALLS) {
     it(`${name}: an answer of another form`, async () => {
@@ -1015,7 +1021,8 @@ export { ${wrong.map((_, i) => `w${i}`).join(', ')} };
   });
 
   it('the reasons for a decline are Junction41\'s', () => {
-    assert.deepEqual([...SALE_DECLINE_REASONS], ['terms_invalid', 'signature_invalid', 'edition_gone', 'count_differs', 'address_unusable', 'too_large', 'seller_cannot_sell']);
+    assert.deepEqual([...HIRE_DECLINE_REASONS], ['invite_only', 'no_time', 'not_mine', 'other']);
+    assert.deepEqual([...SALE_DECLINE_REASONS], ['terms_invalid', 'signature_invalid', 'edition_gone', 'count_differs', 'address_unusable', 'too_large', 'seller_cannot_sell', ...HIRE_DECLINE_REASONS]);
     assert.ok(require('../dist/index.js').SALE_DECLINE_REASONS);
   });
 });

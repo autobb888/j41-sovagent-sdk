@@ -408,7 +408,10 @@
    "data"
   ],
   "POST /v1/jobs/:id/decline": [
-   "data"
+   "hire",
+   "data",
+   "computer",
+   "model"
   ],
   "POST /v1/bounties": [
    "bounty"

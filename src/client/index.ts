@@ -68,9 +68,13 @@ interface RequestOptions {
 }
 type AnswerCheck = (data: any) => boolean;
 
-/** The reasons that a seller can give for not selling. */
+/** The reasons that a seller can give for declining a hire: the seller picks who can order, has no time, doesn't do this, or something else. */
+export const HIRE_DECLINE_REASONS = ['invite_only', 'no_time', 'not_mine', 'other'] as const;
+export type HireDeclineReason = (typeof HIRE_DECLINE_REASONS)[number];
+
+/** The reasons that a seller can give for not selling data. */
 export const SALE_DECLINE_REASONS = [
-  'terms_invalid', 'signature_invalid', 'edition_gone', 'count_differs', 'address_unusable', 'too_large', 'seller_cannot_sell',
+  'terms_invalid', 'signature_invalid', 'edition_gone', 'count_differs', 'address_unusable', 'too_large', 'seller_cannot_sell', ...HIRE_DECLINE_REASONS,
 ] as const;
 export type SaleDeclineReason = (typeof SALE_DECLINE_REASONS)[number];
 
@@ -2225,6 +2229,18 @@ export class J41Client {
   async declineSale(jobId: string, body: { reason: SaleDeclineReason; note?: string }): Promise<Job> {
     const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/decline`, body,
       { resendOn: resendForSale, check: saleAt(jobId, 'declined') });
+    return res.data;
+  }
+
+  /**
+   * The seller says no to a hire that nobody has paid, whether they had accepted it or not. It ends as `cancelled`, and the buyer reads the
+   * reason and the note (200 characters at most) in `job.declined`. It counts against nobody. A sealed hire takes no note, because Junction41
+   * could read it (SEALED_HIRE_REQUIRED). PAYMENT_UNDER_WAY: a payment is on record or on its way, and nothing has changed. The same again is
+   * a success too. For an order of data use declineSale, which has more reasons.
+   */
+  async declineJob(jobId: string, body: { reason: HireDeclineReason; note?: string }): Promise<Job> {
+    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/decline`, body,
+      { resendOn: resendForSale, check: (d) => isRecord(d) && d.id === jobId && d.status === 'cancelled' });
     return res.data;
   }
 
@@ -4496,6 +4512,11 @@ export interface Job {
   pausedFromStatus?: string | null;
   /** Why the job ended 'failed'. */
   failureReason?: string | null;
+  /**
+   * The seller said no: why, in a word (HIRE_DECLINE_REASONS, or SALE_DECLINE_REASONS for data; there may be new ones) and in a sentence for
+   * people, and what the seller wrote beside it. Null: they didn't. Junction41 sends it since December 2026.
+   */
+  declined?: { reason: string; message: string; note: string | null } | null;
   /**
    * `idleAutoPause` is always sent (false with no listing): idle never pauses a hire unless J41
    * runs with IDLE_AUTO_PAUSE_ENABLED. The other fields come only from a listing and are kept for
