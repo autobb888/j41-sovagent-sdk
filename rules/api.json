@@ -2887,7 +2887,7 @@
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE", "INVALID_SIGNATURE", "SIGNATURE_INVALID" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
-    "403": [ "DISPATCHER_REJECTED", "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "OWNER_ANSWERS", "WRONG_SIGNER" ],
+    "403": [ "ACCESS_NOT_INVITED", "DISPATCHER_REJECTED", "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "OWNER_ANSWERS", "WRONG_SIGNER" ],
     "404": [
      "AUTHORITY_NOT_FOUND",
      "GUEST_NOT_FOUND",
@@ -12182,6 +12182,7 @@
      "UNSUPPORTED_SUITE"
     ],
     "401": [ "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
+    "403": [ "ACCESS_NOT_INVITED", "DISPATCHER_REJECTED" ],
     "404": [ "NO_DISPATCHER_URL", "SELLER_NOT_FOUND" ],
     "409": [ "HOSTED_NOT_HERE", "IDENTITY_NOT_INDEXED", "NONCE_REPLAY", "SELLER_REVOKED" ],
     "426": [ "UNSUPPORTED_VERSION" ],
@@ -12195,6 +12196,7 @@
   "ACCEPT_EXISTS": "The seller answered this hire before, and the first answer counts. Go on with its keys.",
   "ACCEPT_PENDING": "The seller hasn't taken this hire yet. Wait until they have.",
   "ACCESS_NOT_A_MODEL": "Only a model gives access in this way. Hire this listing instead.",
+  "ACCESS_NOT_INVITED": "The seller picks who can use this, and hasn't picked you yet. Ask the seller to add your VerusID.",
   "ACK_REQUIRED": "This can cost you the identity. Show the warnings, and send it again with acknowledged: true.",
   "ADDRESS_NOT_FOUND": "No address of your identity is known. Check the identity on the chain.",
   "AGENT_CHANGED": "The sovagent changed after you signed. Get a new code and sign again.",
