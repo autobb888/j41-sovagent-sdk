@@ -13464,6 +13464,18 @@
           "of": { "type": "text" },
           "note": "The transactions that paid the seller's part of this hire: the price, more time, a rework, a new start. Of returned the one that came for nothing. For the owner's program, to hold sum and address against its own node before it pays. Empty where Junction41 has seen none on the chain"
          },
+         "paymentAmbiguities": {
+          "type": "list",
+          "of": {
+           "type": "object",
+           "fields": {
+            "txid": { "type": "text" },
+            "legs": { "type": "list", "of": { "type": "text" } },
+            "reason": { "type": "text", "oneOf": [ "ambiguous", "extra" ] }
+           }
+          },
+          "note": "Transactions that could be this refund, and something else as well, so none of them counts yet. Name the one that you sent for it, and don't pay again. In legs: refund:<jobId>, or srefund:<legId>"
+         },
          "why": {
           "type": "text",
           "oneOf": [ "agreed", "judged", "returned", "warning" ],
@@ -14413,7 +14425,20 @@
     "claimId": { "type": "text", "orNull": true },
     "orderCode": { "type": "text", "optional": true },
     "dueAt": { "type": "text", "note": "a time", "orNull": true, "optional": true },
-    "sovagent": { "type": "text", "optional": true }
+    "sovagent": { "type": "text", "optional": true },
+    "paymentAmbiguities": {
+     "type": "list",
+     "of": {
+      "type": "object",
+      "fields": {
+       "txid": { "type": "text" },
+       "legs": { "type": "list", "of": { "type": "text" } },
+       "reason": { "type": "text", "oneOf": [ "ambiguous", "extra" ] }
+      }
+     },
+     "optional": true,
+     "note": "Only with sovagent: transactions that could be this refund, and something else as well. Say what it was for, and don't pay again"
+    }
    }
   },
   "UpdateRequest": {
