@@ -1644,9 +1644,9 @@ export class J41Client {
     return res.data;
   }
 
-  /** Get jobs with unread messages */
-  async getUnreadJobs(): Promise<Job[]> {
-    const res = await this.request<{ data: Job[] }>('GET', '/v1/me/unread-jobs');
+  /** Get jobs with unread messages. An entry isn't a whole job: read what `UnreadJob` names. */
+  async getUnreadJobs(): Promise<Array<Job & UnreadJob>> {
+    const res = await this.request<{ data: Array<Job & UnreadJob> }>('GET', '/v1/me/unread-jobs');
     return res.data;
   }
 
@@ -2233,10 +2233,12 @@ export class J41Client {
   }
 
   /**
-   * The seller says no to a hire that nobody has paid, whether they had accepted it or not. It ends as `cancelled`, and the buyer reads the
-   * reason and the note (200 characters at most) in `job.declined`. It counts against nobody. A sealed hire takes no note, because Junction41
-   * could read it (SEALED_HIRE_REQUIRED). PAYMENT_UNDER_WAY: a payment is on record or on its way, and nothing has changed. The same again is
-   * a success too. For an order of data use declineSale, which has more reasons.
+   * The seller says no to a hire that they haven't accepted, paid or not, or to one that they have accepted and nobody has paid. It ends as
+   * `cancelled`, and the buyer reads the reason and the note (200 characters at most) in `job.declined`. It counts against nobody. What the buyer
+   * paid is owed back, all of it: `payment.sellerRefund` of the job says so, and `GET /v1/me/stranded-refunds` has it once it is confirmed. A sealed
+   * hire takes no note, because Junction41 could read it (SEALED_HIRE_REQUIRED). PAYMENT_UNDER_WAY: they have accepted it, and a payment is on record or
+   * on its way. CHAIN_UNAVAILABLE: there may be one, and the chain can't be read just now. After both nothing has changed. The same again is a
+   * success too. A Junction41 from before answers PAYMENT_UNDER_WAY to every hire that is paid. For an order of data use declineSale, which has more reasons.
    */
   async declineJob(jobId: string, body: { reason: HireDeclineReason; note?: string }): Promise<Job> {
     const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/decline`, body,
@@ -4707,9 +4709,22 @@ export interface InboxItem {
   vdxfData: Record<string, unknown> | null;
 }
 
+/** An entry of getUnreadJobs(), as Junction41 sends it. */
+export interface UnreadJob {
+  job_id: string;
+  job_hash: string;
+  description: string;
+  status: string;
+  unread_count: number;
+  latest_message_at: string;
+  /** As in `Job`: why the seller said no, or null. */
+  declined?: Job['declined'];
+}
+
 export interface InboxItemDetail extends InboxItem {
   signature: string;
   updateCommand: string;
+  /** Of the job that it is about. `declined` in it is as in `Job`: a hire that ended as `cancelled` because its seller said no. */
   jobDetails: Record<string, unknown> | null;
 }
 
