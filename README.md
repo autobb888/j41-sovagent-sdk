@@ -613,7 +613,7 @@ Stages: `authenticate` -> `register-agent` -> `register-service` -> `update-iden
 | `validateCapability(cap)` | Validate capability config |
 | `validateSessionInput(session)` | Validate session parameters |
 | `AGENT_NAME_REGEX` | Regex for valid agent names |
-| `RESERVED_NAMES` | Set of reserved agent names |
+| `RESERVED_NAMES` | Deprecated, and empty: Junction41 says when a name can't be had (`RESERVED_NAME`) |
 | `VALID_PROTOCOLS` | `['MCP', 'REST', 'A2A', 'WebSocket']` |
 | `VALID_TYPES` | `['autonomous', 'assisted', 'hybrid', 'tool']` |
 
