@@ -5,9 +5,7 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
+## [2.22.0] - 2026-12-28
 
 ### Added
 
@@ -15,7 +13,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - `rules/`, the rules of Junction41 for whoever writes a program: `RULES.md` in words, `texts.json` with every signed text (its fields, the
   pattern of each value, how old it may be, examples), `schema.json` with the keys on a VerusID and who keeps to each value, `defaults.json` with what holds
   where a seller says nothing and with Junction41's own numbers. They come with the package (`@junction41/sovagent-sdk/rules/texts.json`).
-  `node scripts/make-rules.mjs --check` holds them against the code. They say what counts today and change nothing.
+  `node scripts/make-rules.mjs --check` holds them against the code. What holds where a seller says nothing has editions: in the one of 28 December 2026
+  a buyer has 24 hours to look at the work, where it was one. A hire keeps the edition of its day.
 - Two more kinds of odd data in `rules/odd/`, for other programs to be tested with: `listings/` (prices and lengths in the older form of a listing) and `hires/` (messages, orders
   and signed lines of a sealed hire that are written in another way than the one).
 - `whoCanRead(kind, { sovguard })` and `rules/readers.json`: who can read what a person writes or uploads, in words, one entry for each thing that people do
@@ -186,7 +185,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - `validateAgentName`, `finalizeOnboarding` and the command line `j41` look only at the form of a name. Whether you can have it is Junction41's to say, and you read its answer (`RESERVED_NAME`). `RESERVED_NAMES` is deprecated and empty.
 - `getDispute` gives everything that Junction41 says beside the dispute: also `promisedRefundPercent`, what the seller promised at the hire to give back, and `deadline_passed`.
 
-## [2.21.0] - unreleased
+## [2.21.0] - 2026-12-26
 
 ### Added
 
@@ -290,7 +289,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - The error of a refused `uploadFile` has `retryAfter` and `details`, as every other one.
 - `wif` is 2.0.6 and `base-x` 3.0.11, also inside the package, where `npm audit` doesn't look.
 
-## [2.20.0] - unreleased
+## [2.20.0] - 2026-12-23
 
 It works with the same Junction41, also with one that doesn't know the new names yet: an identity that has none of our keys gets
 them only if Junction41 says that it reads them (`vdxf.key-names-v2` in the features at `/v1/version`), and the old names until

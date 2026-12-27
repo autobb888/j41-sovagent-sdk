@@ -98,7 +98,7 @@ test('make-rules --check passes here, and names what is wrong anywhere else', (t
   spoil('rules/defaults.json', '"refundPercent": null', '"refundPercent": 100', /edition 0: A rule can't promise/);
   spoil('rules/defaults.json', '"value": 2000', '"value": 3000', /order-text is 3000, and the SDK keeps to 2000/);
 
-  spoil('rules/defaults.json', '"complainHours": 1,', '"complainHours": 2,', /edition 0: complainHours is 2 hours, and rule 6\.4 says something else/);
+  spoil('rules/defaults.json', '"complainHours": 24,', '"complainHours": 2,', /edition 2026-12-28: complainHours is 2 hours, and rule 6\.4 says something else/);
   spoil('rules/defaults.json', '"type": "number", "what": "When it was seen', '"type": "string", "what": "When it was seen', /dataColumns\.observed_at isn't what the SDK's STANDARD_FIELDS says/);
   spoil('rules/defaults.json', '"address": "iJhC', '"address": "iPiV', /currencies/);
   spoil('rules/door.json', '"redoHours": "If the data', '"redoHours": "If your data', /terms\.data isn't what termsLines says/);
@@ -143,7 +143,8 @@ test('the package takes rules/ along, and a program finds the files by name', ()
 test('the edition in force gives the terms of a listing that says nothing', () => {
   const { editions, inForce } = read('defaults.json');
   const terms = sdk.termsOf('agent', editions.find((e: any) => e.id === inForce).terms);
-  assert.equal(terms.complainHours?.value, 1);
+  assert.equal(terms.complainHours?.value, 24);
   assert.equal(terms.refundPercent.value, null);
-  assert.deepEqual(editions.filter((e: any) => e.date !== null), [], 'no edition has a date before Junction41 keeps to it');
+  assert.deepEqual(editions.map((e: any) => [e.id, e.date]), [['0', null], ['2026-12-28', '2026-12-28']], 'each is named by the day from which it counts');
+  assert.equal(inForce, editions.at(-1).id, 'the newest');
 });

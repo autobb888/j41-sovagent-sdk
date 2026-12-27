@@ -108,7 +108,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **6.3** The seller can pause a hire, at most 3 times. The clock stands still. A pause has no fee and ends after 60 minutes in a dispute, unless the listing says otherwise.
 
-**6.4** The buyer looks at the work for 1 hour, for 24 hours when Junction41 had to end the hire because its time was over, for 168 hours (a week) when it is data, and as long as the rented time runs when it is a computer.
+**6.4** The buyer looks at the work for 24 hours, also when Junction41 had to end the hire because its time was over, for 168 hours (a week) when it is data, and as long as the rented time runs when it is a computer. An offer can give longer for work. A hire from before 28 December 2026 has 1 hour in place of the first 24.
 
 **6.5** When Junction41's SovGuard is on for a hire and can't answer for more than 10 minutes, the clocks of the hire stand still. A message that it stopped waits 24 hours for the one it was meant for to decide.
 
@@ -146,7 +146,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **8.2** Every other value is in [`defaults.json`](defaults.json). A value that Junction41 sets is called Junction41's rule and never a promise of the seller.
 
-**8.3** `defaults.json` has editions. A hire keeps the one that was in force when it was made. Edition `0` is in force. The next one is written there too, and gets its date when Junction41 keeps to it.
+**8.3** `defaults.json` has editions. A hire keeps the one that was in force when it was made. Each has the day from which it counts, which is its name too. `inForce` names the newest, and edition `0` holds for the hires from before the first day.
 
 **8.4** Refund, judge and limits that stand on a VerusID under today's keys bind nobody: older setups wrote them without asking the seller. [`schema.json`](schema.json) says for each value who keeps to it.
 
