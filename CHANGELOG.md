@@ -169,6 +169,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   hire in that currency.
 - A listing that was read from the chain and comes with a new number for its first price in `acceptedCurrencies` alone is refused
   (`PRICE_SAID_TWICE`). Up to 2.21.0 the new number was left out without a word. Change `price`.
+- `validateAgentName`, `finalizeOnboarding` and the command line `j41` look only at the form of a name. Whether you can have it is Junction41's to say, and you read its answer (`RESERVED_NAME`). `RESERVED_NAMES` is deprecated and empty.
 - `getDispute` gives everything that Junction41 says beside the dispute: also `promisedRefundPercent`, what the seller promised at the hire to give back, and `deadline_passed`.
 
 ## [2.21.0] - unreleased
