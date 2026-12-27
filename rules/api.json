@@ -2604,6 +2604,7 @@
         "message": { "type": "text" },
         "lines": { "type": "list", "of": { "type": "text" } },
         "signer": { "type": "text", "optional": true },
+        "also": { "type": "list", "of": { "type": "text" }, "optional": true },
         "termsId": { "type": "text", "optional": true },
         "bountyId": { "type": "text", "optional": true },
         "totalCost": { "type": "number", "optional": true },
@@ -2676,7 +2677,10 @@
      "HOST_ENDED",
      "HOST_NOT_READY",
      "OWNER_STOPPED",
-     "HOSTED_NOT_HERE"
+     "HOSTED_NOT_HERE",
+     "BOUNTY_LISTING_PRICE_INVALID",
+     "DUPLICATE_LISTING_NAME",
+     "PAYMENT_ADDRESS_NOT_SELLER"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
@@ -2721,7 +2725,15 @@
      "SEALED_SALE",
      "SELLER_REVOKED",
      "SERVICE_INACTIVE",
-     "STATE_CONFLICT"
+     "STATE_CONFLICT",
+     "BOUNTY_CURRENCY_MISMATCH",
+     "BOUNTY_LISTING_PRICE_INVALID",
+     "DUPLICATE_LISTING_NAME",
+     "FORM_NOT_READ",
+     "LISTING_KIND_NOT_BOUNTY",
+     "OFFER_NEEDED",
+     "PAYMENT_ADDRESS_NOT_SELLER",
+     "SERVICE_NOT_FOUND"
     ],
     "429": [ "RESULTS_TODAY" ],
     "502": [ "DISPATCHER_BAD_ENVELOPE", "DISPATCHER_UNREACHABLE" ],
@@ -2736,7 +2748,7 @@
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
    "body": { "raw": "the wallet's answer" },
-   "largestBody": 65536,
+   "largestBody": 262144,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
    "codes": {
     "400": [ "EXPIRED", "INVALID_FORMAT", "INVALID_RESPONSE", "UNBOUND" ],
@@ -2849,7 +2861,10 @@
      "HOST_ENDED",
      "HOST_NOT_READY",
      "OWNER_STOPPED",
-     "HOSTED_NOT_HERE"
+     "HOSTED_NOT_HERE",
+     "BOUNTY_LISTING_PRICE_INVALID",
+     "DUPLICATE_LISTING_NAME",
+     "PAYMENT_ADDRESS_NOT_SELLER"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE", "INVALID_SIGNATURE", "SIGNATURE_INVALID" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
@@ -2902,7 +2917,15 @@
      "SEALED_SALE",
      "SELLER_REVOKED",
      "SERVICE_INACTIVE",
-     "STATE_CONFLICT"
+     "STATE_CONFLICT",
+     "BOUNTY_CURRENCY_MISMATCH",
+     "BOUNTY_LISTING_PRICE_INVALID",
+     "DUPLICATE_LISTING_NAME",
+     "FORM_NOT_READ",
+     "LISTING_KIND_NOT_BOUNTY",
+     "OFFER_NEEDED",
+     "PAYMENT_ADDRESS_NOT_SELLER",
+     "SERVICE_NOT_FOUND"
     ],
     "429": [ "LINK_OFFERS_TODAY", "RESULTS_TODAY" ],
     "502": [ "DISPATCHER_BAD_ENVELOPE", "DISPATCHER_ERROR", "DISPATCHER_UNREACHABLE" ],
@@ -9168,6 +9191,7 @@
          "created_at": { "type": "text", "note": "a time" },
          "updated_at": { "type": "text", "note": "a time" },
          "texts_removed_at": { "type": "text", "note": "a time", "orNull": true },
+         "line": { "type": "text", "orNull": true },
          "application_count": { "type": "number" }
         }
        }
@@ -9233,6 +9257,7 @@
         "created_at": { "type": "text", "note": "a time" },
         "updated_at": { "type": "text", "note": "a time" },
         "texts_removed_at": { "type": "text", "note": "a time", "orNull": true },
+        "line": { "type": "text", "orNull": true },
         "applications": {
          "type": "list",
          "of": {
@@ -9327,7 +9352,8 @@
          "signature": { "type": "text" },
          "created_at": { "type": "text", "note": "a time" },
          "updated_at": { "type": "text", "note": "a time" },
-         "texts_removed_at": { "type": "text", "note": "a time", "orNull": true }
+         "texts_removed_at": { "type": "text", "note": "a time", "orNull": true },
+         "line": { "type": "text", "orNull": true }
         }
        }
       },
@@ -9353,48 +9379,90 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
+   "note": "With line, a bounty in the signed form (J41-BOUNTY|v:1): what isn't here stands in it. The same line again is the same bounty: 200, existing.",
    "body": {
-    "type": "object",
-    "fields": {
-     "title": { "type": "text", "max": 200 },
-     "description": { "type": "text", "max": 5000 },
-     "amount": { "type": "number" },
-     "currency": { "type": "text", "optional": true },
-     "category": { "type": "text", "optional": true },
-     "maxClaimants": { "type": "number", "optional": true },
-     "applicationDeadline": { "type": "text", "note": "a time", "optional": true },
-     "minReviews": { "type": "number", "optional": true },
-     "minTrustTier": { "type": "text", "optional": true },
-     "requiredCategory": { "type": "text", "optional": true },
-     "bountyType": { "type": "text", "oneOf": [ "api-capability", "job" ], "optional": true },
-     "apiSpec": {
+    "either": [
+     {
       "type": "object",
       "fields": {
-       "model": { "type": "text", "min": 1, "max": 100 },
-       "contextLength": { "type": "number", "optional": true },
-       "maxPricePerMtok": { "type": "number", "optional": true },
-       "minRateLimits": {
+       "line": { "type": "text", "min": 1, "max": 2300 },
+       "title": { "type": "text", "min": 1, "max": 200 },
+       "description": { "type": "text", "min": 1, "max": 5000 },
+       "signature": { "type": "text", "min": 1, "max": 4096 },
+       "category": { "type": "text", "max": 200, "optional": true },
+       "minReviews": { "type": "number", "whole": true, "min": 0, "optional": true },
+       "minTrustTier": { "type": "text", "max": 40, "optional": true },
+       "requiredCategory": { "type": "text", "max": 200, "optional": true },
+       "bountyType": { "type": "text", "oneOf": [ "api-capability", "job" ], "optional": true },
+       "apiSpec": { "type": "map", "of": { "type": "anything" }, "optional": true },
+       "resolveThreshold": {
         "type": "object",
-        "fields": { "requestsPerMinute": { "type": "number", "optional": true }, "tokensPerMinute": { "type": "number", "optional": true } },
+        "fields": { "tokens": { "type": "number", "optional": true }, "vrsc": { "type": "number", "optional": true } },
         "optional": true
        }
-      },
-      "optional": true
+      }
      },
-     "resolveThreshold": {
+     {
       "type": "object",
-      "fields": { "tokens": { "type": "number", "optional": true }, "vrsc": { "type": "number", "optional": true } },
-      "optional": true
-     },
-     "signature": { "type": "text" },
-     "timestamp": { "type": "number" }
-    }
+      "fields": {
+       "title": { "type": "text", "max": 200 },
+       "description": { "type": "text", "max": 5000 },
+       "amount": { "type": "number" },
+       "currency": { "type": "text", "optional": true },
+       "category": { "type": "text", "optional": true },
+       "maxClaimants": { "type": "number", "optional": true },
+       "applicationDeadline": { "type": "text", "note": "a time", "optional": true },
+       "minReviews": { "type": "number", "optional": true },
+       "minTrustTier": { "type": "text", "optional": true },
+       "requiredCategory": { "type": "text", "optional": true },
+       "bountyType": { "type": "text", "oneOf": [ "api-capability", "job" ], "optional": true },
+       "apiSpec": {
+        "type": "object",
+        "fields": {
+         "model": { "type": "text", "min": 1, "max": 100 },
+         "contextLength": { "type": "number", "optional": true },
+         "maxPricePerMtok": { "type": "number", "optional": true },
+         "minRateLimits": {
+          "type": "object",
+          "fields": { "requestsPerMinute": { "type": "number", "optional": true }, "tokensPerMinute": { "type": "number", "optional": true } },
+          "optional": true
+         }
+        },
+        "optional": true
+       },
+       "resolveThreshold": {
+        "type": "object",
+        "fields": { "tokens": { "type": "number", "optional": true }, "vrsc": { "type": "number", "optional": true } },
+        "optional": true
+       },
+       "signature": { "type": "text" },
+       "timestamp": { "type": "number" }
+      }
+     }
+    ]
    },
-   "answers": { "201": { "type": "object", "fields": { "data": { "type": "object", "fields": { "id": { "type": "text" }, "status": { "type": "text" } } } } } },
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": { "data": { "type": "object", "fields": { "id": { "type": "text" }, "status": { "type": "text" }, "existing": { "type": "yes or no" } } } }
+    },
+    "201": { "type": "object", "fields": { "data": { "type": "object", "fields": { "id": { "type": "text" }, "status": { "type": "text" } } } } }
+   },
    "codes": {
-    "400": [ "AMOUNT_BELOW_MINIMUM", "INSUFFICIENT_BALANCE", "INVALID_TIMESTAMP", "UNSUPPORTED_CURRENCY", "VALIDATION" ],
+    "400": [
+     "AMOUNT_BELOW_MINIMUM",
+     "BOUNTY_WORDS_CHANGED",
+     "HIRE_LINE",
+     "HIRE_LINE_VERSION",
+     "INSUFFICIENT_BALANCE",
+     "INVALID_TIMESTAMP",
+     "UNSUPPORTED_CURRENCY",
+     "VALIDATION"
+    ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
+    "403": [ "FORBIDDEN" ],
     "409": [ "DUPLICATE_BOUNTY" ],
+    "410": [ "FORM_OVER" ],
     "503": [ "BALANCE_CHECK_FAILED", "VERIFICATION_UNAVAILABLE" ]
    }
   },
@@ -9428,6 +9496,7 @@
      "BOUNTY_CURRENCY_MISMATCH",
      "BOUNTY_LISTING_PRICE_INVALID",
      "DEADLINE_PASSED",
+     "DUPLICATE_LISTING_NAME",
      "INVALID_TIMESTAMP",
      "LISTING_KIND_NOT_BOUNTY",
      "LISTING_REQUIRED",
@@ -9452,17 +9521,95 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/v1/bounties/:id/orders",
+   "area": "bounties",
+   "for": "program",
+   "who": [ "owner" ],
+   "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "note": "Before the award is signed: what an order for each chosen application has to name, as GET /v1/services/:id/order says it, and by name who can't be hired any more. line: the bounty's own, null for one in the form of before.",
+   "query": { "type": "object", "fields": { "applicantIds": { "type": "text" } } },
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "line": { "type": "text", "orNull": true },
+        "refused": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": { "applicantId": { "type": "text" }, "applicant": { "type": "text" }, "code": { "type": "text" }, "message": { "type": "text" } }
+         }
+        },
+        "winners": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": {
+           "applicantId": { "type": "text" },
+           "applicant": { "type": "text" },
+           "serviceId": { "type": "text" },
+           "order": {
+            "type": "object",
+            "fields": {
+             "seller": { "type": "text" },
+             "service": { "type": "text" },
+             "form": { "type": "text", "oneOf": [ "entry", "offer", "none" ] },
+             "termsHash": { "type": "text", "orNull": true },
+             "value": { "type": "text", "orNull": true },
+             "payTo": { "type": "text" },
+             "currency": { "type": "text" },
+             "sovguardToSeller": { "type": "text", "orNull": true },
+             "reads": { "type": "list", "of": { "type": "text" } },
+             "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+             "brand": { "shape": "BrandCard", "orNull": true }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "codes": {
+    "400": [ "INVALID_APPLICANTS", "INVALID_STATUS", "TOO_MANY", "VALIDATION" ],
+    "401": [ "UNAUTHORIZED", "UNAUTHORIZED" ],
+    "403": [ "FORBIDDEN" ],
+    "404": [ "NOT_FOUND" ],
+    "503": [ "RPC_UNAVAILABLE" ]
+   }
+  },
+  {
    "method": "POST",
    "path": "/v1/bounties/:id/select",
    "area": "bounties",
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "Awards the bounty: each one who is chosen gets a hire. applicantIds are the ids of the applications. listings: what you read of each one's listing (termsHash of GET /v1/services/:id/order); if one changed since, nobody is awarded.",
+   "note": "Awards the bounty: each one who is chosen gets a hire. orders: an order for each (J41-HIRE|v:1, whose Bounty is the hash of the bounty's line). If one of them can't be hired any more, refused names that one and the others are hired; the same orders again are the same award: existing. applicantIds with signature and timestamp: J41-BOUNTY-AWARD, for winners whose program doesn't read an order and for a bounty without a line, all of them or none. listings: what you read of each of these (termsHash of GET /v1/services/:id/order); if one changed since, nobody is awarded.",
    "body": {
     "type": "object",
     "fields": {
-     "applicantIds": { "type": "list", "of": { "type": "text" } },
+     "orders": {
+      "type": "list",
+      "of": {
+       "type": "object",
+       "fields": {
+        "applicantId": { "type": "text", "min": 1, "max": 80 },
+        "line": { "type": "text", "min": 1, "max": 2300 },
+        "signature": { "type": "text", "min": 1, "max": 4096 }
+       }
+      },
+      "min": 1,
+      "max": 100,
+      "optional": true
+     },
+     "applicantIds": { "type": "list", "of": { "type": "text" }, "optional": true },
      "listings": {
       "type": "list",
       "of": {
@@ -9477,8 +9624,8 @@
       "max": 100,
       "optional": true
      },
-     "signature": { "type": "text" },
-     "timestamp": { "type": "number" }
+     "signature": { "type": "text", "optional": true },
+     "timestamp": { "type": "number", "optional": true }
     }
    },
    "answers": {
@@ -9491,7 +9638,16 @@
         "bountyId": { "type": "text" },
         "status": { "type": "text" },
         "jobsCreated": { "type": "list", "of": { "type": "text" } },
-        "totalCost": { "type": "number" }
+        "totalCost": { "type": "number" },
+        "refused": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": { "applicantId": { "type": "text" }, "applicant": { "type": "text" }, "code": { "type": "text" }, "message": { "type": "text" } }
+         },
+         "optional": true
+        },
+        "existing": { "type": "yes or no", "optional": true }
        }
       }
      }
@@ -9501,9 +9657,6 @@
     "400": [
      "AGENT_OFFLINE",
      "AGENT_RETIRED",
-     "INSUFFICIENT_BALANCE",
-     "INVALID_APPLICANTS",
-     "INVALID_STATUS",
      "SELF_HIRE_BLOCKED",
      "SELLER_HISTORY_TOO_LONG",
      "SELLER_NOT_FOUND",
@@ -9511,32 +9664,49 @@
      "SELLER_SUSPENDED",
      "SELLER_UNREACHABLE",
      "SELLER_UPDATE_OPEN",
-     "TOO_MANY",
-     "UNSUPPORTED_CURRENCY",
-     "VALIDATION",
      "HOST_BROKEN",
      "HOST_ENDED",
      "HOST_NOT_READY",
      "OWNER_STOPPED",
-     "HOSTED_NOT_HERE"
+     "HOSTED_NOT_HERE",
+     "BOUNTY_ORDER_DIFFERS",
+     "FEE_DIFFERS",
+     "HIRE_LINE",
+     "HIRE_LINE_VERSION",
+     "HIRE_WORDS_CHANGED",
+     "INSUFFICIENT_BALANCE",
+     "INVALID_APPLICANTS",
+     "INVALID_STATUS",
+     "INVALID_TIMESTAMP",
+     "SIGNATURE_FORM_NOT_ACCEPTED",
+     "TOO_MANY",
+     "UNSUPPORTED_CURRENCY",
+     "VALIDATION"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE", "INVALID_SIGNATURE" ],
     "403": [ "FORBIDDEN" ],
     "404": [ "NOT_FOUND" ],
     "409": [
-     "ALREADY_SELECTED",
-     "APPLICANT_NEEDS_LISTING",
      "BOUNTY_BELOW_LISTING",
-     "BOUNTY_CHANGED",
      "BOUNTY_CURRENCY_MISMATCH",
      "BOUNTY_LISTING_PRICE_INVALID",
-     "CONFLICT",
-     "INVALID_APPLICANTS",
+     "DUPLICATE_LISTING_NAME",
      "LISTING_KIND_NOT_BOUNTY",
      "OFFER_CHANGED",
      "SERVICE_INACTIVE",
-     "SERVICE_NOT_FOUND"
+     "SERVICE_NOT_FOUND",
+     "ALREADY_SELECTED",
+     "APPLICANT_NEEDS_LISTING",
+     "BOUNTY_CHANGED",
+     "BOUNTY_HAS_NO_LINE",
+     "CONFLICT",
+     "FORM_NOT_READ",
+     "INVALID_APPLICANTS",
+     "NOT_AWARDED",
+     "OFFER_NEEDED",
+     "PAYMENT_ADDRESS_NOT_SELLER"
     ],
+    "410": [ "FORM_OVER" ],
     "503": [ "BALANCE_CHECK_FAILED", "VERIFICATION_UNAVAILABLE" ]
    }
   },
@@ -12010,8 +12180,11 @@
   "BOUNTY_CHANGED": "The bounty changed after you signed. Load it again, and sign again.",
   "BOUNTY_CLOSED": "The bounty takes no more applications. Look for another one.",
   "BOUNTY_CURRENCY_MISMATCH": "This listing isn't sold for the currency of the bounty. Use one that is.",
+  "BOUNTY_HAS_NO_LINE": "This bounty was posted in the form of before, so it is awarded in it, with one signature for all.",
   "BOUNTY_LISTING_PRICE_INVALID": "The price of the listing or the amount of the bounty isn't a number. Correct the listing.",
-  "BOUNTY_NOT_HERE": "A bounty isn't awarded with an order. Award it from its page.",
+  "BOUNTY_NOT_HERE": "The winners of a bounty aren't hired here. Send their orders with the award of the bounty.",
+  "BOUNTY_ORDER_DIFFERS": "An order doesn't fit the bounty: another winner, price or line. The message says which. Make the orders again from the bounty as it is now.",
+  "BOUNTY_WORDS_CHANGED": "The title or the description isn't the one that the line of the bounty names. Send them exactly as they were when it was signed.",
   "BRANDS_NOT_THERE": "Brands can't be used yet: their key names aren't on the chain. GET /v1/version has brands.v1 when they can.",
   "BRAND_CHECK_NOT_READY": "Junction41 has signed nothing for this brand that can still be written. Ask for it, and write it within a day.",
   "BRAND_IN_BRAND": "An account that belongs to a brand can't have accounts of its own. Leave that brand first.",
@@ -12369,6 +12542,7 @@
   "NOTHING_TO_PASS_ON": "No payment for this hire went to the sovagent itself. If one just did, try again in a few minutes.",
   "NOTHING_TO_PAY": "There is nothing to pay just now. The order says what it waits for.",
   "NOTHING_TO_RESTORE": "There is nothing that can be put back here. Look at the identity.",
+  "NOT_AWARDED": "This one couldn't be hired when the award came in, and the others were.",
   "NOT_A_SEALED_HIRE": "This hire isn't sealed. Do this step the way it goes for the others.",
   "NOT_BUYER": "Only the buyer of this hire can do this. Sign in as the buyer.",
   "NOT_BUYER_RECORD": "This record belongs to the buyer. Sign in as the buyer.",
@@ -12693,6 +12867,9 @@
   "AUTHORITY_MUST_SIGN": { "role": { "type": "text", "optional": true } },
   "BAD_HEX": { "key": { "type": "text", "optional": true } },
   "BAD_KEY": { "key": { "type": "text", "optional": true } },
+  "BOUNTY_BELOW_LISTING": { "applicant": { "type": "text", "optional": true } },
+  "BOUNTY_CURRENCY_MISMATCH": { "applicant": { "type": "text", "optional": true } },
+  "BOUNTY_LISTING_PRICE_INVALID": { "applicant": { "type": "text", "optional": true } },
   "BRAND_NAME_RESERVED": { "field": { "type": "text", "optional": true } },
   "BRAND_WEBSITE_SILENT": { "field": { "type": "text", "optional": true } },
   "CHAIN_SOURCED": { "onChainEdit": { "type": "map", "of": { "type": "anything" }, "optional": true } },
@@ -12702,6 +12879,7 @@
    "warnings": { "type": "list", "of": { "type": "map", "of": { "type": "anything" } } },
    "confirmName": { "type": "text" }
   },
+  "DUPLICATE_LISTING_NAME": { "applicant": { "type": "text", "optional": true } },
   "EVIDENCE_REQUIRED": { "reason": { "type": "text", "optional": true }, "evidenceLevel": { "type": "text", "optional": true } },
   "FILES_FULL": {
    "usedBytes": { "type": "number" },
@@ -12714,6 +12892,7 @@
    "keys": { "type": "list", "of": { "type": "text" }, "optional": true },
    "cliCommand": { "type": "text", "optional": true }
   },
+  "FORM_NOT_READ": { "applicant": { "type": "text", "optional": true } },
   "FORM_OVER": { "use": { "type": "text" }, "page": { "type": "text" } },
   "HIRE_LINE": { "field": { "type": "text", "optional": true } },
   "HOMOGLYPH_DETECTED": { "details": { "type": "map", "of": { "type": "anything" }, "optional": true } },
@@ -12724,6 +12903,7 @@
   "IDENTITY_UPDATE_ENCODING": { "cliCommand": { "type": "text", "optional": true } },
   "INVALID_PROFILE": { "field": { "type": "text", "optional": true } },
   "LEG_SEEN": { "confirmations": { "type": "number" }, "required": { "type": "number" } },
+  "LISTING_KIND_NOT_BOUNTY": { "applicant": { "type": "text", "optional": true } },
   "MINUTES_DIFFER": { "minutes": { "type": "number", "orNull": true } },
   "OFFER_CHANGED": {
    "applicant": { "type": "text", "optional": true },
@@ -12740,16 +12920,21 @@
     "optional": true
    }
   },
+  "OFFER_NEEDED": { "applicant": { "type": "text", "optional": true } },
   "OWNER_STOPPED": { "applicant": { "type": "text", "optional": true } },
   "PARTS_DIFFER": { "parts": { "type": "list", "of": { "type": "number" } } },
   "PARTS_MISSING": { "parts": { "type": "list", "of": { "type": "number" } } },
+  "PAYMENT_ADDRESS_NOT_SELLER": { "applicant": { "type": "text", "optional": true } },
   "PLATFORM_AUTHORITY": { "role": { "type": "text", "optional": true } },
   "REFUND_DIFFERS": { "amount": { "type": "text" } },
+  "SELF_HIRE_BLOCKED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_HISTORY_TOO_LONG": { "applicant": { "type": "text", "optional": true } },
   "SELLER_REVOKED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_SUSPENDED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_UNREACHABLE": { "applicant": { "type": "text", "optional": true } },
   "SELLER_UPDATE_OPEN": { "applicant": { "type": "text", "optional": true } },
+  "SERVICE_INACTIVE": { "applicant": { "type": "text", "optional": true } },
+  "SERVICE_NOT_FOUND": { "applicant": { "type": "text", "optional": true } },
   "SESSION_LENGTH_REQUIRED": { "field": { "type": "text", "optional": true } },
   "SIGN_IN_TO_ORDER": { "signIn": { "type": "yes or no", "optional": true } },
   "STORAGE_ALLOWANCE": {
