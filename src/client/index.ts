@@ -389,7 +389,7 @@ import { readMoreV1 } from '../signing/steps-v1.js';
 import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
 import { checkLoginRequest, type LoginChallenge } from '../auth/login-request.js';
 import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index.js';
-import type { ListingKind } from '../hosting/kinds.js';
+import type { RegisterKind } from '../hosting/kinds.js';
 import { clientHeader, readsHeader, type ClientApp } from '../version.js';
 import { verifyAuthenticitySnapshot, type VerifyAuthenticityOptions } from '../authenticity/verify.js';
 import { I_ADDRESS_SHAPE, IdentityNameMismatchError, keysAnswerIsAbout, resolveIdentityName } from '../authenticity/resolve.js';
@@ -1302,7 +1302,7 @@ export class J41Client {
     name: string,
     address: string,
     pubkey: string,
-    kind: ListingKind = 'agent',
+    kind: RegisterKind = 'agent',
     guestId?: string,
   ): Promise<OnboardResponse> {
     return this.request<OnboardResponse>('POST', '/v1/onboard', { name, address, pubkey, kind, ...(guestId ? { guestId } : {}) });
@@ -1312,7 +1312,7 @@ export class J41Client {
   async onboardWithSignature(
     name: string, address: string, pubkey: string,
     challenge: string, token: string, signature: string,
-    kind: ListingKind = 'agent',
+    kind: RegisterKind = 'agent',
     guestId?: string,
   ): Promise<OnboardResponse> {
     return this.request<OnboardResponse>('POST', '/v1/onboard', {
@@ -4098,7 +4098,7 @@ export interface OnboardResponse {
   txid?: string;
   challenge?: string;
   token?: string;
-  kind?: ListingKind;
+  kind?: RegisterKind;
   parent?: string;
 }
 
@@ -4106,7 +4106,7 @@ export interface OnboardStatus {
   status: 'pending' | 'confirming' | 'registered' | 'failed';
   identity?: string;
   iAddress?: string;
-  kind?: ListingKind;
+  kind?: RegisterKind;
   error?: string;
 }
 

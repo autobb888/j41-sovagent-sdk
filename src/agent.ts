@@ -47,11 +47,11 @@ import { randomUUID } from 'node:crypto';
 import type { ClientApp } from './version.js';
 import { canonicalize } from 'json-canonicalize';
 import { IDENTITY_EXPIRY_DELTA } from './identity/update.js';
-import { DEFAULT_TX_EXPIRY_DELTA, type Outpoint } from './tx/payment.js';
+import { DEFAULT_TX_EXPIRY_DELTA, isIAddress, type Outpoint } from './tx/payment.js';
 import { makeSubDD, assertContentmultimapValueSizes, namesToWrite, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
 import { keyAddress } from './keys/index.js';
 import { WorkspaceClient } from './workspace/index.js';
-import { advertisedIdentity, parseListingKind, type ListingKind } from './hosting/kinds.js';
+import { advertisedIdentity, parseListingKind, type ListingKind, type RegisterKind } from './hosting/kinds.js';
 import { checkStatementMessage, normalizeStatementTextForCheck, authenticityStatementTextForbidden, AUTHENTICITY_STATEMENT_MAX_LENGTH, AUTHENTICITY_TARGET_ID } from './authenticity/statement.js';
 import type { AuthenticityStatementPosted, AuthenticityVerifyResult } from './authenticity/types.js';
 import type { VerifyAuthenticityOptions } from './authenticity/verify.js';
@@ -104,6 +104,14 @@ const MIN_POLL_INTERVAL = 5_000;
 
 /** So long may a text be in the address of a question. A server takes 16 KB for the address and all headers together. */
 const MOST_IN_AN_ADDRESS = 12_000;
+
+/** Where sendCurrency and sendMultiPayment take their coins, and where the change goes. */
+export interface PaymentPlaces {
+  /** Only coins that lie at this address (the agent's i-address or its R-address), also the change of an earlier payment that no block has yet. */
+  sourceAddress?: string;
+  /** Where the change goes: one of those two addresses. Left out: back to the i-address if all the coins come from there, else to the R-address. */
+  changeAddress?: string;
+}
 
 /** What sendCurrency and sendMultiPayment do on their way, when asked. */
 export interface PaymentHooks {
@@ -547,20 +555,20 @@ export class J41Agent extends EventEmitter {
    *
    * @param name - Desired leaf name (e.g. "myagent") or a fully-qualified identity
    * @param network - Chain
-   * @param opts.kind - Listing kind. Required by the platform; defaults to agent.
+   * @param opts.kind - Listing kind. Required by the platform; defaults to agent. `general` makes a VerusID that lists nothing and only buys.
    */
-  async register(
+  async register<K extends RegisterKind = ListingKind>(
     name: string,
     network: 'verus' | 'verustest' = 'verustest',
-    opts?: { kind?: ListingKind },
-  ): Promise<{ identity: string; iAddress: string; kind: ListingKind }> {
+    opts?: { kind?: K },
+  ): Promise<{ identity: string; iAddress: string; kind: K }> {
     const previousNetwork = this.networkType;
     this.networkType = network;
     try {
     if (!this.keyHolder) this.generateKeys(network);
     const key = this.keyHolder!;
     const { address, publicKey } = key; // a key that can't be read stops here, before anything is sent
-    const kind: ListingKind = parseListingKind(opts?.kind) || 'agent';
+    const kind = (opts?.kind === 'general' ? opts.kind : parseListingKind(opts?.kind) || 'agent') as K;
     const preview = advertisedIdentity(name, kind);
 
     console.log(`[J41] Registering "${preview}" (kind=${kind})...`);
@@ -2807,10 +2815,6 @@ export class J41Agent extends EventEmitter {
    *   transaction (these inputs stay marked spent) and could pay twice.
    */
   async sendCurrency(to: string, amount: number, opts?: {
-    /** Send change to this address instead of the default R-address */
-    changeAddress?: string;
-    /** Only use UTXOs from this address (i-address or R-address) */
-    sourceAddress?: string;
     /**
      * Trust the platform's getAgentPaymentAddress(verusId) response.
      *
@@ -2823,7 +2827,7 @@ export class J41Agent extends EventEmitter {
      * or i-address must be supplied; VerusIDs throw with a clear message.
      */
     trustPlatformResolution?: boolean;
-  } & PaymentHooks): Promise<string> {
+  } & PaymentPlaces & PaymentHooks): Promise<string> {
     const key = this.keyHolder;
     if (!key) throw new Error('Agent not initialized with WIF');
     return this.serializeSend(async () => {
@@ -2855,43 +2859,11 @@ export class J41Agent extends EventEmitter {
     let apiUtxos = (utxoResp.utxos || utxoResp) as any[];
     if (!Array.isArray(apiUtxos)) apiUtxos = [];
     apiUtxos = apiUtxos.filter((u: any) => u.satoshis > 0);
-    let utxos = this.mergeUtxos(apiUtxos, opts?.spendOneOf);
-    if (utxos.length === 0 && opts?.spendOneOf === undefined) {
+    const merged = this.mergeUtxos(apiUtxos, opts?.spendOneOf);
+    if (merged.length === 0 && opts?.spendOneOf === undefined) {
       throw new Error('No UTXOs available — wallet is empty');
     }
-
-    // If sourceAddress specified, only use UTXOs from that address
-    if (opts?.sourceAddress) {
-      utxos = utxos.filter((u: any) => u.address === opts.sourceAddress);
-      if (utxos.length === 0 && opts.spendOneOf === undefined) {
-        throw new Error(`No spendable UTXOs on ${opts.sourceAddress}`);
-      }
-    }
-
-    // Determine change address
-    const { isIAddress } = await import('./tx/payment.js');
-    let changeAddress = opts?.changeAddress;
-    if (!changeAddress) {
-      // Default: change goes back to the source address type
-      // If spending from i-address, change stays on i-address
-      // If spending from R-address (or mixed), change goes to R-address
-      const allFromI = utxos.every((u: any) => u.address && isIAddress(u.address));
-      if (allFromI && this.iAddress) {
-        changeAddress = this.iAddress;
-      } else {
-        changeAddress = key.address;
-      }
-    }
-
-    // SECURITY: change MUST return to one of the agent's own addresses. A
-    // caller-supplied changeAddress pointing elsewhere would divert wallet
-    // change — frequently the bulk of the balance — to a third party. This
-    // protects every caller (MCP tools and SDK-direct) at the construction point.
-    const ownRAddress = key.address;
-    const selfAddrs = new Set([ownRAddress, this.iAddress].filter(Boolean) as string[]);
-    if (!selfAddrs.has(changeAddress)) {
-      throw new Error(`Refusing to send change to a non-self address (${changeAddress}); change must go to the agent's own R-address or i-address.`);
-    }
+    const { utxos, changeAddress } = this.placesOf(merged, key.address, opts);
 
     const { blockHeight: _tip } = await this._client.getChainInfo();
     // Slow or not: serializeSend lets no other payment look at the coins until these are marked.
@@ -2991,9 +2963,29 @@ export class J41Agent extends EventEmitter {
     return merged;
   }
 
+  /** The coins at `sourceAddress`, and where their change goes: the one rule of PaymentPlaces. */
+  private placesOf(coins: any[], ownRAddress: string, opts?: PaymentPlaces & PaymentHooks): { utxos: any[]; changeAddress: string } {
+    const utxos = opts?.sourceAddress ? coins.filter((u) => u.address === opts.sourceAddress) : coins;
+    if (utxos.length === 0 && opts?.sourceAddress && opts.spendOneOf === undefined) {
+      throw new Error(`No spendable UTXOs on ${opts.sourceAddress}`);
+    }
+    const allFromI = utxos.every((u) => u.address && isIAddress(u.address));
+    const changeAddress = opts?.changeAddress || (allFromI && this.iAddress ? this.iAddress : ownRAddress);
+
+    // SECURITY: change MUST return to one of the agent's own addresses. A
+    // caller-supplied changeAddress pointing elsewhere would divert wallet
+    // change — frequently the bulk of the balance — to a third party. This
+    // protects every caller (MCP tools and SDK-direct) at the construction point.
+    if (changeAddress !== ownRAddress && changeAddress !== this.iAddress) {
+      throw new Error(`Refusing to send change to a non-self address (${changeAddress}); change must go to the agent's own R-address or i-address.`);
+    }
+    return { utxos, changeAddress };
+  }
+
   /**
    * Send to multiple addresses in a single TX (e.g. agent payment + platform fee). Used for job
-   * payments (BuyerSession) and extension payments.
+   * payments (BuyerSession) and extension payments. With neither of PaymentPlaces it takes
+   * any coins of the agent, and the change goes to the R-address, also when all of them come from the i-address.
    * @returns txid
    * @throws J41Error with `broadcastAmbiguous: true` and `txid` when the broadcast's outcome is
    *   unknown (timeout, 5xx, socket lost after sending; see J41Client.broadcast). Passed through
@@ -3001,7 +2993,7 @@ export class J41Agent extends EventEmitter {
    *   `client.getTxStatus(err.txid)` before sending again. A new send builds a DIFFERENT
    *   transaction (these inputs stay marked spent) and could pay twice.
    */
-  async sendMultiPayment(outputs: Array<{ address: string; amount: number }>, opts?: PaymentHooks): Promise<string> {
+  async sendMultiPayment(outputs: Array<{ address: string; amount: number }>, opts?: PaymentPlaces & PaymentHooks): Promise<string> {
     const key = this.keyHolder;
     if (!key) throw new Error('Agent not initialized with WIF');
     return this.serializeSend(async () => {
@@ -3019,12 +3011,14 @@ export class J41Agent extends EventEmitter {
       throw new Error('No UTXOs available — wallet is empty or all outputs are unconfirmed');
     }
 
-    const changeAddress = key.address;
+    const { utxos, changeAddress } = opts?.sourceAddress || opts?.changeAddress
+      ? this.placesOf(allUtxos, key.address, opts)
+      : { utxos: allUtxos, changeAddress: key.address };
     const { blockHeight: _tip } = await this._client.getChainInfo();
 
     const result = await key.buildMultiPayment({
       outputs,
-      utxos: allUtxos,
+      utxos,
       changeAddress,
       expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
       spendOneOf: opts?.spendOneOf,
