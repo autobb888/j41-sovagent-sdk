@@ -1823,7 +1823,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 300, "address": 300, "seconds": 60 },
-   "note": "What this identity owes back for payments that came too late, twice or for nothing. why says which; address_revoked: the VerusID was revoked before the payment came to this address. With sovagent: it was paid to you for a sovagent that a host runs, and you pay it back yourself.",
+   "note": "What this identity owes back for payments that came too late, twice or for nothing. why says which; address_revoked: the VerusID was revoked before the payment came to this address. With sovagent: it was paid to you for a sovagent that a host runs, and you pay it back yourself. The Junction41 dispatcher reads this and pays once its owner approves. Without one, send amount from the wallet of your VerusID to payAddress, or to buyerVerusId: a payment for a hire is noted by itself. If one isn't, or it stands in paymentAmbiguities, name it with POST /v1/me/stranded-refunds/refund-txid.",
    "query": { "type": "object", "fields": { "after": { "type": "text", "optional": true }, "limit": { "type": "text", "optional": true } } },
    "answers": {
     "200": {
@@ -9077,7 +9077,7 @@
    "for": "program",
    "who": [ "seller" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "The seller says no to an order of data before signing for it, to any other hire that they haven't accepted, paid or not, or to one that they have accepted and nobody has paid. It ends as cancelled and counts against nobody. What was paid for it is owed back, and stands in GET /v1/me/stranded-refunds once it is confirmed. A hire that was accepted can't be declined any more once a payment for it is on record or on its way.",
+   "note": "The seller says no to an order of data before signing for it, to any other hire that they haven't accepted, paid or not, or to one that they have accepted and nobody has paid. It ends as cancelled and counts against nobody. What was paid for it is owed back, and stands in GET /v1/me/stranded-refunds once it is confirmed: how it is paid back stands there. A hire that was accepted can't be declined any more once a payment for it is on record or on its way.",
    "body": {
     "type": "object",
     "fields": {
@@ -14505,7 +14505,7 @@
       }
      },
      "optional": true,
-     "note": "Only with sovagent: transactions that could be this refund, and something else as well. Say what it was for, and don't pay again"
+     "note": "Transactions that could be this refund, and something else as well. Say what it was for, and don't pay again. Only with jobId"
     },
     "paymentsSeen": {
      "type": "list",
@@ -14520,7 +14520,7 @@
       }
      },
      "optional": true,
-     "note": "Only with sovagent: transactions that pay this refund and wait for their confirmation. They are recorded by themselves"
+     "note": "Transactions that pay this refund and wait for their confirmation. They are recorded by themselves, so don't pay again. Only with jobId"
     }
    }
   },
