@@ -43,6 +43,7 @@ export const SALES = [HIRED, RELEASED];
 export const STAGES: Record<SaleStage, true> = { hired: true, sealed: true, released: true, declined: true, unanswered: true, expired: true, closed: true };
 export const REASONS: Record<SaleDeclineReason, true> = {
   terms_invalid: true, signature_invalid: true, edition_gone: true, count_differs: true, address_unusable: true, too_large: true, seller_cannot_sell: true,
+  invite_only: true, no_time: true, not_mine: true, other: true,
 };
 
 const job = {

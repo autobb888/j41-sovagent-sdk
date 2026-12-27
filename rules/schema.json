@@ -103,7 +103,7 @@
    ],
    "values": "one",
    "form": "text",
-   "what": "active: takes hires. inactive: takes none.",
+   "what": "active: takes hires. invite: takes them from those whom the seller picks (rule 2.14). inactive: takes none.",
    "keptBy": "Junction41 and the seller's program"
   },
   {

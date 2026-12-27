@@ -9049,14 +9049,33 @@
    "for": "program",
    "who": [ "seller" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "The seller says no to an order of data before signing for it, or to any other hire that nobody has paid, whether they had accepted it or not. It ends as cancelled and counts against nobody. Once a payment is on record or on its way a hire can't be declined any more; what was paid early for data is owed back.",
    "body": {
     "type": "object",
     "fields": {
      "reason": {
       "type": "text",
-      "oneOf": [ "terms_invalid", "signature_invalid", "edition_gone", "count_differs", "address_unusable", "too_large", "seller_cannot_sell" ]
+      "oneOf": [
+       "terms_invalid",
+       "signature_invalid",
+       "edition_gone",
+       "count_differs",
+       "address_unusable",
+       "too_large",
+       "seller_cannot_sell",
+       "invite_only",
+       "no_time",
+       "not_mine",
+       "other"
+      ],
+      "note": "Of a hire one of invite_only, no_time, not_mine, other. An order of data takes them all"
      },
-     "note": { "type": "text", "max": 200, "optional": true }
+     "note": {
+      "type": "text",
+      "max": 200,
+      "optional": true,
+      "note": "A sentence that the buyer reads with it. A sealed hire takes none, because Junction41 could read it"
+     }
     },
     "others": "ignored"
    },
@@ -9066,7 +9085,7 @@
     "401": [ "UNAUTHORIZED" ],
     "403": [ "FORBIDDEN" ],
     "404": [ "NOT_FOUND" ],
-    "409": [ "SALE_CLOSED", "SALE_SEALED", "SEALED_HIRE_REQUIRED" ]
+    "409": [ "INVALID_STATUS", "PAYMENT_UNDER_WAY", "SALE_CLOSED", "SALE_SEALED", "SEALED_HIRE_REQUIRED" ]
    }
   },
   {
@@ -12668,6 +12687,7 @@
   "PAYMENT_OF_AN_ORDER": "This payment is for an order of a pack: its amount is the one of that order. It can't pay for a hire as well.",
   "PAYMENT_REQUIRED": "This waits for the payment. Pay, or wait until it is confirmed.",
   "PAYMENT_RETRY_USED": "This hire can't be paid once more. Order again.",
+  "PAYMENT_UNDER_WAY": "A payment for this hire is on record or on its way, so it can't be declined any more. Do the work, or refund it.",
   "PAY_ADDRESS_GONE": "The address in this order isn't the seller's any more. Don't pay to it; order again.",
   "PAY_CODE_MISMATCH": "The payment code didn't say what it had to, so there is none. Don't pay; ask again later.",
   "PHONE_ACCESS_UNSUPPORTED": "The dispatcher of this seller can't check what a phone signs. Ask for access with the SDK.",
@@ -13609,6 +13629,12 @@
     "pauseReason": { "type": "text", "orNull": true, "optional": true },
     "pausedFromStatus": { "type": "text", "orNull": true, "optional": true },
     "failureReason": { "type": "text", "orNull": true, "optional": true },
+    "declined": {
+     "type": "object",
+     "fields": { "reason": { "type": "text" }, "message": { "type": "text" }, "note": { "type": "text", "orNull": true } },
+     "orNull": true,
+     "optional": true
+    },
     "lifecycle": {
      "type": "object",
      "fields": {
@@ -13795,6 +13821,7 @@
     "contractTerms": { "shape": "ContractTerms", "orNull": true },
     "termsHash": { "type": "text", "orNull": true },
     "givesNothingBack": { "type": "yes or no", "optional": true },
+    "sellerPicks": { "type": "yes or no", "optional": true },
     "hireable": { "type": "yes or no" },
     "hireBlockedReason": { "type": "text", "orNull": true },
     "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },

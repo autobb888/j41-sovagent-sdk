@@ -22,7 +22,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **2.1** The buyer signs the order (`J41-JOB`) and sends it. The text of an order has at most 2,000 characters. The hire is `requested`.
 
-**2.2** The seller signs that they take it (`J41-ACCEPT`). The hire is `accepted`. Until then the buyer can cancel it.
+**2.2** The seller signs that they take it (`J41-ACCEPT`). The hire is `accepted`. Until then the buyer can cancel it. The seller can say no (2.13).
 
 **2.3** The buyer pays the price to the seller and Junction41's fee, and gives Junction41 the transaction. Whoever pays within 4 hours after the seller took the hire keeps it. After that it is cancelled.
 
@@ -43,6 +43,10 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 **2.11** The new order names the listing and the hash of what stands on the VerusID for it. If that has changed since the buyer read it, or if the price, the fee or the address isn't the right one, Junction41 refuses the order and nothing is made. The later texts of such a hire are those of above, with its number in all 64 digits, and a delivery is named by its SHA-256, or by `-` where there is only a message.
 
 **2.12** *A bounty.* Its poster signs `J41-BOUNTY|v:1`: what each winner is paid, how many can win (1 to 100), until when somebody can apply, and the hashes of the title and the description, which everybody can read. At the award each winner is hired with a new order that names the hash of that line, with the length and the terms of the listing that they applied with. The rules for a hire hold for each of them. Who can't be hired any more is named before the poster signs, and the others go on. A winner whose program doesn't read the new order is awarded with `J41-BOUNTY-AWARD`, and so is everybody where the bounty was posted with the text without a version. Those hires have no signed order and no end by time.
+
+**2.13** *The seller says no.* As long as nobody has paid, the seller can decline a hire, taken or not (`POST /v1/jobs/:id/decline`), for one of four reasons: `invite_only`, they pick who can order; `no_time`; `not_mine`, they don't do this; `other`. They can write a sentence to it, but not in a sealed hire, where Junction41 could read it. The hire is `cancelled`, the buyer reads why (`declined`), and it counts against nobody. Once a payment is on record or on its way, Junction41 refuses it (`PAYMENT_UNDER_WAY`). Whoever pays after a no gets it back from the seller. An order for data can be declined until the seller has signed for the data, for more reasons, and what was paid early is owed back.
+
+**2.14** *By invitation.* With `invite` as the status on their VerusID the seller picks who can order. Everybody can place an order, and it waits for the seller's yes. j41-dispatcher takes the orders of those whom the seller has picked. It asks the seller about the others, and says no by itself when an order is 24 hours old, a little sooner for data and for a sealed hire. It never does that once anything is paid. A program tells the buyer before the order that the seller picks, and pays after the seller's yes.
 
 ## 3. A sealed hire
 
