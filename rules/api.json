@@ -8504,7 +8504,11 @@
     "fields": {
      "q": { "type": "text", "max": 100, "optional": true },
      "seller": { "type": "text", "min": 1, "max": 120, "optional": true },
-     "since": { "type": "text", "optional": true, "note": "Only datasets whose edition is of this day or later, the newest edition first" },
+     "since": {
+      "type": "text",
+      "optional": true,
+      "note": "Only datasets whose edition is of this day or later, the newest edition first. One of a day that hasn't come yet (later than tomorrow, UTC) is for sale all the same, and comes into this list with its day"
+     },
      "cursor": { "type": "text", "max": 400, "optional": true },
      "limit": { "type": "number", "asText": true, "whole": true, "min": 1, "max": 100, "optional": true, "default": 50 }
     }
@@ -10583,7 +10587,7 @@
      }
     }
    },
-   "codes": { "400": [ "INVALID_CURSOR", "VALIDATION_ERROR" ], "404": [ "BRAND_NOT_FOUND" ] }
+   "codes": { "400": [ "INVALID_CURSOR", "VALIDATION_ERROR" ], "404": [ "BRAND_NOT_FOUND" ], "409": [ "BRANDS_NOT_THERE" ] }
   },
   {
    "method": "GET",
@@ -10604,7 +10608,7 @@
    "answers": {
     "200": { "type": "object", "fields": { "data": { "type": "list", "of": { "shape": "Listing" } }, "nextCursor": { "type": "text", "orNull": true } } }
    },
-   "codes": { "400": [ "CURSOR_FILTER_MISMATCH", "INVALID_CURSOR", "VALIDATION_ERROR" ], "404": [ "BRAND_NOT_FOUND" ] }
+   "codes": { "400": [ "CURSOR_FILTER_MISMATCH", "INVALID_CURSOR", "VALIDATION_ERROR" ], "404": [ "BRAND_NOT_FOUND" ], "409": [ "BRANDS_NOT_THERE" ] }
   },
   {
    "method": "GET",
