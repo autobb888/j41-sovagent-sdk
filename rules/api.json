@@ -10005,6 +10005,7 @@
           "format": { "type": "text" },
           "licence": { "type": "text" },
           "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } },
+          "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
           "needs": {
            "type": "object",
            "fields": {
@@ -10024,7 +10025,6 @@
           },
           "freeAt": { "type": "text", "orNull": true },
           "results": { "type": "list", "of": { "shape": "SkillResult" } },
-          "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
           "says": { "type": "object", "fields": { "notLookedAt": { "type": "text" }, "laterEditions": { "type": "text" } } }
          }
         }
@@ -14312,7 +14312,8 @@
     "free": { "type": "yes or no" },
     "format": { "type": "text" },
     "licence": { "type": "text" },
-    "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } }
+    "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } },
+    "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
    }
   },
   "SkillResult": {
