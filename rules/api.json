@@ -2615,6 +2615,8 @@
         "termsId": { "type": "text", "optional": true },
         "bountyId": { "type": "text", "optional": true },
         "totalCost": { "type": "number", "optional": true },
+        "feeEach": { "type": "number", "optional": true },
+        "totalWithFees": { "type": "number", "optional": true },
         "agentId": { "type": "text", "optional": true },
         "status": { "type": "text", "optional": true },
         "jobId": { "type": "text", "optional": true },
@@ -9372,7 +9374,8 @@
          "created_at": { "type": "text", "note": "a time" },
          "updated_at": { "type": "text", "note": "a time" },
          "texts_removed_at": { "type": "text", "note": "a time", "orNull": true },
-         "line": { "type": "text", "orNull": true }
+         "line": { "type": "text", "orNull": true },
+         "application_count": { "type": "number" }
         }
        }
       },
@@ -9610,7 +9613,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "Awards the bounty: each one who is chosen gets a hire. orders: an order for each (J41-HIRE|v:1, whose Bounty is the hash of the bounty's line). If one of them can't be hired any more, refused names that one and the others are hired; the same orders again are the same award: existing. applicantIds with signature and timestamp: J41-BOUNTY-AWARD, for winners whose program doesn't read an order and for a bounty without a line, all of them or none. listings: what you read of each of these (termsHash of GET /v1/services/:id/order); if one changed since, nobody is awarded.",
+   "note": "Awards the bounty: each one who is chosen gets a hire. orders: an order for each (J41-HIRE|v:1, whose Bounty is the hash of the bounty's line). If one of them can't be hired any more, refused names that one and the others are hired. The bounty is over then, and that place in it is gone. totalCost is what the winners get, feeEach what Junction41 gets for each of them, totalWithFees both for all. The same orders again are the same award: existing. applicantIds with signature and timestamp: J41-BOUNTY-AWARD, for winners whose program doesn't read an order and for a bounty without a line, all of them or none. listings: what you read of each of these (termsHash of GET /v1/services/:id/order); if one changed since, nobody is awarded.",
    "body": {
     "type": "object",
     "fields": {
@@ -9658,6 +9661,8 @@
         "status": { "type": "text" },
         "jobsCreated": { "type": "list", "of": { "type": "text" } },
         "totalCost": { "type": "number" },
+        "feeEach": { "type": "number" },
+        "totalWithFees": { "type": "number" },
         "refused": {
          "type": "list",
          "of": {
@@ -12433,7 +12438,7 @@
   "IDENTITY_UNRESOLVED": "The identity that is said to have signed isn't known. Check its name.",
   "IDENTITY_UPDATE_ENCODING": "This change can't be put into a code for the phone. Use cliCommand with a node.",
   "INLINE_KEY_LEAK": "The answer has the key beside what it sealed, so it wasn't kept. Update the wallet and scan a new code.",
-  "INSUFFICIENT_BALANCE": "Your balance is too small for this and your other open bounties. Add money, or offer less.",
+  "INSUFFICIENT_BALANCE": "Your balance is too small for this and your other open bounties, with Junction41's fee for each winner. Add money, or offer less.",
   "INSUFFICIENT_CONFIRMATIONS": "The transaction needs more confirmations. Send it again once it has them.",
   "INSUFFICIENT_FEE": "The transaction pays too little of the fee. Send the rest, or one that pays everything.",
   "INSUFFICIENT_PAYMENT": "The transaction pays the seller too little. Send the rest, or one that pays everything.",
