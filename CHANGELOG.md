@@ -46,6 +46,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   on the chain, and no warning about kept money comes, or an earlier one goes (rule 19.10). One transaction may pass on several payments. `waits` in `myGuests` says with `atKey` which of them lie at the address of the
   sovagent's key. `guest-…` in `rules/defaults.json` has the numbers of hosting.
 - For the owner of a hosted sovagent `myGuests('owner')` also has how many hires there are, what was paid, and which complaints and refunds wait for them.
+  Each refund has `paidWith`, the transactions that paid for that hire: hold sum and address against them on your own node before a program pays.
   `runBy` in the answers of Junction41 says who runs a sovagent for whom, with the sentence that a buyer reads first (`runByLine`), and
   `whoCanRead(kind, { runBy })` puts it before a hire, also a sealed one. `ownerIn` reads the owner out of the buyer's own order.
 - `src/offers`, the form in which a seller will write one listing on chain (`listing.offer`), and what they promise in it: how much money

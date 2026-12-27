@@ -5729,8 +5729,10 @@ export interface OwnersHires {
   open: number; done: number; paid: string;
   /** Complaints that nobody has answered. Only the owner can give money back or ask for more. */
   complaints: Array<{ jobId: string; raisedBy: 'buyer' | 'sovagent'; jobHash: string; amount: string; currency: string; signedSteps: boolean; sealed: boolean; answerBy: string | null }>;
-  /** `agreed`: in answer to a complaint. `judged`: Junction41 decided it. `returned`: a payment that came for nothing, with a `legId`. `warning`: nobody has to, and a warning goes when it is paid. */
-  refunds: Array<{ jobId: string; why: 'agreed' | 'judged' | 'returned' | 'warning'; amount: string; to: string | null; legId: string | null; by: string | null }>;
+  /** `agreed`: in answer to a complaint. `judged`: Junction41 decided it. `returned`: a payment that came for nothing, with a `legId`. `warning`: nobody has to, and a warning goes when it is paid.
+   * `paidWith`: the transactions that paid the seller's part of this hire, of `returned` the one that came for nothing. Hold `amount` and `to` against them on your
+   * own node before a program pays without a question. Empty where Junction41 has seen none on the chain; an older one doesn't say. */
+  refunds: Array<{ jobId: string; why: 'agreed' | 'judged' | 'returned' | 'warning'; amount: string; to: string | null; legId: string | null; by: string | null; paidWith?: string[] }>;
 }
 export interface GuestAnswer extends Guest {
   /** The owner's VerusID needs more than one signature, so a phone alone can't take the sovagent back. */

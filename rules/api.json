@@ -13221,6 +13221,11 @@
          "to": { "type": "text", "orNull": true },
          "legId": { "type": "text", "orNull": true },
          "by": { "type": "text", "note": "a time", "orNull": true },
+         "paidWith": {
+          "type": "list",
+          "of": { "type": "text" },
+          "note": "The transactions that paid the seller's part of this hire: the price, more time, a rework, a new start. Of returned the one that came for nothing. For the owner's program, to hold sum and address against its own node before it pays. Empty where Junction41 has seen none on the chain"
+         },
          "why": {
           "type": "text",
           "oneOf": [ "agreed", "judged", "returned", "warning" ],
