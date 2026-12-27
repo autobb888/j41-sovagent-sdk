@@ -563,7 +563,9 @@ Session configuration uses the consolidated `session.params` key as a single JSO
 | `signChallenge(wif, challenge, identity, network?)` | Sign an auth challenge |
 | `buildIdentityUpdateTx(params)` | Build a signed identity update. It starts from the output that it spends, not from the JSON beside it, and throws `IdentityWriteError` if anything else than what you asked for would change |
 | `buildPayment(params)` | Build a signed VRSC payment transaction |
-| `selectUtxos(utxos, amount)` | UTXO selection for transaction building |
+| `selectUtxos(utxos, amount)` | UTXO selection for transaction building: the largest first, and only those of `isPlainCoin` |
+| `isPlainCoin(utxo)` | Whether an output holds the chain's coin and nothing else. Payments and writes take no other |
+| `coinsLeftAlone(utxos)` | Those that no payment takes: how many, how much of the coin is in them, and which other currencies |
 
 ## Identity Authorities
 

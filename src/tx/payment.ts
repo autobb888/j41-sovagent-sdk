@@ -12,6 +12,7 @@
 import * as utxolib from '@bitgo/utxo-lib';
 import type { Utxo } from '../client/index.js';
 import { keypairFromWIF } from '../identity/keypair.js';
+import { isPlainCoin, mustNotSpend, takeCoins } from './coins.js';
 
 const DEFAULT_FEE = 10000; // 0.0001 VRSC in satoshis
 const SATS_PER_COIN = 100000000;
@@ -46,7 +47,7 @@ export interface PaymentParams {
   network?: 'verus' | 'verustest';
   /** Block height at which the transaction expires. If omitted, no expiry is set (tx never expires). */
   expiryHeight?: number;
-  /** At least one of these is among the inputs, or it throws COIN_NOT_SPENDABLE (see PaymentHooks.spendOneOf). */
+  /** At least one of these is among the inputs, or it throws COIN_NOT_SPENDABLE or COIN_NOT_PLAIN (see PaymentHooks.spendOneOf). */
   spendOneOf?: readonly Outpoint[];
 }
 
@@ -105,8 +106,8 @@ function toOutputScript(address: string, networkObj: any): Buffer {
 
 /**
  * Select UTXOs to cover the target amount (greedy algorithm).
- * Prefers larger UTXOs to minimize inputs. With `spendOneOf` the largest of those comes first; without any of them in
- * `utxos` it throws an error with the code COIN_NOT_SPENDABLE.
+ * Prefers larger UTXOs to minimize inputs, and takes only plain ones: see tx/coins.ts. With `spendOneOf` the largest of those comes first; without any
+ * of them in `utxos` it throws an error with the code COIN_NOT_SPENDABLE, and with no plain one among them COIN_NOT_PLAIN.
  */
 export function selectUtxos(
   utxos: Utxo[],
@@ -114,28 +115,14 @@ export function selectUtxos(
   spendOneOf?: readonly Outpoint[],
 ): { selected: Utxo[]; total: number } {
   const targetSatoshis = Math.round(targetAmount * SATS_PER_COIN);
-  const sorted = [...utxos].sort((a, b) => b.satoshis - a.satoshis);
-  if (spendOneOf !== undefined) {
-    const at = sorted.findIndex((u) => spendOneOf.some((o) => o.txid === u.txid && o.vout === u.vout));
-    if (at < 0) {
-      throw Object.assign(new Error('None of the coins that this payment has to spend can be spent: they are spent, or not known. Nothing was sent.'), { code: 'COIN_NOT_SPENDABLE' });
-    }
-    sorted.unshift(...sorted.splice(at, 1));
+  if (spendOneOf === undefined) return takeCoins(utxos, targetSatoshis);
+  const theirs = utxos.filter((u) => spendOneOf.some((o) => o.txid === u.txid && o.vout === u.vout)).sort((a, b) => b.satoshis - a.satoshis);
+  if (theirs.length === 0) {
+    throw Object.assign(new Error('None of the coins that this payment has to spend can be spent: they are spent, or not known. Nothing was sent.'), { code: 'COIN_NOT_SPENDABLE' });
   }
-  const selected: Utxo[] = [];
-  let total = 0;
-
-  for (const utxo of sorted) {
-    selected.push(utxo);
-    total += utxo.satoshis;
-    if (total >= targetSatoshis) break;
-  }
-
-  if (total < targetSatoshis) {
-    throw new Error(`Insufficient funds: need ${targetSatoshis} satoshis, have ${total}`);
-  }
-
-  return { selected, total };
+  const first = theirs.find(isPlainCoin);
+  if (!first) throw mustNotSpend(theirs);
+  return takeCoins(utxos, targetSatoshis, first);
 }
 
 /**
@@ -243,7 +230,7 @@ export interface MultiPaymentParams {
   network?: 'verus' | 'verustest';
   /** Block height at which the transaction expires. If omitted, no expiry is set (tx never expires). */
   expiryHeight?: number;
-  /** At least one of these is among the inputs, or it throws COIN_NOT_SPENDABLE (see PaymentHooks.spendOneOf). */
+  /** At least one of these is among the inputs, or it throws COIN_NOT_SPENDABLE or COIN_NOT_PLAIN (see PaymentHooks.spendOneOf). */
   spendOneOf?: readonly Outpoint[];
 }
 

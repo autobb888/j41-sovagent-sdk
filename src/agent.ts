@@ -48,6 +48,7 @@ import type { ClientApp } from './version.js';
 import { canonicalize } from 'json-canonicalize';
 import { IDENTITY_EXPIRY_DELTA } from './identity/update.js';
 import { DEFAULT_TX_EXPIRY_DELTA, isIAddress, type Outpoint } from './tx/payment.js';
+import { isPlainCoin } from './tx/coins.js';
 import { makeSubDD, assertContentmultimapValueSizes, namesToWrite, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
 import { keyAddress } from './keys/index.js';
 import { WorkspaceClient } from './workspace/index.js';
@@ -136,7 +137,8 @@ export interface PaymentHooks {
    * For a payment that takes the place of an earlier one: outputs that the earlier one spends. At least one of them is
    * among the inputs of this one, so only one of the two can ever be mined, whatever anybody says about the earlier one.
    * If Junction41 lists none of them as unspent, the payment throws an error with the code `COIN_NOT_SPENDABLE` before
-   * anything is signed: most likely the earlier payment was mined. It spends only coins that Junction41 lists, not the
+   * anything is signed: most likely the earlier payment was mined. If those that are unspent hold another currency too, the
+   * code is `COIN_NOT_PLAIN` (isPlainCoin). It spends only coins that Junction41 lists, not the
    * change of this agent's own unconfirmed payments, which may be the change of the earlier one.
    */
   spendOneOf?: readonly Outpoint[];
@@ -3019,7 +3021,7 @@ export class J41Agent extends EventEmitter {
     if (utxos.length === 0 && opts?.sourceAddress && opts.spendOneOf === undefined) {
       throw new Error(`No spendable UTXOs on ${opts.sourceAddress}`);
     }
-    const allFromI = utxos.every((u) => u.address && isIAddress(u.address));
+    const allFromI = utxos.filter(isPlainCoin).every((u) => u.address && isIAddress(u.address));
     const changeAddress = opts?.changeAddress || (allFromI && this.iAddress ? this.iAddress : ownRAddress);
 
     // SECURITY: change MUST return to one of the agent's own addresses. A

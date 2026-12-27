@@ -151,8 +151,11 @@ export const WRITES: Record<string, Scene> = {
 
 export const SCENES: Record<string, Scene> = { ...TEXTS, ...PAYMENTS, ...WRITES };
 
-/** Plays one scene, a stored one by its name or another, with an agent made from `config`, and gives what it sent, what came out and what it told its listeners. */
-export async function play(scene: string | Scene, config: Partial<J41AgentConfig>): Promise<Played> {
+/**
+ * Plays one scene, a stored one by its name or another, with an agent made from `config`, and gives what it sent, what came out and what it told its
+ * listeners. `answers`: what Junction41 says instead, by method and path.
+ */
+export async function play(scene: string | Scene, config: Partial<J41AgentConfig>, answers: Record<string, unknown> = {}): Promise<Played> {
   const crypto = require('node:crypto');
   const real = { fetch: globalThis.fetch, now: Date.now, uuid: crypto.randomUUID, log: console.log, warn: console.warn, error: console.error };
   const sent: Sent[] = [];
@@ -163,7 +166,7 @@ export async function play(scene: string | Scene, config: Partial<J41AgentConfig
     const body = init.body === undefined ? undefined : JSON.parse(init.body);
     // Asked beside a hire since 2.22, unsigned and once an hour: which forms still count (test/form-ends.test.ts has it).
     if (path !== '/v1/version') sent.push({ method, path, body: body ?? null });
-    return new Response(JSON.stringify(answer(method, path, body)), {
+    return new Response(JSON.stringify(answers[`${method} ${path.split('?')[0]}`] ?? answer(method, path, body)), {
       status: 200, headers: { 'content-type': 'application/json', ...(path === '/auth/consent/verify' ? { 'set-cookie': 'verus_session=tok; Path=/' } : {}) },
     });
   }) as any;

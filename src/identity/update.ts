@@ -13,6 +13,7 @@ import type { RawIdentityData, Utxo } from '../client/index.js';
 import { KeyNameError, formOf, fullKeyName } from '../keys/index.js';
 import { MAX_IDENTITY_BYTES, MULTIMAPREMOVE_KEY, assertContentmultimapValueSizes, renameKeys } from '../onboarding/vdxf.js';
 import { IdentityWriteError, assertCarriedInTx, identityInOutput } from './carried.js';
+import { isPlainCoin, takeCoins, tooFewCoins } from '../tx/coins.js';
 import bs58check from 'bs58check';
 
 /**
@@ -60,29 +61,6 @@ export interface IdentityUpdateParams {
   clearContentmultimap?: boolean;
   /** Block height at which the transaction expires. If omitted, falls back to identityData.blockHeight + IDENTITY_EXPIRY_DELTA. */
   expiryHeight?: number;
-}
-
-/**
- * Select UTXOs to cover the target amount (simple greedy algorithm).
- * Prefers larger UTXOs to minimize inputs.
- */
-function selectUtxos(utxos: Utxo[], targetSatoshis: number): { selected: Utxo[]; total: number } {
-  // Sort descending by value
-  const sorted = [...utxos].sort((a, b) => b.satoshis - a.satoshis);
-  const selected: Utxo[] = [];
-  let total = 0;
-
-  for (const utxo of sorted) {
-    selected.push(utxo);
-    total += utxo.satoshis;
-    if (total >= targetSatoshis) break;
-  }
-
-  if (total < targetSatoshis) {
-    throw new Error(`Insufficient funds: need ${targetSatoshis} satoshis, have ${total}`);
-  }
-
-  return { selected, total };
 }
 
 /**
@@ -250,12 +228,12 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
 
   // 5. Select UTXOs to cover fee — only use R-address UTXOs (not i-address)
   // i-address UTXOs (e.g. from job payments) have a different script and can't be
-  // signed with a simple P2PKH signature.
+  // signed with a simple P2PKH signature, and neither can one that holds another currency too.
   const rAddressUtxos = utxos.filter(u => u.satoshis > 0 && (!u.address || u.address === agentAddress));
-  if (rAddressUtxos.length === 0) {
-    throw new Error(`No spendable R-address UTXOs for fee. Fund ${agentAddress} with at least ${fee / SATS_PER_COIN} VRSC.`);
+  if (!rAddressUtxos.some(isPlainCoin)) {
+    throw tooFewCoins(`No spendable R-address UTXOs for fee. Fund ${agentAddress} with at least ${fee / SATS_PER_COIN} VRSC.`, rAddressUtxos);
   }
-  const { selected: selectedUtxos, total: totalInput } = selectUtxos(rAddressUtxos, fee);
+  const { selected: selectedUtxos, total: totalInput } = takeCoins(rAddressUtxos, fee);
 
   // 6. Build the transaction
   const txb = new utxolib.TransactionBuilder(networkObj);
