@@ -168,7 +168,11 @@ test('a package is sold whole, by the terms of a sale of data, and its delivery 
   assert.deepEqual(saleLines(d.terms), ['Dataset: tidy-notes', 'Edition: 3', 'Buy: the whole dataset', 'Price: 1.5'], 'as before without a kind');
   assert.deepEqual(verdict(d), { ok: true, rows: 0, failures: [] });
   const other = verdict({ ...d, content: d.content.with(40, d.content[40] ^ 1) });
-  assert.deepEqual(other.failures.map((f) => f.code), ['CONTENT_HASH', 'EDITION_HASH'], 'what isn\'t the edition is never opened');
+  assert.deepEqual(other.failures, [
+    { code: 'CONTENT_HASH', detail: 'The seller signed for another skill than this.' },
+    { code: 'EDITION_HASH', detail: 'The skill isn\'t edition 3 as the seller published it.' },
+  ], 'what isn\'t the edition is never opened');
+  assert.deepEqual(verdict({ ...d, content: d.content.slice(1) }).failures, [{ code: 'CONTENT_SIZE', detail: 'The skill doesn\'t have the size that the seller signed for.' }]);
 });
 
 test('a package that is the edition, and whose files aren\'t those of the list that the seller published, is wrong', () => {
