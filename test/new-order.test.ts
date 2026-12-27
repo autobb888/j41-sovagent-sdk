@@ -132,6 +132,14 @@ test('a hire is what its buyer signed, or it isn\'t taken', async () => {
   await assert.rejects(checkedOrder(jobOf(text, { hire: undefined }), SELLER, keysOf), { code: 'HIRE_LINE' });
 });
 
+test('the order of a bounty\'s winner names the bounty, and no other order names one', async () => {
+  const [plain, won] = [line(), line({ bountyHash: 'ab'.repeat(32) })];
+  assert.equal((await checkedOrder(jobOf(won, { bountyId: 'b-1' }), SELLER, keysOf)).bountyHash, 'ab'.repeat(32));
+  assert.equal((await checkedOrder(jobOf(plain, { bountyId: null }), SELLER, keysOf)).bountyHash, null);
+  await assert.rejects(checkedOrder(jobOf(plain, { bountyId: 'b-1' }), SELLER, keysOf), { code: 'HIRE_NOT_SIGNED' });
+  await assert.rejects(checkedOrder(jobOf(won, { bountyId: null }), SELLER, keysOf), { code: 'HIRE_NOT_SIGNED' });
+});
+
 async function taken(job: object, signer?: object) {
   const w = world({ iAddress: SELLER });
   const errors: Error[] = [];

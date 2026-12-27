@@ -58,20 +58,20 @@ export function checkedOrderFacts(f: OrderFacts, seller: string): OrderFacts {
   return f;
 }
 
-/** The order for these facts, and its number. The number for the words is made here. `saleTermsHash`: when data is bought, the hash of the sale's terms. */
-export function newOrder(p: { from: string; facts: OrderFacts; words: string; amount: number | string; currency?: string; payTo?: string; sovguardToBuyer: 'j41' | null; now: number; saleTermsHash?: string | null }): { line: string; ref: string } {
+/** The order for these facts, and its number. The number for the words is made here. `saleTermsHash`: when data is bought, the hash of the sale's terms. `bountyHash`: at the award of a bounty, the hash of its line. */
+export function newOrder(p: { from: string; facts: OrderFacts; words: string; amount: number | string; currency?: string; payTo?: string; sovguardToBuyer: 'j41' | null; now: number; saleTermsHash?: string | null; bountyHash?: string | null }): { line: string; ref: string } {
   const { facts } = p;
   const hireNonce = randomBytes(32).toString('hex');
   const line = buildHireV1({
     from: p.from, to: facts.seller, service: facts.service, form: facts.form, termsHash: facts.termsHash, hireNonce, wordsHash: wordsHash(hireNonce, p.words),
     amount: p.amount, fee: hireFee(p.amount), currency: p.currency ?? facts.currency, payTo: p.payTo ?? facts.payTo, sovguardToBuyer: p.sovguardToBuyer, sovguardToSeller: facts.sovguardToSeller,
-    saleTermsHash: p.saleTermsHash ?? null, bountyHash: null, ts: p.now,
+    saleTermsHash: p.saleTermsHash ?? null, bountyHash: p.bountyHash ?? null, ts: p.now,
   });
   return { line, ref: hireRef(line) };
 }
 
 /** What a job says of itself, as far as its order says the same. */
-export interface OrderedJob { jobHash: string; buyerVerusId: string; description: string; currency: string; hire?: { text: string; signature: string; form?: string } }
+export interface OrderedJob { jobHash: string; buyerVerusId: string; description: string; currency: string; bountyId?: string | null; hire?: { text: string; signature: string; form?: string } }
 
 /**
  * Whether this job is what the buyer signed: the text, its number, the words, both sides, and the buyer's signature with the keys of now.
@@ -86,6 +86,7 @@ export async function checkedOrder(job: OrderedJob, seller: string, keysOf: (iAd
   if (hireRef(text) !== job.jobHash) throw no('the number is another one');
   if (wordsHash(line.hireNonce, job.description) !== line.wordsHash) throw no('the words are other ones');
   if (line.currency !== job.currency) throw no('the currency is another one');
+  if (job.bountyId !== undefined && (job.bountyId === null) !== (line.bountyHash === null)) throw no(line.bountyHash === null ? 'it names no bounty, and the job is out of one' : 'it is for a bounty, and the job is out of none');
   const signed = identitySigned({ identity: { iaddress: line.from, keys: keysOfAnswer(await keysOf(line.from), line.from, now) }, text, signatures: signature, form: 'step', at: { now } });
   if (!signed.ok) throw no(`the signature isn't the buyer's (${signed.why})`);
   return line;

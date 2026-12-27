@@ -215,6 +215,10 @@
    "pattern": "^(?:active|inactive)$",
    "what": "Whether the seller takes hires."
   },
+  "winners": {
+   "pattern": "^(?:[1-9][0-9]?|100)$",
+   "what": "How many can win, from 1 to 100."
+  },
   "addresses": {
    "pattern": "^(?:i[1-9A-HJ-NP-Za-km-z]{33}(?:,i[1-9A-HJ-NP-Za-km-z]{33})*)$",
    "what": "i-addresses, sorted, with a comma between."
@@ -1029,7 +1033,7 @@
     {
      "name": "Bounty",
      "value": "sha256",
-     "what": "Kept for the award of a bounty. Until then always nothing.",
+     "what": "At the award of a bounty: SHA-256 of its whole line (`J41-BOUNTY|v:1`).",
      "nothing": "-"
     },
     {
@@ -1116,6 +1120,29 @@
       }
      ],
      "text": "J41-HIRE|v:1|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:Prices %7C 2026|Form:none|Terms:-|HireNonce:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Words:731228932ec422213b42c4e528672f35bf9819c9edb36eabaf2633b760e23452|Amt:2.5 VRSCTEST|Fee:0.125 VRSCTEST|PayTo:RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|SG-ToBuyer:j41|SG-ToSeller:-|DataTerms:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Bounty:-|Ts:1766469600|I request this job and agree to pay upfront before work begins."
+    },
+    {
+     "input": [
+      {
+       "from": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "to": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "service": "A page",
+       "form": "entry",
+       "termsHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "hireNonce": "dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81",
+       "wordsHash": "f83941b013f11544e45fd10a6f726548811eb5e6328449eeedfd5dbb507af94c",
+       "amount": 5,
+       "fee": "0.25",
+       "currency": "VRSCTEST",
+       "payTo": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+       "sovguardToBuyer": null,
+       "sovguardToSeller": null,
+       "saleTermsHash": null,
+       "bountyHash": "eaf575ceb4a931ab48dcf01d8a2ce294600c132593217c5842684518177712a9",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-HIRE|v:1|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:A page|Form:entry|Terms:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|HireNonce:dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81|Words:f83941b013f11544e45fd10a6f726548811eb5e6328449eeedfd5dbb507af94c|Amt:5 VRSCTEST|Fee:0.25 VRSCTEST|PayTo:RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3|SG-ToBuyer:-|SG-ToSeller:-|DataTerms:-|Bounty:eaf575ceb4a931ab48dcf01d8a2ce294600c132593217c5842684518177712a9|Ts:1766469600|I request this job and agree to pay upfront before work begins."
     }
    ]
   },
@@ -2799,10 +2826,108 @@
    ]
   },
   {
+   "id": "J41-BOUNTY|v:1",
+   "state": "used",
+   "signedBy": "whoever pays",
+   "what": "A task is offered to everybody. It is awarded with an order (`J41-HIRE|v:1`) for each winner, and `Bounty` in it is SHA-256 of this whole line.",
+   "builder": "buildBountyV1",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-BOUNTY"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "From",
+     "value": "address",
+     "what": "Who posts it, and pays."
+    },
+    {
+     "name": "Nonce",
+     "value": "nonce32"
+    },
+    {
+     "name": "Title",
+     "value": "sha256",
+     "what": "Names the title."
+    },
+    {
+     "name": "Words",
+     "value": "sha256",
+     "what": "Names the description."
+    },
+    {
+     "name": "Amt",
+     "value": "ownAmount8",
+     "what": "What each winner is paid: more than nothing. Junction41's fee comes on top."
+    },
+    {
+     "name": "Winners",
+     "value": "winners"
+    },
+    {
+     "name": "End",
+     "value": "seconds",
+     "what": "Until when somebody can apply. Later than Ts.",
+     "nothing": "-"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    }
+   ],
+   "pattern": "^J41-BOUNTY\\|v:1\\|From:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Nonce:(?:[0-9a-f]{64})\\|Title:(?:[0-9a-f]{64})\\|Words:(?:[0-9a-f]{64})\\|Amt:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC))\\|Winners:(?:[1-9][0-9]?|100)\\|End:(?:0|[1-9][0-9]{0,14}|-)\\|Ts:(?:0|[1-9][0-9]{0,14})$",
+   "notes": [
+    "Title and Words are as Words in `J41-HIRE|v:1`, with the 32 bytes of Nonce as the key. Both texts go beside this line, without spaces or empty lines around them.",
+    "What a winner is hired for is `[Bounty] `, the title, two line breaks and the description. The order of each winner names those words.",
+    "A winner whose program doesn't say `hire-1` in the header X-J41-Reads is awarded with J41-BOUNTY-AWARD. So is everybody where the bounty was posted with the text without a version."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "from": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "nonce": "9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c",
+       "titleHash": "01f9f7999ddaa8a05ef3faa03c4cea4ce4a061a947308817a6e7edfdaf19285c",
+       "wordsHash": "e326ef3436117322d69e6aae74939e5e623c8a3b9146c77c4e6db86a0ec0bb23",
+       "amount": 5,
+       "currency": "VRSCTEST",
+       "winners": 3,
+       "endsAt": 1767074400,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-BOUNTY|v:1|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Nonce:9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c|Title:01f9f7999ddaa8a05ef3faa03c4cea4ce4a061a947308817a6e7edfdaf19285c|Words:e326ef3436117322d69e6aae74939e5e623c8a3b9146c77c4e6db86a0ec0bb23|Amt:5 VRSCTEST|Winners:3|End:1767074400|Ts:1766469600"
+    },
+    {
+     "input": [
+      {
+       "from": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "nonce": "9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c",
+       "titleHash": "01f9f7999ddaa8a05ef3faa03c4cea4ce4a061a947308817a6e7edfdaf19285c",
+       "wordsHash": "e326ef3436117322d69e6aae74939e5e623c8a3b9146c77c4e6db86a0ec0bb23",
+       "amount": "0.12345678",
+       "currency": "VRSCTEST",
+       "winners": 1,
+       "endsAt": null,
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-BOUNTY|v:1|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Nonce:9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c|Title:01f9f7999ddaa8a05ef3faa03c4cea4ce4a061a947308817a6e7edfdaf19285c|Words:e326ef3436117322d69e6aae74939e5e623c8a3b9146c77c4e6db86a0ec0bb23|Amt:0.12345678 VRSCTEST|Winners:1|End:-|Ts:1766469600"
+    }
+   ]
+  },
+  {
    "id": "J41-BOUNTY",
    "state": "used",
    "signedBy": "whoever pays",
-   "what": "A task is offered to everybody.",
+   "what": "A task is offered to everybody, in the form of before.",
    "builder": "buildPostBountyMessage",
    "maxAge": {
     "old": 600,
@@ -2918,7 +3043,7 @@
    "id": "J41-BOUNTY-AWARD",
    "state": "used",
    "signedBy": "whoever pays",
-   "what": "The task is given to one or more of them.",
+   "what": "The task is given to one or more of them, whose programs read no `J41-HIRE|v:1` yet.",
    "builder": "buildBountyAwardMessage",
    "maxAge": {
     "old": 600,

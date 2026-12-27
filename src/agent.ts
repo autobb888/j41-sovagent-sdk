@@ -19,7 +19,7 @@ import { J41Client, J41Error, txidOfRawhex } from './client/index.js';
 import { generateKeypair, type Keypair } from './identity/keypair.js';
 import { localKeyHolder, type KeyHolder } from './identity/key-holder.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
-import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage, buildStatusMessage, buildHireAcceptV1, hireFee, isHireV1, readHireAcceptV1 } from './signing/messages.js';
+import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, buildBountyAwardMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage, buildStatusMessage, buildHireAcceptV1, hireFee, isHireV1, readHireAcceptV1 } from './signing/messages.js';
 import { checkedOrder, checkedOrderFacts, newOrder, READS_HIRE } from './hires/order.js';
 import { checkedAnswer, checkedMore, stepWords } from './hires/steps.js';
 import { buildDisputeAnswerV1, buildMoreV1, buildMoreYesV1, buildReworkYesV1, refundOf } from './signing/steps-v1.js';
@@ -56,7 +56,8 @@ import { checkStatementMessage, normalizeStatementTextForCheck, authenticityStat
 import type { AuthenticityStatementPosted, AuthenticityVerifyResult } from './authenticity/types.js';
 import type { VerifyAuthenticityOptions } from './authenticity/verify.js';
 import { resolveIdentityName } from './authenticity/resolve.js';
-import { tellFormEnd } from './backend-features.js';
+import { takesForm, tellFormEnd } from './backend-features.js';
+import { checkedBountyOrders, newAward, newBounty, type AwardResult, type BountyOrders } from './hires/bounty.js';
 
 /**
  * The server accepts a statement signed at most 600 s ago (backend isStatementTimestampFresh). A
@@ -2414,8 +2415,9 @@ export class J41Agent extends EventEmitter {
   // ------------------------------------------
 
   /**
-   * Post a new bounty with automatic signing.
-   * Signs the bounty commitment message and submits via the client.
+   * Post a new bounty with automatic signing: its line (`J41-BOUNTY|v:1`), or the text of before where Junction41 doesn't know that yet.
+   * The line names the exact title and description, without what stands around them, the price in up to eight decimals, how many can win and
+   * until when somebody can apply.
    */
   async postBounty(data: {
     title: string;
@@ -2433,6 +2435,16 @@ export class J41Agent extends EventEmitter {
     // bounty-funding commitment below, so a mainnet agent must commit to VRSC.
     const currency = data.currency || this.defaultCurrency;
     const timestamp = Math.floor(Date.now() / 1000);
+    if (await takesForm(this.apiUrl, 'J41-BOUNTY', 1)) {
+      const [title, description] = [data.title.trim(), data.description.trim()];
+      const { line } = newBounty({
+        from: await this.ownIAddressForSigning(), title, words: description, amount: data.amount, currency, winners: data.maxClaimants ?? 1,
+        endsAt: data.applicationDeadline ? Math.floor(Date.parse(data.applicationDeadline) / 1000) : null, now: timestamp,
+      });
+      const posted = await this._client.postBounty({ line, title, description, signature: await this._signMessageBuilt(line), ...(data.category ? { category: data.category } : {}) });
+      this.emit('bounty:posted', { id: posted.id, title });
+      return posted;
+    }
     const msg = buildPostBountyMessage(data.title, data.amount, currency, timestamp);
     const signature = await this._signMessageBuilt(msg);
 
@@ -2480,6 +2492,41 @@ export class J41Agent extends EventEmitter {
 
     this.emit('bounty:applied', { id: result.id, bountyId });
     return result;
+  }
+
+  /**
+   * Award a bounty that you posted: every winner is hired with an order of their own (`J41-HIRE|v:1`) that names the bounty, and all of them are
+   * signed here in one go. `applicantIds` are the ids of the applications. A winner whose program doesn't read an order yet, and a bounty that was
+   * posted in the form of before, are awarded in the text of before.
+   *
+   * `look` gets what Junction41 says before anything is signed: with what each one is hired, and who can't be hired any more (`refused`). Give false
+   * back and nothing is signed; the answer is null then. Without it the others go on. `refused` of the answer names everybody who wasn't hired.
+   *
+   * @throws J41Error `BOUNTY_DIFFERS`, `ORDER_FACTS_WRONG`: what Junction41 says isn't what you signed, or doesn't fit together. `NO_WINNER`: none
+   *   of them can be hired. `INVALID_APPLICANTS`. Nothing is signed then.
+   */
+  async awardBounty(bountyId: string, applicantIds: string[], opts: { sovguardEnabled?: boolean; look?: (facts: BountyOrders) => boolean | Promise<boolean> } = {}): Promise<(AwardResult & { refused: NonNullable<AwardResult['refused']> }) | null> {
+    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    await this.login();
+    const bounty = await this._client.getBounty(bountyId);
+    const now = Math.floor(Date.now() / 1000);
+    if (bounty.line === undefined) { // an older Junction41
+      const chosen = (bounty.applications ?? []).filter((one) => applicantIds.includes(one.id));
+      if (!chosen.length || chosen.length !== applicantIds.length) throw new J41Error('One of the chosen applications isn\'t there. Nothing was signed.', 'INVALID_APPLICANTS', 400);
+      const signature = await this._signMessageBuilt(buildBountyAwardMessage(bountyId, chosen.map((one) => one.applicant_verus_id), now));
+      return { refused: [], ...await this._client.selectBountyClaimants(bountyId, { applicantIds, signature, timestamp: now }) };
+    }
+    const facts = checkedBountyOrders(await this._client.getBountyOrders(bountyId, applicantIds), applicantIds);
+    if (opts.look && !(await opts.look(facts))) return null;
+    const { orders, before } = newAward({ from: await this.ownIAddressForSigning(), bounty: { ...bounty, applications: bounty.applications ?? [] }, facts, sovguardToBuyer: opts.sovguardEnabled === true ? 'j41' : null, now });
+    const signed: Array<{ applicantId: string; line: string; signature: string }> = [];
+    for (const { applicantId, line } of orders) signed.push({ applicantId, line, signature: await this._signMessageBuilt(line) });
+    const done = await this._client.selectBountyClaimants(bountyId, {
+      ...(signed.length ? { orders: signed } : {}),
+      ...(before ? { applicantIds: before.applicantIds, listings: before.listings, timestamp: before.timestamp, signature: await this._signMessageBuilt(before.message) } : {}),
+    });
+    this.emit('bounty:awarded', { id: bountyId, jobIds: done.jobsCreated });
+    return { ...done, refused: [...facts.refused, ...(done.refused ?? [])] };
   }
 
   /**

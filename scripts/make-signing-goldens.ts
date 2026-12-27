@@ -56,6 +56,7 @@ const texts: Array<{ kind: string; args?: any; text?: string }> = [
     from: ID, to: OTHER_ID, service: 'Café | one page', form: 'entry', termsHash: 'cd'.repeat(32), hireNonce: 'ab'.repeat(32), wordsHash: 'ef'.repeat(32), amount: '1.23456789', fee: '0.06172839', currency: 'VRSCTEST',
     payTo: OTHER_R, sovguardToBuyer: null, sovguardToSeller: 'j41', saleTermsHash: null, bountyHash: null, ts: TS,
   }] },
+  { kind: 'buildBountyV1', args: [{ from: ID, nonce: 'ab'.repeat(32), titleHash: 'cd'.repeat(32), wordsHash: 'ef'.repeat(32), amount: '12.50', currency: 'VRSCTEST', winners: 3, endsAt: TS + 86400, ts: TS }] },
   { kind: 'buildHireAcceptV1', args: [{ ref: JOB, ts: TS }] },
   { kind: 'buildMoreV1', args: [{ ref: JOB, what: 'time', amount: '2.5', fee: '0.125', currency: 'VRSCTEST', minutes: 60, wordsHash: 'ef'.repeat(32), ts: TS }] },
   { kind: 'buildMoreYesV1', args: [{ ref: JOB, line: 'ab'.repeat(32), amount: '2.5', currency: 'VRSCTEST', ts: TS }] },

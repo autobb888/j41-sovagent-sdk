@@ -1,5 +1,5 @@
 /**
- * Hands the new signed texts of a hire (src/signing/hire-v1.ts and steps-v1.ts) to the backend and the website, as
+ * Hands the new signed texts of a hire (src/signing/hire-v1.ts, steps-v1.ts and bounty-v1.ts) to the backend and the website, as
  * export-sealed-hire.mjs does with src/sealed-hire/format/, of which it needs the copy beside it: src/signing/ and src/sealed-hire/format/.
  *
  *   node scripts/export-hire-texts.mjs <folder>           copy the files, and write SOURCE.json with their fingerprints
@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { exportFiles } from './lib/export-folder.mjs';
 
-const NAMES = ['hire-v1.ts', 'steps-v1.ts'];
+const NAMES = ['hire-v1.ts', 'steps-v1.ts', 'bounty-v1.ts'];
 const source = path.join(import.meta.dirname, '..', 'src', 'signing');
 exportFiles({
   files: new Map(NAMES.map((name) => [name, fs.readFileSync(path.join(source, name))])), of: 'the signed texts of a hire', from: 'j41-sovagent-sdk/src/signing', script: 'hire-texts',

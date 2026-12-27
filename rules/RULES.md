@@ -42,6 +42,8 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **2.11** The new order names the listing and the hash of what stands on the VerusID for it. If that has changed since the buyer read it, or if the price, the fee or the address isn't the right one, Junction41 refuses the order and nothing is made. The later texts of such a hire are those of above, with its number in all 64 digits, and a delivery is named by its SHA-256, or by `-` where there is only a message.
 
+**2.12** *A bounty.* Its poster signs `J41-BOUNTY|v:1`: what each winner is paid, how many can win (1 to 100), until when somebody can apply, and the hashes of the title and the description, which everybody can read. At the award each winner is hired with a new order that names the hash of that line, with the length and the terms of the listing that they applied with. The rules for a hire hold for each of them. Who can't be hired any more is named before the poster signs, and the others go on. A winner whose program doesn't read the new order is awarded with `J41-BOUNTY-AWARD`, and so is everybody where the bounty was posted with the text without a version. Those hires have no signed order and no end by time.
+
 ## 3. A sealed hire
 
 **3.1** In a sealed hire Junction41 passes on texts and files without being able to read them. It knows who hires whom, which listing, the price, the times and the sizes.
@@ -170,7 +172,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **10.5** A program that was away asks for what it missed: its hires, and the messages since the last one it has.
 
-**10.6** *Forms that end.* `GET /v1/version` says in `forms` which forms of a signed text count, and `until` when a new hire can be made with each; `null` means that no end is set. After that day a new hire in it gets `410 FORM_OVER`, with the form to use instead. A hire that is there ends in the form that it began in. A new field can come into an answer that nobody signs at any time; none goes away without a new version. A hole in the security can bring an end forward, with a notice.
+**10.6** *Forms that end.* `GET /v1/version` says in `forms` which forms of a signed text count, and `until` when a new hire can be made with each; `null` means that no end is set. A text without a version is version 1, or 0 where a text with `v:1` begins with the same word (`J41-BOUNTY`). After that day a new hire in it gets `410 FORM_OVER`, with the form to use instead. A hire that is there ends in the form that it began in. A new field can come into an answer that nobody signs at any time; none goes away without a new version. A hole in the security can bring an end forward, with a notice.
 
 ## 11. Sizes, paces, and how long things are kept
 
