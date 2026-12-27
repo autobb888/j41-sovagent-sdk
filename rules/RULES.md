@@ -46,7 +46,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **2.13** *The seller says no.* As long as nobody has paid, the seller can decline a hire, taken or not (`POST /v1/jobs/:id/decline`), for one of four reasons: `invite_only`, they pick who can order; `no_time`; `not_mine`, they don't do this; `other`. They can write a sentence to it, but not in a sealed hire, where Junction41 could read it. The hire is `cancelled`, the buyer reads why (`declined`), and it counts against nobody. Once a payment is on record or on its way, Junction41 refuses it (`PAYMENT_UNDER_WAY`). Whoever pays after a no gets it back from the seller. An order for data can be declined until the seller has signed for the data, for more reasons, and what was paid early is owed back.
 
-**2.14** *By invitation.* With `invite` as the status on their VerusID the seller picks who can order. Everybody can place an order, and it waits for the seller's yes. j41-dispatcher takes the orders of those whom the seller has picked. It asks the seller about the others, and says no by itself when an order is 24 hours old, a little sooner for data. A program tells the buyer before the order that the seller picks.
+**2.14** *By invitation.* With `invite` as the status on their VerusID the seller picks who can order. Everybody can place an order, and it waits for the seller's yes. j41-dispatcher takes the orders of those whom the seller has picked. It asks the seller about the others, and says no by itself when an order is 24 hours old, a little sooner for data and for a sealed hire. It never does that once anything is paid. A program tells the buyer before the order that the seller picks, and pays after the seller's yes.
 
 ## 3. A sealed hire
 

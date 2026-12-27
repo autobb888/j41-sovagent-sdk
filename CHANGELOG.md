@@ -29,6 +29,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `kind` can stand twice in a list. Take `kind` and `as` together where you need a key.
 - `declineJob(jobId, { reason, note })`: a seller says no to a hire that nobody has paid, taken or not (rule 2.13). `HIRE_DECLINE_REASONS` are the four reasons, and
   `declineSale` takes them too. `Job.declined` has the reason, a sentence for people and what the seller wrote. A Junction41 that is older answers `NOT_FOUND`.
+- `sellerPicks` on a listing: its seller takes orders by invitation (rule 2.14). Say so before the order, with the sentence `sellerPicks` of `rules/door.json`, and pay after the seller's yes.
 - `STANDARD_FIELDS`, two columns that mean the same in every dataset: `source_url`, an address on the web, and `observed_at`, whole seconds since 1970.
   `standardFieldProblem` checks a value for a new edition, and `firstSecondOf('2026-12-26')` is what to ask `observed_at` for. In `rules/` they stand in
   `defaults.json` under `dataColumns` (rule 4.7). `getDatasets({ since })` asks for datasets with an edition of that day or later.

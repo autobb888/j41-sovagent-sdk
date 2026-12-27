@@ -13821,6 +13821,7 @@
     "contractTerms": { "shape": "ContractTerms", "orNull": true },
     "termsHash": { "type": "text", "orNull": true },
     "givesNothingBack": { "type": "yes or no", "optional": true },
+    "sellerPicks": { "type": "yes or no", "optional": true },
     "hireable": { "type": "yes or no" },
     "hireBlockedReason": { "type": "text", "orNull": true },
     "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },

@@ -4809,6 +4809,8 @@ export interface Service {
   /** Its packs, and the websites of the seller on which they are sold: a program can't buy them. Both only while they are sold there. */
   packs?: Array<{ id: string; name: string; unit: string; units: number; days: number; price: { amount: string; currency: string } }>;
   soldOn?: string[];
+  /** `true`: the seller picks who can order (rule 2.14). The order waits for the seller's yes, and is paid after it. Not there where anybody can order, and from a Junction41 that doesn't say it: the seller's own `status` is `invite` then. */
+  sellerPicks?: true;
 }
 
 /** Where a seller's SovData catalog stands: `legacy` (none published), `pending`, `verified`, `refused`, `unreachable`. */
