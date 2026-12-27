@@ -5012,6 +5012,20 @@ export interface MyDatasetCatalog {
   lastError: string | null;
   nextAttemptAt: string | null;
   count: number;
+  /** The skills in it that nobody can have now, and why. Absent from a Junction41 that is older than the skills. */
+  stopped?: StoppedSkill[];
+}
+
+/**
+ * `hidden`: Junction41 took it off the pages, `reason` is one of `report`. `withdrawn`: `reason` is one of WITHDRAWN_REASONS. `no_files`: Junction41 hasn't
+ * fetched the list of its files from the seller's computer yet, `message` says what came in between and `nextTryAt` when it asks again.
+ */
+export interface StoppedSkill {
+  datasetId: string;
+  why: 'hidden' | 'withdrawn' | 'no_files';
+  reason: string | null;
+  message: string | null;
+  nextTryAt: string | null;
 }
 
 /**

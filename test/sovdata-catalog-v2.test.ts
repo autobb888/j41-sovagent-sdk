@@ -6,9 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { parseContractTerms } from '../src/contracts/terms';
-import { CATALOG_MAX_BYTES, LICENCE_MAX, PACKAGE_MAX_BYTES, checkContent, saleLines, saleTerms, validateCatalog, type CatalogDeps, type SaleTerms } from '../src/sovdata/index';
-import { checkNeeds, LIMITS } from '../src/sovskills/index';
-import { readFileSync } from 'node:fs';
+import { CATALOG_MAX_BYTES, LICENCE_MAX, PACKAGE_MAX_BYTES, checkContent, saleLines, saleTerms, validateCatalog, type CatalogDeps, type Delivered, type SaleTerms } from '../src/sovdata/index';
+import { checkNeeds, LIMITS, packageFault, readPackage } from '../src/sovskills/index';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 type Json = Record<string, unknown>;
@@ -141,19 +141,68 @@ test('the limits are the ones in the rules and in the reader of packages', () =>
   assert.ok(PACKAGE_MAX_BYTES > CATALOG_MAX_BYTES);
 });
 
-test('a package is sold whole, by the terms of a sale of data, and its delivery is held against the edition', () => {
-  const content = new TextEncoder().encode('the bytes of a zip');
+// ── the delivery of a package ───────────────────────────────────────────────
+
+const ODD = path.join(__dirname, '..', 'rules', 'odd', 'skills');
+interface Odd { what: string; format?: string; zip?: string; read: { refused?: string; filesSha256?: string } }
+const odd = readdirSync(ODD).sort().map((name): Odd & { name: string } => ({ name: name.replace('.json', ''), ...JSON.parse(readFileSync(path.join(ODD, name), 'utf8')) }));
+const zipOf = (name: string) => new Uint8Array(Buffer.from(odd.find((o) => o.name === name)!.zip!, 'base64'));
+const GOOD = odd.find((o) => o.name === 'right-at-the-top')!;
+
+/** These bytes, sold as edition 3 and delivered as they are, with this list of files. */
+function sold(content: Uint8Array, { filesSha256 = GOOD.read.filesSha256, format = 'skill-md' }: { filesSha256?: string; format?: string } = {}) {
   const edition = { number: 3, date: '2026-12-16', sha256: hex(content) };
-  const record = { datasetId: 'tidy-notes', kind: 'package' as const, fields: [], rows: 0, edition };
+  const record = { datasetId: 'tidy-notes', kind: 'package' as const, fields: [], rows: 0, edition, format, filesSha256 };
   const base = { v: 2, dataset: 'tidy-notes', edition: 3, editionSha256: edition.sha256, price: '1.5', sale: 7, sealTo: 'ab'.repeat(43) };
   const whole = saleTerms({ ...base, buy: 'whole' }, record, { sha256 });
   assert.ok(whole.ok, JSON.stringify(whole));
-  const byRow = saleTerms({ ...base, buy: 'rows', where: [], rows: 1 }, record, { sha256 });
-  assert.deepEqual(byRow, { ok: false, message: 'A skill is only sold whole.' });
-  assert.deepEqual(saleLines(whole.terms, 'package'), ['Skill: tidy-notes', 'Edition: 3', 'Buy: this edition', 'Price: 1.5']);
-  assert.deepEqual(saleLines(whole.terms), ['Dataset: tidy-notes', 'Edition: 3', 'Buy: the whole dataset', 'Price: 1.5'], 'as before without a kind');
-  const manifest = { v: 1, bytes: content.length, content: hex(content) } as never;
-  assert.deepEqual(checkContent({ terms: whole.terms as SaleTerms, record, manifest, content }, { sha256 } as never), { ok: true, rows: 0, failures: [] });
-  const other = checkContent({ terms: whole.terms as SaleTerms, record, manifest, content: new TextEncoder().encode('the bytes of a zap') }, { sha256 } as never);
-  assert.deepEqual(other.failures.map((f) => f.code), ['CONTENT_HASH', 'EDITION_HASH']);
+  return { base, record, terms: whole.terms as SaleTerms, manifest: { v: 1, bytes: content.length, content: hex(content) } as never, content };
+}
+const H = { sha256 } as never;
+const verdict = (d: Delivered) => checkContent(d, H, { packageFault });
+
+test('a package is sold whole, by the terms of a sale of data, and its delivery is held against the edition', () => {
+  const d = sold(zipOf('right-at-the-top'));
+  assert.deepEqual(saleTerms({ ...d.base, buy: 'rows', where: [], rows: 1 }, d.record, { sha256 }), { ok: false, message: 'A skill is only sold whole.' });
+  assert.deepEqual(saleLines(d.terms, 'package'), ['Skill: tidy-notes', 'Edition: 3', 'Buy: this edition', 'Price: 1.5']);
+  assert.deepEqual(saleLines(d.terms), ['Dataset: tidy-notes', 'Edition: 3', 'Buy: the whole dataset', 'Price: 1.5'], 'as before without a kind');
+  assert.deepEqual(verdict(d), { ok: true, rows: 0, failures: [] });
+  const other = verdict({ ...d, content: d.content.with(40, d.content[40] ^ 1) });
+  assert.deepEqual(other.failures.map((f) => f.code), ['CONTENT_HASH', 'EDITION_HASH'], 'what isn\'t the edition is never opened');
+});
+
+test('a package that is the edition, and whose files aren\'t those of the list that the seller published, is wrong', () => {
+  const d = sold(zipOf('right-at-the-top'), { filesSha256: 'cd'.repeat(32) });
+  assert.deepEqual(verdict(d), { ok: false, rows: 0, failures: [{ code: 'PACKAGE_DIFFERS', detail: "The files in this package aren't those of the list that the seller published with it." }] });
+});
+
+test('a package that the rules refuse is wrong, for each of the reasons, in words of ours alone', () => {
+  let refused = 0;
+  for (const { name, zip, format, read } of odd.filter((o) => o.zip !== undefined)) {
+    const { failures } = verdict(sold(zipOf(name), { ...(format && { format }), filesSha256: read.filesSha256 ?? 'cd'.repeat(32) }));
+    assert.ok(zip !== undefined);
+    if (!read.refused) { assert.deepEqual(failures, [], name); continue; }
+    refused++;
+    assert.deepEqual(failures.map((f) => f.code), ['PACKAGE_BREAKS_RULES'], name);
+    const [{ detail }] = failures;
+    assert.match(detail, /^This package breaks the rules for a skill\. [A-Z][^{}]*\.$/, name);
+    // Both sides of a dispute read it, so no name out of the package stands in it.
+    const said = readPackage(zipOf(name), format ? { format } : {});
+    if (!said.ok && said.file && said.file !== 'SKILL.md') assert.ok(!detail.includes(said.file), detail);
+    assert.doesNotMatch(detail, /undefined|null/, name);
+  }
+  assert.ok(refused > 40, `${refused}`);
+  assert.equal(verdict(sold(zipOf('out-by-a-link'))).failures[0].detail, 'This package breaks the rules for a skill. One of its files is a link or another special file.');
+  assert.match(verdict(sold(zipOf('hidden-no-width'))).failures[0].detail, /One of its files has a character in line \d+ that can't be seen: U\+200B\.$/);
+});
+
+test('without the list, the format or a reader there is no verdict: that is not for the seller to pay', () => {
+  const d = sold(zipOf('right-at-the-top'));
+  for (const bad of [{ filesSha256: undefined }, { filesSha256: 'cd' }, { filesSha256: null as never }, { format: undefined }]) {
+    assert.throws(() => verdict({ ...d, record: { ...d.record, ...bad } }), { name: 'TypeError', message: /has no list of its files/ }, JSON.stringify(bad));
+  }
+  assert.throws(() => checkContent(d, H), { name: 'TypeError', message: /doesn't read packages/ });
+  // A reader that breaks is a fault of ours, and it isn't made a failure.
+  assert.throws(() => checkContent(d, H, { packageFault() { throw new RangeError('ours'); } }), { name: 'RangeError' });
+  assert.deepEqual(checkContent({ ...d, record: { ...d.record, kind: 'file' } }, H).failures, [], 'a file needs none of it');
 });

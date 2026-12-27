@@ -18,7 +18,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - Two more kinds of odd data in `rules/odd/`, for other programs to be tested with: `listings/` (prices and lengths in the older form of a listing) and `hires/` (messages, orders
   and signed lines of a sealed hire that are written in another way than the one).
 - `whoCanRead(kind, { sovguard })` and `rules/readers.json`: who can read what a person writes or uploads, in words, one entry for each thing that people do
-  (a hire, a sealed hire, a bounty, buying data, a review and so on): the one line, what stands behind it, what Junction41 can read and what it can't, who
+  (a hire, a sealed hire, a bounty, buying data or a skill, a review and so on): the one line, what stands behind it, what Junction41 can read and what it can't, who
   else can, and when it goes. `make-rules.mjs --check` holds the addresses of Junction41 against it: a new one that takes something needs an entry.
   `scripts/export-readers.mjs` hands the folder to the website.
 - `rules/door.json`: the states, reasons, codes, events, reviews, settings, numbers and lines of the calls with which a program on your own computer buys through
@@ -137,6 +137,9 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `filesSha256`, and a price for the whole or `free: true`). It needs `checkNeeds` of `sovskills` in its `deps` for them; without it, a package is refused. In
   version 2 an entry of another kind and a field that this version doesn't know are passed over and named in `passedOver`. Version 1 reads as before. An offer
   (`src/offers`) with `skill` is for hire, with the terms of data.
+- `checkContent` opens a package that was delivered and holds its files against the list in the catalog: `PACKAGE_BREAKS_RULES` and `PACKAGE_DIFFERS`. It needs
+  `packageFault` of `sovskills` as its third argument, and `format` and `filesSha256` in the record; without them it throws, and that is no verdict.
+- `getMyDatasetCatalog` knows `stopped`: which of your skills nobody can have now, and why.
 - `buildPackageResult` and `readPackageResult` for what somebody found in a skill (`J41-PACKAGE-RESULT|v:1`), `withdrawnList` and `checkWithdrawn` for the list of
   withdrawn skills that Junction41 signs (`J41-WITHDRAWN|v:1`), `filesPath` and `freePackagePath` for where a seller's program has the files.
 - `Job.terms` (`JobTerms`): what was fixed when the job was made, and holds whatever its listing says later.
