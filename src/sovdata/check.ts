@@ -82,9 +82,12 @@ function checkCaller({ terms, record }: Delivered, h: Hashes, { packageFault }: 
   if (!packageFault) throw new TypeError("This program doesn't read packages.");
 }
 
-function hasRightSize({ content, manifest }: Delivered, fail: Fail): boolean {
+/** What the buyer calls it. */
+const nounOf = ({ kind }: Delivered['record']): 'data' | 'skill' => (kind === 'package' ? 'skill' : 'data');
+
+function hasRightSize({ content, manifest, record }: Delivered, fail: Fail): boolean {
   if (content instanceof Uint8Array && content.length === manifest?.bytes) return true;
-  fail('CONTENT_SIZE', "The data doesn't have the size that the seller signed for.");
+  fail('CONTENT_SIZE', `The ${nounOf(record)} doesn't have the size that the seller signed for.`);
   return false;
 }
 
@@ -113,8 +116,9 @@ function checkWhole(d: Delivered, h: Hashes, { packageFault }: ContentDeps, fail
   const hash = contentHash(d.content, null, h);
   const isNamed = hash === d.manifest.content;
   const isPublished = hash === d.terms.editionSha256;
-  if (!isNamed) fail('CONTENT_HASH', 'The seller signed for other data than this.');
-  if (!isPublished) fail('EDITION_HASH', `The data isn't edition ${d.terms.edition} as the seller published it.`);
+  const what = nounOf(d.record);
+  if (!isNamed) fail('CONTENT_HASH', `The seller signed for ${what === 'skill' ? 'another skill' : 'other data'} than this.`);
+  if (!isPublished) fail('EDITION_HASH', `The ${what} isn't edition ${d.terms.edition} as the seller published it.`);
   if (!isNamed || !isPublished) return 0;
   if (d.record.kind === 'package') {
     const { format, filesSha256 } = d.record;

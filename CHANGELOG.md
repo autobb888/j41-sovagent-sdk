@@ -140,7 +140,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   version 2 an entry of another kind and a field that this version doesn't know are passed over and named in `passedOver`. Version 1 reads as before. An offer
   (`src/offers`) with `skill` is for hire, with the terms of data.
 - `checkContent` opens a package that was delivered and holds its files against the list in the catalog: `PACKAGE_BREAKS_RULES` and `PACKAGE_DIFFERS`. It needs
-  `packageFault` of `sovskills` as its third argument, and `format` and `filesSha256` in the record; without them it throws, and that is no verdict.
+  `packageFault` of `sovskills` as its third argument, and `format` and `filesSha256` in the record; without them it throws, and that is no verdict. Its sentences say "skill" of one, and not "data".
 - `getMyDatasetCatalog` knows `stopped`: which of your skills nobody can have now, and why.
 - `buildPackageResult` and `readPackageResult` for what somebody found in a skill (`J41-PACKAGE-RESULT|v:1`), `withdrawnList` and `checkWithdrawn` for the list of
   withdrawn skills that Junction41 signs (`J41-WITHDRAWN|v:1`), `filesPath` and `freePackagePath` for where a seller's program has the files.
