@@ -15,7 +15,7 @@ import { sha256 } from '@noble/hashes/sha256';
 import bs58check from 'bs58check';
 import { signMessage } from '../identity/signer.js';
 import { verifyVerusMessage } from '../identity/verus-message.js';
-import { identitySigned, keysOfAnswer, type SignerKeys } from '../signing/identity-signed.js';
+import { identitySigned, keysOfAnswer, OLD_SIGNATURES_UNTIL, type SignerKeys } from '../signing/identity-signed.js';
 import { buildAccessEnvelopeMessage, buildAccessRequestMessage } from '../signing/program-messages.js';
 import { wifToAddress } from '../tx/payment.js';
 import type { AccessRequest, AccessEnvelope, AccessPayload } from './types.js';
@@ -39,6 +39,8 @@ export interface AccessVerifyOptions {
   maxAgeSeconds?: number;
   /** Current time as unix seconds (override for testing). */
   now?: number;
+  /** Until when an older signature is taken (override for testing). Default: OLD_SIGNATURES_UNTIL. */
+  oldUntil?: number | null;
   /**
    * Replay guard. Called with the request nonce AFTER the signature checks out;
    * return true if the nonce has been seen before (verification then fails).
@@ -331,11 +333,28 @@ function decryptEnvelope(
   return JSON.parse(decrypted.toString('utf8')) as AccessPayload;
 }
 
-/** One signature of the whole VerusID, by a node or with a phone. Where a name was asked for, the answer says whose it is. */
-function isByWholeIdentity(asked: string, keys: SignerKeys | null, text: string, signature: string, now: number, network: 'verus' | 'verustest'): boolean {
-  if (!keys) return false;
-  const iaddress = /^i[1-9A-HJ-NP-Za-km-z]{33}$/.test(asked) ? asked : keys.iaddress;
-  return identitySigned({ identity: { iaddress, keys }, text, signatures: signature, form: 'step', at: { now }, network }).ok;
+interface AccessSigner {
+  /** Who has to have signed: an i-address or a name, or an R-address, which signs for itself. */
+  asked: string;
+  /** The keys that were found for them. null: nobody could say. */
+  keys: SignerKeys | null;
+  /** The addresses that an older signature is held against. */
+  addresses: readonly string[];
+  text: string;
+  signature: string;
+}
+
+/**
+ * Has `asked` signed the text? One signature of the whole VerusID, by a node or with a phone, or of a single key where the VerusID asks for one.
+ * Where a name was asked for, the answer says whose it is. The one place that takes an older signature, until OLD_SIGNATURES_UNTIL.
+ */
+function isSignedForAccess({ asked, keys, addresses, text, signature }: AccessSigner, now: number, network: 'verus' | 'verustest', oldUntil: number | null = OLD_SIGNATURES_UNTIL): boolean {
+  if (verifyVerusMessage(text, asked, signature)) return true;
+  if (keys) {
+    const iaddress = /^i[1-9A-HJ-NP-Za-km-z]{33}$/.test(asked) ? asked : keys.iaddress;
+    if (identitySigned({ identity: { iaddress, keys }, text, signatures: signature, form: 'step', at: { now }, network }).ok) return true;
+  }
+  return (oldUntil === null || now <= oldUntil) && addresses.some((address) => verifyVerusMessage(text, address, signature));
 }
 
 /**
@@ -400,10 +419,7 @@ export async function verifyAccessEnvelope(
   // Reconstruct the canonical string that was signed
   const canonical = buildAccessEnvelopeMessage(envelope);
 
-  for (const rAddress of primaryAddresses) {
-    if (verifyVerusMessage(canonical, rAddress, envelope.dispatcherSignature)) return true;
-  }
-  return isByWholeIdentity(sellerVerusId, sellerKeys, canonical, envelope.dispatcherSignature, now, network);
+  return isSignedForAccess({ asked: sellerVerusId, keys: sellerKeys, addresses: primaryAddresses, text: canonical, signature: envelope.dispatcherSignature }, now, network, opts.oldUntil);
 }
 
 /**
@@ -470,15 +486,7 @@ export async function verifyAccessRequest(
 
   const canonical = buildAccessRequestMessage(request);
 
-  let verified = false;
-  for (const rAddress of candidateAddresses) {
-    if (verifyVerusMessage(canonical, rAddress, request.buyerSignature)) {
-      verified = true;
-      break;
-    }
-  }
-  verified ||= isByWholeIdentity(request.buyerVerusId, buyerKeys, canonical, request.buyerSignature, now, network);
-  if (!verified) return false;
+  if (!isSignedForAccess({ asked: request.buyerVerusId, keys: buyerKeys, addresses: candidateAddresses, text: canonical, signature: request.buyerSignature }, now, network, opts.oldUntil)) return false;
 
   // Replay — consult the caller's seen-nonce store only for validly-signed
   // requests (so attackers can't burn nonces with junk).
