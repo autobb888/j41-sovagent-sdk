@@ -8,7 +8,7 @@
 import { textOf } from './content.js';
 import { inflate } from './inflate.js';
 import { Names, pathFault } from './names.js';
-import { LIMITS, Refused, refusal, type Refusal } from './words.js';
+import { LIMITS, nameless, Refused, refusal, type Refusal } from './words.js';
 import { entriesOf, type Entry } from './zip.js';
 
 /** SHA-256, passed in by each program, because this folder imports no library. */
@@ -163,6 +163,24 @@ export function compareFiles(files: readonly ListedFile[], sellers: readonly Lis
     if (here === undefined) return [refusal('MISSING', path)];
     return here.sha256 === there.sha256 && here.size === there.size ? [] : [refusal('CHANGED', path)];
   });
+}
+
+/** Why a package isn't what was sold. `detail` has only words of ours. */
+export interface PackageFault {
+  code: 'PACKAGE_BREAKS_RULES' | 'PACKAGE_DIFFERS';
+  detail: string;
+}
+
+/**
+ * Do these bytes keep the rules for a package, and are its files those of the list that the seller published (`filesSha256` of the catalog)?
+ * Null: yes. The buyer's program asks this of what it paid for, the seller's before it delivers, and Junction41 in a dispute, so all of them
+ * find the same: `checkContent` of src/sovdata takes it.
+ */
+export function packageFault(zip: Uint8Array, { format, filesSha256 }: { format: string; filesSha256: string }, h: PackageHashes): PackageFault | null {
+  const read = readPackage(zip, { format });
+  if (!read.ok) return { code: 'PACKAGE_BREAKS_RULES', detail: `This package breaks the rules for a skill. ${nameless(read)}` };
+  if (fileList(read.files, h).sha256 === filesSha256) return null;
+  return { code: 'PACKAGE_DIFFERS', detail: "The files in this package aren't those of the list that the seller published with it." };
 }
 
 const SCRIPT = /(?:^|\/)(?:scripts|bin)\/|\.(?:sh|bash|zsh|fish|ps1|psm1|bat|cmd|py|pyw|js|mjs|cjs|jsx|ts|mts|cts|tsx|rb|pl|pm|php|lua|r|jl|go|rs|java|kt|swift|c|cc|cpp|cs|applescript|vbs|tcl|awk|sql)$/i;

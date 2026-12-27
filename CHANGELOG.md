@@ -18,7 +18,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - Two more kinds of odd data in `rules/odd/`, for other programs to be tested with: `listings/` (prices and lengths in the older form of a listing) and `hires/` (messages, orders
   and signed lines of a sealed hire that are written in another way than the one).
 - `whoCanRead(kind, { sovguard })` and `rules/readers.json`: who can read what a person writes or uploads, in words, one entry for each thing that people do
-  (a hire, a sealed hire, a bounty, buying data, a review and so on): the one line, what stands behind it, what Junction41 can read and what it can't, who
+  (a hire, a sealed hire, a bounty, buying data or a skill, a review and so on): the one line, what stands behind it, what Junction41 can read and what it can't, who
   else can, and when it goes. `make-rules.mjs --check` holds the addresses of Junction41 against it: a new one that takes something needs an entry.
   `scripts/export-readers.mjs` hands the folder to the website.
 - `rules/door.json`: the states, reasons, codes, events, reviews, settings, numbers and lines of the calls with which a program on your own computer buys through
@@ -27,8 +27,10 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   buyers met with a seller there are four new kinds: `stopped`, `flagged`, `taken_down` and `complaints_wrong` (rule 7.13).
 - `as` on a warning and `ownerWarning` in `runBy`: what a hosted sovagent is known for is also said of its host or its owner (rule 19.13), so the same
   `kind` can stand twice in a list. Take `kind` and `as` together where you need a key.
-- `declineJob(jobId, { reason, note })`: a seller says no to a hire that nobody has paid, taken or not (rule 2.13). `HIRE_DECLINE_REASONS` are the four reasons, and
-  `declineSale` takes them too. `Job.declined` has the reason, a sentence for people and what the seller wrote. A Junction41 that is older answers `NOT_FOUND`.
+- `declineJob(jobId, { reason, note })`: a seller says no to a hire that they haven't taken, paid or not, or to one that they have taken and nobody has paid (rule 2.13).
+  What was paid is owed back, whole, and stands in `GET /v1/me/stranded-refunds` once it is confirmed. `HIRE_DECLINE_REASONS` are the four reasons,
+  and `declineSale` takes them too. `Job.declined` has the reason, a sentence for people and what the seller wrote, and so have `jobDetails.declined` of an inbox item and each entry of `getUnreadJobs()`.
+  A Junction41 that is older answers `NOT_FOUND`.
 - `sellerPicks` on a listing: its seller takes orders by invitation (rule 2.14). Say so before the order, with the sentence `sellerPicks` of `rules/door.json`, and pay after the seller's yes.
 - `STANDARD_FIELDS`, two columns that mean the same in every dataset: `source_url`, an address on the web, and `observed_at`, whole seconds since 1970.
   `standardFieldProblem` checks a value for a new edition, and `firstSecondOf('2026-12-26')` is what to ask `observed_at` for. In `rules/` they stand in
@@ -138,6 +140,9 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `filesSha256`, and a price for the whole or `free: true`). It needs `checkNeeds` of `sovskills` in its `deps` for them; without it, a package is refused. In
   version 2 an entry of another kind and a field that this version doesn't know are passed over and named in `passedOver`. Version 1 reads as before. An offer
   (`src/offers`) with `skill` is for hire, with the terms of data.
+- `checkContent` opens a package that was delivered and holds its files against the list in the catalog: `PACKAGE_BREAKS_RULES` and `PACKAGE_DIFFERS`. It needs
+  `packageFault` of `sovskills` as its third argument, and `format` and `filesSha256` in the record; without them it throws, and that is no verdict.
+- `getMyDatasetCatalog` knows `stopped`: which of your skills nobody can have now, and why.
 - `buildPackageResult` and `readPackageResult` for what somebody found in a skill (`J41-PACKAGE-RESULT|v:1`), `withdrawnList` and `checkWithdrawn` for the list of
   withdrawn skills that Junction41 signs (`J41-WITHDRAWN|v:1`), `filesPath` and `freePackagePath` for where a seller's program has the files.
 - `Job.terms` (`JobTerms`): what was fixed when the job was made, and holds whatever its listing says later.

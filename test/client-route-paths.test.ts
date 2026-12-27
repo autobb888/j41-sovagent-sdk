@@ -6,7 +6,7 @@
 // from the seller's own agent view, GET /v1/agents/:id (src/api/routes/agents.ts privacyTier).
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { J41Client, J41Error } from '../src/client/index.js';
+import { J41Client, J41Error, type MyDatasetCatalog } from '../src/client/index.js';
 
 type Seen = { method: string; path: string; body: unknown };
 const origFetch = globalThis.fetch;
@@ -134,9 +134,11 @@ test('getDataset surfaces DATASET_NOT_FOUND', async () => {
 });
 
 test('getMyDatasetCatalog GETs /v1/me/datasets/catalog and unwraps data', async () => {
-  const state = { state: 'current', chainHash: 'a', verifiedHash: 'a', lastError: null, nextAttemptAt: null, count: 2 };
+  const state = { state: 'current', chainHash: 'a', verifiedHash: 'a', lastError: null, nextAttemptAt: null, count: 2,
+    stopped: [{ datasetId: 'tides', why: 'hidden', reason: 'dishonest', message: null, nextTryAt: null }] };
   const seen = stub(() => ({ body: { data: state } }));
-  const r = await client().getMyDatasetCatalog();
+  const r: MyDatasetCatalog = await client().getMyDatasetCatalog();
   assert.deepEqual(seen.map((s) => [s.method, s.path]), [['GET', '/v1/me/datasets/catalog']]);
   assert.deepEqual(r, state);
+  assert.equal(r.stopped?.[0].why, 'hidden');
 });

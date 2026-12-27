@@ -68,6 +68,8 @@ export interface Refusal {
   why: RefusalCode;
   file: string | null;
   line?: number;
+  /** Which character it is that can't be seen, as U+200B. */
+  what?: string;
   message: string;
 }
 
@@ -81,7 +83,12 @@ export function refusal(why: RefusalCode, file: string | null = null, more: { ot
   const shown = file === null ? null : shownName(file);
   const whole = shown === null || text.includes('{file}') ? text : `${text.slice(0, -1)}: {file}.`;
   const values = { file: shown ?? '', other: shownName(more.other ?? ''), line: String(more.line), what: more.what ?? '' };
-  return { ok: false, why, file: shown, ...(more.line === undefined ? {} : { line: more.line }), message: filled(whole, values) };
+  return { ok: false, why, file: shown, ...(more.line === undefined ? {} : { line: more.line }), ...(more.what === undefined ? {} : { what: more.what }), message: filled(whole, values) };
+}
+
+/** The same without a name out of the package: for whoever hasn't it, or shouldn't read what a stranger wrote. */
+export function nameless({ why, line, what }: Refusal): string {
+  return filled(REFUSALS[why], { file: 'One of its files', other: 'another one', line: String(line), what: what ?? '' });
 }
 
 /** Thrown inside this folder alone; readPackage gives its `refusal` back. */

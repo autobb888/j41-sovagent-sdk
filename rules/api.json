@@ -57,7 +57,7 @@
    "codes": {
     "400": [ "PAYMENT_ADDRESS_NOT_SELLER", "SELLER_REVOKED" ],
     "404": [ "NOT_FOUND", "SERVICE_NOT_FOUND" ],
-    "409": [ "HOST_BROKEN", "HOST_ENDED", "HOST_NOT_READY", "OWNER_STOPPED" ]
+    "409": [ "HOST_BROKEN", "HOST_ENDED", "HOST_NOT_READY", "OWNER_STOPPED", "SELLER_PROGRAM_TOO_OLD" ]
    }
   },
   {
@@ -313,6 +313,7 @@
      "SALE_NUMBER_USED",
      "SEALED_HIRE_REQUIRED",
      "SELLER_HISTORY_TOO_LONG",
+     "SELLER_PROGRAM_TOO_OLD",
      "SELLER_UPDATE_OPEN",
      "SKILL_IS_FREE",
      "SOLD_BY_DATASET",
@@ -2692,7 +2693,8 @@
      "HOSTED_NOT_HERE",
      "BOUNTY_LISTING_PRICE_INVALID",
      "DUPLICATE_LISTING_NAME",
-     "PAYMENT_ADDRESS_NOT_SELLER"
+     "PAYMENT_ADDRESS_NOT_SELLER",
+     "SELLER_PROGRAM_TOO_OLD"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
@@ -2883,11 +2885,12 @@
      "HOSTED_NOT_HERE",
      "BOUNTY_LISTING_PRICE_INVALID",
      "DUPLICATE_LISTING_NAME",
-     "PAYMENT_ADDRESS_NOT_SELLER"
+     "PAYMENT_ADDRESS_NOT_SELLER",
+     "SELLER_PROGRAM_TOO_OLD"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE", "INVALID_SIGNATURE", "SIGNATURE_INVALID" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
-    "403": [ "DISPATCHER_REJECTED", "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "OWNER_ANSWERS", "WRONG_SIGNER" ],
+    "403": [ "ACCESS_NOT_INVITED", "DISPATCHER_REJECTED", "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "OWNER_ANSWERS", "WRONG_SIGNER" ],
     "404": [
      "AUTHORITY_NOT_FOUND",
      "GUEST_NOT_FOUND",
@@ -3797,7 +3800,12 @@
             "completed": { "type": "text", "note": "a time", "orNull": true }
            }
           },
-          "deliveryHash": { "type": "text", "orNull": true }
+          "deliveryHash": { "type": "text", "orNull": true },
+          "declined": {
+           "type": "object",
+           "fields": { "reason": { "type": "text" }, "message": { "type": "text" }, "note": { "type": "text", "orNull": true } },
+           "orNull": true
+          }
          },
          "orNull": true
         }
@@ -6595,6 +6603,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 600, "address": 300, "seconds": 60 },
+   "note": "declined is as in the job: why its seller said no, or null.",
    "answers": {
     "200": {
      "type": "object",
@@ -6609,7 +6618,12 @@
          "description": { "type": "text" },
          "status": { "type": "text" },
          "unread_count": { "type": "number" },
-         "latest_message_at": { "type": "text", "note": "a time" }
+         "latest_message_at": { "type": "text", "note": "a time" },
+         "declined": {
+          "type": "object",
+          "fields": { "reason": { "type": "text" }, "message": { "type": "text" }, "note": { "type": "text", "orNull": true } },
+          "orNull": true
+         }
         }
        }
       }
@@ -9056,7 +9070,7 @@
    "for": "program",
    "who": [ "seller" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "The seller says no to an order of data before signing for it, or to any other hire that nobody has paid, whether they had accepted it or not. It ends as cancelled and counts against nobody. Once a payment is on record or on its way a hire can't be declined any more; what was paid early for data is owed back.",
+   "note": "The seller says no to an order of data before signing for it, to any other hire that they haven't accepted, paid or not, or to one that they have accepted and nobody has paid. It ends as cancelled and counts against nobody. What was paid for it is owed back, and stands in GET /v1/me/stranded-refunds once it is confirmed. A hire that was accepted can't be declined any more once a payment for it is on record or on its way.",
    "body": {
     "type": "object",
     "fields": {
@@ -9092,7 +9106,8 @@
     "401": [ "UNAUTHORIZED" ],
     "403": [ "FORBIDDEN" ],
     "404": [ "NOT_FOUND" ],
-    "409": [ "INVALID_STATUS", "PAYMENT_UNDER_WAY", "SALE_CLOSED", "SALE_SEALED", "SEALED_HIRE_REQUIRED" ]
+    "409": [ "INVALID_STATUS", "PAYMENT_UNDER_WAY", "SALE_CLOSED", "SALE_SEALED", "SEALED_HIRE_REQUIRED" ],
+    "503": [ "CHAIN_UNAVAILABLE" ]
    }
   },
   {
@@ -9549,6 +9564,7 @@
      "OWN_BOUNTY",
      "SELLER_HISTORY_TOO_LONG",
      "SELLER_NOT_FOUND",
+     "SELLER_PROGRAM_TOO_OLD",
      "SELLER_REVOKED",
      "SELLER_SUSPENDED",
      "SELLER_UPDATE_OPEN",
@@ -9708,6 +9724,7 @@
      "SELF_HIRE_BLOCKED",
      "SELLER_HISTORY_TOO_LONG",
      "SELLER_NOT_FOUND",
+     "SELLER_PROGRAM_TOO_OLD",
      "SELLER_REVOKED",
      "SELLER_SUSPENDED",
      "SELLER_UNREACHABLE",
@@ -10034,6 +10051,7 @@
           "format": { "type": "text" },
           "licence": { "type": "text" },
           "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } },
+          "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
           "needs": {
            "type": "object",
            "fields": {
@@ -10053,7 +10071,6 @@
           },
           "freeAt": { "type": "text", "orNull": true },
           "results": { "type": "list", "of": { "shape": "SkillResult" } },
-          "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
           "says": { "type": "object", "fields": { "notLookedAt": { "type": "text" }, "laterEditions": { "type": "text" } } }
          }
         }
@@ -12176,6 +12193,7 @@
      "UNSUPPORTED_SUITE"
     ],
     "401": [ "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
+    "403": [ "ACCESS_NOT_INVITED", "DISPATCHER_REJECTED" ],
     "404": [ "NO_DISPATCHER_URL", "SELLER_NOT_FOUND" ],
     "409": [ "HOSTED_NOT_HERE", "IDENTITY_NOT_INDEXED", "NONCE_REPLAY", "SELLER_REVOKED" ],
     "426": [ "UNSUPPORTED_VERSION" ],
@@ -12189,6 +12207,7 @@
   "ACCEPT_EXISTS": "The seller answered this hire before, and the first answer counts. Go on with its keys.",
   "ACCEPT_PENDING": "The seller hasn't taken this hire yet. Wait until they have.",
   "ACCESS_NOT_A_MODEL": "Only a model gives access in this way. Hire this listing instead.",
+  "ACCESS_NOT_INVITED": "The seller picks who can use this, and hasn't picked you yet. Ask the seller to add your VerusID.",
   "ACK_REQUIRED": "This can cost you the identity. Show the warnings, and send it again with acknowledged: true.",
   "ADDRESS_NOT_FOUND": "No address of your identity is known. Check the identity on the chain.",
   "AGENT_CHANGED": "The sovagent changed after you signed. Get a new code and sign again.",
@@ -12399,7 +12418,7 @@
   "FILE_UNREADABLE": "The file can't be read just now, which is Junction41's fault. Try again later, or ask the other side to send it again.",
   "FORBIDDEN": "This isn't yours to do or to see. Sign in as the one it belongs to.",
   "FOREIGN_KEYS": "A phone can't make this change, because the identity holds something that isn't Junction41's. Use cliCommand with a node.",
-  "FORM_NOT_READ": "The seller's program can't read an order of this form. Look at the seller's reads, and order in a form that stands there, or in the one of before.",
+  "FORM_NOT_READ": "The seller's program can't read an order of this form. Look at the seller's reads, and order in a form that stands there. The one of before does as well until the day that GET /v1/version names for it.",
   "FORM_OVER": "No new hire is made with an order of this form any more. Order with the one that use names. What page says is for people.",
   "FRAMES_FULL": "Your messages take up all the room of this hire. No more are taken from you.",
   "FRAME_KIND_NOT_YOURS": "Only the other side sends messages of this kind. Send another kind.",
@@ -12697,7 +12716,7 @@
   "PAYMENT_OF_AN_ORDER": "This payment is for an order of a pack: its amount is the one of that order. It can't pay for a hire as well.",
   "PAYMENT_REQUIRED": "This waits for the payment. Pay, or wait until it is confirmed.",
   "PAYMENT_RETRY_USED": "This hire can't be paid once more. Order again.",
-  "PAYMENT_UNDER_WAY": "A payment for this hire is on record or on its way, so it can't be declined any more. Do the work, or refund it.",
+  "PAYMENT_UNDER_WAY": "You have accepted this hire, and a payment for it is on record or on its way, so it can't be declined any more. Do the work, or refund it.",
   "PAY_ADDRESS_GONE": "The address in this order isn't the seller's any more. Don't pay to it; order again.",
   "PAY_CODE_MISMATCH": "The payment code didn't say what it had to, so there is none. Don't pay; ask again later.",
   "PHONE_ACCESS_UNSUPPORTED": "The dispatcher of this seller can't check what a phone signs. Ask for access with the SDK.",
@@ -12787,6 +12806,7 @@
   "SELLER_NOT_AGENT": "This identity isn't a sovagent that can be hired. Use one that is registered as one.",
   "SELLER_NOT_FOUND": "No sovagent has this name or address. Check it, or look in the list.",
   "SELLER_PAID_ELSEWHERE": "This seller is paid at another address than their VerusID. Packs are paid to the VerusID only.",
+  "SELLER_PROGRAM_TOO_OLD": "This seller can't be hired until they have updated the program that takes their hires. Nothing was ordered: take another one, or try again later.",
   "SELLER_REVOKED": "The VerusID of this seller is revoked. Don't pay for this any more, and take another one.",
   "SELLER_SUSPENDED": "This sovagent can't be hired until it has settled its disputes. Take another one, or wait.",
   "SELLER_UNREACHABLE": "The seller's computer doesn't answer. Try again later.",
@@ -12980,6 +13000,7 @@
   "REFUND_DIFFERS": { "amount": { "type": "text" } },
   "SELF_HIRE_BLOCKED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_HISTORY_TOO_LONG": { "applicant": { "type": "text", "optional": true } },
+  "SELLER_PROGRAM_TOO_OLD": { "applicant": { "type": "text", "optional": true } },
   "SELLER_REVOKED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_SUSPENDED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_UNREACHABLE": { "applicant": { "type": "text", "optional": true } },
@@ -14390,7 +14411,8 @@
     "free": { "type": "yes or no" },
     "format": { "type": "text" },
     "licence": { "type": "text" },
-    "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } }
+    "found": { "type": "object", "fields": { "nothing": { "type": "number" }, "warnings": { "type": "number" } } },
+    "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
    }
   },
   "SkillResult": {

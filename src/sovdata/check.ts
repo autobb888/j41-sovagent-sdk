@@ -2,7 +2,8 @@
  * Did the buyer get what they paid for? The buyer's program asks this of an opened delivery, and Junction41 asks the same
  * in a dispute.
  *
- *  - A whole purchase is right if it is the published edition, byte for byte.
+ *  - A whole purchase is right if it is the published edition, byte for byte. A package has to keep the rules for one too, and to
+ *    hold the files of the list that the seller published: the buyer read that list, and not the package, before they paid.
  *  - Bought rows are right if there are as many as the terms say, if each fits the conditions, if they stand in the order
  *    that was asked for, and if the proof leads from them to the root that the seller published for everyone.
  *  - A line ends at \n and nowhere else, and the last line has its \n too.
@@ -25,6 +26,8 @@ export type ContentFailure =
   | 'CONTENT_SIZE'
   | 'CONTENT_HASH'
   | 'EDITION_HASH'
+  | 'PACKAGE_BREAKS_RULES'
+  | 'PACKAGE_DIFFERS'
   | 'ROW_UNREADABLE'
   | 'ROW_COUNT'
   | 'ROW_NOT_MATCHING'
@@ -43,11 +46,16 @@ export interface ContentCheck {
 export interface Delivered {
   /** What the caller knows by itself: the terms from saleTerms, and the checked catalog's record of the edition in them. */
   terms: SaleTerms;
-  record: Pick<CatalogDataset, 'datasetId' | 'kind' | 'fields' | 'rows' | 'edition'>;
+  record: Pick<CatalogDataset, 'datasetId' | 'kind' | 'fields' | 'rows' | 'edition' | 'format' | 'filesSha256'>;
   /** What the seller sent: the manifest from checkManifest, and the rest from openDelivery. */
   manifest: Manifest;
   content: Uint8Array;
   proof?: Uint8Array | null;
+}
+
+/** `packageFault` is the one of src/sovskills. Whoever checks a package has to bring it: without it there is no verdict on one. */
+export interface ContentDeps {
+  packageFault?(zip: Uint8Array, record: { format: string; filesSha256: string }, h: Pick<Hashes, 'sha256'>): { code: 'PACKAGE_BREAKS_RULES' | 'PACKAGE_DIFFERS'; detail: string } | null;
 }
 
 type Fail = (code: ContentFailure, detail: string) => void;
@@ -58,7 +66,7 @@ const LINE_BREAK = 10;
  * Throws if the caller mixed something up. It is not for the seller to pay for that: a failure counts against them, and
  * in a dispute two of them pay the buyer back.
  */
-function checkCaller({ terms, record }: Delivered, h: Hashes): void {
+function checkCaller({ terms, record }: Delivered, h: Hashes, { packageFault }: ContentDeps): void {
   if (!isObject(record) || !isObject(record.edition) || !Array.isArray(record.fields) || !['rows', 'file', 'package'].includes(record.kind)) {
     throw new TypeError('The record is not one of a checked catalog.');
   }
@@ -69,6 +77,9 @@ function checkCaller({ terms, record }: Delivered, h: Hashes): void {
   // A database gives large numbers as text, and null for a root that isn't there.
   if (!isSize(rows)) throw new TypeError('The record has no whole number of rows.');
   if (edition.rowsRoot != null && !isHex(edition.rowsRoot, 64)) throw new TypeError('The record has a root that is not 64 lower-case hex digits.');
+  if (record.kind !== 'package') return;
+  if (!isHex(record.filesSha256, 64) || typeof record.format !== 'string') throw new TypeError('The record of the package has no list of its files, or no format.');
+  if (!packageFault) throw new TypeError("This program doesn't read packages.");
 }
 
 function hasRightSize({ content, manifest }: Delivered, fail: Fail): boolean {
@@ -97,14 +108,20 @@ function cutLines(content: Uint8Array): Uint8Array[] {
   return lines;
 }
 
-function checkWhole(d: Delivered, h: Hashes, fail: Fail): number {
+function checkWhole(d: Delivered, h: Hashes, { packageFault }: ContentDeps, fail: Fail): number {
   if (!hasRightSize(d, fail)) return 0;
   const hash = contentHash(d.content, null, h);
   const isNamed = hash === d.manifest.content;
   const isPublished = hash === d.terms.editionSha256;
   if (!isNamed) fail('CONTENT_HASH', 'The seller signed for other data than this.');
   if (!isPublished) fail('EDITION_HASH', `The data isn't edition ${d.terms.edition} as the seller published it.`);
-  if (!isNamed || !isPublished || d.record.kind !== 'rows') return 0;
+  if (!isNamed || !isPublished) return 0;
+  if (d.record.kind === 'package') {
+    const { format, filesSha256 } = d.record;
+    const fault = packageFault!(d.content, { format: format!, filesSha256: filesSha256! }, h); // checkCaller has seen all three
+    if (fault) fail(fault.code, fault.detail);
+  }
+  if (d.record.kind !== 'rows') return 0;
   // These are the published bytes, so a line nobody can read is no reason to refuse them. A wrong count is the catalog's fault.
   const rows = countLines(d.content);
   if (rows !== d.record.rows) fail('ROW_COUNT', `This edition has ${rows} rows, and the seller's catalog says ${d.record.rows}.`);
@@ -205,14 +222,15 @@ function checkRows(d: Delivered, wanted: number, h: Hashes, fail: Fail): number 
  * checks come first, and a content with the wrong size or fingerprint is never read.
  *
  * If terms and record aren't well formed or don't belong together, it throws a TypeError before it looks at anything of
- * the seller's. That is no verdict, and whoever calls this must not take it for a failure.
+ * the seller's. That is no verdict, and whoever calls this must not take it for a failure. The same goes for a package without
+ * the SHA-256 of its list, and for a caller who brings nothing that reads packages.
  */
-export function checkContent(d: Delivered, h: Hashes): ContentCheck {
-  checkCaller(d, h);
+export function checkContent(d: Delivered, h: Hashes, deps: ContentDeps = {}): ContentCheck {
+  checkCaller(d, h, deps);
   const failures: ContentCheck['failures'] = [];
   const fail: Fail = (code, detail) => {
     if (!failures.some((f) => f.code === code)) failures.push({ code, detail });
   };
-  const rows = d.terms.buy === 'whole' ? checkWhole(d, h, fail) : checkRows(d, d.terms.rows, h, fail);
+  const rows = d.terms.buy === 'whole' ? checkWhole(d, h, deps, fail) : checkRows(d, d.terms.rows, h, fail);
   return { ok: failures.length === 0, rows, failures };
 }

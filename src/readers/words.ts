@@ -6,7 +6,7 @@
  */
 
 export const READERS_KINDS = [
-  'hire', 'sealed-hire', 'bounty-hire', 'bounty', 'application', 'wanted', 'data', 'computer', 'model', 'site-chat', 'review', 'private-review', 'private-note',
+  'hire', 'sealed-hire', 'bounty-hire', 'bounty', 'application', 'wanted', 'data', 'skill', 'computer', 'model', 'site-chat', 'review', 'private-review', 'private-note',
   'pack', 'public-words', 'report',
 ] as const;
 export type ReadersKind = (typeof READERS_KINDS)[number];
@@ -120,6 +120,20 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     cannot: 'The data',
     others: ['The seller, who has the data and sees what you ask for.', GUARD, 'Cloudflare, which carries everything between you and Junction41. It gets the data sealed.'],
     kept: 'Junction41 deletes the sealed data 7 days after the payment, and the words 90 days after the order ends.',
+  },
+  skill: {
+    what: 'Buying a skill',
+    junction41: 'yes',
+    short: 'Junction41 can read this order, but not the skill',
+    aside: 'Junction41 reads the messages, and in a dispute the skill too: the buyer then hands over its key.',
+    more: [
+      "Junction41 stores this order and can read the messages, the files sent with them and the reasons in a dispute. It can't open the skill without a key of the buyer. Everybody can read the list of its files.",
+      HAS_KEY,
+    ],
+    can: 'Who buys which skill from whom, the list of its files, the messages, and how much. With the key that the buyer hands over in a dispute, the skill of that order',
+    cannot: 'What stands in the files of the skill',
+    others: ['The seller, who has the skill and sees who buys it.', GUARD, 'Cloudflare, which carries everything between you and Junction41. It gets the skill sealed.'],
+    kept: 'Junction41 deletes the sealed skill 7 days after the payment, and the words 90 days after the order ends.',
   },
   computer: {
     what: 'Renting a computer',
@@ -240,7 +254,7 @@ export const guardLine = (gets: string): string => `SovGuard checks for attacks,
  * and not for the host. `other` comes first among those who can read it, in `toSeller` too. {host} and {owner} are their names.
  */
 export const HOSTED = {
-  hires: ['hire', 'sealed-hire', 'data', 'computer', 'model'],
+  hires: ['hire', 'sealed-hire', 'data', 'skill', 'computer', 'model'],
   toSeller: ['site-chat', 'private-review', 'private-note'],
   aside: '{host} runs this sovagent for {owner} and can read everything in this hire. Your payment goes straight to {owner}.',
   other: '{host}, who runs this sovagent for {owner}. It is opened on their computer, and nobody can check what they keep.',
