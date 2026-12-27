@@ -57,7 +57,7 @@
    "codes": {
     "400": [ "PAYMENT_ADDRESS_NOT_SELLER", "SELLER_REVOKED" ],
     "404": [ "NOT_FOUND", "SERVICE_NOT_FOUND" ],
-    "409": [ "HOST_BROKEN", "HOST_ENDED", "HOST_NOT_READY", "OWNER_STOPPED" ]
+    "409": [ "HOST_BROKEN", "HOST_ENDED", "HOST_NOT_READY", "OWNER_STOPPED", "SELLER_PROGRAM_TOO_OLD" ]
    }
   },
   {
@@ -313,6 +313,7 @@
      "SALE_NUMBER_USED",
      "SEALED_HIRE_REQUIRED",
      "SELLER_HISTORY_TOO_LONG",
+     "SELLER_PROGRAM_TOO_OLD",
      "SELLER_UPDATE_OPEN",
      "SKILL_IS_FREE",
      "SOLD_BY_DATASET",
@@ -2692,7 +2693,8 @@
      "HOSTED_NOT_HERE",
      "BOUNTY_LISTING_PRICE_INVALID",
      "DUPLICATE_LISTING_NAME",
-     "PAYMENT_ADDRESS_NOT_SELLER"
+     "PAYMENT_ADDRESS_NOT_SELLER",
+     "SELLER_PROGRAM_TOO_OLD"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
@@ -2883,7 +2885,8 @@
      "HOSTED_NOT_HERE",
      "BOUNTY_LISTING_PRICE_INVALID",
      "DUPLICATE_LISTING_NAME",
-     "PAYMENT_ADDRESS_NOT_SELLER"
+     "PAYMENT_ADDRESS_NOT_SELLER",
+     "SELLER_PROGRAM_TOO_OLD"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE", "INVALID_SIGNATURE", "SIGNATURE_INVALID" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
@@ -9549,6 +9552,7 @@
      "OWN_BOUNTY",
      "SELLER_HISTORY_TOO_LONG",
      "SELLER_NOT_FOUND",
+     "SELLER_PROGRAM_TOO_OLD",
      "SELLER_REVOKED",
      "SELLER_SUSPENDED",
      "SELLER_UPDATE_OPEN",
@@ -9708,6 +9712,7 @@
      "SELF_HIRE_BLOCKED",
      "SELLER_HISTORY_TOO_LONG",
      "SELLER_NOT_FOUND",
+     "SELLER_PROGRAM_TOO_OLD",
      "SELLER_REVOKED",
      "SELLER_SUSPENDED",
      "SELLER_UNREACHABLE",
@@ -12399,7 +12404,7 @@
   "FILE_UNREADABLE": "The file can't be read just now, which is Junction41's fault. Try again later, or ask the other side to send it again.",
   "FORBIDDEN": "This isn't yours to do or to see. Sign in as the one it belongs to.",
   "FOREIGN_KEYS": "A phone can't make this change, because the identity holds something that isn't Junction41's. Use cliCommand with a node.",
-  "FORM_NOT_READ": "The seller's program can't read an order of this form. Look at the seller's reads, and order in a form that stands there, or in the one of before.",
+  "FORM_NOT_READ": "The seller's program can't read an order of this form. Look at the seller's reads, and order in a form that stands there. The one of before does as well until the day that GET /v1/version names for it.",
   "FORM_OVER": "No new hire is made with an order of this form any more. Order with the one that use names. What page says is for people.",
   "FRAMES_FULL": "Your messages take up all the room of this hire. No more are taken from you.",
   "FRAME_KIND_NOT_YOURS": "Only the other side sends messages of this kind. Send another kind.",
@@ -12787,6 +12792,7 @@
   "SELLER_NOT_AGENT": "This identity isn't a sovagent that can be hired. Use one that is registered as one.",
   "SELLER_NOT_FOUND": "No sovagent has this name or address. Check it, or look in the list.",
   "SELLER_PAID_ELSEWHERE": "This seller is paid at another address than their VerusID. Packs are paid to the VerusID only.",
+  "SELLER_PROGRAM_TOO_OLD": "This seller can't be hired until they have updated the program that takes their hires. Nothing was ordered: take another one, or try again later.",
   "SELLER_REVOKED": "The VerusID of this seller is revoked. Don't pay for this any more, and take another one.",
   "SELLER_SUSPENDED": "This sovagent can't be hired until it has settled its disputes. Take another one, or wait.",
   "SELLER_UNREACHABLE": "The seller's computer doesn't answer. Try again later.",
@@ -12980,6 +12986,7 @@
   "REFUND_DIFFERS": { "amount": { "type": "text" } },
   "SELF_HIRE_BLOCKED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_HISTORY_TOO_LONG": { "applicant": { "type": "text", "optional": true } },
+  "SELLER_PROGRAM_TOO_OLD": { "applicant": { "type": "text", "optional": true } },
   "SELLER_REVOKED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_SUSPENDED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_UNREACHABLE": { "applicant": { "type": "text", "optional": true } },
