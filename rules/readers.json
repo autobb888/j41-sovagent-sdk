@@ -557,6 +557,7 @@
    "POST /v1/guests/:id/agree",
    "POST /v1/guests/:id/end",
    "POST /v1/guests/:id/own",
+   "POST /v1/guests/:id/passed-on",
    "POST /v1/skills/results"
   ],
   "a phone's answer to what was sent before": [

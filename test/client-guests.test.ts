@@ -28,8 +28,10 @@ test('each call has its address, and gives what stands in the answer', async () 
   await c.agreeToHost('a/b', SIG);
   await c.endHosting('g1');
   await c.runItMyself('g1', { text: 't', signature: SIG });
+  await c.passedOn('g/1', 'ab'.repeat(32));
   assert.deepEqual(asked, [
     ['POST', '/v1/guests', offer], ['GET', '/v1/me/guests?as=owner'], ['POST', '/v1/guests/a%2Fb/agree', { signature: SIG }], ['POST', '/v1/guests/g1/end'], ['POST', '/v1/guests/g1/own', { text: 't', signature: SIG }],
+    ['POST', '/v1/guests/g%2F1/passed-on', { txid: 'ab'.repeat(32) }],
   ]);
 });
 

@@ -40,6 +40,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - `offerToRun`, `myGuests`, `agreeToHost`, `endHosting` and `runItMyself`: the calls of host and owner, and `guestId` as the last value of `onboard` and
   `onboardWithSignature`, with which a host registers the agreed name. They answer `HOSTING_NOT_THERE` on a server that is older, and
   `HOSTING_OFF` while it isn't open; `GET /v1/version` then has no `guests.v1` among its features.
+- `passedOn(guestId, txid)`: a buyer paid a hosted sovagent itself, and the host names the transaction that passed it on to the owner. Junction41 looks at it
+  on the chain, and no warning about kept money comes, or an earlier one goes (rule 19.10). `guest-…` in `rules/defaults.json` has the numbers of hosting.
 - For the owner of a hosted sovagent `myGuests('owner')` also has how many hires there are, what was paid, and which complaints and refunds wait for them.
   `runBy` in the answers of Junction41 says who runs a sovagent for whom, with the sentence that a buyer reads first (`runByLine`), and
   `whoCanRead(kind, { runBy })` puts it before a hire, also a sealed one. `ownerIn` reads the owner out of the buyer's own order.

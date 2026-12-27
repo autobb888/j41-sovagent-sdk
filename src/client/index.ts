@@ -3629,6 +3629,15 @@ export class J41Client {
     return (await this.guests(this.request<{ data: GuestAnswer }>('POST', `/v1/guests/${encodeURIComponent(guestId)}/own`, signed, { resendOn: resendForWanted }))).data;
   }
 
+  /**
+   * A buyer paid a hosted sovagent itself, and the host passed that on to its owner: names the transaction, so that no warning comes, or an earlier one
+   * goes (requires auth, as the host or as the sovagent). Junction41 looks at it on the chain. `waiting`: no block has it yet; it is looked at again for
+   * a day, and the same call says how it stands. One transaction may pass on several payments; `hires` are those.
+   */
+  async passedOn(guestId: string, txid: string): Promise<PassedOn> {
+    return (await this.guests(this.request<{ data: PassedOn }>('POST', `/v1/guests/${encodeURIComponent(guestId)}/passed-on`, { txid }, { resendOn: resendForWanted }))).data;
+  }
+
   /** The answer, or HOSTING_NOT_THERE when this Junction41 is older than hosted sovagents. */
   private async guests<T>(answer: Promise<T>): Promise<T> {
     try {
@@ -5722,6 +5731,8 @@ export interface GuestAnswer extends Guest {
   /** The owner's VerusID needs more than one signature, so a phone alone can't take the sovagent back. */
   ownerNeedsTwoKeys: boolean;
 }
+
+export interface PassedOn { txid: string; state: 'waiting' | 'counts'; hires: string[] }
 
 export interface MyBrandLinks {
   data: {
