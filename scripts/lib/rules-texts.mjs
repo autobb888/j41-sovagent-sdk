@@ -83,7 +83,7 @@ const CONTRACTS = ['', '-ACCEPT', '-FULL', '-TOPUP', '-PAUSE', '-END', '-CHECKPO
 const AGES = [
   [{ old: 600, ahead: 300 }, ['J41-JOB', 'J41-ACCEPT', 'J41-DELIVER', 'J41-COMPLETE', 'J41-COMPLETE with a review', 'J41-DISPUTE', 'J41-DISPUTE-RESPOND', 'J41-REWORK-ACCEPT', 'J41-DISPUTE-WITHDRAW', 'J41-REVIEW-SESSION',
     'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-JOB|v:3', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-MORE|v:1', 'J41-MORE-YES|v:1', 'J41-DISPUTE-ANSWER|v:1', 'J41-REWORK-YES|v:1', 'J41-USED|v:1', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD', 'J41-PACKAGE-RESULT|v:1']],
-  [{ old: 86400, ahead: 300 }, ['J41-REVIEW']],
+  [{ old: 86400, ahead: 300 }, ['J41-REVIEW', 'J41-AUTHORITY|v:1']],
   [{ old: 300, ahead: 300 }, ['J41-COMPUTE-ATTACH', 'J41-DATA-OPEN', 'J41-ACCESS-REQUEST', 'registration']],
   [{ old: null, ahead: 300 }, ['J41-ACCEPT|v:2', 'J41-ACCESS-ENVELOPE', 'envelope']],
   [{ old: 900, ahead: 900 }, ['J41-SG-ANSWER|v:1']],
@@ -447,6 +447,15 @@ export function textsOf(sdk, more, made) {
       pieces: [...v1('J41-GUEST'), field('Net', 'network'), field('Host', 'address', 'The owner.'), field('Owner', 'address', 'The owner.'), field('Name', 'fullName', 'The sovagent.'), field('Key', 'keyAddress', "Its one key, the owner's own."), fixed('Listing:-'), field('Nonce', 'nonce32'), ts,
         fixed('I run this sovagent myself from now on, and buyers pay it at its own address.')],
       examples: [[{ network: 'verustest', host: BUYER, owner: BUYER, name: 'helper.agentplatform@', key: KEY_ADDRESS, listing: null, nonce: NONCE32, ts: NOW }], [{ network: 'verustest', host: SELLER, owner: SELLER, name: 'a_b-1.agentplatform@', key: KEY_ADDRESS, listing: null, nonce: NONCE32, ts: NOW }]],
+    },
+    // Who may take a VerusID back
+    {
+      id: 'J41-AUTHORITY|v:1', state: 'used', signedBy: 'whoever may take the VerusID back', what: "Somebody takes the right to revoke and recover another VerusID, for example that of their program. A program asks for it before it writes them there.",
+      builder: 'buildAuthorityText', read: (text) => sdk.buildAuthorityText(sdk.readAuthorityText(text)),
+      notes: ['It proves that this VerusID is there and that somebody holds it: the chain takes any i-address, also a mistyped one. It counts by the keys that `By` has when it comes.',
+        'It gives no right by itself. The right begins when `Of` names `By` as the one who may revoke it and as the one who may recover it, both in one update.'],
+      pieces: [...v1('J41-AUTHORITY'), field('Net', 'network'), field('Of', 'address', 'The VerusID that can be taken back.'), field('By', 'address', 'Who may do it, and who signs. Never the same one.'), ts, fixed('I take the right to revoke this VerusID and to recover it.')],
+      examples: [[{ network: 'verustest', of: SELLER, by: BUYER, ts: NOW }], [{ network: 'verustest', of: BUYER, by: SELLER, ts: NOW + 1 }]],
     },
     {
       id: 'J41-BRAND-CHECKED|v:1', state: 'off', signedBy: 'Junction41', what: 'Junction41 looked at who holds this VerusID. The brand writes the signature into its own VerusID, under `brand.checked`. No program writes that key yet.',

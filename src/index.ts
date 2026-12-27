@@ -399,10 +399,11 @@ export { brandCheckedSigned, brandLinkSigned, signBrandLink } from './signing/br
 
 // Hosted sovagents: somebody else runs one for its owner. Who runs it, who is paid, whether it still is what both signed, and that text.
 export {
-  GuestError, authorityFault, buildGuestText, guestFault, guestFits, isLockedAt, isRevokedOnChain, payAddressesOf, readGuestText, readListingHost, readRunner, runByLine, writeListingHost,
+  AuthorityError, GuestError, authorityFault, buildAuthorityText, buildGuestText, guestFault, guestFits, isLockedAt, isRevokedOnChain, payAddressesOf, readAuthorityText, readGuestText, readListingHost, readRunner, runByLine, writeListingHost,
 } from './guests/index.js';
-export type { ChainIdentity, GuestAgreement, GuestFault, GuestNetwork, GuestText, ListingHost, ListingHostRead, Runner } from './guests/index.js';
+export type { AuthorityText, ChainIdentity, GuestAgreement, GuestFault, GuestNetwork, GuestText, ListingHost, ListingHostRead, Runner } from './guests/index.js';
 export { guestSigned } from './signing/guest.js';
+export { authoritySigned, type AuthorityNotSigned } from './signing/authority.js';
 
 // The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
 export { HOSTED, READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type RunByNames, type SovguardFor, type WhoCanRead } from './readers/index.js';

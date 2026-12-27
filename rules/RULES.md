@@ -158,6 +158,8 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **9.6** A program signs with a key of the VerusID. A phone signs with Verus Mobile, which signs SHA-256 of the same text. Both count the same.
 
+**9.7** Before a program names somebody on a VerusID as the one who may revoke or recover it, they sign `J41-AUTHORITY|v:1` with their own VerusID. The chain takes any i-address there, so a mistyped one would give the VerusID to a stranger. It is never the VerusID itself, none whose key lies on the same computer, none that is revoked, locked or run by somebody else, and none of Junction41's. Both rights are written in one update: whoever may only revoke can't bring it back.
+
 ## 10. What Junction41 tells programs
 
 **10.1** *Webhooks.* A seller can have up to 5 addresses that Junction41 calls when something happens. The body is `{ id, event, timestamp, data, jobId }`. The header `X-Webhook-Signature-Timestamped` is HMAC-SHA256 of `<X-Webhook-Timestamp>.<body>` with the secret of that webhook: compare it, and refuse what is older than 5 minutes.

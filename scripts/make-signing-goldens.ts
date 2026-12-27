@@ -62,6 +62,7 @@ const texts: Array<{ kind: string; args?: any; text?: string }> = [
   { kind: 'buildDisputeAnswerV1', args: [{ ref: JOB, action: 'refund', percent: 50, amount: '1.25', currency: 'VRSCTEST', wordsHash: 'ef'.repeat(32), ts: TS }] },
   { kind: 'buildReworkYesV1', args: [{ ref: JOB, line: 'cd'.repeat(32), amount: '0.5', currency: 'VRSCTEST', ts: TS }] },
   { kind: 'buildGuestText', args: [{ network: 'verustest', host: ID, owner: OTHER_ID, name: 'helper.agentplatform@', key: 'RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU', listing: 'ab'.repeat(32), nonce: 'cd'.repeat(32), ts: TS }] },
+  { kind: 'buildAuthorityText', args: [{ network: 'verustest', of: ID, by: OTHER_ID, ts: TS }] },
   { kind: 'buildPackageResult', args: [{ network: 'verustest', package: 'ab'.repeat(32), result: 'warning', reason: 'sends', report: 'cd'.repeat(32), ts: TS }] },
   { kind: 'buildBrandLinkText', args: [{ network: 'verustest', brand: ID, member: OTHER_ID }] },
   { kind: 'buildReviewMessage', args: [{ agentVerusId: OTHER_ID, jobHash: JOB, rating: 4, message: 'good', timestamp: TS }] },

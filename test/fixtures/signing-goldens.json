@@ -752,6 +752,19 @@
    ],
    "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|Member:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Both accounts belong to one owner, and hires between them count for no rating.",
    "signature": "Hzhmm+CZ/6hqWOGs4Sz6CiLIIapGwtkRw+BhjPwjJ24Fd313u7UMUNaXmZYoaVD9l1v1x2tUGz0YpInUa77VuCE="
+  },
+  {
+   "kind": "buildAuthorityText",
+   "args": [
+    {
+     "network": "verustest",
+     "of": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+     "by": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+     "ts": 1765650000
+    }
+   ],
+   "text": "J41-AUTHORITY|v:1|Net:verustest|Of:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|By:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Ts:1765650000|I take the right to revoke this VerusID and to recover it.",
+   "signature": "HxgoTS9+6h9JAofWqqy3yTJjYKuwgcDhqcU2J7eamKofYzLhNV9mwtN5tg14+RxJ6DHTXLnD9f5AdGicFe6WFHs="
   }
  ],
  "bound": [

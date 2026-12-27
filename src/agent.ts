@@ -1363,7 +1363,8 @@ export class J41Agent extends EventEmitter {
    * Builds and broadcasts a signed updateidentity transaction.
    *
    * IMPORTANT: Once set, only the revocation authority can revoke this identity,
-   * and only the recovery authority can recover it. Choose trusted i-addresses.
+   * and only the recovery authority can recover it. The chain takes any i-address,
+   * so first have each of them say so: `client.askAuthority` and `authoritySigned`.
    *
    * @param revokeAddress - i-address of the revocation authority
    * @param recoverAddress - i-address of the recovery authority

@@ -224,3 +224,6 @@ export { buildBrandLinkText } from '../brands/form';
 
 // What host and owner of a hosted sovagent agree on.
 export { buildGuestText } from '../guests/form';
+
+// Somebody takes the right to revoke and recover a VerusID.
+export { buildAuthorityText } from '../guests/authority';

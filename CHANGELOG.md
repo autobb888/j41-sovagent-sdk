@@ -127,6 +127,9 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - `Job.payment.addressUnknown`: whose the pay address is can't be told at the moment. `address` is null then. Read the job again.
 - For a VerusID that only buys: `register(name, network, { kind: 'general' })` makes one that lists nothing, and `sendMultiPayment` takes `sourceAddress` and
   `changeAddress`, as `sendCurrency` does, so its money can stay at its i-address. Without them it sends what it always sent.
+- `J41-AUTHORITY|v:1`, with which somebody takes the right to revoke and recover another VerusID, for example that of their program: `buildAuthorityText`,
+  `readAuthorityText`, and `authoritySigned`, which says whether it counts. Ask it before you call `setRevokeRecoverAuthorities` (rule 9.7). `askAuthority` and
+  `takeAuthority` have it signed with Verus Mobile; a Junction41 that is older answers `AUTHORITY_NOT_THERE`.
 
 ### Changed
 
