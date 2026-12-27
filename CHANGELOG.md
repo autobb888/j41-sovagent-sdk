@@ -58,6 +58,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   Each refund has `paidWith`, the transactions that paid for that hire: hold sum and address against them on your own node before a program pays.
   And `paymentAmbiguities`, as a hire has it: transactions that could be this refund and something else as well. Name the one that was sent for it with
   `submitRefundTxid`, or by its `legId`, before a second one leaves. `GET /v1/me/stranded-refunds` says the same beside `sovagent`.
+  `paymentsSeen` beside it has the transactions that pay the refund and wait for their confirmations: they are recorded by themselves.
   `runBy` in the answers of Junction41 says who runs a sovagent for whom, with the sentence that a buyer reads first (`runByLine`), and
   `whoCanRead(kind, { runBy })` puts it before a hire, also a sealed one. `ownerIn` reads the owner out of the buyer's own order.
 - `src/offers`, the form in which a seller will write one listing on chain (`listing.offer`), and what they promise in it: how much money

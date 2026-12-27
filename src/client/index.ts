@@ -4468,6 +4468,8 @@ export interface Job {
    * three minutes without being seen again. Absent from an older J41.
    */
   paymentsSeen?: Array<{ txid: string; leg: string; side: 'labour' | 'fee'; confirmations: number; required: number }>;
+  /** The same for the refund of this job, with `leg` `refund:<jobId>`: a transaction that pays it and waits for its confirmations. Don't pay it again. Absent from an older J41. */
+  refundsSeen?: Array<{ txid: string; leg: string; side: 'labour' | 'fee'; confirmations: number; required: number }>;
   /** A rental's lease length in hours (null for a non-rental, or one hired before lease hours). */
   leaseHours?: number | null;
   /**
@@ -5867,8 +5869,9 @@ export interface OwnersHires {
    * `paidWith`: the transactions that paid the seller's part of this hire, of `returned` the one that came for nothing. Hold `amount` and `to` against them on your
    * own node before a program pays without a question. Empty where Junction41 has seen none on the chain; an older one doesn't say.
    * `paymentAmbiguities`: transactions that could be this refund, and something else as well, so none of them counts yet. Where there is one, name it if it was
-   * for this, and don't pay again. In `legs`: `refund:<jobId>`, or `srefund:<legId>`. An older Junction41 doesn't say. */
-  refunds: Array<{ jobId: string; why: 'agreed' | 'judged' | 'returned' | 'warning'; amount: string; to: string | null; legId: string | null; by: string | null; paidWith?: string[]; paymentAmbiguities?: Job['paymentAmbiguities'] }>;
+   * for this, and don't pay again. In `legs`: `refund:<jobId>`, or `srefund:<legId>`. An older Junction41 doesn't say.
+   * `paymentsSeen`: transactions that pay this refund and wait for their confirmations. They are recorded by themselves, so don't pay again. An older Junction41 doesn't say. */
+  refunds: Array<{ jobId: string; why: 'agreed' | 'judged' | 'returned' | 'warning'; amount: string; to: string | null; legId: string | null; by: string | null; paidWith?: string[]; paymentAmbiguities?: Job['paymentAmbiguities']; paymentsSeen?: Job['paymentsSeen'] }>;
 }
 /** What `askAuthority` gives. */
 export interface AuthorityAsked {

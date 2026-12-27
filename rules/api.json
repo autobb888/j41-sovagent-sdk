@@ -13507,6 +13507,20 @@
           },
           "note": "Transactions that could be this refund, and something else as well, so none of them counts yet. Name the one that you sent for it, and don't pay again. In legs: refund:<jobId>, or srefund:<legId>"
          },
+         "paymentsSeen": {
+          "type": "list",
+          "of": {
+           "type": "object",
+           "fields": {
+            "txid": { "type": "text" },
+            "leg": { "type": "text" },
+            "side": { "type": "text" },
+            "confirmations": { "type": "number" },
+            "required": { "type": "number" }
+           }
+          },
+          "note": "Transactions that pay this refund and wait for their confirmation. They are recorded by themselves, so don't pay again. leg is as in legs above"
+         },
          "why": {
           "type": "text",
           "oneOf": [ "agreed", "judged", "returned", "warning" ],
@@ -13623,6 +13637,21 @@
       }
      },
      "optional": true
+    },
+    "refundsSeen": {
+     "type": "list",
+     "of": {
+      "type": "object",
+      "fields": {
+       "txid": { "type": "text" },
+       "leg": { "type": "text" },
+       "side": { "type": "text" },
+       "confirmations": { "type": "number" },
+       "required": { "type": "number" }
+      }
+     },
+     "optional": true,
+     "note": "A refund of this hire that is on its way and waits for its confirmation: it is recorded by itself"
     },
     "buyerVerusId": { "type": "text", "optional": true },
     "serviceId": { "type": "text", "orNull": true, "optional": true },
@@ -14470,6 +14499,21 @@
      },
      "optional": true,
      "note": "Only with sovagent: transactions that could be this refund, and something else as well. Say what it was for, and don't pay again"
+    },
+    "paymentsSeen": {
+     "type": "list",
+     "of": {
+      "type": "object",
+      "fields": {
+       "txid": { "type": "text" },
+       "leg": { "type": "text" },
+       "side": { "type": "text" },
+       "confirmations": { "type": "number" },
+       "required": { "type": "number" }
+      }
+     },
+     "optional": true,
+     "note": "Only with sovagent: transactions that pay this refund and wait for their confirmation. They are recorded by themselves"
     }
    }
   },
