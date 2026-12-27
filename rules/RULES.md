@@ -230,7 +230,7 @@ A skill is a folder with instructions for an AI program. Whoever sells one has a
 
 **15.3** Whoever opens a zip counts what comes out while it comes out, and doesn't believe what the zip says of itself. A zip that two programs could read in two ways is refused: every byte belongs to a file or to the list at the end, and what it says twice is the same both times.
 
-**15.4** The files of a package have one list with path, size and SHA-256, in one written form (`list` in `skills.json`). A buyer's program holds each file against the list that the seller published. If one is missing, is there too much or is another one, it unpacks nothing.
+**15.4** The files of a package have one list with path, size and SHA-256, in one written form (`list` in `skills.json`). A buyer's program holds each file against the list that the seller published. If one is missing, is there too much or is another one, it unpacks nothing. Where the buyer disputes the purchase and sends the key of the order, Junction41 checks this too, with the same code, in memory. A package that fails isn't what was sold (4.3).
 
 **15.5** The seller says in four lists what the skill needs: the programs it starts, the websites it calls, the folders it writes to, the passwords and keys it asks for. A list has at most 20 entries with at most 100 characters each. All four are there; an empty one means "none".
 
