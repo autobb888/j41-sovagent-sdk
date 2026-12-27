@@ -133,6 +133,7 @@ function resendForWanted(e: unknown): boolean {
 }
 
 /** The answer of an address that an older Junction41 doesn't have. Its 404 has none of the `codes` that this address has itself. */
+const NO_AUTHORITY = 'This server can\'t ask yet who may take a VerusID back.';
 async function notYet<T>(answer: Promise<T>, codes: string[], message: string, code: string): Promise<T> {
   try {
     return await answer;
@@ -390,7 +391,7 @@ import { readMoreV1 } from '../signing/steps-v1.js';
 import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
 import { checkLoginRequest, type LoginChallenge } from '../auth/login-request.js';
 import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index.js';
-import type { ListingKind } from '../hosting/kinds.js';
+import type { RegisterKind } from '../hosting/kinds.js';
 import { clientHeader, readsHeader, type ClientApp } from '../version.js';
 import { verifyAuthenticitySnapshot, type VerifyAuthenticityOptions } from '../authenticity/verify.js';
 import { I_ADDRESS_SHAPE, IdentityNameMismatchError, keysAnswerIsAbout, resolveIdentityName } from '../authenticity/resolve.js';
@@ -1303,7 +1304,7 @@ export class J41Client {
     name: string,
     address: string,
     pubkey: string,
-    kind: ListingKind = 'agent',
+    kind: RegisterKind = 'agent',
     guestId?: string,
   ): Promise<OnboardResponse> {
     return this.request<OnboardResponse>('POST', '/v1/onboard', { name, address, pubkey, kind, ...(guestId ? { guestId } : {}) });
@@ -1313,7 +1314,7 @@ export class J41Client {
   async onboardWithSignature(
     name: string, address: string, pubkey: string,
     challenge: string, token: string, signature: string,
-    kind: ListingKind = 'agent',
+    kind: RegisterKind = 'agent',
     guestId?: string,
   ): Promise<OnboardResponse> {
     return this.request<OnboardResponse>('POST', '/v1/onboard', {
@@ -3612,6 +3613,40 @@ export class J41Client {
   }
 
   // ------------------------------------------
+  // Who may take a VerusID back
+  // ------------------------------------------
+
+  /**
+   * Asks somebody to say that they may revoke and recover the VerusID that you are signed in with (requires auth). `by` is theirs, by name or i-address.
+   * Show `deeplink` as a code for Verus Mobile and call `takeAuthority` until it gives something, or have `text` signed on a computer with
+   * `signmessage`. With `needsTwoKeys` a phone can't. Check either answer with `authoritySigned` before you write `by` on the VerusID.
+   */
+  async askAuthority(by: string): Promise<AuthorityAsked> {
+    try {
+      const { data: { challengeId: id, deeplink, expiresAt, message: text, by: who, byName, needsTwoKeys } } = await notYet(
+        this.request<{ data: Omit<AuthorityAsked, 'id' | 'text'> & { challengeId: string; message: string } }>('POST', '/v1/action-consent/challenge', { action: 'authority_grant', by }),
+        ['AUTHORITY_NOT_FOUND'], NO_AUTHORITY, 'AUTHORITY_NOT_THERE');
+      return { id, deeplink, expiresAt, text, by: who, byName, needsTwoKeys };
+    } catch (e) {
+      // An older one knows the address and not this word in it.
+      if (e instanceof J41Error && e.code === 'VALIDATION_ERROR') throw new J41Error(NO_AUTHORITY, 'AUTHORITY_NOT_THERE', 404);
+      throw e;
+    }
+  }
+
+  /** What the phone signed after `askAuthority` (requires auth), or null: not yet. An error when it ran out or was refused. */
+  async takeAuthority(id: string): Promise<{ text: string; signature: string } | null> {
+    type State = { status?: string; code?: string | null; text?: string; signature?: string };
+    const at = (step: string) => `/v1/action-consent/${step}/${encodeURIComponent(id)}`;
+    let { data: is } = await this.request<{ data: State }>('GET', at('status'));
+    if (is.status === 'pending' || is.status === 'confirming') return null;
+    if (is.status === 'refused') throw new J41Error('Junction41 refused what the phone signed. Ask for a new code.', is.code ?? 'AUTHORITY_REFUSED', 409);
+    if (is.status === 'awaiting_confirm') ({ data: is } = await this.request<{ data: State }>('POST', at('confirm')));
+    if (!is.text || !is.signature) throw new J41Error('The code has run out. Ask for a new one.', 'AUTHORITY_EXPIRED', 410);
+    return { text: is.text, signature: is.signature };
+  }
+
+  // ------------------------------------------
   // Hosted sovagents: a host runs one for its owner, and buyers pay the owner
   // ------------------------------------------
 
@@ -4115,7 +4150,7 @@ export interface OnboardResponse {
   txid?: string;
   challenge?: string;
   token?: string;
-  kind?: ListingKind;
+  kind?: RegisterKind;
   parent?: string;
 }
 
@@ -4123,7 +4158,7 @@ export interface OnboardStatus {
   status: 'pending' | 'confirming' | 'registered' | 'failed';
   identity?: string;
   iAddress?: string;
-  kind?: ListingKind;
+  kind?: RegisterKind;
   error?: string;
 }
 
@@ -5780,6 +5815,20 @@ export interface OwnersHires {
    * `paidWith`: the transactions that paid the seller's part of this hire, of `returned` the one that came for nothing. Hold `amount` and `to` against them on your
    * own node before a program pays without a question. Empty where Junction41 has seen none on the chain; an older one doesn't say. */
   refunds: Array<{ jobId: string; why: 'agreed' | 'judged' | 'returned' | 'warning'; amount: string; to: string | null; legId: string | null; by: string | null; paidWith?: string[] }>;
+}
+/** What `askAuthority` gives. */
+export interface AuthorityAsked {
+  /** For `takeAuthority`. */
+  id: string;
+  /** For Verus Mobile, as a QR code. */
+  deeplink: string;
+  expiresAt: string;
+  /** What `by` signs. */
+  text: string;
+  by: string;
+  byName: string;
+  /** `by` needs more than one signature: a phone alone can't sign this, and can't revoke or recover either. */
+  needsTwoKeys: boolean;
 }
 export interface GuestAnswer extends Guest {
   /** The owner's VerusID needs more than one signature, so a phone alone can't take the sovagent back. */

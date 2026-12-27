@@ -8,6 +8,8 @@ import {
   LISTING_KINDS,
 } from '../src/hosting/kinds.js';
 import { J41Client } from '../src/client/index.js';
+import { goldenWif } from './helpers/signing-goldens';
+import { ID, play } from './helpers/agent-scenes';
 
 describe('parseListingKind', () => {
   it('accepts agent, compute, data, model, skill', () => {
@@ -86,5 +88,26 @@ describe('J41Client.onboard sends kind', () => {
 describe('LISTING_KINDS', () => {
   it('has the five kinds that Junction41 has', () => {
     assert.deepEqual([...LISTING_KINDS], ['agent', 'compute', 'data', 'model', 'skill']);
+  });
+});
+
+describe('J41Agent.register', () => {
+  const kindsSent = async (opts?: object) => {
+    const played = await play((a) => a.register('golden', 'verustest', opts as any), { wif: goldenWif() });
+    assert.deepEqual(played.sent.slice(0, 2).map((s) => s.path), ['/v1/onboard', '/v1/onboard']);
+    return { sent: played.sent.slice(0, 2).map((s) => (s.body as { kind: string }).kind), gives: (played.outcome as { gives: { kind: string } }).gives };
+  };
+
+  it('makes a VerusID that only buys with `general`, which is no kind of listing', async () => {
+    const { sent, gives } = await kindsSent({ kind: 'general' });
+    assert.deepEqual(sent, ['general', 'general'], 'in both steps');
+    assert.deepEqual(gives, { identity: 'golden.agentplatform@', iAddress: ID, kind: 'general' });
+    assert.equal(parseListingKind('general'), null);
+  });
+
+  it('is for a sovagent when nobody says a kind, or one that isn\'t known', async () => {
+    assert.deepEqual((await kindsSent()).sent, ['agent', 'agent']);
+    assert.deepEqual((await kindsSent({ kind: 'sovcompute' })).sent, ['agent', 'agent']);
+    assert.deepEqual((await kindsSent({ kind: 'data' })).sent, ['data', 'data']);
   });
 });

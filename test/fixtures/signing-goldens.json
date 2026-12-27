@@ -770,6 +770,19 @@
    ],
    "text": "J41-BOUNTY|v:1|From:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|Nonce:abababababababababababababababababababababababababababababababab|Title:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|Words:efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef|Amt:12.5 VRSCTEST|Winners:3|End:1765736400|Ts:1765650000",
    "signature": "HzWkjzd4J3IJHFc79330HD6K2mc7BCTqJZ4s+Es3DNb3SWKszm2hLBS7mK0DXyi2YufPBtihvrC6PUoWcUAYZ8s="
+   },
+   {
+   "kind": "buildAuthorityText",
+   "args": [
+    {
+     "network": "verustest",
+     "of": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+     "by": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+     "ts": 1765650000
+    }
+   ],
+   "text": "J41-AUTHORITY|v:1|Net:verustest|Of:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|By:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Ts:1765650000|I take the right to revoke this VerusID and to recover it.",
+   "signature": "HxgoTS9+6h9JAofWqqy3yTJjYKuwgcDhqcU2J7eamKofYzLhNV9mwtN5tg14+RxJ6DHTXLnD9f5AdGicFe6WFHs="
   }
  ],
  "bound": [

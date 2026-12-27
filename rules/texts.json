@@ -3910,6 +3910,76 @@
    ]
   },
   {
+   "id": "J41-AUTHORITY|v:1",
+   "state": "used",
+   "signedBy": "whoever may take the VerusID back",
+   "what": "Somebody takes the right to revoke and recover another VerusID, for example that of their program. A program asks for it before it writes them there.",
+   "builder": "buildAuthorityText",
+   "maxAge": {
+    "old": 86400,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-AUTHORITY"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Net",
+     "value": "network"
+    },
+    {
+     "name": "Of",
+     "value": "address",
+     "what": "The VerusID that can be taken back."
+    },
+    {
+     "name": "By",
+     "value": "address",
+     "what": "Who may do it, and who signs. Never the same one."
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I take the right to revoke this VerusID and to recover it."
+    }
+   ],
+   "pattern": "^J41-AUTHORITY\\|v:1\\|Net:(?:verustest|verus)\\|Of:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|By:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I take the right to revoke this VerusID and to recover it\\.$",
+   "notes": [
+    "It proves that this VerusID is there and that somebody holds it: the chain takes any i-address, also a mistyped one. It counts by the keys that `By` has when it comes.",
+    "It gives no right by itself. The right begins when `Of` names `By` as the one who may revoke it and as the one who may recover it, both in one update."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "of": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "by": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-AUTHORITY|v:1|Net:verustest|Of:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|By:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Ts:1766469600|I take the right to revoke this VerusID and to recover it."
+    },
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "of": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "by": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "ts": 1766469601
+      }
+     ],
+     "text": "J41-AUTHORITY|v:1|Net:verustest|Of:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|By:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Ts:1766469601|I take the right to revoke this VerusID and to recover it."
+    }
+   ]
+  },
+  {
    "id": "J41-BRAND-CHECKED|v:1",
    "state": "off",
    "signedBy": "Junction41",

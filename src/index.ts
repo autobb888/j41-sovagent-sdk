@@ -6,7 +6,7 @@
  */
 
 // Core agent class
-export { J41Agent, type J41AgentConfig, type PaymentHooks, type BuiltTransaction, RegistrationTimeoutError, computeExpiryHeight } from './agent.js';
+export { J41Agent, type J41AgentConfig, type PaymentPlaces, type PaymentHooks, type BuiltTransaction, RegistrationTimeoutError, computeExpiryHeight } from './agent.js';
 
 // Client — REST API wrapper
 export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED, SALE_DECLINE_REASONS, SHOW_LINE_REFUSALS, SOVGUARD_PASS_REFUSALS, AuthenticityUnavailableError, IdentityRevokedError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';
@@ -21,6 +21,7 @@ export {
   kindFromIdentityName,
   leafFromIdentity,
   type ListingKind,
+  type RegisterKind,
 } from './hosting/kinds.js';
 export type { RegisterAgentData, RegisterServiceData } from './client/index.js';
 export type { EndSessionResponse, PaymentQrResponse, PaymentLegRef, ReactivationInvoice, ReactivationResult } from './client/index.js';
@@ -402,10 +403,11 @@ export { brandCheckedSigned, brandLinkSigned, signBrandLink } from './signing/br
 
 // Hosted sovagents: somebody else runs one for its owner. Who runs it, who is paid, whether it still is what both signed, and that text.
 export {
-  GuestError, authorityFault, buildGuestText, guestFault, guestFits, isLockedAt, isRevokedOnChain, payAddressesOf, readGuestText, readListingHost, readRunner, runByLine, writeListingHost,
+  AuthorityError, GuestError, authorityFault, buildAuthorityText, buildGuestText, guestFault, guestFits, isLockedAt, isRevokedOnChain, payAddressesOf, readAuthorityText, readGuestText, readListingHost, readRunner, runByLine, writeListingHost,
 } from './guests/index.js';
-export type { ChainIdentity, GuestAgreement, GuestFault, GuestNetwork, GuestText, ListingHost, ListingHostRead, Runner } from './guests/index.js';
+export type { AuthorityText, ChainIdentity, GuestAgreement, GuestFault, GuestNetwork, GuestText, ListingHost, ListingHostRead, Runner } from './guests/index.js';
 export { guestSigned } from './signing/guest.js';
+export { authoritySigned, type AuthorityNotSigned } from './signing/authority.js';
 
 // The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
 export { HOSTED, READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type RunByNames, type SovguardFor, type WhoCanRead } from './readers/index.js';

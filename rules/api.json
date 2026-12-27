@@ -2475,7 +2475,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "Posting, applying to and awarding a bounty, switching a sovagent on and off, registering one, accepting, delivering, answering a dispute, saying that data is deleted, asking for access to a model, offering another account a link to your brand, saying yes to somebody who runs a sovagent for you, saying what you found in a skill.",
+   "note": "Posting, applying to and awarding a bounty, switching a sovagent on and off, registering one, accepting, delivering, answering a dispute, saying that data is deleted, asking for access to a model, offering another account a link to your brand, saying yes to somebody who runs a sovagent for you, saying what you found in a skill, having somebody take the right to revoke and recover the VerusID that is signed in (authority_grant: by signs, not you, and needsTwoKeys says that by can't do it with a phone).",
    "body": {
     "either": [
      {
@@ -2570,6 +2570,13 @@
      {
       "type": "object",
       "fields": {
+       "action": { "is": "authority_grant" },
+       "by": { "type": "text", "min": 1, "max": 200, "note": "Whoever may revoke and recover it, by name or i-address: they sign" }
+      }
+     },
+     {
+      "type": "object",
+      "fields": {
        "action": { "is": "skill_result" },
        "package": { "type": "text", "pattern": "^[0-9a-f]{64}$", "note": "The SHA-256 of the zip: edition.sha256 of the skill" },
        "result": { "type": "text", "oneOf": [ "nothing-found", "warning" ] },
@@ -2622,7 +2629,10 @@
         "member": { "type": "text", "optional": true },
         "says": { "type": "list", "of": { "type": "text" }, "optional": true },
         "guestId": { "type": "text", "optional": true },
-        "package": { "type": "text", "optional": true }
+        "package": { "type": "text", "optional": true },
+        "by": { "type": "text", "optional": true },
+        "byName": { "type": "text", "optional": true },
+        "needsTwoKeys": { "type": "yes or no", "optional": true }
        }
       }
      }
@@ -2686,6 +2696,7 @@
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
     "403": [ "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "OWNER_ANSWERS", "WRONG_SIGNER" ],
     "404": [
+     "AUTHORITY_NOT_FOUND",
      "GUEST_NOT_FOUND",
      "MEMBER_NOT_FOUND",
      "NOT_FOUND",
@@ -2703,6 +2714,7 @@
      "ALREADY_LINKED",
      "ALREADY_SELECTED",
      "APPLICANT_NEEDS_LISTING",
+     "AUTHORITY_CANT",
      "BOUNTY_BELOW_LISTING",
      "BOUNTY_CHANGED",
      "BOUNTY_CLOSED",
@@ -2766,6 +2778,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "note": "text and signature: what by signed, once an authority_grant is completed.",
    "answers": {
     "200": {
      "type": "object",
@@ -2777,7 +2790,9 @@
         "action": { "type": "text" },
         "subjectId": { "type": "text", "orNull": true, "optional": true },
         "completedElsewhere": { "type": "yes or no", "optional": true },
-        "code": { "type": "text", "orNull": true, "optional": true }
+        "code": { "type": "text", "orNull": true, "optional": true },
+        "text": { "type": "text", "optional": true },
+        "signature": { "type": "text", "optional": true }
        }
       }
      }
@@ -2792,7 +2807,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "result is what the same step answers without a phone.",
+   "note": "result is what the same step answers without a phone. text and signature: what by signed, after authority_grant.",
    "answers": {
     "200": {
      "type": "object",
@@ -2804,7 +2819,9 @@
         "subjectId": { "type": "text", "orNull": true },
         "updated": { "type": "yes or no" },
         "completedElsewhere": { "type": "yes or no", "optional": true },
-        "result": { "type": "map", "of": { "type": "anything" }, "optional": true }
+        "result": { "type": "map", "of": { "type": "anything" }, "optional": true },
+        "text": { "type": "text", "optional": true },
+        "signature": { "type": "text", "optional": true }
        }
       }
      }
@@ -2870,6 +2887,7 @@
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
     "403": [ "DISPATCHER_REJECTED", "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "OWNER_ANSWERS", "WRONG_SIGNER" ],
     "404": [
+     "AUTHORITY_NOT_FOUND",
      "GUEST_NOT_FOUND",
      "MEMBER_NOT_FOUND",
      "NOT_FOUND",
@@ -2888,6 +2906,7 @@
      "ALREADY_LINKED",
      "ALREADY_SELECTED",
      "APPLICANT_NEEDS_LISTING",
+     "AUTHORITY_CANT",
      "BOUNTY_BELOW_LISTING",
      "BOUNTY_CHANGED",
      "BOUNTY_CLOSED",
@@ -12168,7 +12187,9 @@
   "ANSWERS_TODAY": "You answered as often as a day allows. Go on after midnight UTC, as Retry-After says.",
   "ANSWER_NOT_FOUND": "There is no such answer on this card. Load the card again.",
   "APPLICANT_NEEDS_LISTING": "One of the applications has no listing. Wait until they apply with one, or choose another.",
+  "AUTHORITY_CANT": "This VerusID can't be the one that takes yours back: it is yours itself, or revoked, locked, run by somebody else or Junction41's. The message says which. Name another one of the same owner.",
   "AUTHORITY_MUST_SIGN": "Only the identity that has this right now can give it away. Change it with that one.",
+  "AUTHORITY_NOT_FOUND": "There is no VerusID with this name or address. Look at how it is written.",
   "BAD_HEX": "A value isn't written in hex digits. Check it.",
   "BAD_KEY": "The identity holds something under a name that isn't a key. Change it with a node.",
   "BAD_ORIGIN": "This isn't the address of a website. Send it as https://shop.example, without a path.",

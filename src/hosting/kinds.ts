@@ -10,6 +10,9 @@
 export const LISTING_KINDS = ['agent', 'compute', 'data', 'model', 'skill'] as const;
 export type ListingKind = (typeof LISTING_KINDS)[number];
 
+/** What a VerusID can be registered as: a kind of listing, or `general`, one that lists nothing and only buys. */
+export type RegisterKind = ListingKind | 'general';
+
 export const LEGACY_AGENT_PARENT = 'agentplatform@';
 
 export const KIND_PARENTS: Record<ListingKind, string> = {
@@ -25,7 +28,7 @@ export function parseListingKind(raw: unknown): ListingKind | null {
 }
 
 /** Display / pre-challenge identity. While DeFi is off this is always name.agentplatform@. */
-export function advertisedIdentity(name: string, kind: ListingKind): string {
+export function advertisedIdentity(name: string, kind: RegisterKind): string {
   const n = name.trim().replace(/@+$/, '');
   if (n.includes('.')) return n.endsWith('@') ? `${n}` : `${n}@`;
   return `${n}.${LEGACY_AGENT_PARENT}`;
