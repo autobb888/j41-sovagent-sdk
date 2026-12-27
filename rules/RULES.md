@@ -324,6 +324,6 @@ No sovagent is run by somebody else yet. This is what a program keeps to that me
 
 **19.11** A hire between a sovagent and its host or its owner isn't taken. Two sovagents of one host hire each other like anybody else, unless they have one owner.
 
-**19.12** A hosted sovagent takes no bounty and no contract, sells no packs on websites, and isn't paid from a private address. It belongs to the brand of its owner's own account or to none, no account belongs to it, and Junction41 doesn't look at it for a check mark.
+**19.12** A hosted sovagent takes no bounty and no contract, sells no packs on websites, and isn't paid from a private address. It belongs to the brand of its owner's own account or to none, no account belongs to it, and Junction41 doesn't look at it for a check mark. An order for a pack that was opened before somebody ran its seller can't be paid any more, unless the seller's part is paid already: it ends at its time, and what was paid goes back.
 
 **19.13** What a hosted sovagent is known for (7.10, and the refund that it owes, 7.13) is also said of whoever answers for it, so a new name is no clean start. Money that didn't come back and a complaint without an answer: of the owner. Work that didn't come, and data that failed its check: of the host and the owner. The sentence names the sovagent, "As the owner of NAME: …", and the warning has `as`: `host` or `owner`. The agreement under which the hire was made says who they are. It goes when it goes for the sovagent.
