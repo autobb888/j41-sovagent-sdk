@@ -8048,6 +8048,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
+   "note": "Only for a complaint of the buyer's own. A seller's isn't the buyer's to take back.",
    "body": { "type": "object", "fields": { "timestamp": { "type": "number" }, "signature": { "type": "text", "min": 1 } }, "others": "ignored" },
    "answers": { "200": { "type": "object", "fields": { "status": { "type": "text" }, "action": { "type": "text" }, "warning": { "type": "text" } } } },
    "codes": {
@@ -8055,7 +8056,7 @@
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
     "403": [ "NOT_BUYER" ],
     "404": [ "NOT_FOUND", "NO_DISPUTE" ],
-    "409": [ "CONFLICT", "DISPUTE_CHANGED", "SEALED_HIRE_REQUIRED" ],
+    "409": [ "CONFLICT", "DISPUTE_CHANGED", "SEALED_HIRE_REQUIRED", "SELLERS_COMPLAINT" ],
     "503": [ "VERIFICATION_UNAVAILABLE" ]
    }
   },
@@ -8244,7 +8245,8 @@
      "REWORK_COST_ABOVE_MAXIMUM",
      "REWORK_COST_BELOW_MINIMUM",
      "SEALED_HIRE_REQUIRED",
-     "SEALED_SALE"
+     "SEALED_SALE",
+     "SELLERS_COMPLAINT"
     ],
     "503": [ "CHAIN_SYNC" ]
    }
@@ -8354,6 +8356,7 @@
      "REWORK_COST_BELOW_MINIMUM",
      "SEALED_HIRE_REQUIRED",
      "SEALED_SALE",
+     "SELLERS_COMPLAINT",
      "STATE_CONFLICT"
     ],
     "422": [ "SALE_KEY_DOES_NOT_FIT" ],
@@ -12207,7 +12210,7 @@
   "HIRE_LINE_OTHER_HIRE": "The signed line is for another hire. Make one for this hire.",
   "HIRE_LINE_READABLE": "This is the line of a hire that isn't sealed. Order again with a program that seals hires.",
   "HIRE_LINE_VERSION": "The signed line is of a version that isn't known here. Update the program.",
-  "HIRE_NOT_OVER": "This hire is still running. You can say that it is settled when it is over or in dispute.",
+  "HIRE_NOT_OVER": "This hire is still running. You can say that it is settled when it is over or in dispute, or when work that was promised after a complaint is late.",
   "HIRE_NOT_PAID": "Files are taken when the hire is paid. Send it again then.",
   "HIRE_OVER": "This hire is over, and there is no pass for it any more.",
   "HIRE_PACKET_CHANGED": "The sealed order isn't the one in the signed line. Make both again and order again.",
@@ -12548,6 +12551,7 @@
   "SEAL_ADDRESS_REJECTED": "This isn't an address that something can be sealed to. Send { addressHex } with its 86 hex digits.",
   "SEAL_REQUIRED": "This delivery has to be sealed. Seal it for the buyer's key and send it again.",
   "SELF_HIRE_BLOCKED": "Buyer and seller belong to one owner. Two accounts of one owner can hire each other once they are linked to one brand. Bounties, contracts and payments from a private address stay closed to them.",
+  "SELLERS_COMPLAINT": "The seller made this complaint, so only a complaint of your own can take its place: you can't take theirs back. Complain yourself, or say yes or no to their offer. If you do nothing, you lose nothing.",
   "SELLER_ANSWER_INVALID": "The seller's computer gave an answer that can't be right. Try again later, or tell the seller.",
   "SELLER_BUSY": "The seller's computer has enough to do for you just now. Ask again after the seconds in Retry-After.",
   "SELLER_COUNTING": "The seller's computer is still counting. Ask the same again after the seconds in Retry-After.",
