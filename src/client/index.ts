@@ -3438,7 +3438,7 @@ export class J41Client {
   }
 
   /**
-   * The signed list of skills that nobody may add any more (public). `checkWithdrawn` of `sovskills` checks the text; who signed it is
+   * The signed list of skills that nobody may add any more (public). `checkWithdrawn` of `sovskills` checks the text and, with `oldest`, its age; who signed it is
    * for you to check, with `identitySigned`, against the keys that agentplatform@ has today.
    */
   async getWithdrawnSkills(): Promise<WithdrawnList & { signature: string }> {

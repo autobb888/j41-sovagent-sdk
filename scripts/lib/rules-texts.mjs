@@ -89,8 +89,9 @@ const AGES = [
   [{ old: 900, ahead: 900 }, ['J41-SG-ANSWER|v:1']],
   [{ old: null, ahead: 900 }, ['J41-KEY-V2|sovguard-sig', 'J41-KEY-V2|sovguard-kem']],
   [{ old: 604800, ahead: 300 }, ['J41-FRESH', 'J41-GUEST|v:1', 'J41-GUEST|v:1 by the owner alone']],
+  [{ old: 259200, ahead: 86400 }, ['J41-WITHDRAWN|v:1']],
   [{ old: 600, ahead: 600 }, CONTRACTS],
-  [null, ['J41-PACK-OFFER|v:1', 'J41-BRAND-LINK|v:1', 'J41-BRAND-CHECKED|v:1', 'J41-WITHDRAWN|v:1', 'J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
+  [null, ['J41-PACK-OFFER|v:1', 'J41-BRAND-LINK|v:1', 'J41-BRAND-CHECKED|v:1', 'J41-SHIELDED-PAY', 'J41-KEY-V2|intake', 'J41-DEPOSIT-REPORT', 'sale-terms', 'delivery-manifest', 'deletion', 'record', 'hire-message']],
 ];
 export function maxAgeOf(id) {
   const found = AGES.filter(([, ids]) => ids.includes(id));
@@ -415,7 +416,7 @@ export function textsOf(sdk, more, made) {
     },
     {
       id: 'J41-WITHDRAWN|v:1', state: 'used', signedBy: "Junction41's VerusID, as data", what: 'The whole list of the skill packages that were withdrawn. A program asks for it once a day and before it adds a skill, and adds none that is on it.', builder: 'withdrawnList',
-      notes: ['`List` is SHA-256 of the list as compact JSON, sorted by `sha256`: [{"sha256":…,"reason":…,"day":"2026-12-26"}].', 'A list with a lower number than the last one that you had is an old one: go on with yours. It is signed again after a change of the key, with the same number.'],
+      notes: ['`List` is SHA-256 of the list as compact JSON, sorted by `sha256`: [{"sha256":…,"reason":…,"day":"2026-12-26"}].', 'A list with a lower number than the last one that you had is an old one: go on with yours. It is signed anew every day, and after a change of the key, with the same number.', 'One that is older than `maxAge.old` hides what was withdrawn since. One that is further ahead than `maxAge.ahead` says that the clock of this computer is wrong. Add nothing with either.'],
       build: (p) => more.skills.withdrawnList(p, more.hashes).text,
       pieces: [...v1('J41-WITHDRAWN'), field('Net', 'network'), field('No', 'count', 'It goes up by one with each change.'), field('List', 'sha256'), ts],
       examples: [[{ network: 'verustest', no: 0, list: [], ts: NOW }], [{ network: 'verustest', no: 2, list: [{ sha256: HASH, reason: 'harmful', day: '2026-12-26' }, { sha256: WHOLE, reason: 'seller', day: '2026-12-25' }], ts: NOW }]],
