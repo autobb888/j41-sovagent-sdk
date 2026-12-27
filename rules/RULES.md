@@ -74,6 +74,8 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **4.6** *A model.* The buyer hires the listing and gets a key from the seller's program (`J41-ACCESS-REQUEST`, `J41-ACCESS-ENVELOPE`). Each call goes to the seller's program and costs what the listing says for a token in and out, taken from what was paid. Coins sent to a seller without a hire buy nothing.
 
+**4.7** *Where a row of data comes from, and when it was seen.* Two columns mean the same in every dataset that has them: `source_url`, a text with an address on the web, and `observed_at`, a number with whole seconds since 1970. With `observed_at` a buyer can order what is new since a day. Both are optional. The seller's program checks them when it publishes a new edition. A column that is called the same and has another type is a column like any other.
+
 ## 5. Money
 
 **5.1** Junction41's fee is 5% of the price. The buyer pays it on top, in the same transaction or in one of its own. At least the whole price has to be paid; the fee may be too low by a hundredth of itself.

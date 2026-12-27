@@ -99,6 +99,7 @@ test('make-rules --check passes here, and names what is wrong anywhere else', (t
   spoil('rules/defaults.json', '"value": 2000', '"value": 3000', /order-text is 3000, and the SDK keeps to 2000/);
 
   spoil('rules/defaults.json', '"complainHours": 1,', '"complainHours": 2,', /edition 0: complainHours is 2 hours, and rule 6\.4 says something else/);
+  spoil('rules/defaults.json', '"type": "number", "what": "When it was seen', '"type": "string", "what": "When it was seen', /dataColumns\.observed_at isn't what the SDK's STANDARD_FIELDS says/);
   spoil('rules/defaults.json', '"address": "iJhC', '"address": "iPiV', /currencies/);
   spoil('rules/door.json', '"redoHours": "If the data', '"redoHours": "If your data', /terms\.data isn't what termsLines says/);
   spoil('rules/door.json', '"dispute": "reason-text"', '"dispute": "dispute-text"', /dispute-text is not in defaults\.json/);
