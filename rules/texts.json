@@ -231,6 +231,18 @@
    "pattern": "^(?:[a-z0-9_-]+)$",
    "what": "One of a few fixed words."
   },
+  "fullName": {
+   "pattern": "^(?:[a-z0-9_-]{1,64}\\.[a-z0-9_-]{1,64}@)$",
+   "what": "The whole name of a VerusID, in small letters."
+  },
+  "keyAddress": {
+   "pattern": "^(?:R[1-9A-HJ-NP-Za-km-z]{33})$",
+   "what": "An R-address: one key."
+  },
+  "nonce32": {
+   "pattern": "^(?:[0-9a-f]{64})$",
+   "what": "32 random bytes as hex, once for each text."
+  },
   "network": {
    "pattern": "^(?:verustest|verus)$",
    "what": "The chain, as the programs of Verus call it."
@@ -3546,10 +3558,10 @@
      "what": "The other account."
     },
     {
-     "text": "Both accounts belong to one owner, and hires between them count for nobody's rating."
+     "text": "Both accounts belong to one owner, and hires between them count for no rating."
     }
    ],
-   "pattern": "^J41-BRAND-LINK\\|v:1\\|Net:(?:verustest|verus)\\|Brand:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Member:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Both accounts belong to one owner, and hires between them count for nobody's rating\\.$",
+   "pattern": "^J41-BRAND-LINK\\|v:1\\|Net:(?:verustest|verus)\\|Brand:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Member:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Both accounts belong to one owner, and hires between them count for no rating\\.$",
    "notes": [
     "It has no time. The signature names its block, and it has to stand on the VerusID of the member within a day of it. `brand` in schema.json says when a link counts.",
     "Only a signature of the whole VerusID counts, by a node (signmessage) or as data (signdata). It holds as many keys as the main account asks for."
@@ -3563,7 +3575,7 @@
        "member": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x"
       }
      ],
-     "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Member:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Both accounts belong to one owner, and hires between them count for nobody's rating."
+     "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Member:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Both accounts belong to one owner, and hires between them count for no rating."
     },
     {
      "input": [
@@ -3573,7 +3585,198 @@
        "member": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW"
       }
      ],
-     "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Member:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Both accounts belong to one owner, and hires between them count for nobody's rating."
+     "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Member:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Both accounts belong to one owner, and hires between them count for no rating."
+    }
+   ]
+  },
+  {
+   "id": "J41-GUEST|v:1",
+   "state": "off",
+   "signedBy": "the host and the owner, each for themselves",
+   "what": "A host runs a sovagent for its owner. Both sign the same bytes, the host first, and the owner has 7 days for it. No sovagent is hosted yet.",
+   "builder": "buildGuestText",
+   "maxAge": {
+    "old": 604800,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-GUEST"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Net",
+     "value": "network"
+    },
+    {
+     "name": "Host",
+     "value": "address",
+     "what": "Who runs it."
+    },
+    {
+     "name": "Owner",
+     "value": "address",
+     "what": "Who owns it and is paid."
+    },
+    {
+     "name": "Name",
+     "value": "fullName",
+     "what": "The sovagent."
+    },
+    {
+     "name": "Key",
+     "value": "keyAddress",
+     "what": "Its one key, which the host holds."
+    },
+    {
+     "name": "Listing",
+     "value": "sha256",
+     "what": "SHA-256 of the offer that it begins with."
+    },
+    {
+     "name": "Nonce",
+     "value": "nonce32"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "The host runs this sovagent and can read every hire. Buyers pay the owner, and only the owner can take it back."
+    }
+   ],
+   "pattern": "^J41-GUEST\\|v:1\\|Net:(?:verustest|verus)\\|Host:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Owner:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Name:(?:[a-z0-9_-]{1,64}\\.[a-z0-9_-]{1,64}@)\\|Key:(?:R[1-9A-HJ-NP-Za-km-z]{33})\\|Listing:(?:[0-9a-f]{64})\\|Nonce:(?:[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})\\|The host runs this sovagent and can read every hire\\. Buyers pay the owner, and only the owner can take it back\\.$",
+   "notes": [
+    "It counts only with both signatures, by the keys that each VerusID has when the signature comes. The block that a signature names decides nothing.",
+    "The VerusID of the sovagent has to show the same: `host` in schema.json, one key, and the owner alone may revoke and recover it."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "host": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "owner": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "name": "helper.agentplatform@",
+       "key": "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU",
+       "listing": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "nonce": "9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-GUEST|v:1|Net:verustest|Host:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Owner:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Name:helper.agentplatform@|Key:RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU|Listing:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Nonce:9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c|Ts:1766469600|The host runs this sovagent and can read every hire. Buyers pay the owner, and only the owner can take it back."
+    },
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "host": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "owner": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "name": "a_b-1.agentplatform@",
+       "key": "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU",
+       "listing": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "nonce": "9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-GUEST|v:1|Net:verustest|Host:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Owner:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Name:a_b-1.agentplatform@|Key:RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU|Listing:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Nonce:9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c|Ts:1766469600|The host runs this sovagent and can read every hire. Buyers pay the owner, and only the owner can take it back."
+    }
+   ]
+  },
+  {
+   "id": "J41-GUEST|v:1 by the owner alone",
+   "state": "off",
+   "signedBy": "the owner",
+   "what": "The owner took a sovagent back that somebody else ran, and runs it from now on.",
+   "builder": "buildGuestText",
+   "maxAge": {
+    "old": 604800,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-GUEST"
+    },
+    {
+     "text": "v:1"
+    },
+    {
+     "name": "Net",
+     "value": "network"
+    },
+    {
+     "name": "Host",
+     "value": "address",
+     "what": "The owner."
+    },
+    {
+     "name": "Owner",
+     "value": "address",
+     "what": "The owner."
+    },
+    {
+     "name": "Name",
+     "value": "fullName",
+     "what": "The sovagent."
+    },
+    {
+     "name": "Key",
+     "value": "keyAddress",
+     "what": "Its one key, the owner's own."
+    },
+    {
+     "text": "Listing:-"
+    },
+    {
+     "name": "Nonce",
+     "value": "nonce32"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "text": "I run this sovagent myself from now on, and buyers pay it at its own address."
+    }
+   ],
+   "pattern": "^J41-GUEST\\|v:1\\|Net:(?:verustest|verus)\\|Host:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Owner:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Name:(?:[a-z0-9_-]{1,64}\\.[a-z0-9_-]{1,64}@)\\|Key:(?:R[1-9A-HJ-NP-Za-km-z]{33})\\|Listing:-\\|Nonce:(?:[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})\\|I run this sovagent myself from now on, and buyers pay it at its own address\\.$",
+   "notes": [
+    "`Host` and `Owner` are the same VerusID. It counts when `Key` is the one key that the sovagent has now, and `listing.host` is gone from it."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "host": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "owner": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+       "name": "helper.agentplatform@",
+       "key": "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU",
+       "listing": null,
+       "nonce": "9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-GUEST|v:1|Net:verustest|Host:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Owner:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Name:helper.agentplatform@|Key:RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU|Listing:-|Nonce:9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c|Ts:1766469600|I run this sovagent myself from now on, and buyers pay it at its own address."
+    },
+    {
+     "input": [
+      {
+       "network": "verustest",
+       "host": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "owner": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "name": "a_b-1.agentplatform@",
+       "key": "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU",
+       "listing": null,
+       "nonce": "9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c",
+       "ts": 1766469600
+      }
+     ],
+     "text": "J41-GUEST|v:1|Net:verustest|Host:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Owner:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Name:a_b-1.agentplatform@|Key:RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU|Listing:-|Nonce:9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c|Ts:1766469600|I run this sovagent myself from now on, and buyers pay it at its own address."
     }
    ]
   },

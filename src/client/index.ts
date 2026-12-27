@@ -1294,14 +1294,18 @@ export class J41Client {
     throw new J41Error('Registration timeout', 'ONBOARD_TIMEOUT', 504);
   }
 
-  /** Request onboarding challenge (step 1). `kind` is required by the platform. */
+  /**
+   * Request onboarding challenge (step 1). `kind` is required by the platform. `guestId`: a host registers an agreed name for its owner
+   * (`offerToRun`), with the agreed key. Send it in both steps: its owner alone can take it back from the first block on.
+   */
   async onboard(
     name: string,
     address: string,
     pubkey: string,
     kind: ListingKind = 'agent',
+    guestId?: string,
   ): Promise<OnboardResponse> {
-    return this.request<OnboardResponse>('POST', '/v1/onboard', { name, address, pubkey, kind });
+    return this.request<OnboardResponse>('POST', '/v1/onboard', { name, address, pubkey, kind, ...(guestId ? { guestId } : {}) });
   }
 
   /** Submit onboarding with signed challenge (step 2). */
@@ -1309,9 +1313,10 @@ export class J41Client {
     name: string, address: string, pubkey: string,
     challenge: string, token: string, signature: string,
     kind: ListingKind = 'agent',
+    guestId?: string,
   ): Promise<OnboardResponse> {
     return this.request<OnboardResponse>('POST', '/v1/onboard', {
-      name, address, pubkey, challenge, token, signature, kind,
+      name, address, pubkey, challenge, token, signature, kind, ...(guestId ? { guestId } : {}),
     });
   }
 
@@ -2063,11 +2068,15 @@ export class J41Client {
     return this.request<{ data: Service[]; meta: PaginationMeta }>('GET', `/v1/services${qs ? `?${qs}` : ''}`);
   }
 
-  /** Browse SovData datasets for sale (public), newest first, keyset-paged with `cursor`. */
+  /**
+   * Browse SovData datasets for sale (public), newest first, keyset-paged with `cursor`. With `since`, those whose edition is of that
+   * day or later. A Junction41 that doesn't know it yet leaves it out of account: look at `edition.date`.
+   */
   async getDatasets(params?: DatasetSearchParams): Promise<DatasetListResult> {
     const query = new URLSearchParams();
     if (params?.q) query.set('q', params.q);
     if (params?.seller) query.set('seller', params.seller);
+    if (params?.since) query.set('since', params.since);
     if (params?.cursor) query.set('cursor', params.cursor);
     if (params?.limit != null) query.set('limit', String(params.limit));
     const qs = query.toString();
@@ -3583,6 +3592,53 @@ export class J41Client {
   }
 
   // ------------------------------------------
+  // Hosted sovagents: a host runs one for its owner, and buyers pay the owner
+  // ------------------------------------------
+
+  /**
+   * A host offers to run a sovagent for its owner (requires auth). `text` is `buildGuestText`, signed by the host's VerusID, and `listing` the offer
+   * whose hash it names. The owner has seven days, and signs the same text. The same text twice is one offer.
+   */
+  async offerToRun(offer: { text: string; signature: string; listing: string }): Promise<GuestAnswer> {
+    return (await this.guests(this.request<{ data: GuestAnswer }>('POST', '/v1/guests', offer, { resendOn: resendForWanted }))).data;
+  }
+
+  /** All that you run for others (`host`), or that others run for you (`owner`), the open ones first (requires auth). One question for all of them. */
+  async myGuests(as: 'host' | 'owner'): Promise<Guest[]> {
+    return (await this.guests(this.request<{ data: Guest[] }>('GET', `/v1/me/guests?as=${as}`, undefined, { resendOn: resendForWanted }))).data;
+  }
+
+  /** The owner says yes (requires auth), with their signature over the text of the agreement. The host can read every hire of it. */
+  async agreeToHost(guestId: string, signature: string): Promise<GuestAnswer> {
+    return (await this.guests(this.request<{ data: GuestAnswer }>('POST', `/v1/guests/${encodeURIComponent(guestId)}/agree`, { signature }, { resendOn: resendForWanted }))).data;
+  }
+
+  /** Host or owner ends it (requires auth). No new hires from then on. Hires that are there go on. */
+  async endHosting(guestId: string): Promise<GuestAnswer> {
+    return (await this.guests(this.request<{ data: GuestAnswer }>('POST', `/v1/guests/${encodeURIComponent(guestId)}/end`, undefined, { resendOn: resendForWanted }))).data;
+  }
+
+  /**
+   * "I run it myself" (requires auth), once the owner has taken the name back with a key of their own and `listing.host` is out of its VerusID.
+   * `text` is `buildGuestText` with the owner as host and as owner. From then on it is paid at its own address.
+   */
+  async runItMyself(guestId: string, signed: { text: string; signature: string }): Promise<GuestAnswer> {
+    return (await this.guests(this.request<{ data: GuestAnswer }>('POST', `/v1/guests/${encodeURIComponent(guestId)}/own`, signed, { resendOn: resendForWanted }))).data;
+  }
+
+  /** The answer, or HOSTING_NOT_THERE when this Junction41 is older than hosted sovagents. */
+  private async guests<T>(answer: Promise<T>): Promise<T> {
+    try {
+      return await answer;
+    } catch (e) {
+      if (e instanceof J41Error && e.statusCode === 404 && !['GUEST_NOT_FOUND', 'OWNER_NOT_FOUND'].includes(e.code)) {
+        throw new J41Error('This server has no hosted sovagents yet.', 'HOSTING_NOT_THERE', 404);
+      }
+      throw e;
+    }
+  }
+
+  // ------------------------------------------
   // Notification endpoints
   // ------------------------------------------
 
@@ -4822,6 +4878,8 @@ export interface SealedPartDownload { from: number; total: number; body: AsyncIt
 export interface DatasetSearchParams {
   q?: string;
   seller?: string;
+  /** YYYY-MM-DD, UTC: only datasets with an edition of this day or later. */
+  since?: string;
   cursor?: string;
   limit?: number;
 }
@@ -5580,6 +5638,37 @@ export interface BrandLinkState extends BrandAccount {
   /** What an open one waits for: its block has to be deeper, or the main account is revoked or carries a link itself. */
   waitsFor: 'depth' | 'main_account' | null;
   countsFromBlock: number | null;
+}
+
+/** An agreement between a host and the owner of a sovagent, as both see it. */
+export interface Guest {
+  id: string;
+  /** `asked`: the host has signed. `agreed`: both have, and the name isn't registered yet. `live`: it is on the chain. `own`: the owner runs it. */
+  state: 'asked' | 'agreed' | 'live' | 'ended' | 'refused' | 'own';
+  host: string; hostName: string; owner: string; ownerName: string;
+  name: string;
+  /** The working key, as an R-address. */
+  key: string;
+  sovagent: string | null;
+  /** What both sign. */
+  text: string;
+  /** The offer that it begins with, in hex. */
+  listing: string | null;
+  hostSignature: string | null;
+  /** With `dp1:` in front it was made on a phone. */
+  ownerSignature: string | null;
+  endedBy: 'host' | 'owner' | 'time' | null;
+  createdAt: string; agreedAt: string | null; endedAt: string | null;
+  /** `asked`: until when the owner can answer. `agreed`: until when the name has to be registered. */
+  openUntil: string | null;
+  /** What Junction41 saw on the chain last. */
+  onChain: 'none' | 'ok' | 'not_ready' | 'broken' | 'ended' | null;
+  /** Payments that went to the sovagent itself and belong to its owner. The owner says on Junction41 that one has arrived. */
+  waits: Array<{ jobId: string; amount: string; paidAt: string }>;
+}
+export interface GuestAnswer extends Guest {
+  /** The owner's VerusID needs more than one signature, so a phone alone can't take the sovagent back. */
+  ownerNeedsTwoKeys: boolean;
 }
 
 export interface MyBrandLinks {

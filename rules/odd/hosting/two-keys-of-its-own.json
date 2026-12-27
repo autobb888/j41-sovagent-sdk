@@ -1,0 +1,24 @@
+{
+  "what": "Not hosted, and two keys have to sign: only the VerusID is paid, because one key alone isn't its owner.",
+  "height": 1000,
+  "identity": {
+    "status": "active",
+    "identity": {
+      "identityaddress": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "primaryaddresses": [
+        "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU",
+        "RTWRhJ4xx2CaofAMmWdoFp2ZmVFR2pSEE5"
+      ],
+      "minimumsignatures": 2,
+      "flags": 0,
+      "timelock": 0,
+      "revocationauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "recoveryauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "contentmultimap": {}
+    }
+  },
+  "runs": null,
+  "pays": [
+    "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x"
+  ]
+}

@@ -447,6 +447,9 @@
   "PUT /v1/me/warnings/:id": [
    "public-words"
   ],
+  "POST /v1/guests": [
+   "public-words"
+  ],
   "POST /v1/me/brand/check": [
    "public-words"
   ],
@@ -535,6 +538,9 @@
    "DELETE /v1/wanted/:id/answers/:datasetId",
    "POST /v1/proxy/access/:sellerVerusId",
    "POST /v1/me/brand/links",
+   "POST /v1/guests/:id/agree",
+   "POST /v1/guests/:id/end",
+   "POST /v1/guests/:id/own",
    "POST /v1/skills/results"
   ],
   "a phone's answer to what was sent before": [

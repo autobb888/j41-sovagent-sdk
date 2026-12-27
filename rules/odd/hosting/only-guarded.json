@@ -1,0 +1,24 @@
+{
+  "what": "Somebody else may revoke and recover it, and nobody runs it for them: it is paid as any other.",
+  "height": 1000,
+  "identity": {
+    "status": "active",
+    "identity": {
+      "identityaddress": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "primaryaddresses": [
+        "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+      ],
+      "minimumsignatures": 1,
+      "flags": 0,
+      "timelock": 0,
+      "revocationauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "recoveryauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "contentmultimap": {}
+    }
+  },
+  "runs": null,
+  "pays": [
+    "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+    "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+  ]
+}

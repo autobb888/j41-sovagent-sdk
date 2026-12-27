@@ -1,0 +1,30 @@
+{
+  "what": "An unknown field is kept, and nobody acts on it.",
+  "height": 1000,
+  "identity": {
+    "status": "active",
+    "identity": {
+      "identityaddress": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "primaryaddresses": [
+        "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+      ],
+      "minimumsignatures": 1,
+      "flags": 0,
+      "timelock": 0,
+      "revocationauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "recoveryauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "contentmultimap": {
+        "iAPYrqnEYExHb61vq1ChXeSydTnTd5DgDz": [
+          "7b2276223a312c22686f7374223a226947375a534367396b75566d547768434732343976567a743159794e6b4d34717157222c22706179546f223a226947375a534367396b75566d547768434732343976567a743159794e6b4d34717157227d"
+        ]
+      }
+    }
+  },
+  "runs": {
+    "host": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+    "owner": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z"
+  },
+  "pays": [
+    "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z"
+  ]
+}

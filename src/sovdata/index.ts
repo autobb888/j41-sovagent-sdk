@@ -17,6 +17,7 @@ export * from './wallet-answer.js';
 export * from './hashes.js';
 export * from './canonical.js';
 export * from './question.js';
+export * from './standard-fields.js';
 export * from './mmr.js';
 export * from './row-proof.js';
 export * from './price.js';

@@ -1,0 +1,24 @@
+{
+  "what": "Nobody else runs it: it is paid at its own addresses.",
+  "height": 1000,
+  "identity": {
+    "status": "active",
+    "identity": {
+      "identityaddress": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "primaryaddresses": [
+        "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+      ],
+      "minimumsignatures": 1,
+      "flags": 0,
+      "timelock": 0,
+      "revocationauthority": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "recoveryauthority": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "contentmultimap": {}
+    }
+  },
+  "runs": null,
+  "pays": [
+    "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+    "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+  ]
+}

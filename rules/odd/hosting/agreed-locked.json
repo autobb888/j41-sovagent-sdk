@@ -1,0 +1,49 @@
+{
+  "what": "The sovagent is locked.",
+  "height": 1000,
+  "identity": {
+    "status": "active",
+    "identity": {
+      "identityaddress": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "primaryaddresses": [
+        "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+      ],
+      "minimumsignatures": 1,
+      "flags": 2,
+      "timelock": 1000000,
+      "revocationauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "recoveryauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "contentmultimap": {
+        "iAPYrqnEYExHb61vq1ChXeSydTnTd5DgDz": [
+          "7b2276223a312c22686f7374223a226947375a534367396b75566d547768434732343976567a743159794e6b4d34717157227d"
+        ]
+      }
+    }
+  },
+  "agreement": {
+    "host": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+    "owner": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+    "key": "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+  },
+  "owner": {
+    "status": "active",
+    "identity": {
+      "identityaddress": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "primaryaddresses": [
+        "RC75qdig8cj5ydj7cwJWksWmZAaGtWt6L7"
+      ],
+      "minimumsignatures": 1,
+      "flags": 0,
+      "timelock": 0,
+      "revocationauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "recoveryauthority": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z",
+      "contentmultimap": {}
+    }
+  },
+  "runs": {
+    "host": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+    "owner": "iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z"
+  },
+  "fault": "state",
+  "pays": []
+}

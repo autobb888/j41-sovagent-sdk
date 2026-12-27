@@ -42,6 +42,7 @@ export type { BalanceResponse, PaymentAddressResponse, VerifyPaymentResponse, Cu
 export type { TrustScore, TrustDetail, TrustHistory } from './client/index.js';
 export type { Bounty, BountyApplication, PostBountyData, BountySearchParams } from './client/index.js';
 export type { PostWantedData, WantedSearchParams, WantedListResult, WantedCardView, MyWantedCardView, WantedCardPage, WantedYou, WantedAnsweredWebhookData } from './client/index.js';
+export type { Guest, GuestAnswer } from './client/index.js';
 export type { BrandAccount, BrandCard, BrandCheck, BrandCheckRequest, BrandLinkEffect, BrandLinkOffer, BrandLinkState, BrandPage, BrandPageParams, MyBrandLinks } from './client/index.js';
 export type { SkillSearchParams, SkillView, SkillPage, SkillEdition, SkillFile, SkillResult, SellerWarning } from './client/index.js';
 export type { PackOrder, PackOrderParams, PackOrderState, PackOrderWebhookData, PackPlacement, PackPlacementPage } from './client/index.js';
@@ -394,6 +395,13 @@ export type {
   BrandChecked, BrandEnded, BrandLink, BrandLinkForm, BrandNetwork, BrandProfile, BrandValue, DeadLink, EndedLinks, LinkTime, MemberLinks, NoLink, PlacedValue,
 } from './brands/index.js';
 export { brandCheckedSigned, brandLinkSigned, signBrandLink } from './signing/brand-link.js';
+
+// Hosted sovagents: somebody else runs one for its owner. Who runs it, who is paid, whether it still is what both signed, and that text.
+export {
+  GuestError, authorityFault, buildGuestText, guestFault, guestFits, isLockedAt, isRevokedOnChain, payAddressesOf, readGuestText, readListingHost, readRunner, writeListingHost,
+} from './guests/index.js';
+export type { ChainIdentity, GuestAgreement, GuestFault, GuestNetwork, GuestText, ListingHost, ListingHostRead, Runner } from './guests/index.js';
+export { guestSigned } from './signing/guest.js';
 
 // The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
 export { READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type SovguardFor, type WhoCanRead } from './readers/index.js';

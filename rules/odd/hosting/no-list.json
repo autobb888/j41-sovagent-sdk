@@ -1,0 +1,26 @@
+{
+  "what": "The key is there with an empty list: that is nothing.",
+  "height": 1000,
+  "identity": {
+    "status": "active",
+    "identity": {
+      "identityaddress": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "primaryaddresses": [
+        "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+      ],
+      "minimumsignatures": 1,
+      "flags": 0,
+      "timelock": 0,
+      "revocationauthority": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "recoveryauthority": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+      "contentmultimap": {
+        "iAPYrqnEYExHb61vq1ChXeSydTnTd5DgDz": []
+      }
+    }
+  },
+  "runs": null,
+  "pays": [
+    "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+    "RKjCmMgLwXq4Vcpy4C2jeqMZkMW3uynVuU"
+  ]
+}

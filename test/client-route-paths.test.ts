@@ -112,10 +112,11 @@ test('getDatasets with no params sends no query string', async () => {
 test('getDatasets query carries each parameter, encoded', async () => {
   let raw = '';
   globalThis.fetch = (async (url: string) => { raw = url; return new Response(JSON.stringify({ data: [], nextCursor: null }), { status: 200, headers: { 'content-type': 'application/json' } }); }) as any;
-  await client().getDatasets({ q: 'a b', seller: 'seller@', cursor: 'c_1-x', limit: 25 });
+  await client().getDatasets({ q: 'a b', seller: 'seller@', since: '2026-12-26', cursor: 'c_1-x', limit: 25 });
   const u = new URL(raw);
   assert.equal(u.searchParams.get('q'), 'a b');
   assert.equal(u.searchParams.get('seller'), 'seller@');
+  assert.equal(u.searchParams.get('since'), '2026-12-26');
   assert.equal(u.searchParams.get('cursor'), 'c_1-x');
   assert.equal(u.searchParams.get('limit'), '25');
 });

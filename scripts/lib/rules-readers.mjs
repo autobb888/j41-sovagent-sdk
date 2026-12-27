@@ -45,6 +45,7 @@ const WORDS = {
   'PUT /v1/me/services/:id': ['public-words'],
   'PUT /v1/me/data-policy': ['public-words'],
   'PUT /v1/me/warnings/:id': ['public-words'],
+  'POST /v1/guests': ['public-words'],
   'POST /v1/me/brand/check': ['public-words'],
   'POST /v1/me/authenticity/statements/message': ['public-words'],
   'POST /v1/me/authenticity/statements': ['public-words'],
@@ -68,6 +69,7 @@ const NO_WORDS = {
     'POST /v1/jobs/:id/dispute/rework-accept', 'POST /v1/jobs/:id/dispute/rework-decline', 'POST /v1/jobs/:id/dispute/withdraw', 'POST /v1/jobs/:id/dispute/refund-txid', 'POST /v1/jobs/:id/keys-lost',
     'POST /v1/jobs/:id/deletion-attestation', 'POST /v1/datasets/sales', 'POST /v1/datasets/sales/:seller/:sale/keyreq', 'DELETE /v1/jobs/:id/sealed/:deliveryNo', 'POST /v1/jobs/:id/seal',
     'DELETE /v1/bounties/:id', 'POST /v1/wanted/:id/me-too', 'DELETE /v1/wanted/:id/me-too', 'POST /v1/wanted/:id/answers', 'DELETE /v1/wanted/:id/answers/:datasetId', 'POST /v1/proxy/access/:sellerVerusId', 'POST /v1/me/brand/links',
+    'POST /v1/guests/:id/agree', 'POST /v1/guests/:id/end', 'POST /v1/guests/:id/own',
     'POST /v1/skills/results',
   ],
   "a phone's answer to what was sent before": [

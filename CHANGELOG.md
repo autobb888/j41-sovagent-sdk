@@ -21,12 +21,23 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `scripts/export-readers.mjs` hands the folder to the website.
 - `rules/door.json`: the states, reasons, codes, events, numbers and lines of the calls with which a program on your own computer buys through
   j41-dispatcher, and the codes and numbers of the chat on a seller's own website. The dispatcher reads its own words from a copy of it.
+- `STANDARD_FIELDS`, two columns that mean the same in every dataset: `source_url`, an address on the web, and `observed_at`, whole seconds since 1970.
+  `standardFieldProblem` checks a value for a new edition, and `firstSecondOf('2026-12-26')` is what to ask `observed_at` for. In `rules/` they stand in
+  `defaults.json` under `dataColumns` (rule 4.7). `getDatasets({ since })` asks for datasets with an edition of that day or later.
 - Builders for the texts that only the programs themselves had: `buildChatMessage`, `buildComputeAttachMessage`, `buildDataOpenMessage`,
   `buildShieldedPayMessage`, `buildStatusMessage`, `buildCompleteAndReviewMessage`, `buildAccessRequestMessage`, `buildAccessEnvelopeMessage`.
 - `identitySigned`, one answer to "has this VerusID signed this text?": the right VerusID, as many of its keys as it asks for, not revoked,
   and keys that were looked up in the last ten minutes, or for what stands on the chain the keys at that block. It takes one signature of the
   whole VerusID (by a node, or `dp1:` with a phone), or a list of single keys where the text allows one. Only an i-address says who it is: with a name it
   answers `WRONG_IDENTITY`. `keysOfAnswer` makes its keys out of the answer of `getIdentityKeys`. `rules/signatures.json` has examples with their one right answer, for other programs to be tested with.
+- `src/guests`, sovagents that a host runs for their owner. No sovagent is hosted yet. `readRunner` says who runs a sovagent and who
+  owns it, `payAddressesOf` which addresses count as paying it: ask that in place of "is it one of the seller's own addresses". `guestFault` and `guestFits` say
+  whether a VerusID still is what host and owner signed, `authorityFault` whether a VerusID may be somebody's right to revoke and recover. `buildGuestText`,
+  `readGuestText` and `guestSigned` are for the text itself (`J41-GUEST|v:1`), `writeListingHost` and `readListingHost` for the value on chain.
+  `rules/odd/hosting/` has the examples, and part 19 of `RULES.md` the rules. `scripts/export-guests.mjs` hands the folder to the backend.
+- `offerToRun`, `myGuests`, `agreeToHost`, `endHosting` and `runItMyself`: the calls of host and owner, and `guestId` as the last value of `onboard` and
+  `onboardWithSignature`, with which a host registers the agreed name. They answer `HOSTING_NOT_THERE` on a server that is older, and
+  `HOSTING_OFF` while it isn't open; `GET /v1/version` then has no `guests.v1` among its features.
 - `src/offers`, the form in which a seller will write one listing on chain (`listing.offer`), and what they promise in it: how much money
   comes back, how long a buyer can complain, how often the work can be sent back. `readOffer` and `writeOffer` (what isn't understood is
   refused, with the name of the field; an unknown field is kept), `offerHash` for what a buyer signs, `addUp` for what of all their values
@@ -55,7 +66,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - The order of a sealed hire says what its terms are made of with `form` in `buildHireLine`: `J41-JOB|v:3`. Without `form` it is `v:2`, byte for byte as before.
 - Packs, some of a sovagent's work at one price: `packs` in `ServiceInput`, written to the listing and read from it, `readPacks` for what of
   them can be sold and `packsProblem` for why not, and the two texts that a seller signs about one, `J41-PACK-OFFER|v:1` and `J41-USED|v:1`
-  (`buildPackOffer`, `readPackOffer`, `buildPackUsed`, `readPackUsed`). Before, `packs` of a listing on the VerusID was only carried along. The rules are in part 15 of
+  (`buildPackOffer`, `readPackOffer`, `buildPackUsed`, `readPackUsed`). Before, `packs` of a listing on the VerusID was only carried along. The rules are in part 16 of
   `rules/RULES.md`. Junction41 sells no packs yet: it says so with `orders.v1` in `features` when it does. `scripts/export-packs.mjs` hands the files to other programs.
   In the client, for the seller's program: `getOrder`, `listMyOrders`, `getPackOfferText`, `signPackOffer`, `readyOrder`, `unlockOrder`, `getUsedText`, `signUsed`,
   and for its websites `listMyPlacements`, `addPlacement`, `changePlacement`, `getPlacement`. Where a server has none of it they say `PACKS_NOT_THERE`.

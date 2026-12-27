@@ -29,7 +29,7 @@ test('the four keys add up on the chain, and nothing writes them yet', () => {
 
 test('the text names the network and both accounts, and never an account with itself', () => {
   assert.equal(buildBrandLinkText({ network: 'verustest', brand: MAIN, member: MEMBER }),
-    `J41-BRAND-LINK|v:1|Net:verustest|Brand:${MAIN}|Member:${MEMBER}|Both accounts belong to one owner, and hires between them count for nobody's rating.`);
+    `J41-BRAND-LINK|v:1|Net:verustest|Brand:${MAIN}|Member:${MEMBER}|Both accounts belong to one owner, and hires between them count for no rating.`);
   for (const [field, wrong] of [['network', { network: 'test' }], ['brand', { brand: 'main@' }], ['member', { member: 'i1' }], ['member', { member: MAIN }]] as const) {
     assert.throws(() => buildBrandLinkText({ network: 'verustest', brand: MAIN, member: MEMBER, ...wrong } as never), (e: BrandError) => e instanceof BrandError && e.field === field);
   }
