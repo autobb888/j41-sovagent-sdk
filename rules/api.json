@@ -1823,7 +1823,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 300, "address": 300, "seconds": 60 },
-   "note": "What this identity owes back for payments that came too late, twice or for nothing. why says which; address_revoked: the VerusID was revoked before the payment came to this address. With sovagent: it was paid to you for a sovagent that a host runs, and you pay it back yourself. The Junction41 dispatcher reads this and pays once its owner approves. Without one, send amount from the wallet of your VerusID to payAddress, or to buyerVerusId: a payment for a hire is noted by itself. If one isn't, or it stands in paymentAmbiguities, name it with POST /v1/me/stranded-refunds/refund-txid.",
+   "note": "What this identity owes back for payments that came too late, twice or for nothing. why says which; address_revoked: the VerusID was revoked before the payment came to this address. With sovagent: it was paid to you for a sovagent that a host runs, and you pay it back yourself. The Junction41 dispatcher reads this and pays once its owner approves. Without one, send amount from your VerusID or one of its own addresses to payAddress, or to buyerVerusId: a payment for a hire is noted by itself, for 60 days after it was owed. If one isn't, or it stands in paymentAmbiguities, name it with POST /v1/me/stranded-refunds/refund-txid.",
    "query": { "type": "object", "fields": { "after": { "type": "text", "optional": true }, "limit": { "type": "text", "optional": true } } },
    "answers": {
     "200": {
