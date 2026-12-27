@@ -268,7 +268,7 @@ A skill is a folder with instructions for an AI program. Whoever sells one has a
 
 ## 17. Reporting
 
-**17.1** Whoever is signed in can report a listing, a skill or a brand to Junction41 with one of four reasons: `unlawful`, `private_person`, `advertising`, `dishonest`. There is one report for each person and thing, the latest one counts, and 10 reports a day. Cards of wanted data have their own (14.9).
+**17.1** Whoever is signed in can report a listing, a skill, a seller or a brand to Junction41 with one of four reasons: `unlawful`, `private_person`, `advertising`, `dishonest`. There is one report for each person and thing, the latest one counts, and 10 reports a day. Cards of wanted data have their own (14.9).
 
 **17.2** The people who run Junction41 read how many reports there are, and not who made them. A report alone hides nothing, and nobody else learns of it. It is deleted after 90 days. They can hide a listing or a skill: then nobody finds it or hires it any more, and its seller is told why. Hires that have begun go on.
 
