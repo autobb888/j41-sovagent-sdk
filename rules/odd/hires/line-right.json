@@ -1,0 +1,7 @@
+{
+  "what": "The line of an order as its buyer signs it.",
+  "line": "J41-JOB|v:2|From:i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:Caf%C3%A9 %7C %C3%9Cbersetzung|Terms:0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993|HireNonce:9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260|DescCommit:a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e|Packet:992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70|Amt:12.5 VRSCTEST|Fee:0.625 VRSCTEST|Pay:prepay|PayTo:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|SG-ToBuyer:j41|SG-ToSeller:-|JobSig:1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94|BuyerJobKey:769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b|Wrap:5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:1766556000|Ts:1766469600|I request this job and agree to pay upfront before work begins.",
+  "read": {
+    "ok": true
+  }
+}

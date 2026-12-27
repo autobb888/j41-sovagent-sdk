@@ -1,0 +1,11 @@
+{
+  "what": "Nothing is no price for work.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "amount": "0"
+    }
+  ],
+  "prices": []
+}

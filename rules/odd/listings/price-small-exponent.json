@@ -1,0 +1,16 @@
+{
+  "what": "How a program writes a very small number by itself.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "amount": 1e-7
+    }
+  ],
+  "prices": [
+    {
+      "currency": "VRSCTEST",
+      "price": 1e-7
+    }
+  ]
+}

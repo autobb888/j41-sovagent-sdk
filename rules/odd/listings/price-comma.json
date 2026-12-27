@@ -1,0 +1,11 @@
+{
+  "what": "A comma for the point is no price: some programs would read 1.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "amount": "1,5"
+    }
+  ],
+  "prices": []
+}

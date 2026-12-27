@@ -1,0 +1,7 @@
+{
+  "what": "`n` stands twice.",
+  "order": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"hireNonce\":\"9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260\",\"intakeKey\":\"b573036d31fabdb847af643ad79b112577b25e5bfb37ae987f451bddcdb6407c\"},\"n\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"n\":\"F01P9ey63ssVoUAPq-RqLCdMB56ul-GJ\",\"c\":\"nZSNmD3oOlFAXk-Ooec0KlIGczWr2GLDPzuviO9xF8bEuljaGOStTvoxb3bCeSkiOAB6U2xCoOnpGGN6MrxgSdiwLSINkmsBOPI3zvLWE5eUb61r-siLYoZZSPw6WfcqCKCzZCmd7C7JLMMsN3Zc19EGqv7m7buDJ2BE-B56UH6gB5uEdppgqq6zl6kMMliw-7qYffpcReKeMZ9VlOyQChuMyRMeufBqH2ozsS0seIvjRIdnU3iwOIWWdGtNOpDxTVH5YMHVoD02YwAfjDLK59AV5jntdk-TtbrzScjocMJO3afHfrXdER-9xTwCbysuvKnPH8MP1-tTD8L7HZ3aiDRUtlipOX5O-V07a89i2ZI\"}",
+  "read": {
+    "refused": "HIRE_PACKET_FORM"
+  }
+}

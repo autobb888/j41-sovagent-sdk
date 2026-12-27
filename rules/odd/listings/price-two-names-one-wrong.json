@@ -1,0 +1,12 @@
+{
+  "what": "`price` is wrong, and `amount` doesn't step in for it.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "price": "x",
+      "amount": "1"
+    }
+  ],
+  "prices": []
+}

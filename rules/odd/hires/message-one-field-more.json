@@ -1,0 +1,7 @@
+{
+  "what": "A field that nobody knows.",
+  "message": "{\"h\":{\"v\":2,\"suite\":\"j41-seal-v2\",\"jobRef\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"sender\":\"buyer\",\"device\":\"6H5LhDb7f4N0\",\"seq\":0,\"lastSeen\":[],\"prev\":\"dd0741b528edb50250d486510f76dfcba76ac1c949539203fab1287db8e8ef81\",\"commit\":\"274c8f2efba08788c26e78928577c6a2d2235284c364473b10a8a3c9088837b3\",\"kind\":\"chat\",\"ts\":1766469800},\"n\":\"e7jGcF0KNCCZ5Wbew0lrugkBA_ANQuu5\",\"c\":\"StdB49OQysYRdSRRT4ELdVMrUWBwNX1JvyWe2w4yFunZfv4OBpuMUVzRKT7vaDu4VL8_oE9UrsP3uRWYOlZ6fjfRKzYoSY7k2EoNq5_a5RiyXZhYXMISgtvkbE16HFjKfvDW6StOZH8nNRn9wtzLdFvzPCzj0QwRlHCiU5FPKy1DTqKqXoCLMFMi6K5neB_o5Q8LiV7i-h77ULaD9W8ql8YONDRdeR3HgrY95nhafA7TGCG_B-QWmcYQm43RcTGFe5_E10ppHYYjLuqiOhflV-bSLOoLfkJlUBkDgtZImIX-7KgXih-p7ajS0jMtuFLfiXS8KYS3GoDrQtIeugxOIgDiwKbHv8-a3eShJPd201E\",\"s\":\"p4AekiSL2SVDf6O0fcSy6WJMei_jfibDJ5r3keh7kN8CjVZYpVIVVHU4PVQUkXXnMzPYZWSUa5iwb-dFTAF2BQ\",\"x\":1}",
+  "read": {
+    "refused": "HIRE_FRAME_FORM"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "what": "Less than nothing is no price.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "amount": "-1"
+    }
+  ],
+  "prices": []
+}

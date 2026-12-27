@@ -1,0 +1,16 @@
+{
+  "what": "A second spelling of the same number.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "amount": "0.50"
+    }
+  ],
+  "prices": [
+    {
+      "currency": "VRSCTEST",
+      "price": 0.5
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "what": "A price that can't be read is left out. The other one counts.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "tBTC.vETH",
+      "amount": "x"
+    },
+    {
+      "currency": "VRSCTEST",
+      "amount": "1"
+    }
+  ],
+  "prices": [
+    {
+      "currency": "VRSCTEST",
+      "price": 1
+    }
+  ]
+}
