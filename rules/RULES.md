@@ -132,6 +132,8 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **7.12** The seller reads which hire a warning is about and what makes it go, and can put one sentence of up to 280 characters beside it. Everybody can read that sentence, so it names no VerusID, no address, no transaction and no hire. Hires between accounts of one owner make no warning, nor do buyers who always complain and are hardly ever right. A complaint that nobody answered never counts against its buyer. Nothing from before the day on which this rule went live counts.
 
+**7.13** Four more warnings stand beside an account itself, a buyer's too: it owes a refund and can't be hired until that is paid, for as long as that is so; Junction41's rating has found a pattern, for as long as it finds it; Junction41 took down a listing or a skill of it because it breaks the law or doesn't say honestly what it is, for 90 days or until it is shown again; at least 5 times a complaint of it was decided by somebody other than the seller, and less than a quarter of its complaints were right, up to 90 days after the last wrong one. Only Junction41's own check of the data makes a complaint wrong. A seller's no never does, and a report never makes a warning. Everybody can ask for the warnings of any accounts (`GET /v1/warnings`). They decide as little as those in 7.10.
+
 ## 8. Where the seller says nothing
 
 **8.1** A seller who names no share promises no money back, also when nothing is delivered. What comes back is what both agree on. The buyer should read that before they pay.
