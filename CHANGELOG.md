@@ -106,7 +106,9 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - Skills through the client: `getSkills`, `getSkill` (every file, what it needs, what others found in it), `getSkillEdition`, `getWithdrawnSkills` (the signed list
   that a program asks for before it adds one) and `postSkillResult`. A Junction41 that is older than the skills answers `SKILLS_NOT_THERE`. `skill` is a fifth
   kind of listing for `onboard` and `register`.
-- `report(kind, id, reason)` reports a listing, a skill or a brand to Junction41.
+- `report(kind, id, reason)` reports a listing, a skill, a seller or a brand to Junction41.
+- `selectBountyClaimants` takes `listings`, what you read of each winner's listing: if one changed since, nobody is awarded. The types know what
+  Junction41 answers more: `warning`, `packs` and `soldOn` of a listing, `kind` of a sale, `lineIsOld` of a website with packs, `signatureScheme` of a skill's result.
 - Skills can be listed and sold: `validateCatalog` reads a catalog of version 2, whose entries can be packages (`kind: 'package'` with `format`, `licence`, `needs`,
   `filesSha256`, and a price for the whole or `free: true`). It needs `checkNeeds` of `sovskills` in its `deps` for them; without it, a package is refused. In
   version 2 an entry of another kind and a field that this version doesn't know are passed over and named in `passedOver`. Version 1 reads as before. An offer
