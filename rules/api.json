@@ -9889,7 +9889,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "The whole list, signed by agentplatform@ (J41-WITHDRAWN in texts.json). Fetch it once a day and before a skill is added, check it with the keys of today, and never go back to a lower no.",
+   "note": "The whole list, signed by agentplatform@ (J41-WITHDRAWN in texts.json). Fetch it once a day and before a skill is added, check it with the keys of today, never go back to a lower no, and take none whose Ts is older than three days: it is signed anew every day.",
    "answers": {
     "200": {
      "type": "object",
