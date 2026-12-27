@@ -18,7 +18,13 @@ export interface RefusedWinner { applicantId: string; applicant: string; code: s
 export interface BountyOrders { line: string | null; winners: BountyWinner[]; refused: RefusedWinner[] }
 
 /** What the award came to. `refused`: who was signed for and couldn't be hired any more when it arrived. The others are hired. */
-export interface AwardResult { bountyId: string; status: string; jobsCreated: string[]; totalCost: number; refused?: RefusedWinner[] }
+export interface AwardResult {
+  bountyId: string; status: string; jobsCreated: string[];
+  /** What the winners get, all together. Junction41's part comes on top: `feeEach` for each of them, and both for all is `totalWithFees`. An older server names only the first. */
+  totalCost: number; feeEach?: number; totalWithFees?: number;
+  /** Who fell out after the signature: their place in the bounty is gone, and they can be hired directly. */
+  refused?: RefusedWinner[];
+}
 
 /** What the award needs of a bounty (GET /v1/bounties/:id). `applications`: whom the poster chose from. */
 export interface AwardedBounty {
