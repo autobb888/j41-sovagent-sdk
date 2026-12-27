@@ -18,7 +18,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - Two more kinds of odd data in `rules/odd/`, for other programs to be tested with: `listings/` (prices and lengths in the older form of a listing) and `hires/` (messages, orders
   and signed lines of a sealed hire that are written in another way than the one).
 - `whoCanRead(kind, { sovguard })` and `rules/readers.json`: who can read what a person writes or uploads, in words, one entry for each thing that people do
-  (a hire, a sealed hire, a bounty, buying data, a review and so on): the one line, what stands behind it, what Junction41 can read and what it can't, who
+  (a hire, a sealed hire, a bounty, buying data or a skill, a review and so on): the one line, what stands behind it, what Junction41 can read and what it can't, who
   else can, and when it goes. `make-rules.mjs --check` holds the addresses of Junction41 against it: a new one that takes something needs an entry.
   `scripts/export-readers.mjs` hands the folder to the website.
 - `rules/door.json`: the states, reasons, codes, events, reviews, settings, numbers and lines of the calls with which a program on your own computer buys through
