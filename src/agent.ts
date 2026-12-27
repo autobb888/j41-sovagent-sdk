@@ -2509,8 +2509,8 @@ export class J41Agent extends EventEmitter {
     if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     await this.login();
     const bounty = await this._client.getBounty(bountyId);
-    const now = Math.floor(Date.now() / 1000);
     if (bounty.line === undefined) { // an older Junction41
+      const now = Math.floor(Date.now() / 1000);
       const chosen = (bounty.applications ?? []).filter((one) => applicantIds.includes(one.id));
       if (!chosen.length || chosen.length !== applicantIds.length) throw new J41Error('One of the chosen applications isn\'t there. Nothing was signed.', 'INVALID_APPLICANTS', 400);
       const signature = await this._signMessageBuilt(buildBountyAwardMessage(bountyId, chosen.map((one) => one.applicant_verus_id), now));
@@ -2518,7 +2518,7 @@ export class J41Agent extends EventEmitter {
     }
     const facts = checkedBountyOrders(await this._client.getBountyOrders(bountyId, applicantIds), applicantIds);
     if (opts.look && !(await opts.look(facts))) return null;
-    const { orders, before } = newAward({ from: await this.ownIAddressForSigning(), bounty: { ...bounty, applications: bounty.applications ?? [] }, facts, sovguardToBuyer: opts.sovguardEnabled === true ? 'j41' : null, now });
+    const { orders, before } = newAward({ from: await this.ownIAddressForSigning(), bounty: { ...bounty, applications: bounty.applications ?? [] }, facts, sovguardToBuyer: opts.sovguardEnabled === true ? 'j41' : null, now: Math.floor(Date.now() / 1000) });
     const signed: Array<{ applicantId: string; line: string; signature: string }> = [];
     for (const { applicantId, line } of orders) signed.push({ applicantId, line, signature: await this._signMessageBuilt(line) });
     const done = await this._client.selectBountyClaimants(bountyId, {
