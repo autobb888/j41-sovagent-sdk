@@ -106,6 +106,7 @@ export { IdentityWriteError } from './identity/carried.js';
 
 // Transaction builder
 export { buildPayment, buildMultiPayment, selectUtxos, wifToAddress, wifToPubkey, buildP2IDScript, isIAddress, type PaymentParams, type MultiPaymentParams, type MultiPaymentResult, type PaymentOutput, type Outpoint } from './tx/payment.js';
+export { isPlainCoin, coinsLeftAlone, type CoinsLeftAlone } from './tx/coins.js';
 
 // Safety — canary tokens + communication policy
 export { generateCanary, checkForCanaryLeak, protectSystemPrompt, type CanaryConfig } from './safety/canary.js';

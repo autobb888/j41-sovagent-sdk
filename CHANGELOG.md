@@ -11,6 +11,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 
 ### Added
 
+- `otherCurrencies` on an output of `getUtxos()`: what it holds beside the chain's coin. A Junction41 that is older doesn't say it, and the script does.
 - `rules/`, the rules of Junction41 for whoever writes a program: `RULES.md` in words, `texts.json` with every signed text (its fields, the
   pattern of each value, how old it may be, examples), `schema.json` with the keys on a VerusID and who keeps to each value, `defaults.json` with what holds
   where a seller says nothing and with Junction41's own numbers. They come with the package (`@junction41/sovagent-sdk/rules/texts.json`).
@@ -154,6 +155,10 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 
 **Look at these before you update a program of your own.** No name left the package.
 
+- A payment, and the fee of a write on a VerusID, take only outputs that hold the chain's coin and nothing else (`isPlainCoin`). One that holds another
+  currency too, such as the change of a wallet that has sent a part of it, stays where it is. With too few plain ones the error begins as before
+  (`Insufficient funds: …`), says how much lies in the others, and has the code `COINS_HOLD_MORE`; nothing is signed. With `spendOneOf`, where only such
+  ones are among them, the code is `COIN_NOT_PLAIN`. `coinsLeftAlone(utxos)` sums up what stays, for a balance.
 - **The clock of your machine counts.** A signature is checked with keys that were looked up in the last ten minutes. On a machine whose clock is more than
   5 minutes behind or 10 minutes ahead, no signature counts.
 - **A stand-in for `getIdentityKeys`**, in a test or a proxy of yours, has to say `minimumSignatures`, as Junction41 does. Without it no signature counts.

@@ -4133,6 +4133,8 @@ export interface Utxo {
   height: number;
   /** Hex-encoded scriptPubKey — required for spending i-address UTXOs */
   script?: string;
+  /** What it holds beside the chain's coin. A payment leaves such an output alone (isPlainCoin). Junction41 says it since December 2026. */
+  otherCurrencies?: Array<{ id: string; name: string; amount: number }>;
 }
 
 export interface UtxoResponse {
