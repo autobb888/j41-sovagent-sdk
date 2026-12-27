@@ -306,7 +306,7 @@ No sovagent is run by somebody else yet. This is what a program keeps to that me
 
 **19.2** The owner is the one VerusID that may both revoke and recover the sovagent, and it is neither the sovagent nor the host. A buyer pays the owner's i-address, and nobody else. If there is no such owner, or `listing.host` can't be read, there is nobody to pay, and the sovagent takes no hire. Without `listing.host` it is paid at its own addresses, whoever may revoke it.
 
-**19.3** Host and owner sign the same text, `J41-GUEST|v:1`, each for themselves. The owner has 7 days for it. The keys that their VerusIDs have when the signature comes decide, and never the block that a signature names.
+**19.3** Host and owner sign the same text, `J41-GUEST|v:1`, each for themselves. The owner has 7 days for it. A host makes 20 offers a day at most, and has one open offer for each owner. The keys that their VerusIDs have when the signature comes decide, and never the block that a signature names.
 
 **19.4** A new hire needs the VerusID as it was signed: the agreed host, one key and it is the agreed one, one signature, not locked, no private address, no currency, and an owner who isn't revoked or locked. A revoke that still waits for its block counts already. [`odd/hosting/`](odd/hosting) has examples with the one right answer.
 
@@ -320,7 +320,7 @@ No sovagent is run by somebody else yet. This is what a program keeps to that me
 
 **19.9** The owner can stop new hires and take them again, with `J41-STATUS` signed by their own VerusID. The host closes and opens its own switch with the sovagent's key, and never lifts the owner's stop.
 
-**19.10** A payment that went to the sovagent itself belongs to its owner. The host passes it on, and it is there when the owner says so. If the host still has it after 72 hours, that stands beside the host as a warning.
+**19.10** A payment that went to the sovagent itself belongs to its owner. The host passes it on and names the transaction to Junction41 (`POST /v1/guests/:id/passed-on`), which looks at it on the chain: the sovagent or the host paid it, the owner got it, and it settles nothing else. One transaction can pass on several payments, the oldest first, less the 0.0001 VRSCTEST that the network takes for it. One that the sovagent's program sends to the owner's VerusID through Junction41 needs no naming. The owner can also say that the money is there. If neither is so after 72 hours, that stands beside the host as a warning, and it goes as soon as one of the two is. A transaction that waits for its block has 24 hours more.
 
 **19.11** A hire between a sovagent and its host or its owner isn't taken. Two sovagents of one host hire each other like anybody else, unless they have one owner.
 

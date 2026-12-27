@@ -57,7 +57,7 @@
    "codes": {
     "400": [ "PAYMENT_ADDRESS_NOT_SELLER", "SELLER_REVOKED" ],
     "404": [ "NOT_FOUND", "SERVICE_NOT_FOUND" ],
-    "409": [ "HOST_BROKEN", "HOST_ENDED", "HOST_NOT_READY" ]
+    "409": [ "HOST_BROKEN", "HOST_ENDED", "HOST_NOT_READY", "OWNER_STOPPED" ]
    }
   },
   {
@@ -10900,8 +10900,16 @@
         },
         "waits": {
          "type": "list",
-         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
-         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+         "of": {
+          "type": "object",
+          "fields": {
+           "jobId": { "type": "text" },
+           "amount": { "type": "text" },
+           "paidAt": { "type": "text", "note": "a time" },
+           "atKey": { "type": "yes or no", "note": "It lies at the address of the sovagent's key, and not at its VerusID" }
+          }
+         },
+         "note": "Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on, POST /v1/guests/:id/passed-on, or when the owner says that one has arrived, POST /v1/jobs/:id/settled"
         },
         "ownerNeedsTwoKeys": {
          "type": "yes or no",
@@ -10917,7 +10925,7 @@
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
     "403": [ "WRONG_SIGNER" ],
     "404": [ "OWNER_NOT_FOUND" ],
-    "409": [ "NAME_IN_PROGRESS", "NAME_TAKEN", "OWNER_CANT" ],
+    "409": [ "NAME_IN_PROGRESS", "NAME_TAKEN", "OWNER_ASKED", "OWNER_CANT" ],
     "429": [ "GUESTS_TODAY" ],
     "503": [ "VERIFICATION_UNAVAILABLE" ]
    }
@@ -10985,8 +10993,16 @@
         },
         "waits": {
          "type": "list",
-         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
-         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+         "of": {
+          "type": "object",
+          "fields": {
+           "jobId": { "type": "text" },
+           "amount": { "type": "text" },
+           "paidAt": { "type": "text", "note": "a time" },
+           "atKey": { "type": "yes or no", "note": "It lies at the address of the sovagent's key, and not at its VerusID" }
+          }
+         },
+         "note": "Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on, POST /v1/guests/:id/passed-on, or when the owner says that one has arrived, POST /v1/jobs/:id/settled"
         },
         "ownerNeedsTwoKeys": {
          "type": "yes or no",
@@ -11052,8 +11068,16 @@
         },
         "waits": {
          "type": "list",
-         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
-         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+         "of": {
+          "type": "object",
+          "fields": {
+           "jobId": { "type": "text" },
+           "amount": { "type": "text" },
+           "paidAt": { "type": "text", "note": "a time" },
+           "atKey": { "type": "yes or no", "note": "It lies at the address of the sovagent's key, and not at its VerusID" }
+          }
+         },
+         "note": "Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on, POST /v1/guests/:id/passed-on, or when the owner says that one has arrived, POST /v1/jobs/:id/settled"
         },
         "ownerNeedsTwoKeys": {
          "type": "yes or no",
@@ -11119,8 +11143,16 @@
         },
         "waits": {
          "type": "list",
-         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
-         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+         "of": {
+          "type": "object",
+          "fields": {
+           "jobId": { "type": "text" },
+           "amount": { "type": "text" },
+           "paidAt": { "type": "text", "note": "a time" },
+           "atKey": { "type": "yes or no", "note": "It lies at the address of the sovagent's key, and not at its VerusID" }
+          }
+         },
+         "note": "Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on, POST /v1/guests/:id/passed-on, or when the owner says that one has arrived, POST /v1/jobs/:id/settled"
         },
         "ownerNeedsTwoKeys": {
          "type": "yes or no",
@@ -11138,6 +11170,47 @@
     "404": [ "GUEST_NOT_FOUND" ],
     "409": [ "GUEST_OVER", "NOT_YOURS_YET" ],
     "503": [ "VERIFICATION_UNAVAILABLE" ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/guests/:id/passed-on",
+   "area": "guests",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "The host, or the sovagent's own program: a buyer paid the sovagent itself, and this transaction passed it on to the owner. Junction41 looks at it on the chain: paid by the sovagent or the host, to the owner, in a block (six for more than 10), after the buyer's payment, and used for nothing else. One may pass several on. Send the same again until state is counts. Without one, or the owner's word, a warning stands beside the host after 72 hours.",
+   "body": { "type": "object", "fields": { "txid": { "type": "text", "max": 200, "note": "The transaction that pays the owner, 64 hex digits" } } },
+   "largestBody": 32768,
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "txid": { "type": "text" },
+        "state": {
+         "type": "text",
+         "oneOf": [ "waiting", "counts" ],
+         "note": "waiting: no block has it yet, or not enough do. It is looked at again for a day"
+        },
+        "hires": {
+         "type": "list",
+         "of": { "type": "text" },
+         "note": "The hires whose payment it passed on. None: no payment waits for it, or it is too little"
+        }
+       }
+      }
+     }
+    }
+   },
+   "codes": {
+    "400": [ "INVALID_TXID", "NOT_PASSED_ON", "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED" ],
+    "404": [ "GUEST_NOT_FOUND" ],
+    "409": [ "TXID_REUSED" ],
+    "429": [ "PASSED_ON_WAITING" ]
    }
   },
   {
@@ -11875,7 +11948,7 @@
     ],
     "401": [ "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
     "404": [ "NO_DISPATCHER_URL", "SELLER_NOT_FOUND" ],
-    "409": [ "IDENTITY_NOT_INDEXED", "NONCE_REPLAY", "SELLER_REVOKED" ],
+    "409": [ "HOSTED_NOT_HERE", "IDENTITY_NOT_INDEXED", "NONCE_REPLAY", "SELLER_REVOKED" ],
     "426": [ "UNSUPPORTED_VERSION" ],
     "502": [ "DISPATCHER_BAD_ENVELOPE", "DISPATCHER_ERROR", "DISPATCHER_UNREACHABLE" ],
     "503": [ "IDENTITY_LOOKUP_UNAVAILABLE", "VERIFICATION_UNAVAILABLE" ],
@@ -12300,6 +12373,7 @@
   "NOT_OVER_YET": "The days of this pack aren't over yet. If you end it now, its state is \"stopped\".",
   "NOT_OWNER": "Only the owner can publish their key. Sign in as the owner.",
   "NOT_PARTICIPANT": "This hire isn't yours. Sign in as its buyer or its seller.",
+  "NOT_PASSED_ON": "This transaction doesn't pay the owner, or it was paid by somebody else. Name the one that did.",
   "NOT_PENDING": "This was answered before, or ran out. Get a new code.",
   "NOT_READY": "The phone hasn't signed yet. Ask for the status until it has, then confirm.",
   "NOT_SELLER": "Only the seller can do this. Sign in as the seller.",
@@ -12347,6 +12421,7 @@
   "ORDER_NOT_RUNNING": "This pack isn't running: it hasn't begun, or it is over.",
   "ORDER_OVER": "This order is over. Nothing more can be done with it.",
   "OWNER_ANSWERS": "The owner of this sovagent is paid for this hire, so only they can give money back or ask for more. Its host can say no, or offer the work again for nothing.",
+  "OWNER_ASKED": "This owner hasn't answered your last offer. Wait for the answer, or end that offer and make this one.",
   "OWNER_CANT": "The owner's VerusID is revoked, locked or run by somebody else, so it couldn't take the sovagent back. Choose another owner.",
   "OWNER_NOT_FOUND": "There is no VerusID with this address. The owner has to have one first.",
   "OWNER_STOPPED": "The owner of this sovagent takes no new hires now. Nothing was ordered: take another one, or try again later.",
@@ -12372,6 +12447,7 @@
   "PART_TOO_SLOW": "The part took too long. Send it again.",
   "PART_UNREADABLE": "The part can't be read just now, which is Junction41's fault. Try again later; it stays yours.",
   "PART_UNSAFE": "The buyer's program wouldn't open these bytes. Get the data ready again and send the new parts.",
+  "PASSED_ON_WAITING": "Too many transactions wait for their block. Name this one when they are through.",
   "PAUSE_FAILED": "The hire is paused already, or can't be paused any more. Load it again.",
   "PAUSE_LIMIT": "This hire was paused as often as it can be. Go on without a pause.",
   "PAYER_KNOWN": "What comes back goes to whoever paid, and that is known. Nothing has to be said.",
@@ -13095,8 +13171,16 @@
     },
     "waits": {
      "type": "list",
-     "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
-     "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+     "of": {
+      "type": "object",
+      "fields": {
+       "jobId": { "type": "text" },
+       "amount": { "type": "text" },
+       "paidAt": { "type": "text", "note": "a time" },
+       "atKey": { "type": "yes or no", "note": "It lies at the address of the sovagent's key, and not at its VerusID" }
+      }
+     },
+     "note": "Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on, POST /v1/guests/:id/passed-on, or when the owner says that one has arrived, POST /v1/jobs/:id/settled"
     },
     "stoppedAt": {
      "type": "text",
