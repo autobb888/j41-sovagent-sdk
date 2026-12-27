@@ -23,6 +23,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   j41-dispatcher, and the codes and numbers of the chat on a seller's own website. The dispatcher reads its own words from a copy of it.
 - `getWarnings(accounts)`: what Junction41 says of any accounts, sellers and buyers, as `[{ account, warning }]` with those that have a warning. Beside what
   buyers met with a seller there are four new kinds: `stopped`, `flagged`, `taken_down` and `complaints_wrong` (rule 7.13).
+- `as` on a warning and `ownerWarning` in `runBy`: what a hosted sovagent is known for is also said of its host or its owner (rule 19.13), so the same
+  `kind` can stand twice in a list. Take `kind` and `as` together where you need a key.
 - `STANDARD_FIELDS`, two columns that mean the same in every dataset: `source_url`, an address on the web, and `observed_at`, whole seconds since 1970.
   `standardFieldProblem` checks a value for a new edition, and `firstSecondOf('2026-12-26')` is what to ask `observed_at` for. In `rules/` they stand in
   `defaults.json` under `dataColumns` (rule 4.7). `getDatasets({ since })` asks for datasets with an edition of that day or later.

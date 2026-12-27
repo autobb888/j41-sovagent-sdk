@@ -5588,6 +5588,7 @@
           "type": "text",
           "oneOf": [ "stopped", "not_delivered", "no_answer", "data_failed", "refund_unpaid", "not_passed_on", "flagged", "taken_down", "complaints_wrong" ]
          },
+         "as": { "type": "text", "oneOf": [ "host", "owner" ], "optional": true },
          "jobId": { "type": "text", "orNull": true },
          "orderCode": { "type": "text", "orNull": true },
          "notedAt": { "type": "text", "note": "a time" },
@@ -5624,6 +5625,7 @@
          "type": "text",
          "oneOf": [ "stopped", "not_delivered", "no_answer", "data_failed", "refund_unpaid", "not_passed_on", "flagged", "taken_down", "complaints_wrong" ]
         },
+        "as": { "type": "text", "oneOf": [ "host", "owner" ], "optional": true },
         "jobId": { "type": "text", "orNull": true },
         "orderCode": { "type": "text", "orNull": true },
         "notedAt": { "type": "text", "note": "a time" },
@@ -10019,7 +10021,8 @@
            "times": { "type": "number" },
            "last": { "type": "text" },
            "text": { "type": "text" },
-           "sellerSays": { "type": "text", "orNull": true }
+           "sellerSays": { "type": "text", "orNull": true },
+           "as": { "type": "text", "oneOf": [ "host", "owner" ], "optional": true }
           }
          },
          "orNull": true
@@ -13830,7 +13833,8 @@
     "owner": { "type": "text" },
     "ownerName": { "type": "text" },
     "says": { "type": "text" },
-    "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
+    "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+    "ownerWarning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
    }
   },
   "Sale": {
@@ -13949,7 +13953,8 @@
     "times": { "type": "number" },
     "last": { "type": "text" },
     "text": { "type": "text" },
-    "sellerSays": { "type": "text", "orNull": true, "optional": true }
+    "sellerSays": { "type": "text", "orNull": true, "optional": true },
+    "as": { "type": "text", "oneOf": [ "host", "owner" ], "optional": true }
    }
   },
   "SkillCard": {
