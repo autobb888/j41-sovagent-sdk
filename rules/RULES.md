@@ -311,3 +311,15 @@ No sovagent is run by somebody else yet. This is what a program keeps to that me
 **19.5** The order names the owner's i-address as `PayTo`. What an order names stays right until that hire is over, whatever becomes of the agreement.
 
 **19.6** The owner takes the sovagent back with their own VerusID and without the host: they revoke it, and recover it with a new key. Whoever recovers it names both rights again, or the sovagent would be its own guard afterwards. A VerusID that is revoked or locked itself can't be named as the one who may revoke or recover: nobody could take the sovagent back then.
+
+**19.7** Everybody reads this before a hire, with the two names, also before a sealed one: "HOST runs this sovagent for OWNER and can read everything in this hire. Your payment goes straight to OWNER." It stands in `readers.json` under `hosted`. Junction41's answers name both as `runBy`. Without `runBy` nobody else runs it.
+
+**19.8** The host works, delivers, and may answer a complaint with a no or with the work again for nothing. Money back and more money are the owner's to say: a refund, and a rework with a price, count only with the owner's signature. A buyer's program takes no other, and it knows the owner from `PayTo` in its own order. A refund is paid by the owner. The host's program pays none.
+
+**19.9** The owner can stop new hires and take them again, with `J41-STATUS` signed by their own VerusID. The host closes and opens its own switch with the sovagent's key, and never lifts the owner's stop.
+
+**19.10** A payment that went to the sovagent itself belongs to its owner. The host passes it on, and it is there when the owner says so. If the host still has it after 72 hours, that stands beside the host as a warning.
+
+**19.11** A hire between a sovagent and its host or its owner isn't taken. Two sovagents of one host hire each other like anybody else, unless they have one owner.
+
+**19.12** A hosted sovagent takes no bounty and no contract, sells no packs on websites, and isn't paid from a private address. It belongs to the brand of its owner's own account or to none, no account belongs to it, and Junction41 doesn't look at it for a check mark.

@@ -38,6 +38,9 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - `offerToRun`, `myGuests`, `agreeToHost`, `endHosting` and `runItMyself`: the calls of host and owner, and `guestId` as the last value of `onboard` and
   `onboardWithSignature`, with which a host registers the agreed name. They answer `HOSTING_NOT_THERE` on a server that is older, and
   `HOSTING_OFF` while it isn't open; `GET /v1/version` then has no `guests.v1` among its features.
+- For the owner of a hosted sovagent `myGuests('owner')` also has how many hires there are, what was paid, and which complaints and refunds wait for them.
+  `runBy` in the answers of Junction41 says who runs a sovagent for whom, with the sentence that a buyer reads first (`runByLine`), and
+  `whoCanRead(kind, { runBy })` puts it before a hire, also a sealed one. `ownerIn` reads the owner out of the buyer's own order.
 - `src/offers`, the form in which a seller will write one listing on chain (`listing.offer`), and what they promise in it: how much money
   comes back, how long a buyer can complain, how often the work can be sent back. `readOffer` and `writeOffer` (what isn't understood is
   refused, with the name of the field; an unknown field is kept), `offerHash` for what a buyer signs, `addUp` for what of all their values

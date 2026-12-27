@@ -3,7 +3,7 @@
  * looks at before it takes one. Both are only held against what this program knows itself; the text is always built here.
  */
 import { randomBytes } from 'node:crypto';
-import { J41Error, type BrandCard } from '../client/index.js';
+import { J41Error, type BrandCard, type RunBy } from '../client/index.js';
 import { listingTermsHash } from '../sealed-hire/format/index.js';
 import type { HiredListing } from '../sealed-hire/format/fields.js';
 import { offerHash, readOffer } from '../offers/index.js';
@@ -26,6 +26,8 @@ export interface OrderFacts extends HiredListing {
   reads: string[];
   /** The brand that the seller belongs to; null without one, absent from an older J41. */
   brand?: BrandCard | null;
+  /** Somebody runs the seller for its owner, who is the one that is paid. Show `says` before the order goes. Absent when it runs itself. */
+  runBy?: RunBy;
 }
 
 const wrong = (what: string): J41Error => new J41Error(`What Junction41 says about this listing doesn't fit together: ${what}. Nothing was signed and nothing was ordered.`, 'ORDER_FACTS_WRONG', 502);

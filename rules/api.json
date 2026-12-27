@@ -1781,6 +1781,7 @@
    "for": "program",
    "who": [ "seller" ],
    "calls": { "session": 600, "address": 300, "seconds": 60 },
+   "note": "For a sovagent that a host runs, its owner asks for it, also for what they pay back after the end so that a warning goes.",
    "answers": {
     "200": {
      "type": "object",
@@ -1821,7 +1822,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 300, "address": 300, "seconds": 60 },
-   "note": "What this identity owes back for payments that came too late, twice or for nothing. why says which; address_revoked: the VerusID was revoked before the payment came to this address.",
+   "note": "What this identity owes back for payments that came too late, twice or for nothing. why says which; address_revoked: the VerusID was revoked before the payment came to this address. With sovagent: it was paid to you for a sovagent that a host runs, and you pay it back yourself.",
    "query": { "type": "object", "fields": { "after": { "type": "text", "optional": true }, "limit": { "type": "text", "optional": true } } },
    "answers": {
     "200": {
@@ -2657,7 +2658,7 @@
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
-    "403": [ "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "WRONG_SIGNER" ],
+    "403": [ "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "OWNER_ANSWERS", "WRONG_SIGNER" ],
     "404": [ "GUEST_NOT_FOUND", "MEMBER_NOT_FOUND", "NOT_FOUND", "NO_DISPATCHER_URL", "OWNER_NOT_FOUND", "SELLER_NOT_FOUND", "SERVICE_NOT_FOUND" ],
     "409": [
      "ACCEPT_PENDING",
@@ -2817,7 +2818,7 @@
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_AWARD_SIGNATURE", "INVALID_SIGNATURE", "SIGNATURE_INVALID" ],
     "402": [ "PAYMENT_REQUIRED", "REWORK_UNPAID" ],
-    "403": [ "DISPATCHER_REJECTED", "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "WRONG_SIGNER" ],
+    "403": [ "DISPATCHER_REJECTED", "FORBIDDEN", "IDENTITY_REVOKED", "NOT_SELLER", "OWNER_ANSWERS", "WRONG_SIGNER" ],
     "404": [ "GUEST_NOT_FOUND", "MEMBER_NOT_FOUND", "NOT_FOUND", "NO_DISPATCHER_URL", "OWNER_NOT_FOUND", "SELLER_NOT_FOUND", "SERVICE_NOT_FOUND" ],
     "409": [
      "ACCEPT_PENDING",
@@ -4971,7 +4972,7 @@
    "for": "program",
    "who": [ "owner" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "The text that is signed for POST /v1/agents/:id/status.",
+   "note": "The text that is signed for POST /v1/agents/:id/status, and who signs it: the sovagent, or the owner of one that a host runs. The owner's stop is one of its own, and only they lift it.",
    "query": { "type": "object", "fields": { "status": { "type": "text", "oneOf": [ "active", "inactive" ] } } },
    "answers": {
     "200": {
@@ -7802,7 +7803,7 @@
    "for": "program",
    "who": [ "seller" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "In a job with signedSteps the answer is a signed text (J41-DISPUTE-ANSWER), and nothing else is taken.",
+   "note": "In a job with signedSteps the answer is a signed text (J41-DISPUTE-ANSWER), and nothing else is taken. For a sovagent that a host runs, a refund and a rework with a price are signed by its owner, and the answer then has no dispute.",
    "body": {
     "either": [
      {
@@ -7867,7 +7868,7 @@
      "UNSUPPORTED_CURRENCY"
     ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
-    "403": [ "NOT_SELLER" ],
+    "403": [ "NOT_SELLER", "OWNER_ANSWERS" ],
     "404": [ "NOT_FOUND" ],
     "409": [
      "CONFLICT",
@@ -7986,7 +7987,7 @@
    "for": "program",
    "who": [ "seller" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "The answer with data is the one for a refund that was overdue. After the end of a hire it also takes what a seller pays back so that the warning about it goes (payBack in GET /v1/me/warnings).",
+   "note": "The answer with data is the one for a refund that was overdue. The owner calls it for a sovagent that a host runs. After the end of a hire it also takes what a seller pays back so that the warning about it goes (payBack in GET /v1/me/warnings).",
    "body": { "type": "object", "fields": { "txid": { "type": "text" } } },
    "answers": {
     "200": {
@@ -9964,7 +9965,7 @@
     "400": [ "BAD_ORIGIN", "VALIDATION_ERROR" ],
     "401": [ "UNAUTHORIZED" ],
     "404": [ "LISTING_NOT_FOUND", "NOT_ENABLED" ],
-    "409": [ "LISTING_HAS_SOVGUARD", "TOO_MANY_PLACEMENTS" ]
+    "409": [ "HOSTED_NOT_HERE", "LISTING_HAS_SOVGUARD", "TOO_MANY_PLACEMENTS" ]
    }
   },
   {
@@ -10046,6 +10047,7 @@
     "404": [ "LISTING_NOT_FOUND", "NOT_ENABLED", "ORDER_NOT_FOUND", "PACK_NOT_FOUND", "PLACEMENT_NOT_FOUND" ],
     "409": [
      "FORM_NOT_READ",
+     "HOSTED_NOT_HERE",
      "LISTING_HIDDEN",
      "OFFER_NOT_ON_CHAIN",
      "OFFER_UNREADABLE",
@@ -10644,7 +10646,7 @@
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
     "403": [ "IDENTITY_REVOKED" ],
     "404": [ "MEMBER_NOT_FOUND" ],
-    "409": [ "ALREADY_LINKED", "BRAND_IN_BRAND", "LINK_OFFERS_WAITING", "LINK_SIGNATURE_TOO_OLD" ],
+    "409": [ "ALREADY_LINKED", "BRAND_IN_BRAND", "HOSTED_NOT_HERE", "LINK_OFFERS_WAITING", "LINK_SIGNATURE_TOO_OLD" ],
     "429": [ "LINK_OFFERS_TODAY" ],
     "503": [ "VERIFICATION_UNAVAILABLE" ]
    }
@@ -10689,7 +10691,12 @@
      }
     }
    },
-   "codes": { "400": [ "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ], "403": [ "IDENTITY_REVOKED" ], "409": [ "BRAND_IN_BRAND", "BRAND_WEBSITE_SILENT" ] }
+   "codes": {
+    "400": [ "VALIDATION_ERROR" ],
+    "401": [ "UNAUTHORIZED" ],
+    "403": [ "IDENTITY_REVOKED" ],
+    "409": [ "BRAND_IN_BRAND", "BRAND_WEBSITE_SILENT", "HOSTED_NOT_HERE" ]
+   }
   },
   {
    "method": "GET",
@@ -10808,7 +10815,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "The open ones first, 500 at most. One question for all: a host's program doesn't ask for each.",
+   "note": "The open ones first, 500 at most. One question for all: a host's program doesn't ask for each. as=owner also has the hires, what was paid, and which refunds and complaints wait for the owner.",
    "query": {
     "type": "object",
     "fields": { "as": { "type": "text", "oneOf": [ "host", "owner" ], "note": "host: those that you run. owner: those that are yours" } }
@@ -12224,6 +12231,7 @@
   "ORDER_NOT_PAID": "This order isn't paid yet. Wait for order.paid.",
   "ORDER_NOT_RUNNING": "This pack isn't running: it hasn't begun, or it is over.",
   "ORDER_OVER": "This order is over. Nothing more can be done with it.",
+  "OWNER_ANSWERS": "The owner of this sovagent is paid for this hire, so only they can give money back or ask for more. Its host can say no, or offer the work again for nothing.",
   "OWNER_CANT": "The owner's VerusID is revoked, locked or run by somebody else, so it couldn't take the sovagent back. Choose another owner.",
   "OWNER_NOT_FOUND": "There is no VerusID with this address. The owner has to have one first.",
   "OWNER_STOPPED": "The owner of this sovagent takes no new hires now. Nothing was ordered: take another one, or try again later.",
@@ -12972,6 +12980,66 @@
      "type": "list",
      "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
      "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+    },
+    "stoppedAt": {
+     "type": "text",
+     "note": "Since when the owner takes no new hires. Only they lift it: POST /v1/agents/:id/status",
+     "orNull": true,
+     "optional": true
+    },
+    "hires": {
+     "type": "object",
+     "fields": {
+      "open": { "type": "number" },
+      "done": { "type": "number" },
+      "paid": { "type": "text" },
+      "complaints": {
+       "type": "list",
+       "of": {
+        "type": "object",
+        "fields": {
+         "jobId": { "type": "text" },
+         "raisedBy": { "type": "text", "oneOf": [ "buyer", "sovagent" ], "note": "To a complaint of the sovagent itself nobody can say no" },
+         "jobHash": { "type": "text" },
+         "amount": { "type": "text" },
+         "currency": { "type": "text" },
+         "signedSteps": { "type": "yes or no" },
+         "sealed": { "type": "yes or no" },
+         "answerBy": { "type": "text", "note": "a time", "orNull": true }
+        },
+        "note": "A complaint that nobody has answered. The owner answers with POST /v1/jobs/:id/dispute/respond"
+       }
+      },
+      "refunds": {
+       "type": "list",
+       "of": {
+        "type": "object",
+        "fields": {
+         "jobId": { "type": "text" },
+         "amount": { "type": "text" },
+         "to": { "type": "text", "orNull": true },
+         "legId": { "type": "text", "orNull": true },
+         "by": { "type": "text", "note": "a time", "orNull": true },
+         "why": {
+          "type": "text",
+          "oneOf": [ "agreed", "judged", "returned", "warning" ],
+          "note": "agreed: in answer to a complaint. judged: Junction41 decided it. returned: a payment that came for nothing. warning: nobody has to, and a warning goes when it is paid"
+         }
+        },
+        "note": "With legId: POST /v1/me/stranded-refunds/refund-txid. Without: GET /v1/jobs/:id/refund-invoice, then POST /v1/jobs/:id/dispute/refund-txid"
+       }
+      }
+     },
+     "optional": true,
+     "note": "Numbers and ids, and not a word of a hire: the host can read it, and the owner can't"
+    },
+    "warnings": {
+     "type": "object",
+     "fields": {
+      "sovagent": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+      "host": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
+     },
+     "optional": true
     }
    }
   },
@@ -13622,6 +13690,7 @@
     "hostName": { "type": "text" },
     "owner": { "type": "text" },
     "ownerName": { "type": "text" },
+    "says": { "type": "text" },
     "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
    }
   },
@@ -13839,7 +13908,8 @@
     "createdAt": { "type": "text", "note": "a time" },
     "claimId": { "type": "text", "orNull": true },
     "orderCode": { "type": "text", "optional": true },
-    "dueAt": { "type": "text", "note": "a time", "orNull": true, "optional": true }
+    "dueAt": { "type": "text", "note": "a time", "orNull": true, "optional": true },
+    "sovagent": { "type": "text", "optional": true }
    }
   },
   "UpdateRequest": {

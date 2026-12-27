@@ -4,9 +4,9 @@
  * This folder is the one source; the website holds a byte-identical copy, made by scripts/export-readers.mjs. So it imports nothing
  * outside itself (with `.js` endings, which all builds accept).
  */
-import { ALWAYS_SEEN, guardLine, READERS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
+import { ALWAYS_SEEN, guardLine, HOSTED, READERS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
 
-export { ALWAYS_SEEN, READERS, READERS_KINDS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
+export { ALWAYS_SEEN, HOSTED, READERS, READERS_KINDS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
 
 /** For which side of a sealed hire Junction41's SovGuard is on. A SovGuard of one's own is no server of Junction41. */
 export type SovguardFor = 'none' | keyof typeof SEALED_WITH_SOVGUARD;
@@ -23,11 +23,29 @@ export interface WhoCanRead extends Omit<ReadersWords, 'junction41'> {
   page: string;
 }
 
+/** Who runs the sovagent and for whom, by the names that people read. */
+export interface RunByNames { host: string; owner: string }
+/** One of the two sentences of HOSTED with the names in it. */
+export const hostedLine = (which: 'aside' | 'other', { host, owner }: RunByNames): string => HOSTED[which].replace(/\{(host|owner)\}/g, (_, side) => (side === 'host' ? host : owner));
+
+/**
+ * The lines for one thing that people do, `runBy` for a sovagent that somebody runs for its owner (`runBy` in the answers of Junction41): who
+ * runs it reads along, however well it is sealed.
+ */
+export function whoCanRead(kind: ReadersKind, { sovguard = 'none', runBy = null }: { sovguard?: SovguardFor; runBy?: RunByNames | null } = {}): WhoCanRead {
+  const words = withoutHost(kind, sovguard);
+  if (!runBy) return words;
+  const isHire = (HOSTED.hires as readonly string[]).includes(kind);
+  if (!isHire && !(HOSTED.toSeller as readonly string[]).includes(kind)) return words;
+  const aside = isHire ? [hostedLine('aside', runBy), words.aside].filter(Boolean).join(' ') : words.aside;
+  return { ...words, aside, others: [hostedLine('other', runBy), ...words.others] };
+}
+
 /**
  * The lines for one thing that people do. `sovguard` is for what is sealed: it changes nothing anywhere else, where the line says already
  * that Junction41 can read it. Throws for a kind or a side that it doesn't know: a guess could say that nobody reads along.
  */
-export function whoCanRead(kind: ReadersKind, { sovguard = 'none' }: { sovguard?: SovguardFor } = {}): WhoCanRead {
+function withoutHost(kind: ReadersKind, sovguard: SovguardFor): WhoCanRead {
   if (!Object.hasOwn(READERS, kind)) throw new RangeError(`Nobody has written down who can read this: ${String(kind)}`);
   if (sovguard !== 'none' && !Object.hasOwn(SEALED_WITH_SOVGUARD, sovguard)) throw new RangeError(`Not a side of a hire: ${String(sovguard)}`);
   const words = READERS[kind];

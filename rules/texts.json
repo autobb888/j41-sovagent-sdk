@@ -670,7 +670,7 @@
    "id": "J41-DISPUTE-RESPOND",
    "state": "used",
    "signedBy": "seller",
-   "what": "The seller answers a complaint. In the text stand the hire, the answer (refund, rework or rejected) and the time.",
+   "what": "The seller answers a complaint. In the text stand the hire, the answer (refund, rework or rejected) and the time. Where somebody runs the seller for its owner, the owner signs a refund and a rework with a price.",
    "builder": "buildDisputeRespondMessage",
    "maxAge": {
     "old": 600,
@@ -1331,7 +1331,7 @@
    "id": "J41-DISPUTE-ANSWER|v:1",
    "state": "used",
    "signedBy": "seller",
-   "what": "The seller answers a complaint, with the sum. In a hire with signed steps, in place of J41-DISPUTE-RESPOND.",
+   "what": "The seller answers a complaint, with the sum. In a hire with signed steps, in place of J41-DISPUTE-RESPOND. Where somebody runs the seller for its owner, the owner signs a refund and a rework with a price.",
    "builder": "buildDisputeAnswerV1",
    "maxAge": {
     "old": 600,
@@ -2744,7 +2744,7 @@
    "id": "J41-STATUS",
    "state": "used",
    "signedBy": "seller",
-   "what": "A seller opens or closes at Junction41.",
+   "what": "A seller opens or closes at Junction41. The owner of a sovagent that somebody else runs signs it with their own VerusID, for a stop of their own.",
    "builder": "buildStatusMessage",
    "maxAge": {
     "old": 600,

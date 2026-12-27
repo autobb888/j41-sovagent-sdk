@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind } from '../src/index';
+import { READERS, READERS_KINDS, READERS_PAGE, runByLine, whoCanRead, type ReadersKind } from '../src/index';
 import { WANTED } from '../src/sovdata/wanted';
 
 const ROOT = path.join(__dirname, '..');
@@ -41,6 +41,27 @@ test('the line of each thing that people do', () => {
     'public-words': "Everybody can read this, Junction41's server too",
     report: 'Junction41 reads this report',
   });
+});
+
+test('somebody runs the sovagent for its owner: that stands before every hire of it, sealed or not, and nowhere else', () => {
+  const runBy = { host: 'hosty@', owner: 'olive@' };
+  const line = 'hosty@ runs this sovagent for olive@ and can read everything in this hire. Your payment goes straight to olive@.';
+  assert.equal(runByLine({ hostName: 'hosty@', ownerName: 'olive@' }), line);
+  const other = 'hosty@, who runs this sovagent for olive@. It is opened on their computer, and nobody can check what they keep.';
+  for (const kind of READERS_KINDS) {
+    const [plain, theirs] = [whoCanRead(kind), whoCanRead(kind, { runBy })];
+    assert.deepEqual(whoCanRead(kind, { runBy: null }), plain, kind);
+    if (['hire', 'sealed-hire', 'data', 'computer', 'model'].includes(kind)) {
+      assert.equal(theirs.aside, [line, plain.aside].filter(Boolean).join(' '), kind);
+      assert.equal(theirs.others[0], other, kind);
+    } else if (['site-chat', 'private-review', 'private-note'].includes(kind)) assert.deepEqual(theirs, { ...plain, others: [other, ...plain.others] }, kind);
+    else assert.deepEqual(theirs, plain, kind);
+    // Junction41 reads as much as before.
+    assert.deepEqual([theirs.junction41, theirs.lock, theirs.short], [plain.junction41, plain.lock, plain.short], kind);
+  }
+  assert.equal(whoCanRead('sealed-hire', { runBy, sovguard: 'both' }).lock, 'open');
+  // A name is a name, whatever stands in it.
+  assert.ok(whoCanRead('hire', { runBy: { host: '{owner}', owner: '$&' } }).aside.startsWith('{owner} runs this sovagent for $& and'));
 });
 
 test("Junction41's SovGuard opens the lock of what is sealed, and changes nothing anywhere else", () => {

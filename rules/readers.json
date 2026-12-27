@@ -1,5 +1,5 @@
 {
- "about": "Who can read what a person writes or uploads, one entry for each thing that people do. Say it before it is sent: `short` always, with `aside` if there is one, and `more`, `others` and `kept` when somebody asks. `junction41`: can a server of Junction41 read it? A closed lock belongs to \"no\" alone. `can` and `cannot` are what Junction41 can read and what it can't; an empty one means nothing. `sovguard` is a sealed hire with Junction41's SovGuard on for one side or both: its line takes the place of `short`, and that one server reads what is said in `gets`. A private note goes to the seller, so there only `seller` counts. `always` is true of everything. `addresses`: which of these goes in at which address of api.json; `noWords` are the others that take something, with the reason. whoCanRead(kind, {sovguard}) of the package gives the same lines.",
+ "about": "Who can read what a person writes or uploads, one entry for each thing that people do. Say it before it is sent: `short` always, with `aside` if there is one, and `more`, `others` and `kept` when somebody asks. `junction41`: can a server of Junction41 read it? A closed lock belongs to \"no\" alone. `can` and `cannot` are what Junction41 can read and what it can't; an empty one means nothing. `sovguard` is a sealed hire with Junction41's SovGuard on for one side or both: its line takes the place of `short`, and that one server reads what is said in `gets`. A private note goes to the seller, so there only `seller` counts. `always` is true of everything. `addresses`: which of these goes in at which address of api.json; `noWords` are the others that take something, with the reason. `hosted`: a sovagent that somebody runs for its owner, as `runBy` of Junction41's answers says. In `hires` its `aside` stands before the hire, also where the lock is closed, and `other` comes first among the others; in `toSeller` only `other` does. whoCanRead(kind, {sovguard, runBy}) of the package gives the same lines.",
  "page": "https://docs.junction41.io/sealed-hires/what-junction41-can-see",
  "always": "Junction41 always sees who hires whom, what it costs, when, and how large each message and file is. Payments are on the public chain.",
  "kinds": {
@@ -289,6 +289,22 @@
    "short": "Junction41's SovGuard reads what comes in to both",
    "gets": "what the buyer and the seller send each other"
   }
+ },
+ "hosted": {
+  "hires": [
+   "hire",
+   "sealed-hire",
+   "data",
+   "computer",
+   "model"
+  ],
+  "toSeller": [
+   "site-chat",
+   "private-review",
+   "private-note"
+  ],
+  "aside": "{host} runs this sovagent for {owner} and can read everything in this hire. Your payment goes straight to {owner}.",
+  "other": "{host}, who runs this sovagent for {owner}. It is opened on their computer, and nobody can check what they keep."
  },
  "addresses": {
   "POST /v1/jobs": [
