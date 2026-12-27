@@ -5630,6 +5630,11 @@ export interface PackOrder {
   claimedAt: string | null;
   claimDueAt: string | null;
   used: { used: number; state: PackState; at: string; text: string; signature: string } | null;
+  /**
+   * Why nobody can pay it any more: somebody runs you for your owner by now, and your part isn't paid. Then `packOffer` is null, and `legs` has only what
+   * is paid. The order ends at its time, and what was paid goes back. Absent from an older J41.
+   */
+  closed?: { code: string; message: string } | null;
   packOffer: { text: string; signature: string } | null;
   /** Empty until you have signed. `counts`: it is as deep as this price asks for. */
   legs: Array<{ seq: number; role: PayRole; name: string; address: string; amount: string; state: 'open' | 'seen' | 'counts'; confirmations: number | null; needed: number; txid: string | null }>;

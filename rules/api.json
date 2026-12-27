@@ -10159,6 +10159,7 @@
      "LISTING_HIDDEN",
      "OFFER_NOT_ON_CHAIN",
      "OFFER_UNREADABLE",
+     "OWNER_STOPPED",
      "PLACEMENT_OFF",
      "SELLER_HISTORY_TOO_LONG",
      "SELLER_PAID_ELSEWHERE",
@@ -10188,7 +10189,7 @@
    "who": [ "order" ],
    "calls": { "session": 300, "address": 300, "seconds": 60 },
    "off": true,
-   "note": "The payment code of the part that is to be paid now, signed by Junction41. Never one for a part that is paid. Ask again before each payment.",
+   "note": "The payment code of the part that is to be paid now, signed by Junction41. Never one for a part that is paid, and none at all once somebody runs the seller while the seller's part isn't paid (HOSTED_NOT_HERE). Ask again before each payment.",
    "answers": {
     "200": {
      "type": "object",
@@ -10222,10 +10223,12 @@
     ],
     "404": [ "ORDER_NOT_FOUND" ],
     "409": [
+     "HOSTED_NOT_HERE",
      "LISTING_HIDDEN",
      "NOTHING_TO_PAY",
      "OFFER_NOT_ON_CHAIN",
      "OFFER_UNREADABLE",
+     "OWNER_STOPPED",
      "PACK_OFFER_NOT_SIGNED",
      "PLACEMENT_OFF",
      "SELLER_HISTORY_TOO_LONG",
@@ -10405,7 +10408,7 @@
      }
     }
    },
-   "codes": { "401": [ "UNAUTHORIZED" ], "404": [ "ORDER_NOT_FOUND" ] }
+   "codes": { "401": [ "UNAUTHORIZED" ], "404": [ "ORDER_NOT_FOUND" ], "409": [ "HOSTED_NOT_HERE" ] }
   },
   {
    "method": "POST",
@@ -10422,7 +10425,7 @@
     "400": [ "VALIDATION_ERROR" ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
     "404": [ "ORDER_NOT_FOUND" ],
-    "409": [ "ORDER_OVER" ],
+    "409": [ "HOSTED_NOT_HERE", "ORDER_OVER" ],
     "503": [ "VERIFICATION_UNAVAILABLE" ]
    }
   },
@@ -13722,6 +13725,12 @@
      },
      "orNull": true
     },
+    "closed": {
+     "type": "object",
+     "fields": { "code": { "type": "text" }, "message": { "type": "text" } },
+     "orNull": true,
+     "note": "Why it can't be paid any more: somebody runs the seller by now, and the seller's part isn't paid. Then packOffer is null, and legs are the parts that are paid"
+    },
     "packOffer": { "type": "object", "fields": { "text": { "type": "text" }, "signature": { "type": "text" } }, "orNull": true },
     "legs": {
      "type": "list",
@@ -13803,6 +13812,12 @@
       "signature": { "type": "text" }
      },
      "orNull": true
+    },
+    "closed": {
+     "type": "object",
+     "fields": { "code": { "type": "text" }, "message": { "type": "text" } },
+     "orNull": true,
+     "note": "Why it can't be paid any more: somebody runs the seller by now, and the seller's part isn't paid. Then packOffer is null, and legs are the parts that are paid"
     },
     "packOffer": { "type": "object", "fields": { "text": { "type": "text" }, "signature": { "type": "text" } }, "orNull": true },
     "legs": {
