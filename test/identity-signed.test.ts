@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   buildAccessEnvelopeMessage, buildAccessRequestMessage, buildRequestAccessEnvelope, canonicalBytes, generateKeypair, identitySigned, keysOfAnswer, signDatahashOffline, signMessage, verifyAccessEnvelope,
-  verifyAccessRequest, verifyCanonicalSignatures,
+  OLD_SIGNATURES_UNTIL, verifyAccessRequest, verifyCanonicalSignatures,
 } from '../src/index.js';
 import { verifyIdentityMessageOffline, verifySigndataOffline } from '../src/identity/witness-verify.js';
 import { coversIdentity } from '../src/sealed-hire/sovguard/identity-signature.js';
@@ -96,6 +96,31 @@ test('an answer with a key counts when the whole VerusID signed it', async () =>
   assert.equal(await says(signMessage(A.wif, text), clientOf([A], 1)), true);
   assert.equal(await says(byPhone(text, OTHER_ID, [A.wif, B.wif])), false);
   assert.equal(await says(byPhone(text, ID, [NOBODY.wif, B.wif])), false);
+});
+
+test('the day on which the older signatures end is not set, or a time in seconds', () => {
+  assert.ok(OLD_SIGNATURES_UNTIL === null || (Number.isInteger(OLD_SIGNATURES_UNTIL) && OLD_SIGNATURES_UNTIL > 1.7e9 && OLD_SIGNATURES_UNTIL < 1e10), String(OLD_SIGNATURES_UNTIL));
+});
+
+test('after the day on which the older signatures end, what a whole VerusID or an address itself signed goes on counting', async () => {
+  const now = 1766469600;
+  const request = { buyerVerusId: ID, sellerVerusId: OTHER_ID, ephemeralPubKey: '02'.padEnd(66, 'a'), nonce: '0123456789abcdef0123456789abcdef', timestamp: now };
+  const envelope = { ciphertext: 'AAEC', iv: '0b'.repeat(12), authTag: '0c'.repeat(16), dispatcherEphPub: '02'.padEnd(66, 'a'), timestamp: now, expiresAt: new Date((now + 3600) * 1000).toISOString() };
+  const [asks, answers] = [buildAccessRequestMessage(request), buildAccessEnvelopeMessage(envelope)];
+  for (const oldUntil of [null, now, now - 1]) {
+    const opts = { now, oldUntil };
+    const asked = (buyerSignature: string, client: ReturnType<typeof clientOf>, more = {}) => verifyAccessRequest({ ...request, ...more, buyerSignature }, client, 'verustest', opts);
+    const answered = (dispatcherSignature: string, client: ReturnType<typeof clientOf>) => verifyAccessEnvelope({ ...envelope, dispatcherSignature } as never, client, ID, 'verustest', opts);
+    for (const [says, text] of [[asked, asks], [answered, answers]] as const) {
+      assert.equal(await says(signMessage(A.wif, text), clientOf([A], 1)), true, `one key, ${oldUntil}`);
+      assert.equal(await says(signMessage(B.wif, text), clientOf([A, B], 1)), true, `one of two is enough, ${oldUntil}`);
+      assert.equal(await says(byPhone(text, ID, [A.wif, B.wif]), clientOf([A, B], 2)), true, `two keys, ${oldUntil}`);
+      assert.equal(await says(signMessage(NOBODY.wif, text), clientOf([A], 1)), false, `a stranger, ${oldUntil}`);
+    }
+    const own = { ...request, buyerVerusId: A.address };
+    assert.equal(await asked(signMessage(A.wif, buildAccessRequestMessage(own)), clientOf([], 1), own), true, `an address, ${oldUntil}`);
+    assert.equal(await asked(signMessage(B.wif, buildAccessRequestMessage(own)), clientOf([], 1), own), false, `another address, ${oldUntil}`);
+  }
 });
 
 test('the keys of an answer that names nobody are those of the i-address that was asked for, and of no name', () => {

@@ -13,6 +13,11 @@ import { verifyIdentityMessageOffline, verifySigndataOffline, type NetworkName }
 export const PHONE_MARK = 'dp1:';
 /** Keys that were looked up longer ago don't count for a step of now. */
 export const KEYS_MAX_AGE = 600;
+/**
+ * The last second, in Unix time, in which a signature as programs up to SDK 2.21 and dispatcher 2.42 send it is taken. null: the day isn't set yet.
+ * The one place for it: the checks of an access request and of its answer read it, and the dispatcher's door for data.
+ */
+export const OLD_SIGNATURES_UNTIL: number | null = null;
 /** The clocks of two machines may differ by this much. */
 const CLOCK_AHEAD = 300;
 const SIGNATURES_MAX = 100;

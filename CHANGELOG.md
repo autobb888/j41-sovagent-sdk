@@ -36,6 +36,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   and keys that were looked up in the last ten minutes, or for what stands on the chain the keys at that block. It takes one signature of the
   whole VerusID (by a node, or `dp1:` with a phone), or a list of single keys where the text allows one. Only an i-address says who it is: with a name it
   answers `WRONG_IDENTITY`. `keysOfAnswer` makes its keys out of the answer of `getIdentityKeys`. `rules/signatures.json` has examples with their one right answer, for other programs to be tested with.
+- `OLD_SIGNATURES_UNTIL`: the last second in which an access request, its answer and an open of bought data are taken with a signature as programs up to 2.21 send it.
+  `null` as long as no day is set. After it `identitySigned` alone decides.
 - `src/guests`, sovagents that a host runs for their owner. No sovagent is hosted yet. `readRunner` says who runs a sovagent and who
   owns it, `payAddressesOf` which addresses count as paying it: ask that in place of "is it one of the seller's own addresses". `guestFault` and `guestFits` say
   whether a VerusID still is what host and owner signed, `authorityFault` whether a VerusID may be somebody's right to revoke and recover. `buildGuestText`,
