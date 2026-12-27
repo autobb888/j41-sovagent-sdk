@@ -12425,7 +12425,7 @@
   "FILE_UNREADABLE": "The file can't be read just now, which is Junction41's fault. Try again later, or ask the other side to send it again.",
   "FORBIDDEN": "This isn't yours to do or to see. Sign in as the one it belongs to.",
   "FOREIGN_KEYS": "A phone can't make this change, because the identity holds something that isn't Junction41's. Use cliCommand with a node.",
-  "FORM_NOT_READ": "The seller's program can't read an order of this form. Look at the seller's reads, and order in a form that stands there. The one of before does as well until the day that GET /v1/version names for it.",
+  "FORM_NOT_READ": "The seller's program can't read an order of this form. Nothing was ordered. Order again in a form that stands in the seller's reads; Junction41's own programs pick it by themselves. The one of before does as well until the day that GET /v1/version names for it.",
   "FORM_OVER": "No new hire is made with an order of this form any more. Order with the one that use names. What page says is for people.",
   "FRAMES_FULL": "Your messages take up all the room of this hire. No more are taken from you.",
   "FRAME_KIND_NOT_YOURS": "Only the other side sends messages of this kind. Send another kind.",

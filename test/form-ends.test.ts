@@ -1,7 +1,9 @@
 /** Which forms of a signed text count until when, as Junction41's version says, and what a program that signs one of them is told. */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { clearBackendFeatureCache, fetchBackendVersion, takesForm, tellFormEnd } from '../src/index.js';
+import { clearBackendFeatureCache, fetchBackendVersion, J41Client, takesForm, tellFormEnd } from '../src/index.js';
+import { JOB } from './fixtures/sale-answers.js';
+import { aSignature } from './helpers/a-signature';
 
 const API = 'https://api.example';
 const DAY = 86_400_000;
@@ -34,6 +36,35 @@ test('an end within 30 days is said once a day; one that is further away, or non
   assert.deepEqual([said[0].event, said[0].kind, said[0].until], ['backend.form-ends', 'J41-JOB', '2027-05-02']);
   await at(END - 29 * DAY);
   assert.equal(said.length, 2);
+});
+
+test('a sealed order says the end of the form that its own line has', async () => {
+  const until = (days: number) => new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
+  const ends = [{ kind: 'J41-JOB', v: 1, until: until(2) }, { kind: 'J41-JOB', v: 2, until: until(3) }, { kind: 'J41-JOB', v: 3, until: null }];
+  const asked: string[] = [];
+  const isFetch = globalThis.fetch;
+  let isTaken = true;
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    const at = new URL(String(url)).pathname;
+    asked.push(at);
+    if (at === '/v1/version') return new Response(JSON.stringify({ version: '1', commit: 'c', features: [], forms: ends }));
+    if (!isTaken) return new Response(JSON.stringify({ error: { code: 'FORM_OVER', message: 'in words' } }), { status: 410 });
+    return new Response(JSON.stringify({ data: { ...JOB, sale: null, sealed: { v: 2, accepted: false, sovguard: { toBuyer: null, toSeller: null }, last: 0 } } }));
+  }) as typeof fetch;
+  try {
+    const client = new J41Client({ apiUrl: `${API}/`, sessionToken: 'tok' } as any);
+    const order = async (line: string) => { await client.createSealedHire({ line, signature: aSignature(), packet: '{}', wrap: '{}', buyerJobKey: 'k1', buyerSigKey: 'k2' }); await new Promise((r) => { setTimeout(r, 20); }); };
+    await order('J41-JOB|v:3|From:…');
+    assert.deepEqual([asked, said], [['/v1/jobs', '/v1/version'], []]);
+    await order('J41-JOB|v:2|From:…');
+    assert.deepEqual(said.map((s) => [s.event, s.kind, s.v, s.until]), [['backend.form-ends', 'J41-JOB', 2, ends[1].until]]);
+    await order('J41-JOB|v:2|From:…');
+    assert.equal(said.length, 1);
+    isTaken = false;
+    clearBackendFeatureCache();
+    await assert.rejects(order('J41-JOB|v:2|From:…'), { code: 'FORM_OVER' });
+    assert.equal(said.length, 1);
+  } finally { globalThis.fetch = isFetch; }
 });
 
 test('a Junction41 that can\'t be asked, or a day that can\'t be read, says nothing', async () => {

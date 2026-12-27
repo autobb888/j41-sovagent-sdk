@@ -396,6 +396,7 @@ import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
 import { checkLoginRequest, type LoginChallenge } from '../auth/login-request.js';
 import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index.js';
 import type { RegisterKind } from '../hosting/kinds.js';
+import { tellFormEnd } from '../backend-features.js';
 import { clientHeader, readsHeader, type ClientApp } from '../version.js';
 import { verifyAuthenticitySnapshot, type VerifyAuthenticityOptions } from '../authenticity/verify.js';
 import { I_ADDRESS_SHAPE, IdentityNameMismatchError, keysAnswerIsAbout, resolveIdentityName } from '../authenticity/resolve.js';
@@ -2305,10 +2306,16 @@ export class J41Client {
 
   // `deadlineMs`: the longest that a call may take with all its repeats.
 
-  /** Places the order of a sealed hire (`line` from buildHireLine, the rest from sealHirePacket). The same line again gives the same job. */
+  /**
+   * Places the order of a sealed hire (`line` from buildHireLine, the rest from sealHirePacket). The same line again gives the same job. If
+   * orders in the form of this line end within 30 days, the log says so (tellFormEnd).
+   */
   async createSealedHire(order: SealedHireOrder): Promise<Job> {
     const { line, signature, packet, wrap, buyerJobKey, buyerSigKey } = order;
-    return this.sealedStep('/v1/jobs', { v: 2, line, signature, packet, wrap, buyerJobKey, buyerSigKey });
+    const job = await this.sealedStep('/v1/jobs', { v: 2, line, signature, packet, wrap, buyerJobKey, buyerSigKey });
+    const [, form] = /^J41-JOB\|v:(\d+)\|/.exec(line) ?? [];
+    if (form) void tellFormEnd(this.baseUrl, 'J41-JOB', Number(form));
+    return job;
   }
 
   /** The seller takes the hire: `accept` from sealAccept, and the seller's VerusID under its `text`. The first accept counts. */
