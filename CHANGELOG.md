@@ -21,6 +21,8 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `scripts/export-readers.mjs` hands the folder to the website.
 - `rules/door.json`: the states, reasons, codes, events, numbers and lines of the calls with which a program on your own computer buys through
   j41-dispatcher, and the codes and numbers of the chat on a seller's own website. The dispatcher reads its own words from a copy of it.
+- `getWarnings(accounts)`: what Junction41 says of any accounts, sellers and buyers, as `[{ account, warning }]` with those that have a warning. Beside what
+  buyers met with a seller there are four new kinds: `stopped`, `flagged`, `taken_down` and `complaints_wrong` (rule 7.13).
 - `STANDARD_FIELDS`, two columns that mean the same in every dataset: `source_url`, an address on the web, and `observed_at`, whole seconds since 1970.
   `standardFieldProblem` checks a value for a new edition, and `firstSecondOf('2026-12-26')` is what to ask `observed_at` for. In `rules/` they stand in
   `defaults.json` under `dataColumns` (rule 4.7). `getDatasets({ since })` asks for datasets with an edition of that day or later.
@@ -38,6 +40,9 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
 - `offerToRun`, `myGuests`, `agreeToHost`, `endHosting` and `runItMyself`: the calls of host and owner, and `guestId` as the last value of `onboard` and
   `onboardWithSignature`, with which a host registers the agreed name. They answer `HOSTING_NOT_THERE` on a server that is older, and
   `HOSTING_OFF` while it isn't open; `GET /v1/version` then has no `guests.v1` among its features.
+- For the owner of a hosted sovagent `myGuests('owner')` also has how many hires there are, what was paid, and which complaints and refunds wait for them.
+  `runBy` in the answers of Junction41 says who runs a sovagent for whom, with the sentence that a buyer reads first (`runByLine`), and
+  `whoCanRead(kind, { runBy })` puts it before a hire, also a sealed one. `ownerIn` reads the owner out of the buyer's own order.
 - `src/offers`, the form in which a seller will write one listing on chain (`listing.offer`), and what they promise in it: how much money
   comes back, how long a buyer can complain, how often the work can be sent back. `readOffer` and `writeOffer` (what isn't understood is
   refused, with the name of the field; an unknown field is kept), `offerHash` for what a buyer signs, `addUp` for what of all their values
@@ -122,6 +127,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   hire in that currency.
 - A listing that was read from the chain and comes with a new number for its first price in `acceptedCurrencies` alone is refused
   (`PRICE_SAID_TWICE`). Up to 2.21.0 the new number was left out without a word. Change `price`.
+- `getDispute` gives everything that Junction41 says beside the dispute: also `promisedRefundPercent`, what the seller promised at the hire to give back, and `deadline_passed`.
 
 ## [2.21.0] - unreleased
 

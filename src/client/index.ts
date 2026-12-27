@@ -3660,10 +3660,10 @@ export class J41Client {
   // Additional dispute endpoints
   // ------------------------------------------
 
-  /** Get dispute details for a job (participants only). For the sale of a dataset with Junction41's `check` of the data. */
+  /** Get dispute details for a job (participants only), with everything that Junction41 says beside the dispute. For the sale of a dataset with its `check` of the data. */
   async getDispute(jobId: string): Promise<DisputeDetail> {
-    const res = await this.request<{ dispute: DisputeDetail; check?: SaleCheck | null }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/dispute`);
-    return res.check === undefined ? res.dispute : { ...res.dispute, check: res.check };
+    const { dispute, ...beside } = await this.request<{ dispute: DisputeDetail } & Partial<DisputeDetail>>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/dispute`);
+    return { ...dispute, ...beside };
   }
 
   /** Submit refund transaction ID to complete the refund flow */
@@ -3730,6 +3730,21 @@ export class J41Client {
     // The route only reads (agents table, getidentity, an in-memory cache): safe to resend.
     const res = await this.request<{ data: Record<string, string> }>('POST', '/v1/resolve-names', { addresses: iAddresses }, { idempotent: true });
     return res.data;
+  }
+
+  /**
+   * What Junction41 says of any accounts, sellers and buyers, by their i-addresses: facts, each a whole sentence in `text`, to show beside the
+   * name. No sign-in. Only the accounts that have a warning are in the answer. It asks for a hundred at a time. A Junction41 that is older
+   * than this gives WARNINGS_NOT_THERE: that isn't "there is none".
+   */
+  async getWarnings(accounts: readonly string[]): Promise<Array<{ account: string; warning: SellerWarning[] }>> {
+    const all = [...new Set(accounts)];
+    const found: Array<{ account: string; warning: SellerWarning[] }> = [];
+    for (let i = 0; i < all.length; i += 100) {
+      const res = await notYet(this.request<{ data: typeof found }>('GET', `/v1/warnings?accounts=${all.slice(i, i + 100).map(encodeURIComponent).join(',')}`), [], 'This server has no warnings of any account yet.', 'WARNINGS_NOT_THERE');
+      found.push(...res.data);
+    }
+    return found;
   }
 
   // ------------------------------------------
@@ -4286,6 +4301,7 @@ export interface Job {
   hire?: SignedHireLine & { form?: string };
   /** Whether asking for more, the answer to a dispute and the yes to each are signed in this hire (signing/steps-v1.ts). Fixed when it was made. */
   signedSteps?: boolean;
+  runBy?: RunBy;
   status: 'requested' | 'accepted' | 'in_progress' | 'paused' | 'delivered' | 'completed' | 'disputed' | 'rework' | 'resolved' | 'resolved_rejected' | 'cancelled' | 'defaulted' | 'attach_failed' | 'failed';
   buyerVerusId: string;
   sellerVerusId: string;
@@ -4665,6 +4681,7 @@ export interface JobRequestMessage {
 
 export interface Service {
   id: string;
+  runBy?: RunBy;
   agentId: string;
   verusId: string;
   agentName?: string | null;
@@ -5473,7 +5490,12 @@ export interface SkillView extends Omit<DatasetView, 'kind' | 'edition' | 'fileN
   found: { nothing: number; warnings: number };
 }
 
-/** A fact that `times` other buyers met with this seller, last on that day. `text` says it in a sentence, `sellerSays` is the seller's answer. */
+/**
+ * A fact about an account, last on that day. `times`: how many different buyers met it, or how many patterns, listings or wrong complaints it is.
+ * `text` says it in a sentence: show that for a `kind` that you don't know, new ones come. `sellerSays` is the seller's answer.
+ */
+/** Somebody runs this sovagent for its owner, and can read everything in a hire of it, also of a sealed one. `says` is the sentence for people, `warning` the facts about the host. */
+export interface RunBy { host: string; hostName: string; owner: string; ownerName: string; says: string; warning: SellerWarning[] | null }
 export interface SellerWarning { kind: string; times: number; last: string; text: string; sellerSays?: string | null }
 
 /** `isScript`: your computer can start it. */
@@ -5665,6 +5687,19 @@ export interface Guest {
   onChain: 'none' | 'ok' | 'not_ready' | 'broken' | 'ended' | null;
   /** Payments that went to the sovagent itself and belong to its owner. The owner says on Junction41 that one has arrived. */
   waits: Array<{ jobId: string; amount: string; paidAt: string }>;
+  /** These three only with `myGuests('owner')`. Since when the owner takes no new hires: only they lift it, with POST /v1/agents/:id/status. */
+  stoppedAt?: string | null;
+  hires?: OwnersHires;
+  /** What buyers see beside the sovagent, and beside its host. */
+  warnings?: { sovagent: SellerWarning[] | null; host: SellerWarning[] | null };
+}
+/** What an owner sees of the hires that they were paid for. Numbers and ids: only the host can read a hire. */
+export interface OwnersHires {
+  open: number; done: number; paid: string;
+  /** Complaints that nobody has answered. Only the owner can give money back or ask for more. */
+  complaints: Array<{ jobId: string; raisedBy: 'buyer' | 'sovagent'; jobHash: string; amount: string; currency: string; signedSteps: boolean; sealed: boolean; answerBy: string | null }>;
+  /** `agreed`: in answer to a complaint. `judged`: Junction41 decided it. `returned`: a payment that came for nothing, with a `legId`. `warning`: nobody has to, and a warning goes when it is paid. */
+  refunds: Array<{ jobId: string; why: 'agreed' | 'judged' | 'returned' | 'warning'; amount: string; to: string | null; legId: string | null; by: string | null }>;
 }
 export interface GuestAnswer extends Guest {
   /** The owner's VerusID needs more than one signature, so a phone alone can't take the sovagent back. */
@@ -5763,6 +5798,8 @@ export interface DisputeDetail {
   response_signature?: string | null;
   /** For the sale of a dataset: Junction41's check of the data. Null without the sale's key. */
   check?: SaleCheck | null;
+  /** The share of the price that the seller promised at the hire to give back. Null: nothing. */
+  promisedRefundPercent?: number | null;
 }
 
 export interface DisputeMetrics {

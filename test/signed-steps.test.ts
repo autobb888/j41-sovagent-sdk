@@ -4,12 +4,18 @@ import assert from 'node:assert/strict';
 import { J41Agent } from '../src/agent.js';
 import { keypairFromWIF } from '../src/identity/keypair';
 import { signMessage } from '../src/identity/signer';
-import { buildDisputeAnswerV1, buildMoreV1, checkedAnswer, checkedMore, hireFee, readDisputeAnswerV1, readMoreV1, readMoreYesV1, readReworkYesV1, stepHash, wordsHash, type MoreV1Facts } from '../src/index';
+import { buildDisputeAnswerV1, buildHireV1, buildMoreV1, checkedAnswer, checkedMore, hireFee, hireRef, ownerIn, readDisputeAnswerV1, readMoreV1, readMoreYesV1, readReworkYesV1, stepHash, wordsHash, type MoreV1Facts } from '../src/index';
 import { goldenWif } from './helpers/signing-goldens';
+import { createHash } from 'node:crypto';
+import bs58check from 'bs58check';
+// @ts-ignore - VerusCoin fork, no TS declarations
+import { networks } from '@bitgo/utxo-lib';
 
 const BUYER = 'iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x';
 const SELLER = 'iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW';
 const WIF = goldenWif();
+/** Another key, made up from a word. */
+const wifOf = (word: string): string => bs58check.encode(Buffer.concat([Buffer.from([networks.verustest.wif]), createHash('sha256').update(`j41 test ${word}`).digest(), Buffer.from([1])]));
 const REF = '5e'.repeat(32);
 const JOB = { id: 'job-1', jobHash: REF, buyerVerusId: BUYER, sellerVerusId: SELLER, amount: 0.5, currency: 'VRSCTEST', signedSteps: true };
 const now = () => Math.floor(Date.now() / 1000);
@@ -136,6 +142,40 @@ test('an answer whose sum isn\'t its share of the price isn\'t taken, nor a requ
   await assert.rejects(checkedAnswer(JOB, { signed: refund('0.02') }, keysOf), { code: 'STEP_NOT_SIGNED' });
   assert.equal((await checkedMore(JOB, BUYER, { signed: asks(), reason: 'One page more' }, keysOf)).minutes, 14);
   await assert.rejects(checkedMore(JOB, 'iSomebodyElse', { signed: asks(), reason: 'One page more' }, keysOf), { code: 'STEP_NOT_SIGNED', message: /neither side/ });
+});
+
+test('somebody runs the seller for its owner: money back and more money count only with the owner\'s signature', async () => {
+  const OTHER = wifOf('owner');
+  const OWNER = 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW';
+  const keysOf = async (iaddress: string) => ({ iaddress, name: 'x@', primaryAddresses: [keypairFromWIF(iaddress === OWNER ? OTHER : WIF).address], minimumSignatures: 1, cachedAt: new Date().toISOString() }) as any;
+  const orderFor = (payTo: string) => buildHireV1({
+    from: BUYER, to: SELLER, service: 'Work', form: 'entry', termsHash: 'ef'.repeat(32), hireNonce: 'ab'.repeat(32), wordsHash: 'cd'.repeat(32), amount: 0.5, fee: hireFee(0.5), currency: 'VRSCTEST', payTo,
+    sovguardToBuyer: null, sovguardToSeller: null, saleTermsHash: null, bountyHash: null, ts: now(),
+  } as any);
+  const order = orderFor(OWNER);
+  const job = { ...JOB, jobHash: hireRef(order), hire: { text: order } };
+  assert.equal(ownerIn(job), OWNER);
+  const says = (more: object, wif: string, ref = job.jobHash) => { const text = buildDisputeAnswerV1({ ref, action: 'rework', percent: null, amount: 0, currency: 'VRSCTEST', wordsHash: null, ts: now(), ...more } as any); return { signed: { text, signature: signMessage(wif, text, 'verustest') } }; };
+  const refund = { action: 'refund', percent: 40, amount: '0.2' };
+  for (const money of [refund, { amount: 0.25 }]) {
+    assert.equal((await checkedAnswer(job, says(money, OTHER), keysOf)).currency, 'VRSCTEST');
+    await assert.rejects(checkedAnswer(job, says(money, WIF), keysOf), { code: 'STEP_NOT_SIGNED' });
+  }
+  // A no and the work again for nothing are the host's too.
+  for (const free of [{}, { action: 'rejected', amount: null }]) for (const wif of [WIF, OTHER]) assert.ok(await checkedAnswer(job, says(free, wif), keysOf));
+  await assert.rejects(checkedAnswer(job, says({}, wifOf('nobody')), keysOf), { code: 'STEP_NOT_SIGNED' });
+  // An order that isn't this hire's names nobody, and then the seller's signature is the only one.
+  const wrong = { ...JOB, hire: { text: order } };
+  assert.equal(ownerIn(wrong), null);
+  await assert.rejects(checkedAnswer(wrong, says(refund, OTHER, REF), keysOf), { code: 'STEP_NOT_SIGNED' });
+  assert.ok(await checkedAnswer(wrong, says(refund, WIF, REF), keysOf));
+  // Nor does one that pays the seller, at whatever address.
+  for (const payTo of [SELLER, keypairFromWIF(WIF).address]) {
+    const own = { ...JOB, jobHash: hireRef(orderFor(payTo)), hire: { text: orderFor(payTo) } };
+    assert.equal(ownerIn(own), null);
+    assert.ok(await checkedAnswer(own, says(refund, WIF, own.jobHash), keysOf));
+  }
+  for (const hire of [undefined, null, { text: 'J41-JOB|To:x' }]) assert.equal(ownerIn({ ...JOB, hire }), null);
 });
 
 test('a remote signer sees the whole text, and nothing is sent when it signs another one', async () => {
