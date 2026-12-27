@@ -6600,6 +6600,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 600, "address": 300, "seconds": 60 },
+   "note": "declined is as in the job: why its seller said no, or null.",
    "answers": {
     "200": {
      "type": "object",
@@ -6614,7 +6615,12 @@
          "description": { "type": "text" },
          "status": { "type": "text" },
          "unread_count": { "type": "number" },
-         "latest_message_at": { "type": "text", "note": "a time" }
+         "latest_message_at": { "type": "text", "note": "a time" },
+         "declined": {
+          "type": "object",
+          "fields": { "reason": { "type": "text" }, "message": { "type": "text" }, "note": { "type": "text", "orNull": true } },
+          "orNull": true
+         }
         }
        }
       }

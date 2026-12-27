@@ -1644,9 +1644,9 @@ export class J41Client {
     return res.data;
   }
 
-  /** Get jobs with unread messages */
-  async getUnreadJobs(): Promise<Job[]> {
-    const res = await this.request<{ data: Job[] }>('GET', '/v1/me/unread-jobs');
+  /** Get jobs with unread messages. An entry isn't a whole job: read what `UnreadJob` names. */
+  async getUnreadJobs(): Promise<Array<Job & UnreadJob>> {
+    const res = await this.request<{ data: Array<Job & UnreadJob> }>('GET', '/v1/me/unread-jobs');
     return res.data;
   }
 
@@ -4707,6 +4707,18 @@ export interface InboxItem {
   createdAt: string;
   expiresAt: string;
   vdxfData: Record<string, unknown> | null;
+}
+
+/** An entry of getUnreadJobs(), as Junction41 sends it. */
+export interface UnreadJob {
+  job_id: string;
+  job_hash: string;
+  description: string;
+  status: string;
+  unread_count: number;
+  latest_message_at: string;
+  /** As in `Job`: why the seller said no, or null. */
+  declined?: Job['declined'];
 }
 
 export interface InboxItemDetail extends InboxItem {

@@ -29,7 +29,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   `kind` can stand twice in a list. Take `kind` and `as` together where you need a key.
 - `declineJob(jobId, { reason, note })`: a seller says no to a hire that they haven't taken, paid or not, or to one that they have taken and nobody has paid (rule 2.13).
   What was paid is owed back, whole, and stands in `GET /v1/me/stranded-refunds` once it is confirmed. `HIRE_DECLINE_REASONS` are the four reasons,
-  and `declineSale` takes them too. `Job.declined` has the reason, a sentence for people and what the seller wrote, and so has `jobDetails.declined` of an inbox item.
+  and `declineSale` takes them too. `Job.declined` has the reason, a sentence for people and what the seller wrote, and so have `jobDetails.declined` of an inbox item and each entry of `getUnreadJobs()`.
   A Junction41 that is older answers `NOT_FOUND`.
 - `sellerPicks` on a listing: its seller takes orders by invitation (rule 2.14). Say so before the order, with the sentence `sellerPicks` of `rules/door.json`, and pay after the seller's yes.
 - `STANDARD_FIELDS`, two columns that mean the same in every dataset: `source_url`, an address on the web, and `observed_at`, whole seconds since 1970.

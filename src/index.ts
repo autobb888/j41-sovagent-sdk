@@ -25,7 +25,7 @@ export {
 } from './hosting/kinds.js';
 export type { RegisterAgentData, RegisterServiceData } from './client/index.js';
 export type { EndSessionResponse, PaymentQrResponse, PaymentLegRef, ReactivationInvoice, ReactivationResult } from './client/index.js';
-export type { InboxItem, InboxItemDetail, RawIdentityData } from './client/index.js';
+export type { InboxItem, InboxItemDetail, RawIdentityData, UnreadJob } from './client/index.js';
 export type { CreateJobData, CreatedJob, JobRequestMessage } from './client/index.js';
 export type { Service, ServiceSearchParams, UpdateServiceData } from './client/index.js';
 export type { DatasetView, DatasetSearchParams, DatasetListResult, MyDatasetCatalog, DatasetCatalogState, DatasetCatalogCheck, DatasetCatalogFault } from './client/index.js';
