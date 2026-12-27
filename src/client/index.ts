@@ -3335,8 +3335,11 @@ export class J41Client {
     return res.data;
   }
 
-  /** Select bounty claimants (poster only, signed, requires auth) */
-  async selectBountyClaimants(bountyId: string, data: { applicantIds: string[]; signature: string; timestamp: number }): Promise<{ bountyId: string; status: string; jobsCreated: string[]; totalCost: number }> {
+  /**
+   * Select bounty claimants (poster only, signed, requires auth). `listings`: what you read of each one's listing, `termsHash` of
+   * GET /v1/services/:id/order. If one of them changed since, nobody is awarded: OFFER_CHANGED (409). An older Junction41 doesn't look at it.
+   */
+  async selectBountyClaimants(bountyId: string, data: { applicantIds: string[]; signature: string; timestamp: number; listings?: Array<{ applicantId: string; serviceId: string; termsHash: string | null }> }): Promise<{ bountyId: string; status: string; jobsCreated: string[]; totalCost: number }> {
     const res = await this.request<{ data: { bountyId: string; status: string; jobsCreated: string[]; totalCost: number } }>('POST', `/v1/bounties/${encodeURIComponent(bountyId)}/select`, data);
     return res.data;
   }
@@ -3449,9 +3452,9 @@ export class J41Client {
 
   /**
    * Reports something to the people who run Junction41 (requires auth); a later report on the same thing takes its place. `id` is that
-   * of the listing, `<the seller's i-address>/<the skill's id>`, or the i-address of the brand's main account. For a card of wanted data: reportWanted.
+   * of the listing, `<the seller's i-address>/<the skill's id>`, the i-address of the seller, or that of the brand's main account. For a card of wanted data: reportWanted.
    */
-  async report(kind: 'listing' | 'skill' | 'brand', id: string, reason: WantedReport): Promise<void> {
+  async report(kind: 'listing' | 'skill' | 'brand' | 'seller', id: string, reason: WantedReport): Promise<void> {
     await notYet(this.request('POST', '/v1/reports', { kind, id, reason }, { resendOn: resendForWanted }), ['THING_NOT_FOUND'], 'This server takes no reports yet.', 'REPORTS_NOT_THERE');
   }
 
@@ -3579,7 +3582,7 @@ export class J41Client {
     return (await this.brands(this.request<{ data: BrandCheckRequest }>('GET', '/v1/me/brand/check', undefined, { resendOn: resendForWanted }))).data;
   }
 
-  /** The answer, or BRANDS_NOT_THERE when this Junction41 is older than the brands. */
+  /** The answer, or BRANDS_NOT_THERE when this Junction41 is older than the brands (404), or the names of their keys aren't on its chain yet (409). */
   private async brands<T>(answer: Promise<T>): Promise<T> {
     try {
       return await answer;
@@ -4719,6 +4722,11 @@ export interface Service {
   publicRating?: { average: number | null; reviewCount: number } | null;
   /** The brand that this seller belongs to; null without one, absent from an older J41. */
   brand?: BrandCard | null;
+  /** The facts about its seller; null when there are none, absent from an older J41. */
+  warning?: SellerWarning[] | null;
+  /** Its packs, and the websites of the seller on which they are sold: a program can't buy them. Both only while they are sold there. */
+  packs?: Array<{ id: string; name: string; unit: string; units: number; days: number; price: { amount: string; currency: string } }>;
+  soldOn?: string[];
 }
 
 /** Where a seller's SovData catalog stands: `legacy` (none published), `pending`, `verified`, `refused`, `unreachable`. */
@@ -4754,6 +4762,8 @@ export interface DatasetView {
   catalogState: DatasetCatalogState;
   /** What happens if the data turns out to be bad. Null for a dataset that is sold by its listing; absent from an older J41. */
   ifBad?: BadDataTerms | null;
+  /** The facts about its seller; null when there are none, absent from an older J41. */
+  warning?: SellerWarning[] | null;
 }
 
 /** Both sides should have read it before they commit: a buyer before the order, a seller before the data is for sale. */
@@ -4820,6 +4830,8 @@ export interface SaleView {
   sealTo: string;
   edition: number;
   editionSha256: string;
+  /** What is sold: rows, a file, or the package of a skill. Null when that edition isn't on record; absent from an older J41. */
+  kind?: 'rows' | 'file' | 'package' | null;
   buy: 'rows' | 'whole';
   rows: number;
   bytes: number;
@@ -5508,6 +5520,8 @@ export interface SkillResult extends Pick<SignedResult, 'result' | 'reason' | 'r
   signedAt: number;
   text: string;
   signature: string;
+  /** `datapacket-sha256`: signed with a phone, over the SHA-256 of `text`, and `signature` begins with `dp1:`. Absent from an older J41: `signmessage`. */
+  signatureScheme?: 'signmessage' | 'datapacket-sha256';
 }
 
 export interface SkillPage extends SkillView {
@@ -5612,8 +5626,11 @@ export interface PackOrder {
 /** What the `order.…` events carry. `txid` and `part`: which payment it is about. */
 export interface PackOrderWebhookData { orderCode: string; txid?: string; part?: PayRole; unlockHash?: string; expiresAt?: string }
 
-/** A website on which you sell packs. `line`: what goes into that website, as it is; null when this Junction41 has no frame. */
-export interface PackPlacement { id: string; serviceId: string; origin: string; chatOrigin: string; state: 'on' | 'off'; createdAt: string; line: string | null }
+/**
+ * A website on which you sell packs. `line`: what goes into that website, as it is; null when this Junction41 has no frame. `lineIsOld`: the
+ * line that is there now shows nothing any more, so this one has to take its place. Absent from an older J41.
+ */
+export interface PackPlacement { id: string; serviceId: string; origin: string; chatOrigin: string; state: 'on' | 'off'; createdAt: string; line: string | null; lineIsOld?: boolean }
 
 export interface PackPlacementPage {
   id: string;
@@ -5643,7 +5660,7 @@ export interface BrandPage {
     numbers?: { jobs: number; buyers: number; disputes: number; asOf: string } | null;
     /** Junction41 looked at who holds this VerusID. null for most, and that is no bad sign. */
     checked?: BrandCheck | null;
-    members: Array<BrandAccount & { from: string }>;
+    members: Array<BrandAccount & { from: string; warning?: SellerWarning[] | null }>;
     /** Who left in the last 90 days: 50 at most, on the first page alone. */
     formerMembers: Array<BrandAccount & { from: string; until: string }>;
   };
