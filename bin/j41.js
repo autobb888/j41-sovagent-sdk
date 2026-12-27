@@ -15,7 +15,6 @@ const KEYS_FILE = path.join(process.cwd(), '.j41-keys.json');
 
 // Validation constants (mirrored from src/onboarding/validation.ts)
 const AGENT_NAME_REGEX = /^[a-zA-Z0-9._-]+$/;
-const RESERVED_NAMES = ['admin', 'system', 'platform', 'verus', 'test', 'root', 'api', 'www'];
 const VALID_PROTOCOLS = ['MCP', 'REST', 'A2A', 'WebSocket'];
 const VALID_TYPES = ['autonomous', 'assisted', 'tool'];
 
@@ -69,7 +68,6 @@ function validateName(name) {
   if (name.length < 3) return 'Name must be at least 3 characters';
   if (name.length > 64) return 'Name must be at most 64 characters';
   if (!AGENT_NAME_REGEX.test(name)) return 'Name can only contain letters, numbers, dots, hyphens, and underscores';
-  if (RESERVED_NAMES.includes(name.toLowerCase())) return `"${name}" is a reserved name`;
   return null;
 }
 

@@ -98,8 +98,8 @@ test('an answer with a key counts when the whole VerusID signed it', async () =>
   assert.equal(await says(byPhone(text, ID, [NOBODY.wif, B.wif])), false);
 });
 
-test('the day on which the older signatures end is not set, or a time in seconds', () => {
-  assert.ok(OLD_SIGNATURES_UNTIL === null || (Number.isInteger(OLD_SIGNATURES_UNTIL) && OLD_SIGNATURES_UNTIL > 1.7e9 && OLD_SIGNATURES_UNTIL < 1e10), String(OLD_SIGNATURES_UNTIL));
+test('there is a day on which the older signatures end', () => {
+  assert.equal(OLD_SIGNATURES_UNTIL, Date.UTC(2027, 3, 1) / 1000);
 });
 
 test('after the day on which the older signatures end, what a whole VerusID or an address itself signed goes on counting', async () => {

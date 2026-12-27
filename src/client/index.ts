@@ -5850,8 +5850,10 @@ export interface OwnersHires {
   complaints: Array<{ jobId: string; raisedBy: 'buyer' | 'sovagent'; jobHash: string; amount: string; currency: string; signedSteps: boolean; sealed: boolean; answerBy: string | null }>;
   /** `agreed`: in answer to a complaint. `judged`: Junction41 decided it. `returned`: a payment that came for nothing, with a `legId`. `warning`: nobody has to, and a warning goes when it is paid.
    * `paidWith`: the transactions that paid the seller's part of this hire, of `returned` the one that came for nothing. Hold `amount` and `to` against them on your
-   * own node before a program pays without a question. Empty where Junction41 has seen none on the chain; an older one doesn't say. */
-  refunds: Array<{ jobId: string; why: 'agreed' | 'judged' | 'returned' | 'warning'; amount: string; to: string | null; legId: string | null; by: string | null; paidWith?: string[] }>;
+   * own node before a program pays without a question. Empty where Junction41 has seen none on the chain; an older one doesn't say.
+   * `paymentAmbiguities`: transactions that could be this refund, and something else as well, so none of them counts yet. Where there is one, name it if it was
+   * for this, and don't pay again. In `legs`: `refund:<jobId>`, or `srefund:<legId>`. An older Junction41 doesn't say. */
+  refunds: Array<{ jobId: string; why: 'agreed' | 'judged' | 'returned' | 'warning'; amount: string; to: string | null; legId: string | null; by: string | null; paidWith?: string[]; paymentAmbiguities?: Job['paymentAmbiguities'] }>;
 }
 /** What `askAuthority` gives. */
 export interface AuthorityAsked {
