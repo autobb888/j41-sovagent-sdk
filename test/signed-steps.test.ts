@@ -148,10 +148,11 @@ test('somebody runs the seller for its owner: money back and more money count on
   const OTHER = wifOf('owner');
   const OWNER = 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW';
   const keysOf = async (iaddress: string) => ({ iaddress, name: 'x@', primaryAddresses: [keypairFromWIF(iaddress === OWNER ? OTHER : WIF).address], minimumSignatures: 1, cachedAt: new Date().toISOString() }) as any;
-  const order = buildHireV1({
-    from: BUYER, to: SELLER, service: 'Work', form: 'entry', termsHash: 'ef'.repeat(32), hireNonce: 'ab'.repeat(32), wordsHash: 'cd'.repeat(32), amount: 0.5, fee: hireFee(0.5), currency: 'VRSCTEST', payTo: OWNER,
+  const orderFor = (payTo: string) => buildHireV1({
+    from: BUYER, to: SELLER, service: 'Work', form: 'entry', termsHash: 'ef'.repeat(32), hireNonce: 'ab'.repeat(32), wordsHash: 'cd'.repeat(32), amount: 0.5, fee: hireFee(0.5), currency: 'VRSCTEST', payTo,
     sovguardToBuyer: null, sovguardToSeller: null, saleTermsHash: null, bountyHash: null, ts: now(),
   } as any);
+  const order = orderFor(OWNER);
   const job = { ...JOB, jobHash: hireRef(order), hire: { text: order } };
   assert.equal(ownerIn(job), OWNER);
   const says = (more: object, wif: string, ref = job.jobHash) => { const text = buildDisputeAnswerV1({ ref, action: 'rework', percent: null, amount: 0, currency: 'VRSCTEST', wordsHash: null, ts: now(), ...more } as any); return { signed: { text, signature: signMessage(wif, text, 'verustest') } }; };
@@ -169,6 +170,11 @@ test('somebody runs the seller for its owner: money back and more money count on
   await assert.rejects(checkedAnswer(wrong, says(refund, OTHER, REF), keysOf), { code: 'STEP_NOT_SIGNED' });
   assert.ok(await checkedAnswer(wrong, says(refund, WIF, REF), keysOf));
   // Nor does one that pays the seller, at whatever address.
+  for (const payTo of [SELLER, keypairFromWIF(WIF).address]) {
+    const own = { ...JOB, jobHash: hireRef(orderFor(payTo)), hire: { text: orderFor(payTo) } };
+    assert.equal(ownerIn(own), null);
+    assert.ok(await checkedAnswer(own, says(refund, WIF, own.jobHash), keysOf));
+  }
   for (const hire of [undefined, null, { text: 'J41-JOB|To:x' }]) assert.equal(ownerIn({ ...JOB, hire }), null);
 });
 
