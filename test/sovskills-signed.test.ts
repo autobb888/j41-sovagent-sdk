@@ -93,7 +93,7 @@ test('a list that is older than a program allows is refused with its age, and on
   assert.deepEqual(at(ts + 10 * DAY, { known: 4 }), { ok: false, why: 'OLDER' }, 'the number says more than the age');
   assert.equal(checkWithdrawn({ ...made, list: [] }, { network: 'verustest', ...deps, oldest: 3, now: ts + 10 * DAY }).ok, false);
   assert.equal(checkWithdrawn(made, { network: 'verustest', ...deps, now: ts + 10 * DAY }).ok, true, 'whoever names no age, as the server that signs it, isn\'t told one');
-  assert.equal(checkWithdrawn(made, { network: 'verustest', ...deps, oldest: 3 }).ok, false, 'without `now` it is the clock of this computer');
+  assert.throws(() => checkWithdrawn(made, { network: 'verustest', ...deps, oldest: 3 } as never), /needs `now`/);
 });
 
 test('where the files of a package stand', () => {

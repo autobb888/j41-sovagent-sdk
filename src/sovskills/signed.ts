@@ -92,11 +92,12 @@ const DAY = 86400;
 /**
  * Is this answer the list that its text names? `known`: the number of the list that this program had last. A list with a lower one is an old one that
  * somebody hands out again. Junction41 signs its list anew every day, so one of long ago is an old one too: `oldest` is how many days old it may be
- * (`skill-list-old` in rules/defaults.json), and `now` the time in seconds. STALE has its age in `days`; AHEAD is dated more than a day after `now`, so the
- * clock of this computer is wrong. Without `oldest` nothing is said of its time. The signature under `text` is asked apart, and before anything of it is believed.
+ * (`skill-list-old` in rules/defaults.json), and `now` the time in seconds, which nothing in this folder asks for itself.
+ * STALE has its age in `days`; AHEAD is dated more than a day after `now`, so the clock of this computer is wrong. Without `oldest` nothing is said of its time. The signature under `text` is asked apart, and before anything of it is believed.
  */
-export function checkWithdrawn(answer: unknown, { network, known = 0, oldest, now = Date.now() / 1000, sha256 }: PackageHashes & { network: Network; known?: number; oldest?: number; now?: number }):
+export function checkWithdrawn(answer: unknown, { network, known = 0, oldest, now = NaN, sha256 }: PackageHashes & { network: Network; known?: number } & ({ oldest: number; now: number } | { oldest?: undefined; now?: undefined })):
   { ok: true; no: number; ts: number; list: Withdrawn[] } | { ok: false; why: 'TEXT' | 'LIST' | 'OLDER' } | { ok: false; why: 'STALE'; days: number; ts: number } | { ok: false; why: 'AHEAD'; ts: number } {
+  if (oldest !== undefined && !Number.isFinite(now)) throw new TypeError('checkWithdrawn: `oldest` needs `now`, the time in seconds');
   const { no, list, text } = (answer ?? {}) as Partial<WithdrawnList>;
   const m = typeof text === 'string' && text.length < 300 ? /\|Ts:(\d{1,15})$/.exec(text) : null;
   const listed = Array.isArray(list) ? JSON.stringify(list) : '';
