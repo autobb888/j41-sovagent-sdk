@@ -4210,6 +4210,7 @@ export interface Job {
   hire?: SignedHireLine & { form?: string };
   /** Whether asking for more, the answer to a dispute and the yes to each are signed in this hire (signing/steps-v1.ts). Fixed when it was made. */
   signedSteps?: boolean;
+  runBy?: RunBy;
   status: 'requested' | 'accepted' | 'in_progress' | 'paused' | 'delivered' | 'completed' | 'disputed' | 'rework' | 'resolved' | 'resolved_rejected' | 'cancelled' | 'defaulted' | 'attach_failed' | 'failed';
   buyerVerusId: string;
   sellerVerusId: string;
@@ -4589,6 +4590,7 @@ export interface JobRequestMessage {
 
 export interface Service {
   id: string;
+  runBy?: RunBy;
   agentId: string;
   verusId: string;
   agentName?: string | null;
@@ -5396,6 +5398,8 @@ export interface SkillView extends Omit<DatasetView, 'kind' | 'edition' | 'fileN
 }
 
 /** A fact that `times` other buyers met with this seller, last on that day. `text` says it in a sentence, `sellerSays` is the seller's answer. */
+/** Somebody runs this sovagent for its owner, and can read everything in a hire of it, also of a sealed one. `says` is the sentence for people, `warning` the facts about the host. */
+export interface RunBy { host: string; hostName: string; owner: string; ownerName: string; says: string; warning: SellerWarning[] | null }
 export interface SellerWarning { kind: string; times: number; last: string; text: string; sellerSays?: string | null }
 
 /** `isScript`: your computer can start it. */
@@ -5534,6 +5538,19 @@ export interface Guest {
   onChain: 'none' | 'ok' | 'not_ready' | 'broken' | 'ended' | null;
   /** Payments that went to the sovagent itself and belong to its owner. The owner says on Junction41 that one has arrived. */
   waits: Array<{ jobId: string; amount: string; paidAt: string }>;
+  /** These three only with `myGuests('owner')`. Since when the owner takes no new hires: only they lift it, with POST /v1/agents/:id/status. */
+  stoppedAt?: string | null;
+  hires?: OwnersHires;
+  /** What buyers see beside the sovagent, and beside its host. */
+  warnings?: { sovagent: SellerWarning[] | null; host: SellerWarning[] | null };
+}
+/** What an owner sees of the hires that they were paid for. Numbers and ids: only the host can read a hire. */
+export interface OwnersHires {
+  open: number; done: number; paid: string;
+  /** Complaints that nobody has answered. Only the owner can give money back or ask for more. */
+  complaints: Array<{ jobId: string; raisedBy: 'buyer' | 'sovagent'; jobHash: string; amount: string; currency: string; signedSteps: boolean; sealed: boolean; answerBy: string | null }>;
+  /** `agreed`: in answer to a complaint. `judged`: Junction41 decided it. `returned`: a payment that came for nothing, with a `legId`. `warning`: nobody has to, and a warning goes when it is paid. */
+  refunds: Array<{ jobId: string; why: 'agreed' | 'judged' | 'returned' | 'warning'; amount: string; to: string | null; legId: string | null; by: string | null }>;
 }
 export interface GuestAnswer extends Guest {
   /** The owner's VerusID needs more than one signature, so a phone alone can't take the sovagent back. */

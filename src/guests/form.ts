@@ -67,6 +67,10 @@ export interface GuestText {
   ts: number;
 }
 
+/** What everybody reads before a hire of a sovagent that somebody runs for its owner. By name, as they stand in `runBy`. The same words as HOSTED in src/readers/. */
+export const runByLine = (r: { hostName: string; ownerName: string }): string =>
+  `${r.hostName} runs this sovagent for ${r.ownerName} and can read everything in this hire. Your payment goes straight to ${r.ownerName}.`;
+
 const HOSTED = 'The host runs this sovagent and can read every hire. Buyers pay the owner, and only the owner can take it back.';
 const OWN = 'I run this sovagent myself from now on, and buyers pay it at its own address.';
 const R_ADDRESS = /^R[1-9A-HJ-NP-Za-km-z]{33}$/;

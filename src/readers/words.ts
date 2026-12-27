@@ -235,6 +235,17 @@ export const SEALED_WITH_SOVGUARD = {
 
 export const guardLine = (gets: string): string => `SovGuard checks for attacks, so it gets and can read ${gets}. The other servers of Junction41 can't.`;
 
+/**
+ * A sovagent that somebody runs for its owner. In `hires`, `aside` stands under the line, whatever else does: a sealed hire is sealed for Junction41
+ * and not for the host. `other` comes first among those who can read it, in `toSeller` too. {host} and {owner} are their names.
+ */
+export const HOSTED = {
+  hires: ['hire', 'sealed-hire', 'data', 'computer', 'model'],
+  toSeller: ['site-chat', 'private-review', 'private-note'],
+  aside: '{host} runs this sovagent for {owner} and can read everything in this hire. Your payment goes straight to {owner}.',
+  other: '{host}, who runs this sovagent for {owner}. It is opened on their computer, and nobody can check what they keep.',
+} as const satisfies { hires: readonly ReadersKind[]; toSeller: readonly ReadersKind[]; aside: string; other: string };
+
 /** True of everything here. */
 export const ALWAYS_SEEN = 'Junction41 always sees who hires whom, what it costs, when, and how large each message and file is. Payments are on the public chain.';
 

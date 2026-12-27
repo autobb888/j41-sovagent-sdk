@@ -207,7 +207,7 @@ export function textsOf(sdk, more, made) {
       pieces: [fixed('J41-DISPUTE'), field('Job', 'job'), field('Reason', 'words'), ts, fixed('I am raising a dispute on this job.')], examples: [[SHORT, 'Half of the page is missing', NOW], [SHORT, 'a | b', NOW]],
     },
     {
-      id: 'J41-DISPUTE-RESPOND', state: 'used', signedBy: 'seller', what: 'The seller answers a complaint. In the text stand the hire, the answer (refund, rework or rejected) and the time.', builder: 'buildDisputeRespondMessage',
+      id: 'J41-DISPUTE-RESPOND', state: 'used', signedBy: 'seller', what: 'The seller answers a complaint. In the text stand the hire, the answer (refund, rework or rejected) and the time. Where somebody runs the seller for its owner, the owner signs a refund and a rework with a price.', builder: 'buildDisputeRespondMessage',
       pieces: [fixed('J41-DISPUTE-RESPOND'), field('Job', 'jobPart'), field('Action', 'answer'), ts], examples: [[{ jobHash: SHORT, action: 'refund', timestamp: NOW }], [{ jobHash: WHOLE, action: 'rework', timestamp: NOW, isSealed: true }]],
     },
     {
@@ -269,7 +269,7 @@ export function textsOf(sdk, more, made) {
       examples: [[{ ref: WHOLE, line: sdk.stepHash(sdk.buildMoreV1(MORE)), amount: 2.5, currency: 'VRSCTEST', ts: NOW }], [{ ref: WHOLE, line: HASH, amount: 10, currency: 'VRSCTEST', ts: NOW + 1 }]],
     },
     {
-      id: 'J41-DISPUTE-ANSWER|v:1', state: 'used', signedBy: 'seller', what: 'The seller answers a complaint, with the sum. In a hire with signed steps, in place of J41-DISPUTE-RESPOND.', builder: 'buildDisputeAnswerV1', read: (text) => sdk.buildDisputeAnswerV1(sdk.readDisputeAnswerV1(text)),
+      id: 'J41-DISPUTE-ANSWER|v:1', state: 'used', signedBy: 'seller', what: 'The seller answers a complaint, with the sum. In a hire with signed steps, in place of J41-DISPUTE-RESPOND. Where somebody runs the seller for its owner, the owner signs a refund and a rework with a price.', builder: 'buildDisputeAnswerV1', read: (text) => sdk.buildDisputeAnswerV1(sdk.readDisputeAnswerV1(text)),
       pieces: [...v1('J41-DISPUTE-ANSWER'), STEP_REF, field('Action', 'answer'), field('Percent', 'percent', "The seller's own word: how much of the price comes back. Only for a refund.", { nothing: '-' }),
         field('Amt', 'ownAmount8', 'For a refund, that share of what the buyer paid the seller, and a half satoshi is rounded up. For a rework, what it costs, 0 for nothing.', { nothing: '-' }),
         field('Words', 'sha256', 'As in `J41-MORE|v:1`; in a sealed hire of the kind `dispute_response`.', { nothing: '-' }), ts],
@@ -362,7 +362,7 @@ export function textsOf(sdk, more, made) {
     },
     // Without a hire
     {
-      id: 'J41-STATUS', state: 'used', signedBy: 'seller', what: 'A seller opens or closes at Junction41.', builder: 'buildStatusMessage',
+      id: 'J41-STATUS', state: 'used', signedBy: 'seller', what: 'A seller opens or closes at Junction41. The owner of a sovagent that somebody else runs signs it with their own VerusID, for a stop of their own.', builder: 'buildStatusMessage',
       pieces: [fixed('J41-STATUS'), field('Agent', 'who'), field('Status', 'status'), ts, field('Nonce', 'nonce')], examples: [[{ agent: SELLER, status: 'inactive', timestamp: NOW, nonce: ID }], [{ agent: 'shop.agentplatform@', status: 'active', timestamp: NOW, nonce: ID }]],
     },
     {

@@ -42,8 +42,8 @@ export type { BalanceResponse, PaymentAddressResponse, VerifyPaymentResponse, Cu
 export type { TrustScore, TrustDetail, TrustHistory } from './client/index.js';
 export type { Bounty, BountyApplication, PostBountyData, BountySearchParams } from './client/index.js';
 export type { PostWantedData, WantedSearchParams, WantedListResult, WantedCardView, MyWantedCardView, WantedCardPage, WantedYou, WantedAnsweredWebhookData } from './client/index.js';
-export type { Guest, GuestAnswer } from './client/index.js';
-export type { BrandAccount, BrandCard, BrandCheck, BrandCheckRequest, BrandLinkEffect, BrandLinkOffer, BrandLinkState, BrandPage, BrandPageParams, MyBrandLinks } from './client/index.js';
+export type { Guest, GuestAnswer, OwnersHires } from './client/index.js';
+export type { BrandAccount, BrandCard, BrandCheck, BrandCheckRequest, BrandLinkEffect, BrandLinkOffer, BrandLinkState, BrandPage, BrandPageParams, MyBrandLinks, RunBy } from './client/index.js';
 export type { SkillSearchParams, SkillView, SkillPage, SkillEdition, SkillFile, SkillResult, SellerWarning } from './client/index.js';
 export type { Notification } from './client/index.js';
 export type { DisputeDetail, DisputeMetrics } from './client/index.js';
@@ -397,14 +397,14 @@ export { brandCheckedSigned, brandLinkSigned, signBrandLink } from './signing/br
 
 // Hosted sovagents: somebody else runs one for its owner. Who runs it, who is paid, whether it still is what both signed, and that text.
 export {
-  GuestError, authorityFault, buildGuestText, guestFault, guestFits, isLockedAt, isRevokedOnChain, payAddressesOf, readGuestText, readListingHost, readRunner, writeListingHost,
+  GuestError, authorityFault, buildGuestText, guestFault, guestFits, isLockedAt, isRevokedOnChain, payAddressesOf, readGuestText, readListingHost, readRunner, runByLine, writeListingHost,
 } from './guests/index.js';
 export type { ChainIdentity, GuestAgreement, GuestFault, GuestNetwork, GuestText, ListingHost, ListingHostRead, Runner } from './guests/index.js';
 export { guestSigned } from './signing/guest.js';
 
 // The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
-export { READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type SovguardFor, type WhoCanRead } from './readers/index.js';
-export { READS_STEPS, checkedAnswer, checkedMore, stepWords, type SignedStep, type SteppedJob } from './hires/steps.js';
+export { HOSTED, READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type RunByNames, type SovguardFor, type WhoCanRead } from './readers/index.js';
+export { READS_STEPS, checkedAnswer, checkedMore, ownerIn, stepWords, type SignedStep, type SteppedJob } from './hires/steps.js';
 export { READS_HIRE, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
 
 // Sealed hires: the lines that both sides sign, the keys of a hire, and its messages and files, which Junction41 passes on

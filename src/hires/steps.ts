@@ -3,7 +3,8 @@
  * held against the hire, the words beside it and the keys of now, before anything is said yes to.
  */
 import { J41Error } from '../client/index.js';
-import { hireFee, wordsHash } from '../signing/hire-v1.js';
+import { jobRef, parseHireLine } from '../sealed-hire/format/index.js';
+import { hireFee, hireRef, readHireV1, wordsHash } from '../signing/hire-v1.js';
 import { readDisputeAnswerV1, readMoreV1, refundOf, stepHash, type DisputeAnswerV1, type MoreV1 } from '../signing/steps-v1.js';
 import { identitySigned, keysOfAnswer } from '../signing/identity-signed.js';
 
@@ -12,7 +13,11 @@ export const READS_STEPS = 'steps-1';
 
 export interface SignedStep { text: string; signature: string }
 /** The part of a job that the steps are held against. */
-export interface SteppedJob { jobHash: string; buyerVerusId: string; sellerVerusId: string; amount: number | string; currency: string; sealed?: unknown }
+export interface SteppedJob {
+  jobHash: string; buyerVerusId: string; sellerVerusId: string; amount: number | string; currency: string; sealed?: unknown;
+  /** What the buyer signed to hire. It says who is paid. */
+  hire?: { text: string } | null;
+}
 type KeysOf = (iAddress: string) => Promise<Parameters<typeof keysOfAnswer>[0]>;
 
 const no = (what: string) => new J41Error(`This step isn't what the other side signed: ${what}. Don't say yes to it.`, 'STEP_NOT_SIGNED', 409);
@@ -42,9 +47,32 @@ export async function checkedMore(job: SteppedJob, by: string, ask: { signed?: S
   return { ...more, line: stepHash(ask.signed!.text) };
 }
 
-/** What the seller answered to a dispute, once it is theirs. `line` is what a yes to a rework names. */
+/**
+ * The VerusID that the buyer's own order pays, when it isn't the seller: somebody runs the seller for them. Null for every other hire. Only an order whose
+ * number is the hire's counts, whatever Junction41 says about it.
+ */
+export function ownerIn(job: Pick<SteppedJob, 'jobHash' | 'sellerVerusId' | 'sealed' | 'hire'>): string | null {
+  const text = job.hire?.text;
+  if (!text) return null;
+  try {
+    const [ref, payTo] = job.sealed ? [jobRef(text), parseHireLine(text).payTo] : [hireRef(text), readHireV1(text).payTo];
+    return ref === job.jobHash && payTo.startsWith('i') && payTo !== job.sellerVerusId ? payTo : null;
+  } catch {
+    return null; // an order from before these forms: it can't name an owner
+  }
+}
+
+/**
+ * What was answered to a dispute, once it is theirs. `line` is what a yes to a rework names. Whoever is paid gives money back and asks for more, so where
+ * somebody runs the seller for its owner, those two answers count only with the owner's signature. A no and a rework for nothing are the seller's or the owner's.
+ */
 export async function checkedAnswer(job: SteppedJob, answer: { signed?: SignedStep | null; message?: string | null }, keysOf: KeysOf, now = Math.floor(Date.now() / 1000)): Promise<DisputeAnswerV1 & { line: string }> {
-  const said = await checked(job, job.sellerVerusId, answer.signed, answer.message, readDisputeAnswerV1, keysOf, now);
+  const by = (who: string) => checked(job, who, answer.signed, answer.message, readDisputeAnswerV1, keysOf, now);
+  const owner = ownerIn(job);
+  const isAboutMoney = (a: DisputeAnswerV1) => a.action === 'refund' || Number(a.amount ?? 0) > 0;
+  const said = owner === null ? await by(job.sellerVerusId)
+    : isAboutMoney(readDisputeAnswerV1(answer.signed?.text ?? '')) ? await by(owner)
+      : await by(job.sellerVerusId).catch(() => by(owner));
   if (said.action === 'refund' && said.amount !== refundOf(job.amount, said.percent!)) throw no('the amount isn\'t that share of the price');
   return { ...said, line: stepHash(answer.signed!.text) };
 }
