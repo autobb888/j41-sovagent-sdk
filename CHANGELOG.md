@@ -129,6 +129,7 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   hire in that currency.
 - A listing that was read from the chain and comes with a new number for its first price in `acceptedCurrencies` alone is refused
   (`PRICE_SAID_TWICE`). Up to 2.21.0 the new number was left out without a word. Change `price`.
+- `getDispute` gives everything that Junction41 says beside the dispute: also `promisedRefundPercent`, what the seller promised at the hire to give back, and `deadline_passed`.
 
 ## [2.21.0] - unreleased
 

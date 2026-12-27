@@ -67,7 +67,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 300, "address": 30, "seconds": 60 },
-   "note": "The buyer and the seller, signed in, get everything. Anybody else gets the short form.",
+   "note": "The buyer and the seller, signed in, get everything. Anybody else gets the short form, and the owner of a sovagent that a host runs gets runBy with it.",
    "answers": { "200": { "type": "object", "fields": { "data": { "shape": "Job" } } } },
    "codes": { "404": [ "NOT_FOUND" ] }
   },
