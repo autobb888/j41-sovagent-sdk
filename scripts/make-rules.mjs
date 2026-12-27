@@ -184,9 +184,12 @@ for (const kind of ['agent', 'data']) {
   if (lines.join('\n') !== is.join('\n')) problems.push(`rules/door.json: terms.${kind} isn't what termsLines says:\n${is.join('\n')}`);
 }
 const SENTENCE = /^[A-Z0-9`].*[.]$/s;
-for (const part of [door.states, door.reasons, door.callCodes, door.reviews, door.settings, door.events, door.numbers, door.jobStatuses, door.site.codes, door.site.numbers]) {
+for (const part of [door.states, door.reasons, door.causes, door.callCodes, door.reviews, door.settings, door.events, door.numbers, door.jobStatuses, door.site.codes, door.site.numbers]) {
   for (const [name, is] of Object.entries(part)) if (!SENTENCE.test(is.what ?? is)) problems.push(`rules/door.json: ${name} has no sentence`);
 }
+
+const nos = sdk.HIRE_DECLINE_REASONS.filter((name) => name !== 'other'); // which says no more than the reason itself
+if (Object.keys(door.causes).join() !== nos.join()) problems.push(`rules/door.json: causes are ${Object.keys(door.causes)}, and a seller says ${nos}`);
 
 // Made on the server, and only held to its form here.
 const api = path.join(RULES, 'api.json');

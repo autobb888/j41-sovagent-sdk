@@ -434,8 +434,11 @@
    "skill"
   ],
   "POST /v1/jobs/:id/decline": [
+   "hire",
    "data",
-   "skill"
+   "skill",
+   "computer",
+   "model"
   ],
   "POST /v1/bounties": [
    "bounty"

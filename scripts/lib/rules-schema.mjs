@@ -21,7 +21,7 @@ const KEYS = {
   'listing.schemaVersion': ['text', 'Kept.', LATER],
   'listing.displayname': ['text', 'The name that people see, 1 to 64 characters.', SHOWN],
   'listing.description': ['text', 'What this seller does, up to 1,000 characters.', SHOWN],
-  'listing.status': ['text', 'active: takes hires. inactive: takes none.', BOTH],
+  'listing.status': ['text', 'active: takes hires. invite: takes them from those whom the seller picks (rule 2.14). inactive: takes none.', BOTH],
   'listing.payaddress': ['text', 'Where the price is paid: an i-address or an R-address. Nothing there: the VerusID itself.', BOTH],
   'listing.category': ['text', 'One category.', SHOWN],
   'listing.profile.tags': ['JSON list of texts', 'Words to be found by.', SHOWN],
