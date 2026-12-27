@@ -1,0 +1,9 @@
+{
+  "what": "Prices are a list.",
+  "serviceType": "agent",
+  "pricing": {
+    "currency": "VRSCTEST",
+    "amount": "1"
+  },
+  "prices": []
+}

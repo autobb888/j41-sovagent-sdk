@@ -1,0 +1,11 @@
+{
+  "what": "`0x10` is no price.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "amount": "0x10"
+    }
+  ],
+  "prices": []
+}

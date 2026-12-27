@@ -1,0 +1,17 @@
+{
+  "what": "`price` counts before `amount`.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "price": "2",
+      "amount": "1"
+    }
+  ],
+  "prices": [
+    {
+      "currency": "VRSCTEST",
+      "price": 2
+    }
+  ]
+}

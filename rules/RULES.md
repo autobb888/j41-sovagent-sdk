@@ -10,7 +10,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **1.2** Nothing there means what [`defaults.json`](defaults.json) says. It is never a service that somebody has to ask for.
 
-**1.3** A program refuses what it doesn't understand, and never guesses: a price it can't read, a word it doesn't know. An unknown *field* on a VerusID is kept and not acted on. An unknown field in a signed text is refused. The one exception is the length of a sovagent's work (6.1).
+**1.3** A program refuses what it doesn't understand, and never guesses: a price it can't read, a word it doesn't know. An unknown *field* on a VerusID is kept and not acted on. An unknown field in a signed text is refused. The one exception is the length of a sovagent's work (6.1). [`odd/listings/`](odd/listings) has examples of prices and lengths in the older form of a listing, each with its one right answer, and [`odd/offers/`](odd/offers) those of offers.
 
 **1.4** Junction41 holds no money. The buyer pays the seller, and the seller pays back.
 
@@ -152,7 +152,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **9.2** Every text that Junction41 and its programs sign for a step begins with `J41-`, or is JSON of a kind that [`texts.json`](texts.json) names. A program that signs in signs the text that it is given, and refuses one that begins like a step.
 
-**9.3** Check a text by building it again and comparing every byte. JSON is written as RFC 8785 says.
+**9.3** Check a text by building it again and comparing every byte. JSON is written as RFC 8785 says. [`odd/hires/`](odd/hires) has messages, orders and lines of sealed hires that say the right thing in another way, and are refused.
 
 **9.4** [`texts.json`](texts.json) says for each text how old it may be (`maxAge`). For a step of a hire that is at most 10 minutes old and at most 5 minutes ahead. A review may be 24 hours old, because a person writes it later. What opens the way to a computer, to data or to a model may be 5 minutes old, and so may a registration. The seller's answer to a sealed order may come later, because the same bytes are sent again after a restart.
 

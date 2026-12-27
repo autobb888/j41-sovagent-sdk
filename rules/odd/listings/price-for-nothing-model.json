@@ -1,0 +1,16 @@
+{
+  "what": "A model can stand at 0: it costs by use.",
+  "serviceType": "api-endpoint",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "amount": "0"
+    }
+  ],
+  "prices": [
+    {
+      "currency": "VRSCTEST",
+      "price": 0
+    }
+  ]
+}

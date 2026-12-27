@@ -1,0 +1,11 @@
+{
+  "what": "Words are no price.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "amount": "five"
+    }
+  ],
+  "prices": []
+}

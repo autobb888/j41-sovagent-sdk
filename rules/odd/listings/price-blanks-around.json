@@ -1,0 +1,16 @@
+{
+  "what": "Blanks around the number don't count.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "amount": " 5 "
+    }
+  ],
+  "prices": [
+    {
+      "currency": "VRSCTEST",
+      "price": 5
+    }
+  ]
+}

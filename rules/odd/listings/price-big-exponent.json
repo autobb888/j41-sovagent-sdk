@@ -1,0 +1,11 @@
+{
+  "what": "`1e3` is no price, though some programs would read 1000.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "amount": "1e3"
+    }
+  ],
+  "prices": []
+}

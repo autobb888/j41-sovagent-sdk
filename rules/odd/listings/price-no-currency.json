@@ -1,0 +1,10 @@
+{
+  "what": "A number without its coin is no price.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "amount": "1"
+    }
+  ],
+  "prices": []
+}

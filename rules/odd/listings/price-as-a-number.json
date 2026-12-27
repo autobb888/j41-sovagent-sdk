@@ -1,0 +1,16 @@
+{
+  "what": "The same as a number.",
+  "serviceType": "agent",
+  "pricing": [
+    {
+      "currency": "VRSCTEST",
+      "amount": 0.5
+    }
+  ],
+  "prices": [
+    {
+      "currency": "VRSCTEST",
+      "price": 0.5
+    }
+  ]
+}
