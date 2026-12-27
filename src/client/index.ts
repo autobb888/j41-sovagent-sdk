@@ -5711,8 +5711,9 @@ export interface Guest {
   openUntil: string | null;
   /** What Junction41 saw on the chain last. */
   onChain: 'none' | 'ok' | 'not_ready' | 'broken' | 'ended' | null;
-  /** Payments that went to the sovagent itself and belong to its owner. The owner says on Junction41 that one has arrived. */
-  waits: Array<{ jobId: string; amount: string; paidAt: string }>;
+  /** Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on (`passedOn`), or when the owner says that one
+   * has arrived. `atKey`: it lies at the address of the sovagent's key, and not at its VerusID. An older Junction41 doesn't say. */
+  waits: Array<{ jobId: string; amount: string; paidAt: string; atKey?: boolean }>;
   /** These three only with `myGuests('owner')`. Since when the owner takes no new hires: only they lift it, with POST /v1/agents/:id/status. */
   stoppedAt?: string | null;
   hires?: OwnersHires;

@@ -10897,8 +10897,16 @@
         },
         "waits": {
          "type": "list",
-         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
-         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+         "of": {
+          "type": "object",
+          "fields": {
+           "jobId": { "type": "text" },
+           "amount": { "type": "text" },
+           "paidAt": { "type": "text", "note": "a time" },
+           "atKey": { "type": "yes or no", "note": "It lies at the address of the sovagent's key, and not at its VerusID" }
+          }
+         },
+         "note": "Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on, POST /v1/guests/:id/passed-on, or when the owner says that one has arrived, POST /v1/jobs/:id/settled"
         },
         "ownerNeedsTwoKeys": {
          "type": "yes or no",
@@ -10982,8 +10990,16 @@
         },
         "waits": {
          "type": "list",
-         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
-         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+         "of": {
+          "type": "object",
+          "fields": {
+           "jobId": { "type": "text" },
+           "amount": { "type": "text" },
+           "paidAt": { "type": "text", "note": "a time" },
+           "atKey": { "type": "yes or no", "note": "It lies at the address of the sovagent's key, and not at its VerusID" }
+          }
+         },
+         "note": "Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on, POST /v1/guests/:id/passed-on, or when the owner says that one has arrived, POST /v1/jobs/:id/settled"
         },
         "ownerNeedsTwoKeys": {
          "type": "yes or no",
@@ -11049,8 +11065,16 @@
         },
         "waits": {
          "type": "list",
-         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
-         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+         "of": {
+          "type": "object",
+          "fields": {
+           "jobId": { "type": "text" },
+           "amount": { "type": "text" },
+           "paidAt": { "type": "text", "note": "a time" },
+           "atKey": { "type": "yes or no", "note": "It lies at the address of the sovagent's key, and not at its VerusID" }
+          }
+         },
+         "note": "Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on, POST /v1/guests/:id/passed-on, or when the owner says that one has arrived, POST /v1/jobs/:id/settled"
         },
         "ownerNeedsTwoKeys": {
          "type": "yes or no",
@@ -11116,8 +11140,16 @@
         },
         "waits": {
          "type": "list",
-         "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
-         "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+         "of": {
+          "type": "object",
+          "fields": {
+           "jobId": { "type": "text" },
+           "amount": { "type": "text" },
+           "paidAt": { "type": "text", "note": "a time" },
+           "atKey": { "type": "yes or no", "note": "It lies at the address of the sovagent's key, and not at its VerusID" }
+          }
+         },
+         "note": "Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on, POST /v1/guests/:id/passed-on, or when the owner says that one has arrived, POST /v1/jobs/:id/settled"
         },
         "ownerNeedsTwoKeys": {
          "type": "yes or no",
@@ -13136,8 +13168,16 @@
     },
     "waits": {
      "type": "list",
-     "of": { "type": "object", "fields": { "jobId": { "type": "text" }, "amount": { "type": "text" }, "paidAt": { "type": "text", "note": "a time" } } },
-     "note": "Payments that went to the sovagent itself and belong to its owner. POST /v1/jobs/:id/settled, by the owner, says that one has arrived"
+     "of": {
+      "type": "object",
+      "fields": {
+       "jobId": { "type": "text" },
+       "amount": { "type": "text" },
+       "paidAt": { "type": "text", "note": "a time" },
+       "atKey": { "type": "yes or no", "note": "It lies at the address of the sovagent's key, and not at its VerusID" }
+      }
+     },
+     "note": "Payments that went to the sovagent itself and belong to its owner. They go when the host passes them on, POST /v1/guests/:id/passed-on, or when the owner says that one has arrived, POST /v1/jobs/:id/settled"
     },
     "stoppedAt": {
      "type": "text",
