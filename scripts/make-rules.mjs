@@ -158,7 +158,7 @@ const own = {
   'text-old': maxAgeOf('J41-ACCEPT').old / 60, 'text-ahead': maxAgeOf('J41-ACCEPT').ahead / 60, 'review-old': maxAgeOf('J41-REVIEW').old / 3600, 'way-old': maxAgeOf('J41-DATA-OPEN').old / 60,
   'brand-offer': sdk.BRAND_LINK_LASTS, 'brand-counts-after': sdk.BRAND_LINK_DEEP, 'brand-check': sdk.BRAND_CHECK_LASTS,
   'skill-packed': skills.LIMITS.packedBytes / 1024 / 1024, 'skill-open': skills.LIMITS.openBytes / 1024 / 1024, 'skill-files': skills.LIMITS.files, 'skill-path': skills.LIMITS.pathBytes,
-  'skill-needs': skills.LIMITS.needs, 'skill-need': skills.LIMITS.needChars, 'skill-shown': skills.LIMITS.shown, 'skill-licence': more.data.LICENCE_MAX,
+  'skill-needs': skills.LIMITS.needs, 'skill-need': skills.LIMITS.needChars, 'skill-shown': skills.LIMITS.shown, 'skill-licence': more.data.LICENCE_MAX, 'skill-list-old': maxAgeOf('J41-WITHDRAWN|v:1').old / 86400,
 };
 for (const [name, value] of Object.entries(own)) if (defaults.junction41[name]?.value !== value) problems.push(`rules/defaults.json: ${name} is ${defaults.junction41[name]?.value}, and the SDK keeps to ${value}`);
 

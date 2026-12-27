@@ -80,6 +80,22 @@ test('a program takes only the list that the signed text names, and none that is
   assert.equal(why(made, { known: 4 }), 'OLDER');
 });
 
+test('a list that is older than a program allows is refused with its age, and one from tomorrow says that the clock is wrong', () => {
+  const [ts, DAY] = [1766469600, 86400];
+  const made = withdrawnList({ network: 'verustest', no: 3, list, ts }, deps);
+  const at = (now: number, more: object = {}) => checkWithdrawn(made, { network: 'verustest', ...deps, oldest: 3, now, ...more });
+  assert.equal(at(ts).ok, true);
+  assert.equal(at(ts + 3 * DAY).ok, true);
+  assert.deepEqual(at(ts + 3 * DAY + 1), { ok: false, why: 'STALE', days: 3, ts });
+  assert.deepEqual(at(ts + 10.9 * DAY), { ok: false, why: 'STALE', days: 10, ts });
+  assert.equal(at(ts - DAY).ok, true);
+  assert.deepEqual(at(ts - DAY - 1), { ok: false, why: 'AHEAD', ts });
+  assert.deepEqual(at(ts + 10 * DAY, { known: 4 }), { ok: false, why: 'OLDER' }, 'the number says more than the age');
+  assert.equal(checkWithdrawn({ ...made, list: [] }, { network: 'verustest', ...deps, oldest: 3, now: ts + 10 * DAY }).ok, false);
+  assert.equal(checkWithdrawn(made, { network: 'verustest', ...deps, now: ts + 10 * DAY }).ok, true, 'whoever names no age, as the server that signs it, isn\'t told one');
+  assert.equal(checkWithdrawn(made, { network: 'verustest', ...deps, oldest: 3 }).ok, false, 'without `now` it is the clock of this computer');
+});
+
 test('where the files of a package stand', () => {
   assert.equal(filesPath(SELLER, 'tidy-notes', 3), `/j41/skills/${SELLER}/tidy-notes/3/files.json`);
   assert.equal(freePackagePath(SELLER, 'tidy-notes', 3), `/j41/skills/${SELLER}/tidy-notes/3/package.zip`);

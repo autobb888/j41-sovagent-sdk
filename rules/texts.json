@@ -3460,7 +3460,10 @@
    "signedBy": "Junction41's VerusID, as data",
    "what": "The whole list of the skill packages that were withdrawn. A program asks for it once a day and before it adds a skill, and adds none that is on it.",
    "builder": "withdrawnList",
-   "maxAge": null,
+   "maxAge": {
+    "old": 259200,
+    "ahead": 86400
+   },
    "form": "line",
    "pieces": [
     {
@@ -3490,7 +3493,8 @@
    "pattern": "^J41-WITHDRAWN\\|v:1\\|Net:(?:verustest|verus)\\|No:(?:0|[1-9][0-9]*)\\|List:(?:[0-9a-f]{64})\\|Ts:(?:0|[1-9][0-9]{0,14})$",
    "notes": [
     "`List` is SHA-256 of the list as compact JSON, sorted by `sha256`: [{\"sha256\":…,\"reason\":…,\"day\":\"2026-12-26\"}].",
-    "A list with a lower number than the last one that you had is an old one: go on with yours. It is signed again after a change of the key, with the same number."
+    "A list with a lower number than the last one that you had is an old one: go on with yours. It is signed anew every day, and after a change of the key, with the same number.",
+    "One that is older than `maxAge.old` hides what was withdrawn since. One that is further ahead than `maxAge.ahead` says that the clock of this computer is wrong. Add nothing with either."
    ],
    "examples": [
     {
