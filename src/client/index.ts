@@ -3660,10 +3660,10 @@ export class J41Client {
   // Additional dispute endpoints
   // ------------------------------------------
 
-  /** Get dispute details for a job (participants only). For the sale of a dataset with Junction41's `check` of the data. */
+  /** Get dispute details for a job (participants only), with everything that Junction41 says beside the dispute. For the sale of a dataset with its `check` of the data. */
   async getDispute(jobId: string): Promise<DisputeDetail> {
-    const res = await this.request<{ dispute: DisputeDetail; check?: SaleCheck | null }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/dispute`);
-    return res.check === undefined ? res.dispute : { ...res.dispute, check: res.check };
+    const { dispute, ...beside } = await this.request<{ dispute: DisputeDetail } & Partial<DisputeDetail>>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/dispute`);
+    return { ...dispute, ...beside };
   }
 
   /** Submit refund transaction ID to complete the refund flow */
@@ -5780,6 +5780,8 @@ export interface DisputeDetail {
   response_signature?: string | null;
   /** For the sale of a dataset: Junction41's check of the data. Null without the sale's key. */
   check?: SaleCheck | null;
+  /** The share of the price that the seller promised at the hire to give back. Null: nothing. */
+  promisedRefundPercent?: number | null;
 }
 
 export interface DisputeMetrics {

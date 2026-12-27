@@ -949,9 +949,15 @@ describe('a dispute with the key of the sale', () => {
   it('getDispute has what the check found, null without a key, and nothing for another job', async () => {
     const dispute = { reason: 'r', action: 'pending' };
     for (const [more, wanted] of [[{ check: CHECK }, { ...dispute, check: CHECK }], [{ check: null }, { ...dispute, check: null }], [{}, dispute]]) {
-      const s = await answering({ body: { dispute, deadline_at: null, ...more } });
+      const s = await answering({ body: { dispute, ...more } });
       assert.deepEqual(await client(s.url).c.getDispute('j'), wanted);
     }
+  });
+
+  it('getDispute leaves out nothing that stands beside the dispute: what the seller promised at the hire, and whether the time is over', async () => {
+    const beside = { deadline_at: '2026-12-28T10:00:00.000Z', deadline_owner: 'seller', deadline_passed: false, promisedRefundPercent: 50 };
+    const s = await answering({ body: { dispute: { reason: 'r', action: 'pending' }, ...beside } });
+    assert.deepEqual(await client(s.url).c.getDispute('j'), { reason: 'r', action: 'pending', ...beside });
   });
 });
 
