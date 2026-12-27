@@ -752,6 +752,24 @@
    ],
    "text": "J41-BRAND-LINK|v:1|Net:verustest|Brand:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|Member:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Both accounts belong to one owner, and hires between them count for no rating.",
    "signature": "Hzhmm+CZ/6hqWOGs4Sz6CiLIIapGwtkRw+BhjPwjJ24Fd313u7UMUNaXmZYoaVD9l1v1x2tUGz0YpInUa77VuCE="
+  },
+  {
+   "kind": "buildBountyV1",
+   "args": [
+    {
+     "from": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+     "nonce": "abababababababababababababababababababababababababababababababab",
+     "titleHash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+     "wordsHash": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "amount": "12.50",
+     "currency": "VRSCTEST",
+     "winners": 3,
+     "endsAt": 1765736400,
+     "ts": 1765650000
+    }
+   ],
+   "text": "J41-BOUNTY|v:1|From:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|Nonce:abababababababababababababababababababababababababababababababab|Title:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|Words:efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef|Amt:12.5 VRSCTEST|Winners:3|End:1765736400|Ts:1765650000",
+   "signature": "HzWkjzd4J3IJHFc79330HD6K2mc7BCTqJZ4s+Es3DNb3SWKszm2hLBS7mK0DXyi2YufPBtihvrC6PUoWcUAYZ8s="
   }
  ],
  "bound": [

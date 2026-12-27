@@ -1,7 +1,7 @@
 /** Which forms of a signed text count until when, as Junction41's version says, and what a program that signs one of them is told. */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { clearBackendFeatureCache, fetchBackendVersion, tellFormEnd } from '../src/backend-features.js';
+import { clearBackendFeatureCache, fetchBackendVersion, takesForm, tellFormEnd } from '../src/index.js';
 
 const API = 'https://api.example';
 const DAY = 86_400_000;
@@ -40,4 +40,12 @@ test('a Junction41 that can\'t be asked, or a day that can\'t be read, says noth
   assert.equal(await tellFormEnd(API, 'J41-JOB', 1, END, (async () => { throw new Error('down'); }) as any), null);
   assert.equal(await tellFormEnd(API, 'J41-JOB', 1, END, answers({ forms: [null, { kind: 'J41-JOB', v: 1, until: 'soon' }] })), null);
   assert.equal(said.length, 0);
+});
+
+test('which form a program writes: the one that Junction41 names, and the text of before where it names none', async () => {
+  const known = [...forms, { kind: 'J41-BOUNTY', v: 0, until: '2027-05-02' }, { kind: 'J41-BOUNTY', v: 1, until: null }];
+  const takes = (kind: string, v: number, more: object) => { clearBackendFeatureCache(); return takesForm(API, kind, v, answers(more)); };
+  assert.deepEqual([await takes('J41-BOUNTY', 1, { forms: known }), await takes('J41-BOUNTY', 2, { forms: known }), await takes('J41-BOUNTY', 1, { forms }), await takes('J41-BOUNTY', 1, {})], [true, false, false, false]);
+  clearBackendFeatureCache();
+  assert.equal(await takesForm(API, 'J41-BOUNTY', 1, (async () => { throw new Error('down'); }) as any), false);
 });

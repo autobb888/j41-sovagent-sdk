@@ -20,7 +20,7 @@ export interface BackendVersion {
 }
 
 export interface SignedForm {
-  /** The first word of the text, and the version in it: a text without one is version 1. */
+  /** The first word of the text, and the version in it. A text without one is version 1, or 0 where another text begins with the same word and `v:1`. */
   kind: string;
   v: number;
   /** The day (UTC, `2027-05-02`) from which no new hire is made with it. Null: no end is set. */
@@ -129,6 +129,11 @@ export async function checkRequiredFeatures(opts: {
   }
 
   return { ok: true, missing };
+}
+
+/** Does this Junction41 take a text of this form? An older one that says nothing of forms, or one that can't be asked: no. */
+export async function takesForm(apiUrl: string, kind: string, v: number, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  return (await fetchBackendVersion(apiUrl, fetchImpl))?.forms?.some((form) => form?.kind === kind && form.v === v) ?? false;
 }
 
 const DAY_MS = 86_400_000;

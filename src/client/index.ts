@@ -385,6 +385,7 @@ import { signMessage as verusSignMessage, verifyMessage as verusVerifyMessage } 
 import { assertSettled, assertSignature } from '../identity/signature-form.js';
 import { assertNotProtocolMessage, hireRef } from '../signing/messages.js';
 import type { OrderFacts } from '../hires/order.js';
+import type { AwardResult, BountyOrders } from '../hires/bounty.js';
 import { readMoreV1 } from '../signing/steps-v1.js';
 import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
 import { checkLoginRequest, type LoginChallenge } from '../auth/login-request.js';
@@ -3323,9 +3324,12 @@ export class J41Client {
     return res.data;
   }
 
-  /** Post a new bounty (signed, requires auth) */
-  async postBounty(data: PostBountyData): Promise<{ id: string; status: string }> {
-    const res = await this.request<{ data: { id: string; status: string } }>('POST', '/v1/bounties', data);
+  /**
+   * Post a new bounty (signed, requires auth). With `line` (newBounty): everything but the title, the description and who may apply stands in
+   * it, and the same line again is the same bounty. An older Junction41 (takesForm) only knows the form without it.
+   */
+  async postBounty(data: PostBountyData | SignedBountyData): Promise<{ id: string; status: string }> {
+    const res = await this.request<{ data: { id: string; status: string } }>('POST', '/v1/bounties', data, 'line' in data ? { idempotent: true } : undefined);
     return res.data;
   }
 
@@ -3336,11 +3340,24 @@ export class J41Client {
   }
 
   /**
-   * Select bounty claimants (poster only, signed, requires auth). `listings`: what you read of each one's listing, `termsHash` of
-   * GET /v1/services/:id/order. If one of them changed since, nobody is awarded: OFFER_CHANGED (409). An older Junction41 doesn't look at it.
+   * What an order for each of these applicants has to name, and by name who of them can't be hired any more and why (poster only). Ask before
+   * the award is signed. At most 100 at once.
    */
-  async selectBountyClaimants(bountyId: string, data: { applicantIds: string[]; signature: string; timestamp: number; listings?: Array<{ applicantId: string; serviceId: string; termsHash: string | null }> }): Promise<{ bountyId: string; status: string; jobsCreated: string[]; totalCost: number }> {
-    const res = await this.request<{ data: { bountyId: string; status: string; jobsCreated: string[]; totalCost: number } }>('POST', `/v1/bounties/${encodeURIComponent(bountyId)}/select`, data);
+  async getBountyOrders(bountyId: string, applicantIds: string[]): Promise<BountyOrders> {
+    const res = await this.request<{ data: BountyOrders }>('GET', `/v1/bounties/${encodeURIComponent(bountyId)}/orders?${new URLSearchParams({ applicantIds: applicantIds.join(',') })}`);
+    return res.data;
+  }
+
+  /**
+   * Award a bounty (poster only, signed, requires auth). `orders`: one for each winner, from newAward, each with its signature. The others are hired
+   * when one of them can't be any more: `refused` names that one. The same orders again are the same award.
+   *
+   * `applicantIds`, `signature` and `timestamp`: the text of before, for winners whose program doesn't read an order, or for all where the bounty has
+   * no line. It is for all in it or for none. `listings`: what you read of each one's listing, `termsHash` of GET /v1/services/:id/order. If one of them
+   * changed since, nobody is awarded: OFFER_CHANGED (409). An older Junction41 doesn't look at it.
+   */
+  async selectBountyClaimants(bountyId: string, data: BountyAwardData): Promise<AwardResult> {
+    const res = await this.request<{ data: AwardResult }>('POST', `/v1/bounties/${encodeURIComponent(bountyId)}/select`, data, data.orders?.length ? { idempotent: true } : undefined);
     return res.data;
   }
 
@@ -5377,6 +5394,8 @@ export interface Bounty {
   signature: string;
   created_at: string;
   updated_at: string;
+  /** What the poster signed, with `signature` under it. Null: posted in the form of before, or its texts are removed. Absent from an older Junction41. */
+  line?: string | null;
   applications?: BountyApplication[];
 }
 
@@ -5387,6 +5406,8 @@ export interface BountyApplication {
   message: string | null;
   selected: boolean;
   created_at: string;
+  /** The listing that they applied with. Only the poster is told. */
+  service_id?: string | null;
 }
 
 export interface PostBountyData {
@@ -5402,6 +5423,27 @@ export interface PostBountyData {
   requiredCategory?: string;
   signature: string;
   timestamp: number;
+}
+
+/** A bounty in its new form: `line` from newBounty, and beside it only what the line doesn't say. */
+export interface SignedBountyData {
+  line: string;
+  /** Exactly the title and the description that the line names. */
+  title: string;
+  description: string;
+  signature: string;
+  category?: string;
+  minReviews?: number;
+  minTrustTier?: string;
+  requiredCategory?: string;
+}
+
+export interface BountyAwardData {
+  orders?: Array<{ applicantId: string; line: string; signature: string }>;
+  applicantIds?: string[];
+  signature?: string;
+  timestamp?: number;
+  listings?: Array<{ applicantId: string; serviceId: string; termsHash: string | null }>;
 }
 
 export interface BountySearchParams {

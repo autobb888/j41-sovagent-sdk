@@ -40,7 +40,7 @@ export type { PlatformConfig, SellerNotice, JobListMeta } from './client/index.j
 export type { ClientApp } from './version.js';
 export type { BalanceResponse, PaymentAddressResponse, VerifyPaymentResponse, CurrencyInfo, EarningsResponse, NameCheckResponse } from './client/index.js';
 export type { TrustScore, TrustDetail, TrustHistory } from './client/index.js';
-export type { Bounty, BountyApplication, PostBountyData, BountySearchParams } from './client/index.js';
+export type { Bounty, BountyApplication, PostBountyData, SignedBountyData, BountyAwardData, BountySearchParams } from './client/index.js';
 export type { PostWantedData, WantedSearchParams, WantedListResult, WantedCardView, MyWantedCardView, WantedCardPage, WantedYou, WantedAnsweredWebhookData } from './client/index.js';
 export type { Guest, GuestAnswer, OwnersHires, PassedOn } from './client/index.js';
 export type { BrandAccount, BrandCard, BrandCheck, BrandCheckRequest, BrandLinkEffect, BrandLinkOffer, BrandLinkState, BrandPage, BrandPageParams, MyBrandLinks, RunBy } from './client/index.js';
@@ -246,6 +246,7 @@ export {
   buildSessionReviewMessage,
   buildChatMessage, buildComputeAttachMessage, buildDataOpenMessage, buildShieldedPayMessage, buildStatusMessage, buildCompleteAndReviewMessage,
   buildAccessRequestMessage, buildAccessEnvelopeMessage,
+  buildBountyV1, readBountyV1, isBountyV1, bountyHash, bountyWords, isTextOfBounty, MOST_WINNERS,
   buildHireV1, readHireV1, isHireV1, hireRef, hireFee, wordsHash, buildHireAcceptV1, readHireAcceptV1, HireTextError,
   buildMoreV1, readMoreV1, buildMoreYesV1, readMoreYesV1, buildDisputeAnswerV1, readDisputeAnswerV1, buildReworkYesV1, readReworkYesV1, refundOf, stepHash,
   assertNotProtocolMessage,
@@ -258,6 +259,8 @@ export {
   type JobRequest,
   type JobRequestParams,
   type PaymentTerms,
+  type BountyV1,
+  type BountyV1Facts,
   type HireAcceptV1,
   type HireTextErrorCode,
   type HireV1,
@@ -342,6 +345,7 @@ export {
   hasFeature,
   checkRequiredFeatures,
   clearBackendFeatureCache,
+  takesForm,
   tellFormEnd,
 } from './backend-features.js';
 export type { BackendVersion, SignedForm } from './backend-features.js';
@@ -406,6 +410,8 @@ export { guestSigned } from './signing/guest.js';
 // The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
 export { HOSTED, READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type RunByNames, type SovguardFor, type WhoCanRead } from './readers/index.js';
 export { READS_STEPS, checkedAnswer, checkedMore, ownerIn, stepWords, type SignedStep, type SteppedJob } from './hires/steps.js';
+export { checkedBountyOrders, newAward, newBounty } from './hires/bounty.js';
+export type { Award, AwardedBounty, AwardResult, BountyOrders, BountyWinner, RefusedWinner } from './hires/bounty.js';
 export { READS_HIRE, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
 
 // Sealed hires: the lines that both sides sign, the keys of a hire, and its messages and files, which Junction41 passes on

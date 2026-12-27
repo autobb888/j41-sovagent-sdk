@@ -114,6 +114,11 @@ This version goes to npm only after `@junction41/dispatcher` 2.42.1 is there.
   three days, `skill-list-old` in `rules/defaults.json`) and `postSkillResult`. A Junction41 that is older than the skills answers `SKILLS_NOT_THERE`. `skill` is a fifth
   kind of listing for `onboard` and `register`.
 - `report(kind, id, reason)` reports a listing, a skill, a seller or a brand to Junction41.
+- Bounties in signed lines. `buildBountyV1`, `readBountyV1`, `bountyHash`, `isTextOfBounty` and `bountyWords` for the line of a bounty (`J41-BOUNTY|v:1`), `newBounty` to
+  write one, `newAward` for the texts of its award: an order (`J41-HIRE|v:1`) for each winner, whose `Bounty:` is the hash of that line. `agent.postBounty` signs the
+  line where Junction41 takes it (`takesForm`), and `agent.awardBounty` signs all winners in one go; `getBountyOrders` names who can't be hired any more before
+  anything is signed, and the others go on. `selectBountyClaimants` takes `orders`, `Bounty` has `line`. A seller's `checkedOrder` refuses an order that
+  names a bounty in a hire that comes out of none, and the other way round. A Junction41 that is older gets the texts of before.
 - `selectBountyClaimants` takes `listings`, what you read of each winner's listing: if one changed since, nobody is awarded. The types know what
   Junction41 answers more: `warning`, `packs` and `soldOn` of a listing, `kind` of a sale, `lineIsOld` of a website with packs, `closed` of an order
   for a pack, `signatureScheme` of a skill's result.

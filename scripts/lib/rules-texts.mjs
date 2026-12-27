@@ -60,6 +60,7 @@ export const VALUES = {
   stopped: ['nothing|unused', "What comes back when the seller ends it halfway: nothing, or the share for what wasn't used."],
   packState: ['open|used|over|stopped', 'open: it goes on. used: nothing is left. over: its days are over. stopped: the seller ends it halfway.'],
   status: ['active|inactive', 'Whether the seller takes hires.'],
+  winners: ['[1-9][0-9]?|100', 'How many can win, from 1 to 100.'],
   addresses: ['i[1-9A-HJ-NP-Za-km-z]{33}(?:,i[1-9A-HJ-NP-Za-km-z]{33})*', 'i-addresses, sorted, with a comma between.'],
   sovguardAnswer: ['passed|flagged|stopped|not_checked', 'What came out.'],
   code: ['[a-z0-9_]{1,40}', 'Why, as a word.'],
@@ -82,7 +83,7 @@ export const VALUES = {
 const CONTRACTS = ['', '-ACCEPT', '-FULL', '-TOPUP', '-PAUSE', '-END', '-CHECKPOINT', '-STATEMENT', '-NOTSERVED', '-DISPUTE', '-DISPUTE-ANSWER', '-DISPUTE-WITHDRAW', '-REVIEW'].map((name) => `J41-CONTRACT${name}|v:1`);
 const AGES = [
   [{ old: 600, ahead: 300 }, ['J41-JOB', 'J41-ACCEPT', 'J41-DELIVER', 'J41-COMPLETE', 'J41-COMPLETE with a review', 'J41-DISPUTE', 'J41-DISPUTE-RESPOND', 'J41-REWORK-ACCEPT', 'J41-DISPUTE-WITHDRAW', 'J41-REVIEW-SESSION',
-    'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-JOB|v:3', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-MORE|v:1', 'J41-MORE-YES|v:1', 'J41-DISPUTE-ANSWER|v:1', 'J41-REWORK-YES|v:1', 'J41-USED|v:1', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD', 'J41-PACKAGE-RESULT|v:1']],
+    'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-JOB|v:3', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-MORE|v:1', 'J41-MORE-YES|v:1', 'J41-DISPUTE-ANSWER|v:1', 'J41-REWORK-YES|v:1', 'J41-USED|v:1', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY|v:1', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD', 'J41-PACKAGE-RESULT|v:1']],
   [{ old: 86400, ahead: 300 }, ['J41-REVIEW']],
   [{ old: 300, ahead: 300 }, ['J41-COMPUTE-ATTACH', 'J41-DATA-OPEN', 'J41-ACCESS-REQUEST', 'registration']],
   [{ old: null, ahead: 300 }, ['J41-ACCEPT|v:2', 'J41-ACCESS-ENVELOPE', 'envelope']],
@@ -128,6 +129,7 @@ export function textsOf(sdk, more, made) {
   const HIRE_LINE = field('', 'sha256', "SHA-256 of the buyer's whole signed line (`J41-HIRE|v:1`): the number of the hire.");
   const order = { from: BUYER, to: SELLER, service: 'A page', form: 'entry', termsHash: HASH, hireNonce: WHOLE, wordsHash: sdk.wordsHash(WHOLE, 'Translate a page'), amount: 2.5, fee: sdk.hireFee(2.5), currency: 'VRSCTEST',
     payTo: 'RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3', sovguardToBuyer: null, sovguardToSeller: null, saleTermsHash: null, bountyHash: null, ts: NOW };
+  const BOUNTY = { from: BUYER, nonce: NONCE32, titleHash: sdk.wordsHash(NONCE32, 'A logo'), wordsHash: sdk.wordsHash(NONCE32, 'Round and blue.'), amount: 5, currency: 'VRSCTEST', winners: 3, endsAt: NOW + 604800, ts: NOW };
   const nonce = field('Nonce', 'sha256', 'The number of the contract, random.');
   const STEP_REF = field('', 'sha256', 'The number of the hire.');
   const MORE = { ref: WHOLE, what: 'time', amount: 2.5, fee: sdk.hireFee(2.5), currency: 'VRSCTEST', minutes: 60, wordsHash: sdk.wordsHash(WHOLE, 'One page more'), ts: NOW };
@@ -242,11 +244,12 @@ export function textsOf(sdk, more, made) {
         field('Terms', 'sha256', "For an entry: SHA-256 of it as canonical JSON (RFC 8785). For an offer: SHA-256 of its bytes. Only where Form is none, there is nothing.", { nothing: '-' }), field('HireNonce', 'sha256', '32 random bytes, once for each hire.'),
         field('Words', 'sha256', 'Names what is ordered. The words go beside this line.'), field('Amt', 'ownAmount8', 'The price.'), field('Fee', 'ownAmount8', "Junction41's fee."), field('PayTo', 'payTo'),
         field('SG-ToBuyer', 'checker', "Each side for itself, and always said. Left out is refused."), field('SG-ToSeller', 'checker'), field('DataTerms', 'sha256', 'When data is bought: the hash of the terms of the sale (`sale-terms`).', { nothing: '-' }),
-        field('Bounty', 'sha256', 'Kept for the award of a bounty. Until then always nothing.', { nothing: '-' }), ts, fixed('I request this job and agree to pay upfront before work begins.')],
+        field('Bounty', 'sha256', 'At the award of a bounty: SHA-256 of its whole line (`J41-BOUNTY|v:1`).', { nothing: '-' }), ts, fixed('I request this job and agree to pay upfront before work begins.')],
       examples: [
         [order],
         [{ ...order, service: 'one-page', form: 'offer', amount: '0.00000029', fee: sdk.hireFee('0.00000029'), sovguardToSeller: 'j41' }],
         [{ ...order, service: 'Prices | 2026', form: 'none', termsHash: null, sovguardToBuyer: 'j41', saleTermsHash: HASH }],
+        [{ ...order, wordsHash: sdk.wordsHash(WHOLE, sdk.bountyWords('A logo', 'Round and blue.')), amount: 5, fee: sdk.hireFee(5), bountyHash: sdk.bountyHash(sdk.buildBountyV1(BOUNTY)) }],
       ],
     },
     {
@@ -367,7 +370,18 @@ export function textsOf(sdk, more, made) {
       pieces: [fixed('J41-STATUS'), field('Agent', 'who'), field('Status', 'status'), ts, field('Nonce', 'nonce')], examples: [[{ agent: SELLER, status: 'inactive', timestamp: NOW, nonce: ID }], [{ agent: 'shop.agentplatform@', status: 'active', timestamp: NOW, nonce: ID }]],
     },
     {
-      id: 'J41-BOUNTY', state: 'used', signedBy: 'whoever pays', what: 'A task is offered to everybody.', builder: 'buildPostBountyMessage',
+      id: 'J41-BOUNTY|v:1', state: 'used', signedBy: 'whoever pays', what: 'A task is offered to everybody. It is awarded with an order (`J41-HIRE|v:1`) for each winner, and `Bounty` in it is SHA-256 of this whole line.', builder: 'buildBountyV1', read: (text) => sdk.buildBountyV1(sdk.readBountyV1(text)),
+      notes: [
+        'Title and Words are as Words in `J41-HIRE|v:1`, with the 32 bytes of Nonce as the key. Both texts go beside this line, without spaces or empty lines around them.',
+        'What a winner is hired for is `[Bounty] `, the title, two line breaks and the description. The order of each winner names those words.',
+        'A winner whose program doesn\'t say `hire-1` in the header X-J41-Reads is awarded with J41-BOUNTY-AWARD. So is everybody where the bounty was posted with the text without a version.',
+      ],
+      pieces: [...v1('J41-BOUNTY'), field('From', 'address', 'Who posts it, and pays.'), field('Nonce', 'nonce32'), field('Title', 'sha256', 'Names the title.'), field('Words', 'sha256', 'Names the description.'),
+        field('Amt', 'ownAmount8', "What each winner is paid: more than nothing. Junction41's fee comes on top."), field('Winners', 'winners'), field('End', 'seconds', 'Until when somebody can apply. Later than Ts.', { nothing: '-' }), ts],
+      examples: [[BOUNTY], [{ ...BOUNTY, amount: '0.12345678', winners: 1, endsAt: null }]],
+    },
+    {
+      id: 'J41-BOUNTY', state: 'used', signedBy: 'whoever pays', what: 'A task is offered to everybody, in the form of before.', builder: 'buildPostBountyMessage',
       pieces: [fixed('J41-BOUNTY'), field('Post', 'words', 'The title.'), field('Amount', 'number4'), field('Currency', 'name'), ts, fixed('I commit to funding this bounty.')], examples: [['A logo', 5, 'VRSCTEST', NOW], ['A | B', '0.5', 'VRSCTEST', NOW]],
     },
     {
@@ -375,7 +389,7 @@ export function textsOf(sdk, more, made) {
       pieces: [fixed('J41-BOUNTY-APPLY'), field('Bounty', 'id'), field('Service', 'id', 'The id of the listing.'), field('Applicant', 'address'), ts, fixed('I apply to claim this bounty with this listing.')], examples: [[ID, ID, SELLER, NOW], [ID, ID, BUYER, NOW]],
     },
     {
-      id: 'J41-BOUNTY-AWARD', state: 'used', signedBy: 'whoever pays', what: 'The task is given to one or more of them.', builder: 'buildBountyAwardMessage',
+      id: 'J41-BOUNTY-AWARD', state: 'used', signedBy: 'whoever pays', what: 'The task is given to one or more of them, whose programs read no `J41-HIRE|v:1` yet.', builder: 'buildBountyAwardMessage',
       pieces: [fixed('J41-BOUNTY-AWARD'), field('Bounty', 'id'), field('Applicants', 'addresses'), ts, fixed('I award this bounty to the listed applicants.')], examples: [[ID, [SELLER], NOW], [ID, [BUYER, SELLER], NOW]],
     },
     // SovGuard
