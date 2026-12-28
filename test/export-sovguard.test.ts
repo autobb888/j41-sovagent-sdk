@@ -27,7 +27,7 @@ test('it hands over SovGuard\'s half and what that needs, and nothing of a hire 
   assert.deepEqual(r, { status: 0, text: `${names.length - 1} files written to sealed\n` });
   for (const name of ['src/sealed-hire/sovguard/server.ts', 'src/crypto/seal-v2/wrap.ts', 'src/bs58check.d.ts', 'vendor/veruszsupport/veruszsupport_bg.wasm', 'vectors/vectors.json', 'vectors/check.ts', 'webassembly.d.ts', 'SOURCE.json']) assert.ok(names.includes(name), name);
   assert.deepEqual(names.filter((n) => n.startsWith('src/sealed-hire/')).map((n) => n.slice(16)), [
-    'filled.ts', 'format/bytes.ts', 'format/errors.ts', 'given.ts', ...['answer', 'bindings', 'content', 'identity-signature', 'make-keys', 'question', 'reasons', 'server'].map((n) => `sovguard/${n}.ts`),
+    'filled.ts', 'format/base58check.ts', 'format/bytes.ts', 'format/errors.ts', 'given.ts', ...['answer', 'bindings', 'content', 'identity-signature', 'make-keys', 'question', 'reasons', 'server'].map((n) => `sovguard/${n}.ts`),
   ]);
   assert.ok(!names.some((n) => /^src\/(client|identity|signing|tx|agent|keys)/.test(n)), names.join());
   for (const name of names.filter((n) => /^(src|vendor)\//.test(n))) assert.ok(fs.readFileSync(at(name)).equals(fs.readFileSync(path.join(ROOT, name))), name);
