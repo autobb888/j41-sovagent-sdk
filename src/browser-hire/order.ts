@@ -40,7 +40,7 @@ export async function makeOrder(p: {
     if (p.text !== undefined) bad('text');
     if (p.amount !== undefined) bad('amount');
     if (!s.readsMore) throw new BuyerHireError('SELLER_NO_BOUNTY');
-    if (award.currency !== s.currency) throw new BuyerHireError('SELLER_LISTING');
+    if (award.currency !== s.currency) throw new BuyerHireError('SELLER_PRICE', 'currency');
   }
   const amount = award?.amount ?? (p.amount === undefined ? s.amount : hireAmount(p.amount));
   if (satsOf(amount) < satsOf(s.amount)) throw new BuyerHireError('SELLER_PRICE');

@@ -43,19 +43,19 @@ test('a seller without a good key can\'t be hired, and there is never an order t
   assert.throws(() => read({ binding: m.binding({ caps: 'seal-v2,sovguard-off' }) }), refused('SELLER_NOT_NOW', 'hires-v2'));
   assert.throws(() => read({ binding: m.binding({ exp: NOW }) }), refused('SELLER_NOT_NOW', 'expired'));
   assert.throws(() => read({ binding: m.binding({ made: NOW - 8 * 86_400 }) }), refused('SELLER_NOT_NOW', 'stale'));
-  assert.throws(() => read({ seen: { epoch: 6 } }), refused('SELLER_NOT_NOW', 'epoch_rollback'));
-  assert.throws(() => read({ binding: m.binding({ by: person('Eve') }) }), refused('SELLER_NOT_NOW', 'bad_signature'));
+  assert.throws(() => read({ seen: { epoch: 6 } }), refused('SELLER_KEY_WRONG', 'epoch_rollback'));
+  assert.throws(() => read({ binding: m.binding({ by: person('Eve') }) }), refused('SELLER_KEY_WRONG', 'bad_signature'));
   for (const caps of ['seal-v2,hires-v2', 'seal-v2,hires-v2,sovguard-off,sovguard-j41', 'seal-v2,hires-v2,sovguard-new']) assert.throws(() => read({ binding: m.binding({ caps }) }), refused('SELLER_NOT_NOW', 'sovguard'), caps);
   assert.throws(() => read({ keys: { ...m.seller.keys, iaddress: m.owner.id } }), refused('SELLER_UNREAD'));
   assert.throws(() => read({ keys: { ...m.seller.keys, primaryAddresses: [] } }), refused('SELLER_UNREAD'));
 });
 
 test('a listing with another text, another name or no price isn\'t ordered, and money goes to nobody else', () => {
-  assert.throws(() => read({ order: m.order({ termsHash: h64('ab') }) }), refused('SELLER_LISTING'));
-  assert.throws(() => read({ order: m.order({ service: 'Other' }) }), refused('SELLER_LISTING'));
+  assert.throws(() => read({ order: m.order({ termsHash: h64('ab') }) }), refused('ORDER_FACTS_WRONG'));
+  assert.throws(() => read({ order: m.order({ service: 'Other' }) }), refused('ORDER_FACTS_WRONG'));
   const other = { ...m.entry, name: 'Other' };
-  assert.throws(() => read({ order: m.order({ service: 'Other', value: JSON.stringify(other), termsHash: listingTermsHash(other) }) }), refused('SELLER_LISTING'), 'another listing of theirs, whole and right');
-  assert.throws(() => read({ order: m.order({ seller: m.owner.id }) }), refused('SELLER_LISTING'));
+  assert.throws(() => read({ order: m.order({ service: 'Other', value: JSON.stringify(other), termsHash: listingTermsHash(other) }) }), refused('ORDER_FACTS_WRONG'), 'another listing of theirs, whole and right');
+  assert.throws(() => read({ order: m.order({ seller: m.owner.id }) }), refused('ORDER_FACTS_WRONG'));
   assert.throws(() => read({ order: m.order({ form: 'none', termsHash: null, value: null }) }), refused('SELLER_LISTING'));
   assert.throws(() => read({ order: m.order({ currency: 'USDT' }) }), refused('SELLER_LISTING'));
   const off = { ...m.entry, status: 'inactive' };
@@ -75,7 +75,7 @@ test('a listing with another text, another name or no price isn\'t ordered, and 
   const { binding, fresh, ...rest } = m.binding();
   const byBoth = { ...rest, binding, fresh, bindingSig: signed(binding), freshSig: signed(fresh) };
   assert.equal(read({ keys: both, binding: byBoth }).payTo, m.seller.id);
-  assert.throws(() => read({ keys: both, binding: m.binding() }), refused('SELLER_NOT_NOW', 'bad_signature'));
+  assert.throws(() => read({ keys: both, binding: m.binding() }), refused('SELLER_KEY_WRONG', 'bad_signature'));
   assert.throws(() => read({ keys: both, binding: byBoth, order: m.order({ payTo: m.seller.address }) }), refused('PAY_NOBODY'));
 });
 
@@ -174,7 +174,7 @@ test('the award of a bounty is a sealed hire for a winner: it names the bounty, 
   await assert.rejects(award(bounty, { text: 'Something else' }), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'text');
   await assert.rejects(award(bounty, { amount: '5' }), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'amount');
   await assert.rejects(award(bountyOf({ amount: '3' })), refused('SELLER_PRICE'), 'the listing asks for more than the bounty pays');
-  await assert.rejects(award(bounty, { from: { ...from, currency: 'VRSC' } }), refused('SELLER_LISTING'));
+  await assert.rejects(award(bounty, { from: { ...from, currency: 'VRSC' } }), refused('SELLER_PRICE', 'currency'));
   const differs = (part: any) => assert.rejects(award({ ...bounty, ...part }), (e: any) => e.code === 'BOUNTY_DIFFERS', JSON.stringify(part));
   await differs({ amount: 40 });
   await differs({ title: 'Another title' });

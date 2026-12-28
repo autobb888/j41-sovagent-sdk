@@ -772,12 +772,14 @@ const from = readSeller({ network, seller, service, binding, keys, order, seen, 
 const { ref, line, body: order } = await makeOrder({ derive, keyNumber, buyer, from, text, sovguardToBuyer: null, sovguardToSeller: null, now });
 checkOrderRequest(deeplink, line, network);                                               // the phone signs this line
 
-const hire = await openBuyerHire({ network, derive, job, store, lock, now: () => Math.floor(Date.now() / 1000) });
-if (await hire.look(job, keys) === 'taken') await hire.toPay(job, keys);                    // address, amount and fee, out of the signed line
+const hire = await openBuyerHire({ network, derive, keyNumber, job, store, lock, now: () => Math.floor(Date.now() / 1000) });
+if (await hire.look(job, keys) === 'taken') await hire.toPay(job, keys);                    // address, amount and fee, out of the signed line: make the payment code from these
 const items = await hire.take(entries, keys);
 await hire.say({ kind: 'chat', text: 'Thank you' });
 await hire.flush((frame) => post(frame));
 ```
+
+`keyNumberOf(job)` says which month's key a hire needs. The store keeps what the hire showed first, and which requests for more were answered and paid.
 
 Every error is a `BuyerHireError` or a `SealedHireError` with a `code`, and says in a sentence what it means for the buyer.
 

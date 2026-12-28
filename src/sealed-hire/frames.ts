@@ -75,6 +75,8 @@ export interface FrameNotes {
   /** The hashes of this side's messages that have to be sealed again. */
   again: string[];
   unsent: string[];
+  /** What a buyer's program keeps here besides its messages. Nothing in this file reads it, and it stays as it is. */
+  buyer?: unknown;
 }
 
 /** Where the notes are kept: the caller's folder of this hire. */
@@ -167,6 +169,16 @@ const all = (list: unknown, is: (x: any) => boolean): boolean => Array.isArray(l
 const reported = (o: Other): number => (o.clash ? SEQ_MAX : o.gaps.length ? o.gaps[0].from - 1 : o.last);
 /** This side's messages after that number, without those that were sealed again. */
 const after = (m: Mine, seq: number): number => Math.max(0, m.last - seq - m.settled.filter((n) => n > seq).length);
+
+/** A copy of the saved notes, or new ones. Notes that can't be read are never replaced: they say what was opened before. */
+export function readFrameNotes(saved: unknown, ref: string, role: HireRole): FrameNotes {
+  if (saved === null || saved === undefined) return { v: 1, ref, role, mine: [], others: [], opened: [], done: [], tooOld: -1, again: [], unsent: [] };
+  const { v, mine, others, opened, done, tooOld, again, unsent, buyer, ...s } = saved as any;
+  const fine = v === 1 && s.ref === ref && s.role === role && all(mine, isMine) && all(others, (o) => isDevice(o) && all(o.gaps, isGap) && typeof o.clash === 'boolean')
+    && all(opened, isOpened) && all(done, isDone) && (tooOld === -1 || isTime(tooOld)) && all(again, isHash) && all(unsent, (f) => typeof f === 'string');
+  if (!fine) throw new SealedHireError('HIRE_FRAME_NOTES');
+  return JSON.parse(JSON.stringify({ v, ref, role, mine, others, opened, done, tooOld, again, unsent, buyer }));
+}
 
 export class HireFrames {
   /** Really private, so that a log of this object shows no key. */
@@ -371,15 +383,8 @@ export class HireFrames {
     return { header: f.header, hash: said.hash, content, kf };
   }
 
-  /** A copy of the saved notes, or new ones. Notes that can't be read are never replaced: they say what was opened before. */
   private notes(saved: unknown): FrameNotes {
-    const { keys: { ref }, role } = this.#o;
-    if (saved === null || saved === undefined) return { v: 1, ref, role, mine: [], others: [], opened: [], done: [], tooOld: -1, again: [], unsent: [] };
-    const { v, mine, others, opened, done, tooOld, again, unsent, ...s } = saved as any;
-    const fine = v === 1 && s.ref === ref && s.role === role && all(mine, isMine) && all(others, (o) => isDevice(o) && all(o.gaps, isGap) && typeof o.clash === 'boolean')
-      && all(opened, isOpened) && all(done, isDone) && (tooOld === -1 || isTime(tooOld)) && all(again, isHash) && all(unsent, (f) => typeof f === 'string');
-    if (!fine) throw new SealedHireError('HIRE_FRAME_NOTES');
-    return JSON.parse(JSON.stringify({ v, ref, role, mine, others, opened, done, tooOld, again, unsent }));
+    return readFrameNotes(saved, this.#o.keys.ref, this.#o.role);
   }
 
   private time(): number {

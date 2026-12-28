@@ -14,7 +14,7 @@ import type { NetworkName } from '../identity/signature-check.js';
 import { SealedHireError } from '../sealed-hire/format/errors.js';
 import { hireAmount } from '../sealed-hire/format/fields.js';
 import { hireFrameHash, parseHireFrame, type HireAbout, type HireKind } from '../sealed-hire/format/frame.js';
-import { hashOf } from '../sealed-hire/format/bytes.js';
+import { hashOf, utf8 } from '../sealed-hire/format/bytes.js';
 import { buildDispute, jobRef, parseDeliver, parseHireLine, type HireLine } from '../sealed-hire/format/lines.js';
 import { checkHireParts, type HireAnswer, type HireParts } from '../sealed-hire/format/packet.js';
 import { personKeyNumber } from '../sealed-hire/format/person-key.js';
@@ -26,12 +26,13 @@ import type { HireFile, HireFileKey } from '../sealed-hire/manifest.js';
 import { openPacketWithKey } from '../sealed-hire/open.js';
 import { openAccept, type BuyerSecrets } from '../sealed-hire/packet.js';
 import { hireSecrets, type Derive } from '../sealed-hire/person-key.js';
-import { buildMoreV1, buildReworkYesV1 } from '../signing/steps-v1.js';
+import { buildMoreV1, buildReworkYesV1, stepHash } from '../signing/steps-v1.js';
 import { hireFee } from '../signing/hire-v1.js';
 import { identitySigned, keysOfAnswer } from '../signing/identity-signed.js';
 import { buildCompleteMessage, buildDisputeWithdrawMessage, buildReworkAcceptMessage } from '../signing/step-messages.js';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { BuyerHireError } from './errors.js';
+import { HireMemory, isFree, keepRow } from './memory.js';
 import type { KeysAnswer } from './seller.js';
 
 /** GET /v1/jobs/:id, as far as it is looked at here. */
@@ -115,6 +116,8 @@ export interface OpenHire {
   network: NetworkName;
   /** Of the key with the number that the line's `Ts` gives: personKeyNumber. */
   derive: Derive;
+  /** The number of the key that `derive` is of. Where it is given, a key of another month is told from one of another wallet. */
+  keyNumber?: number;
   job: SealedJob;
   store: FrameStore;
   lock: Lock;
@@ -125,17 +128,34 @@ export interface OpenHire {
   random?: RandomBytes;
 }
 
+/** The line that the buyer signed for this hire. */
+function lineOf(job: Pick<SealedJob, 'hire'>): { text: string; line: HireLine } {
+  const text = job?.hire?.text;
+  if (typeof text !== 'string') throw new BuyerHireError('HIRE_VIEW_DIFFERS', 'the order');
+  return { text, line: parseHireLine(text) };
+}
+
+/** The number of the person's key that opens this hire: the month in its line, whatever else Junction41 says of its time. */
+export const keyNumberOf = (job: Pick<SealedJob, 'hire'>): number => personKeyNumber(lineOf(job).line.ts);
+
+/** Where it is at Junction41. That stays, so it is written down with the first look. */
+function placeOf(job: SealedJob, first: string | null): string {
+  if (typeof job.id !== 'string' || (first !== null && job.id !== first)) throw new BuyerHireError('HIRE_VIEW_DIFFERS', 'its place at Junction41');
+  return job.id;
+}
+
 /** Opens the hire. Throws HIRE_OTHER_KEY where this key didn't make it. */
 export async function openBuyerHire(o: OpenHire): Promise<BuyerHire> {
-  const text = o.job?.hire?.text;
-  if (typeof text !== 'string') throw new BuyerHireError('HIRE_VIEW_DIFFERS', 'the order');
-  const line = parseHireLine(text);
+  const { text, line } = lineOf(o.job);
   const differs = viewDiffers(o.job, text, line, { isTaken: Boolean(o.job.sealed?.accept) });
   if (differs) throw new BuyerHireError('HIRE_VIEW_DIFFERS', differs);
   if (o.ref !== undefined && o.ref !== jobRef(text)) throw new BuyerHireError('HIRE_VIEW_DIFFERS', 'the order');
+  if (o.keyNumber !== undefined && o.keyNumber !== personKeyNumber(line.ts)) throw new BuyerHireError('KEY_NUMBER_OTHER');
   const secrets = await hireSecrets(o.derive, line);
   if (hashOf(ed25519.getPublicKey(secrets.signSecret)) !== line.buyerSigKeyHash) throw new BuyerHireError('HIRE_OTHER_KEY');
-  return new BuyerHire(o, text, line, secrets);
+  const memory = new HireMemory(o.store, jobRef(text));
+  await memory.change((now) => { const job = placeOf(o.job, now.job); return now.job === null ? { job } : null; });
+  return new BuyerHire(o, text, line, secrets, memory);
 }
 
 export class BuyerHire {
@@ -152,6 +172,7 @@ export class BuyerHire {
 
   readonly #o: OpenHire;
   readonly #secrets: BuyerSecrets;
+  readonly #memory: HireMemory;
   #frames: HireFrames | null = null;
   #accept: string | null = null;
   readonly #log = new Map<number, HireItem>();
@@ -162,9 +183,10 @@ export class BuyerHire {
   /** This side's messages, as they were sent. */
   readonly #own = new Map<string, string>();
 
-  constructor(o: OpenHire, text: string, line: HireLine, secrets: BuyerSecrets) {
+  constructor(o: OpenHire, text: string, line: HireLine, secrets: BuyerSecrets, memory: HireMemory) {
     this.#o = o;
     this.#secrets = secrets;
+    this.#memory = memory;
     this.line = text;
     this.facts = line;
     this.ref = jobRef(text);
@@ -179,6 +201,7 @@ export class BuyerHire {
   #shown(job: SealedJob): void {
     const differs = viewDiffers(job, this.line, this.facts, { isTaken: Boolean(job.sealed?.accept) });
     if (differs) throw new BuyerHireError('HIRE_VIEW_DIFFERS', differs);
+    placeOf(job, this.#memory.now.job);
   }
 
   /** Is this signed by them? Null when their keys aren't there. */
@@ -208,18 +231,29 @@ export class BuyerHire {
       if (accept.text !== this.#accept) throw new BuyerHireError('HIRE_ACCEPT_OTHER');
       return 'taken';
     }
-    if (!accept) return 'waiting';
+    if (!accept) {
+      if (this.#memory.now.accept !== null) throw new BuyerHireError('HIRE_VIEW_DIFFERS', 'the seller\'s answer');
+      return 'waiting';
+    }
     const isTheirs = this.#isSigned(this.facts.to, accept.text, accept.signature, keys);
     if (isTheirs === false) throw new BuyerHireError('ACCEPT_UNSIGNED');
     if (isTheirs !== true) throw new BuyerHireError('ACCEPT_UNCHECKED');
     const { store, now, random } = this.#o;
     const opened = await openAccept({ ...accept, line: this.line }, this.#secrets);
+    const its = hashOf(utf8(accept.text));
+    await this.#memory.change((was) => {
+      if (was.accept !== null && was.accept !== its) throw new BuyerHireError('HIRE_ACCEPT_OTHER');
+      return was.accept === null ? { accept: its } : null;
+    });
     this.#frames = new HireFrames({ keys: opened.keys, role: 'buyer', signSecret: this.#secrets.signSecret, otherSigKey: accept.sellerSigKey, store, now, random });
     this.#accept = accept.text;
     return 'taken';
   }
 
-  /** What may be paid now, and to whom. All of it is the line's, and Junction41 shows the same. */
+  /**
+   * What may be paid now, and to whom. All of it is the line's, and Junction41 shows the same. A page writes its payment code from this and shows no code
+   * that Junction41 made: that one could name another address.
+   */
   async toPay(job: SealedJob, keys: Keys): Promise<ToPay> {
     if (await this.look(job, keys) !== 'taken') throw new BuyerHireError(job.declined ? 'SELLER_DECLINED' : job.status === 'requested' ? 'ACCEPT_PENDING' : 'ACCEPT_NEVER');
     if (isPaid(job)) throw new BuyerHireError('HIRE_PAID');
@@ -254,6 +288,8 @@ export class BuyerHire {
       this.#log.set(item.no, item);
       items.push(item);
     }
+    const back = this.#backInLog();
+    await this.#memory.change((now) => (back.every((hash) => now.back.includes(hash)) ? null : { back: [...new Set([...now.back, ...back])] }));
     return items;
   }
 
@@ -399,9 +435,15 @@ export class BuyerHire {
   // ── The work ───────────────────────────────────────────────────────────────
 
   /** What was sent back, and Junction41 said that it was. */
-  #sentBack(): Set<string> {
+  #backInLog(): string[] {
     const last = this.#steps('delivery_rejected').at(-1)?.no ?? 0;
-    return new Set(this.#messages('buyer', 'rejection_reason').filter((m) => m.no < last).map((m) => m.about!.delivery!));
+    return this.#messages('buyer', 'rejection_reason').filter((m) => m.no < last).map((m) => m.about!.delivery!);
+  }
+
+  /** Junction41 has just taken this delivery back (`…/reject-delivery`): from now on it doesn't count here, whatever the log says. `hash` is of `delivery`. */
+  async sentBack(hash: string): Promise<void> {
+    if (this.#byHash.get(hash)?.kind !== 'delivery') throw new SealedHireError('HIRE_VALUE', 'delivery');
+    await this.#memory.change((now) => (now.back.includes(hash) ? null : { back: [...now.back, hash] }));
   }
 
   /** The delivery that counts now: the message and the files that the seller signed for this hire. */
@@ -416,7 +458,7 @@ export class BuyerHire {
     const isTheirs = this.#isSigned(this.facts.to, is.text, is.signature, keys);
     if (isTheirs === false) throw new BuyerHireError('DELIVERY_UNPROVEN');
     if (isTheirs !== true) throw new BuyerHireError('DELIVERY_UNCHECKED');
-    if (this.#sentBack().has(line.delivery)) throw new BuyerHireError('DELIVERY_AGAIN');
+    if (this.#memory.now.back.includes(line.delivery)) throw new BuyerHireError('DELIVERY_AGAIN');
     const named = (hash: string, kind: HireKind, field: string): HireMessage => {
       const m = this.#byHash.get(hash);
       if (!m || m.by !== 'seller' || m.kind !== kind) throw new BuyerHireError('DELIVERY_MISSING', field);
@@ -439,7 +481,7 @@ export class BuyerHire {
     const inOrder = (rows: readonly any[] | null | undefined) => [...(rows ?? [])].sort((a, b) => String(a?.createdAt).localeCompare(String(b?.createdAt)));
     const rows = askRows({ extensions: inOrder(lists.extensions), budgets: inOrder(lists.budgets) }, this.facts).filter((r) => r.by === by);
     const words: AskWords[] = this.#items().flatMap((m) => (m.type === 'message' && m.by === by && REASONS[m.kind] ? [{ no: m.no, commit: m.commit, what: REASONS[m.kind]!, text: m.text, about: m.about! }] : []));
-    const found = wordsForAsks(rows, words);
+    const found = wordsForAsks(rows, words, (row, its) => isFree(this.#memory.now, row, its));
     return rows.map((row) => ({ row, found: found.get(row.id)! }));
   }
 
@@ -450,26 +492,33 @@ export class BuyerHire {
     }));
   }
 
-  /** What may be paid on top of the hire: more time, a higher price, or a rework. `id` is its row in GET …/extensions. */
-  toPayMore(job: SealedJob, id: string, lists: AskLists & { dispute?: DisputeView | null }): ToPay {
+  /**
+   * What may be paid on top of the hire: more time, a higher price, or a rework. `id` is its row in GET …/extensions. Before it is given out it is
+   * written down for which words it is, and no other row is ever paid for the same.
+   */
+  async toPayMore(job: SealedJob, id: string, lists: AskLists & { dispute?: DisputeView | null }): Promise<ToPay> {
     this.#shown(job);
     if (!this.#frames) throw new BuyerHireError('ACCEPT_PENDING');
     const row = (lists.extensions ?? []).find((r) => r?.id === id);
     if (row?.status === 'paid') throw new BuyerHireError('HIRE_PAID');
     if (row?.status !== 'approved') throw new BuyerHireError('HIRE_ASK_NONE');
     let amount: unknown = null;
+    let its: { row: Pick<AskRow, 'id' | 'what'>; words: Pick<AskWords, 'commit' | 'what'> };
     if (row.kind === 'rework') {
       const is = lists.dispute ? this.answer(lists.dispute) : null;
       if (is?.action !== 'rework') throw new BuyerHireError('HIRE_ANSWER_NONE');
       if (is.code) throw new BuyerHireError(is.code);
       amount = is.reworkCost;
+      its = { row: { id, what: 'time' }, words: { commit: stepHash(this.#steps('dispute_answered').at(-1)!.text!), what: 'time' } };
     } else {
-      const its = [...this.#asks('seller', lists), ...this.#asks('buyer', lists)].find((a) => a.row.id === id);
-      if (!its) throw new BuyerHireError('HIRE_ASK_NONE');
-      if (!its.found.words) throw new BuyerHireError(its.found.code);
-      amount = its.found.words.about.amount;
+      const ask = [...this.#asks('seller', lists), ...this.#asks('buyer', lists)].find((a) => a.row.id === id);
+      if (!ask) throw new BuyerHireError('HIRE_ASK_NONE');
+      if (!ask.found.words) throw new BuyerHireError(ask.found.code);
+      amount = ask.found.words.about.amount;
+      its = { row: ask.row, words: ask.found.words };
     }
     if (!same(row.amount, amount)) throw new BuyerHireError('HIRE_AMOUNT_DIFFERS');
+    await keepRow(this.#memory, 'paid', its.row, its.words);
     const { payTo, currency } = this.facts;
     return { payTo, amount: hireAmount(amount as string), fee: hireFee(amount as string), currency };
   }
@@ -524,8 +573,11 @@ export class BuyerHire {
     return { action: 'rework_accept', text, more: { cost } };
   }
 
-  /** Yes to what the seller asks for. `text` null: this hire has no signed steps, and the yes goes without the phone. */
-  sayYes(job: SealedJob, id: string, lists: AskLists, keys: Keys): PhoneStep {
+  /**
+   * Yes to what the seller asks for. `text` null: this hire has no signed steps, and the yes goes without the phone. Which request it is for is written
+   * down before: the same one can be asked for again, and no other one gets a yes for the same words.
+   */
+  async sayYes(job: SealedJob, id: string, lists: AskLists, keys: Keys): Promise<PhoneStep> {
     this.#shown(job);
     const its = this.#asks('seller', lists).find(({ row }) => row.id === id && row.status === 'pending');
     if (!its) throw new BuyerHireError('HIRE_ASK_NONE');
@@ -534,12 +586,14 @@ export class BuyerHire {
     const more = { requestId: id, what: row.what };
     if (!row.signed) {
       if (job.signedSteps) throw new BuyerHireError('HIRE_ASK_UNPROVEN');
+      await keepRow(this.#memory, 'said', row, found.words);
       return { action: 'more_yes', text: null, more };
     }
     const isTheirs = this.#isSigned(this.facts.to, row.signed.text, row.signed.signature, keys);
     if (isTheirs !== true) throw new BuyerHireError('HIRE_ASK_UNPROVEN');
     const text = yesToAsk(row, found.words, { ref: this.ref, currency: this.facts.currency }, this.#o.now());
     if (text === null) throw new BuyerHireError('HIRE_AMOUNT_DIFFERS');
+    await keepRow(this.#memory, 'said', row, found.words);
     return { action: 'more_yes', text, more };
   }
 

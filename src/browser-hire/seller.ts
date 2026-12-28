@@ -59,6 +59,8 @@ export function readSeller(p: {
   const key = checkIntakeKey({ seller, served: p.binding, keys, least: p.seen?.epoch ?? 0, network, now });
   if (!key.ok) {
     if (key.reason === 'revoked') throw new BuyerHireError('SELLER_REVOKED');
+    // Not signed by them, or older than one that was seen before: somebody may have put another key in its place.
+    if (key.reason === 'bad_signature' || key.reason === 'epoch_rollback') throw new BuyerHireError('SELLER_KEY_WRONG', key.reason);
     throw key.reason === 'no_binding' && !p.isMarked && !p.seen ? new BuyerHireError('SELLER_NOT_YET') : new BuyerHireError('SELLER_NOT_NOW', key.reason);
   }
   if (!key.caps.includes(TAKES_SEALED_HIRES)) throw p.isMarked ? new BuyerHireError('SELLER_NOT_NOW', TAKES_SEALED_HIRES) : new BuyerHireError('SELLER_NOT_YET');
@@ -66,8 +68,8 @@ export function readSeller(p: {
   const sovguard = said.length === 1 ? SOVGUARD.get(said[0]) : undefined;
   if (!sovguard) throw new BuyerHireError('SELLER_NOT_NOW', 'sovguard');
 
-  if (order?.service !== p.service) throw new BuyerHireError('SELLER_LISTING');
-  try { checkedOrderFacts(order, seller); } catch { throw new BuyerHireError('SELLER_LISTING'); }
+  if (order?.service !== p.service) throw new BuyerHireError('ORDER_FACTS_WRONG');
+  try { checkedOrderFacts(order, seller); } catch { throw new BuyerHireError('ORDER_FACTS_WRONG'); }
   const amount = askedForWork(order, order.currency);
   if (order.form === 'none' || amount === null) throw new BuyerHireError('SELLER_LISTING');
 

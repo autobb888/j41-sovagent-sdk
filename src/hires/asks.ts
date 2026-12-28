@@ -35,7 +35,10 @@ export function askRows(p: { extensions?: readonly any[] | null; budgets?: reado
   ].filter((r) => typeof r.id === 'string' && /^[0-9A-Za-z-]{1,64}$/.test(r.id));
 }
 
-export type AskFault = 'HIRE_ASK_NONE' | 'HIRE_AMOUNT_DIFFERS';
+export type AskFault =
+  | 'HIRE_ASK_NONE'
+  | 'HIRE_AMOUNT_DIFFERS'
+  | 'HIRE_ASK_AGAIN'; // its words were used up by another request before
 export type AskFound = { words: AskWords; code: null } | { words: null; code: AskFault };
 
 const same = (a: unknown, b: unknown): boolean => { try { return hireAmount(a as string) === hireAmount(b as string); } catch { return false; } };
@@ -50,8 +53,9 @@ function lineOf(row: AskRow): ReturnType<typeof readMoreV1> | Record<string, und
 /**
  * The words for each of one side's requests. `rows` are all of them, also those that were answered, in the order in which they were made: an unsigned
  * one takes the oldest words that fit and are free. A budget that was agreed to stands among the extensions, so there it may have the words of a budget.
+ * `isFree`: whether a row may have these words, by what the caller remembers.
  */
-export function wordsForAsks(rows: readonly AskRow[], words: readonly AskWords[]): Map<string, AskFound> {
+export function wordsForAsks(rows: readonly AskRow[], words: readonly AskWords[], isFree: (row: AskRow, words: AskWords) => boolean = () => true): Map<string, AskFound> {
   const found = new Map<string, AskFound>();
   const used = new Set<string>();
   const take = (row: AskRow, w: AskWords): AskFound => { used.add(w.commit); return { words: w, code: null }; };
@@ -59,12 +63,13 @@ export function wordsForAsks(rows: readonly AskRow[], words: readonly AskWords[]
     const line = lineOf(row);
     if (!line) continue;
     const named = words.find((w) => w.commit === line.wordsHash && !used.has(w.commit));
-    found.set(row.id, !named ? { words: null, code: 'HIRE_ASK_NONE' } : isSame(row, named, line.what ?? row.what) ? take(row, named) : { words: null, code: 'HIRE_AMOUNT_DIFFERS' });
+    found.set(row.id, !named ? { words: null, code: 'HIRE_ASK_NONE' } : !isFree(row, named) ? { words: null, code: 'HIRE_ASK_AGAIN' } : isSame(row, named, line.what ?? row.what) ? take(row, named) : { words: null, code: 'HIRE_AMOUNT_DIFFERS' });
   }
   for (const row of rows.filter((r) => !r.signed)) {
-    const free = words.filter((w) => !used.has(w.commit));
-    const its = free.find((w) => isSame(row, w, row.what)) ?? (row.what === 'time' && row.status !== 'pending' ? free.find((w) => isSame(row, w, 'budget')) : undefined);
-    found.set(row.id, its ? take(row, its) : { words: null, code: free.some((w) => w.what === row.what) ? 'HIRE_AMOUNT_DIFFERS' : 'HIRE_ASK_NONE' });
+    const unused = words.filter((w) => !used.has(w.commit));
+    const fitting = [...unused.filter((w) => isSame(row, w, row.what)), ...(row.what === 'time' && row.status !== 'pending' ? unused.filter((w) => isSame(row, w, 'budget')) : [])];
+    const its = fitting.find((w) => isFree(row, w));
+    found.set(row.id, its ? take(row, its) : { words: null, code: fitting.length ? 'HIRE_ASK_AGAIN' : unused.some((w) => w.what === row.what) ? 'HIRE_AMOUNT_DIFFERS' : 'HIRE_ASK_NONE' });
   }
   return found;
 }

@@ -103,14 +103,14 @@ test('nothing is signed or sent when something about the seller or the listing i
     assert.deepEqual([posted.length, signed], [0, 0], code);
   };
   await no('SELLER_PRICE', () => ({}), { amount: 3.4 });
-  await no('SELLER_LISTING', () => ({}), { currency: 'VRSC' }, 'currency');
+  await no('SELLER_PRICE', () => ({}), { currency: 'VRSC' }, 'currency');
   await no('OFFER_CHANGED', () => ({}), { termsHash: 'ab'.repeat(32) });
   await no('SELLER_NOT_YET', () => ({ '/v1/keys/bindings/': null }));
   await no('SELLER_NOT_NOW', (m) => ({ '/v1/keys/bindings/': m.binding({ exp: m.now - 1 }) }), {}, 'expired');
-  await no('SELLER_NOT_NOW', (m) => ({ '/v1/keys/bindings/': m.binding({ by: m.buyer }) }), {}, 'bad_signature');
+  await no('SELLER_KEY_WRONG', (m) => ({ '/v1/keys/bindings/': m.binding({ by: m.buyer }) }), {}, 'bad_signature');
   await no('SELLER_SOVGUARD', (m) => ({ '/v1/keys/bindings/': m.binding({ caps: 'seal-v2,hires-v2,sovguard-j41' }) }));
   await no('PAY_NOBODY', (m) => ({ '/v1/services/s-1/order': m.order({ payTo: m.owner.id }) }));
-  await no('SELLER_LISTING', (m) => ({ '/v1/services/s-1/order': m.order({ seller: m.owner.id }) }));
+  await no('ORDER_FACTS_WRONG', (m) => ({ '/v1/services/s-1/order': m.order({ seller: m.owner.id }) }));
   await no('HIRE_KEY_MISSING', () => ({}), { derive: undefined });
   await assert.rejects((await world()).agent.orderSealed({ ...ORDER, sellerVerusId: 'x', serviceId: ' ' }), /serviceId is required/);
 });
@@ -131,9 +131,9 @@ test('an older key of a seller isn\'t taken once a newer one was seen, in the sa
   await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id });
   assert.deepEqual([...seen], [[m.seller.id, 6]]);
   given['/v1/keys/bindings/'] = m.binding({ epoch: 5 });
-  await assert.rejects(agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id }), refused('SELLER_NOT_NOW', 'epoch_rollback'));
+  await assert.rejects(agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id }), refused('SELLER_KEY_WRONG', 'epoch_rollback'));
   const later = await world({ answers: { '/v1/keys/bindings/': m.binding({ epoch: 5 }) } });
-  await assert.rejects(later.agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, seen }), refused('SELLER_NOT_NOW', 'epoch_rollback'));
+  await assert.rejects(later.agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, seen }), refused('SELLER_KEY_WRONG', 'epoch_rollback'));
   assert.equal(posted.length, 2);
 });
 

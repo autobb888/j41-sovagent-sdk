@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openBuyerHire, type BuyerHire, type OpenHire } from '../../src/browser-hire/hire';
 import { makeOrder } from '../../src/browser-hire/order';
 import { readSeller } from '../../src/browser-hire/seller';
-import { deriveFromIvk, type FrameStore } from '../../src/sealed-hire/index';
+import { deriveFromIvk } from '../../src/sealed-hire/index';
 import { fixedRandom } from '../sealed-hire/helper';
 import { Market, memoryLock, memoryStore } from './market';
 import { NOW } from './people';
@@ -38,7 +38,7 @@ export async function all(m: Market, hire: BuyerHire) {
   }
 }
 /** A hire that is paid, and open in one browser. */
-export async function running(o: Parameters<typeof ordered>[0] = {}): Promise<{ m: Market; hire: BuyerHire; store: FrameStore }> {
+export async function running(o: Parameters<typeof ordered>[0] = {}): Promise<{ m: Market; hire: BuyerHire; store: ReturnType<typeof memoryStore> }> {
   const m = await ordered(o);
   await m.taken();
   m.paid();

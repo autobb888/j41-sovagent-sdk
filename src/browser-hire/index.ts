@@ -18,7 +18,7 @@ export { readSeller, type KeysAnswer, type Seller, type SovguardOfSeller } from 
 export { checkOrderRequest, checkStepRequest, makeOrder, type OrderBody } from './order.js';
 export { phoneLinesOfOrder, phoneLinesOfStep } from '../signing/phone-lines.js';
 export {
-  BuyerHire, openBuyerHire, type AskLists, type AskShown, type Delivery, type HireItem, type HireMessage, type HireStep, type HireUnread, type Keys, type Lock, type LogEntry, type OpenHire, type PhoneStep, type SealedJob, type ToPay,
+  BuyerHire, keyNumberOf, openBuyerHire, type AskLists, type AskShown, type Delivery, type HireItem, type HireMessage, type HireStep, type HireUnread, type Keys, type Lock, type LogEntry, type OpenHire, type PhoneStep, type SealedJob, type ToPay,
 } from './hire.js';
 export { stepWithoutKey, type LostStep } from './lost.js';
 export { BUYER_HIRE_ERROR_CODES, BuyerHireError, type BuyerHireErrorCode } from './errors.js';

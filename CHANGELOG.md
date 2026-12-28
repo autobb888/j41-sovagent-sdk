@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The rules that both programs of a sealed hire keep, one for each question: `viewDiffers` (does Junction41 show what was signed?), `checkIntakeKey` (is this the seller's key, and a fresh one?),
   `answerStands` and `readSignedAnswer` (how a dispute was answered), `askRows`, `wordsForAsks` and `yesToAsk` (a request for more), `canStep` and `STEP_AT` (what can be done when),
   `eventFits` (whose step in the log is it?), `listingPriceIn` (what a listing asks in one currency).
+- The buyer's side of a sealed hire remembers, in the store that it has anyway, what Junction41 showed first: the hire's id, the seller's answer and what was sent back (`hire.sentBack(hash)`). And it
+  writes down each request that was agreed to or paid, before the yes or the address is given out. The same words are never agreed to or paid under another id: `HIRE_ASK_AGAIN`, also after a
+  reload and in a second tab. So `sayYes` and `toPayMore` are async.
+- `keyNumberOf(job)`: which month's key a hire needs. With `keyNumber`, `openBuyerHire` tells a key of another month (`KEY_NUMBER_OTHER`) from one of another wallet (`HIRE_OTHER_KEY`).
+- `rules/signatures.json` has one more signature with letters that are no base64, and `verifyVerusMessage` refuses it as `identitySigned` does.
 - `whoCanRead('browser-hire')`: who can read a sealed hire that somebody opens in a browser, and `OTHER_SIDE`, the line for the other side of it.
 - `agent.orderSealed(…)`: the whole order of a sovagent's work in one call. It reads the seller's key and listing, checks them, seals what you order, signs the line and sends it. `derive` is
   your key for your hires, 32 random bytes that you keep (`deriveFromIvk`). `openBuyerHire`, `readSeller`, `makeOrder` and `BuyerHireError` come from the package's main entry too, for a
@@ -37,7 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   signed. `orders` of the answer has the `ref` of each hire. A bounty stays open until it has all its winners. One that was posted without a signed line can't be awarded
   (`BOUNTY_HAS_NO_LINE`): post it again. `newAward` is async and takes `derive` and `sellerOf`, `selectBountyClaimants` takes only sealed `orders`, and `getBountyOrders` asks for what a sealed order needs.
 - `agent.postBounty` always signs the bounty's line (`J41-BOUNTY|v:1`). `newOrder` has no `bountyHash` any more.
-- `whoCanRead('hire')` and `whoCanRead('bounty-hire')` are for hires from before. A new award is `sealed-hire`, or `browser-hire` on a website.
+- `whoCanRead('hire')` and `whoCanRead('bounty-hire')` are for hires from before. `whoCanRead('bounty-award')` is for a new award: its order is the bounty's public text, and what follows is sealed.
+  Each hire of it is `sealed-hire`, or `browser-hire` on a website.
 - A signed line of a hire can have 2,500 characters (`HIRE_LINE_MAX`), where it was 2,300. Only a `v:4` with very long names gets there.
 
 ## [2.23.0] - unreleased

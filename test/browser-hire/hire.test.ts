@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inspect } from 'node:util';
-import type { HireMessage, SealedJob } from '../../src/browser-hire/hire';
+import { keyNumberOf, type HireMessage, type SealedJob } from '../../src/browser-hire/hire';
 import { stepWithoutKey } from '../../src/browser-hire/lost';
 import { buildAccept, buildDeliver, deriveFromIvk, hireSecrets, parseDispute, parseHireFrame, parseKeysLost, sealAccept, type HireFile } from '../../src/sealed-hire/index';
 import { readMoreV1, readMoreYesV1, readReworkYesV1, stepHash } from '../../src/signing/steps-v1';
@@ -304,47 +304,177 @@ test('a yes to more time or budget names the amount that the seller wrote and si
   const lists = () => ({ extensions: m.extensions, budgets: m.budgets });
   assert.deepEqual(hire.asks(lists()).map((a) => [a.id, a.what, a.amount, a.tokens, a.code]), [[time, 'time', '1.5', 1000, null], [budget, 'budget', '2', null, null]]);
   for (const [id, what, amount] of [[time, 'time', '1.5'], [budget, 'budget', '2']]) {
-    const step = hire.sayYes(m.job(), id, lists(), m.keys);
+    const step = await hire.sayYes(m.job(), id, lists(), m.keys);
     assert.deepEqual([step.action, step.more], ['more_yes', { requestId: id, what }]);
     const yes = readMoreYesV1(step.text!);
     const row = [...m.extensions, ...m.budgets].find((r) => r.id === id);
     assert.deepEqual([yes.ref, yes.amount, yes.currency, yes.line], [m.ref, amount, 'VRSCTEST', stepHash(row.signed.text)]);
   }
-  assert.throws(() => hire.sayYes(m.job(), 'row-9', lists(), m.keys), refused('HIRE_ASK_NONE'));
-  assert.throws(() => hire.sayYes(m.job(), time, lists(), []), refused('HIRE_ASK_UNPROVEN'));
+  await assert.rejects(hire.sayYes(m.job(), 'row-9', lists(), m.keys), refused('HIRE_ASK_NONE'));
+  await assert.rejects(hire.sayYes(m.job(), time, lists(), []), refused('HIRE_ASK_UNPROVEN'));
 
   const more = await m.asks('time', '1', { shown: '10' });
   const forged = await m.asks('time', '1', { by: person('Eve') });
   await all(m, hire);
-  assert.throws(() => hire.sayYes(m.job(), more, lists(), m.keys), refused('HIRE_AMOUNT_DIFFERS'), 'signed for more than the words say');
-  assert.throws(() => hire.sayYes(m.job(), forged, lists(), m.keys), refused('HIRE_ASK_UNPROVEN'));
+  await assert.rejects(hire.sayYes(m.job(), more, lists(), m.keys), refused('HIRE_AMOUNT_DIFFERS'), 'signed for more than the words say');
+  await assert.rejects(hire.sayYes(m.job(), forged, lists(), m.keys), refused('HIRE_ASK_UNPROVEN'));
   const asWords = { extensions: m.extensions.map((r) => (r.id === more ? { ...r, amount: 1 } : r)), budgets: [] };
-  assert.throws(() => hire.sayYes(m.job(), more, asWords, m.keys), refused('HIRE_AMOUNT_DIFFERS'), 'shown as the words say, but signed for more');
+  await assert.rejects(hire.sayYes(m.job(), more, asWords, m.keys), refused('HIRE_AMOUNT_DIFFERS'), 'shown as the words say, but signed for more');
   const changed = (part: any) => ({ extensions: m.extensions.map((r) => (r.id === time ? { ...r, ...part } : r)), budgets: [] });
-  assert.throws(() => hire.sayYes(m.job(), time, changed({ amount: 2 }), m.keys), refused('HIRE_AMOUNT_DIFFERS'));
-  assert.throws(() => hire.sayYes(m.job(), time, changed({ signed: null }), m.keys), refused('HIRE_ASK_UNPROVEN'), 'this hire has signed steps');
-  assert.throws(() => hire.sayYes(m.job(), time, changed({ requester: m.buyer.id }), m.keys), refused('HIRE_ASK_NONE'));
+  await assert.rejects(hire.sayYes(m.job(), time, changed({ amount: 2 }), m.keys), refused('HIRE_AMOUNT_DIFFERS'));
+  await assert.rejects(hire.sayYes(m.job(), time, changed({ signed: null }), m.keys), refused('HIRE_ASK_UNPROVEN'), 'this hire has signed steps');
+  await assert.rejects(hire.sayYes(m.job(), time, changed({ requester: m.buyer.id }), m.keys), refused('HIRE_ASK_NONE'));
 
   // Only what was agreed to is paid, to the address of the order.
   const agreed = (part: any = {}) => changed({ status: 'approved', ...part });
-  assert.deepEqual(hire.toPayMore(m.job(), time, agreed()), { payTo: m.seller.id, amount: '1.5', fee: '0.075', currency: 'VRSCTEST' });
-  assert.throws(() => hire.toPayMore(m.job(), time, agreed({ amount: 3 })), refused('HIRE_AMOUNT_DIFFERS'));
-  assert.throws(() => hire.toPayMore(m.job(), time, lists()), refused('HIRE_ASK_NONE'));
-  assert.throws(() => hire.toPayMore(m.job(), time, agreed({ status: 'paid' })), refused('HIRE_PAID'));
+  assert.deepEqual(await hire.toPayMore(m.job(), time, agreed()), { payTo: m.seller.id, amount: '1.5', fee: '0.075', currency: 'VRSCTEST' });
+  await assert.rejects(hire.toPayMore(m.job(), time, agreed({ amount: 3 })), refused('HIRE_AMOUNT_DIFFERS'));
+  await assert.rejects(hire.toPayMore(m.job(), time, lists()), refused('HIRE_ASK_NONE'));
+  await assert.rejects(hire.toPayMore(m.job(), time, agreed({ status: 'paid' })), refused('HIRE_PAID'));
   const asExtension = { ...m.budgets[0], id: 'ext-7', requester: m.seller.id, kind: 'extension', status: 'approved' };
-  assert.equal(hire.toPayMore(m.job(), 'ext-7', { extensions: [asExtension] }).amount, '2', 'a budget that was agreed to stands among the extensions');
+  assert.equal((await hire.toPayMore(m.job(), 'ext-7', { extensions: [asExtension] })).amount, '2', 'a budget that was agreed to stands among the extensions');
 });
 
 test('a hire of before signed steps: a yes goes without the phone, and each request has words of its own', async () => {
   const { m, hire } = await running({ signedSteps: false });
   const one = await m.asks('time', '1');
   await all(m, hire);
-  assert.deepEqual(hire.sayYes(m.job(), one, { extensions: m.extensions }, m.keys), { action: 'more_yes', text: null, more: { requestId: one, what: 'time' } });
+  assert.deepEqual(await hire.sayYes(m.job(), one, { extensions: m.extensions }, m.keys), { action: 'more_yes', text: null, more: { requestId: one, what: 'time' } });
   const twice = [...m.extensions, { ...m.extensions[0], id: 'made-up', createdAt: new Date((NOW + 99) * 1000).toISOString() }];
   assert.deepEqual(hire.asks({ extensions: twice }).map((a) => [a.id, a.code]), [[one, null], ['made-up', 'HIRE_ASK_NONE']]);
-  assert.throws(() => hire.sayYes(m.job(), 'made-up', { extensions: twice }, m.keys), refused('HIRE_ASK_NONE'));
+  await assert.rejects(hire.sayYes(m.job(), 'made-up', { extensions: twice }, m.keys), refused('HIRE_ASK_NONE'));
   const { commit } = await hire.say({ kind: 'extension_reason', text: 'One more page', about: { amount: '1', currency: 'VRSCTEST' } });
   assert.deepEqual(hire.askMore(m.job(), { what: 'time', commit, minutes: 30 }), { action: 'more', text: null, more: { what: 'time', amount: '1', currency: 'VRSCTEST' } });
+});
+
+test('one yes and one payment for the same words, whatever Junction41 calls the request the next time', async () => {
+  const { m, hire, store } = await running();
+  const time = await m.asks('time', '1.5');
+  const budget = await m.asks('budget', '2');
+  await all(m, hire);
+  const row = (id: string, part: any = {}) => ({ ...[...m.extensions, ...m.budgets].find((r) => r.id === id), ...part });
+  const again = refused('HIRE_ASK_AGAIN');
+  const yes = (h: typeof hire, list: any) => h.sayYes(m.job(), list.extensions?.[0]?.id ?? list.budgets[0].id, list, m.keys);
+  const pay = (h: typeof hire, id: string, extensions: any[], more: any = {}) => h.toPayMore(m.job(), id, { extensions, ...more });
+
+  assert.ok((await yes(hire, { extensions: [row(time)] })).text);
+  assert.ok((await yes(hire, { extensions: [row(time)] })).text, 'the same request again: the phone was put away the first time');
+  await assert.rejects(yes(hire, { extensions: [row(time, { id: 'copy' })] }), again);
+  assert.deepEqual(hire.asks({ extensions: [row(time, { id: 'copy' })] }).map((a) => a.code), ['HIRE_ASK_AGAIN']);
+  assert.deepEqual(hire.asks({ extensions: [row(time, { id: 'copy', createdAt: '2020' }), row(time)] }).map((a) => [a.id, a.code]), [['copy', 'HIRE_ASK_AGAIN'], [time, null]], 'a copy that is shown first takes nothing away');
+  await assert.rejects(pay(hire, 'copy', [row(time, { id: 'copy', status: 'approved' })]), again, 'nor is it paid in place of the one that was agreed to');
+
+  // A budget that was agreed to goes on as an extension of its own. That one is paid, once.
+  await yes(hire, { budgets: [row(budget)] });
+  const moved = (id: string) => row(budget, { id, requester: m.seller.id, kind: 'extension', status: 'approved' });
+  assert.equal((await pay(hire, 'ext-7', [moved('ext-7')])).amount, '2');
+  assert.equal((await pay(hire, 'ext-7', [moved('ext-7')])).amount, '2', 'the code is shown again');
+  await assert.rejects(pay(hire, 'ext-8', [moved('ext-8')]), again);
+  await assert.rejects(yes(hire, { budgets: [row(budget, { id: 'copy' })] }), again);
+
+  // After a reload, and in a second tab that opened before.
+  const [tab, late] = [await open(m, { store }), await open(m, { store })];
+  for (const h of [tab, late]) { await h.look(m.job(), m.keys); await all(m, h); }
+  await assert.rejects(yes(tab, { extensions: [row(time, { id: 'copy' })] }), again);
+  await assert.rejects(pay(tab, 'ext-8', [moved('ext-8')]), again);
+  assert.equal((await pay(tab, time, [row(time, { status: 'approved' })])).amount, '1.5');
+  const third = await m.asks('time', '1');
+  for (const h of [tab, late]) await all(m, h);
+  await yes(tab, { extensions: [row(third)] });
+  await assert.rejects(yes(late, { extensions: [row(third, { id: 'copy' })] }), again, 'the other tab was asked meanwhile');
+  await assert.rejects(pay(late, 'copy', [row(third, { id: 'copy', status: 'approved' })]), again);
+
+  // Another browser wasn't there, and knows nothing of it.
+  const other = await open(m);
+  await other.look(m.job(), m.keys);
+  await all(m, other);
+  assert.ok((await yes(other, { extensions: [row(time, { id: 'copy' })] })).text);
+});
+
+test('without signed steps the words are used up in the same way', async () => {
+  const { m, hire } = await running({ signedSteps: false });
+  const [one, two] = [await m.asks('time', '1'), await m.asks('time', '1')];
+  await all(m, hire);
+  const [first, second] = m.extensions;
+  assert.equal((await hire.sayYes(m.job(), one, { extensions: m.extensions }, m.keys)).text, null);
+  assert.deepEqual(hire.asks({ extensions: [second] }).map((a) => a.code), [null], 'a list that starts later: the second request has the second words');
+  assert.ok(await hire.sayYes(m.job(), 'copy', { extensions: [{ ...first, id: 'copy' }, first, second] }, m.keys), 'it takes the words that nobody has answered');
+  await assert.rejects(hire.sayYes(m.job(), two, { extensions: [first, second] }, m.keys), refused('HIRE_ASK_AGAIN'), 'two messages are two yeses, and there is no third');
+});
+
+test('the price of a rework is paid once for each answer of the seller', async () => {
+  const { m, hire } = await answered({ action: 'rework', cost: '1.5', words: 'Rework for 1.5 VRSCTEST.' });
+  const pay = (id: string) => hire.toPayMore(m.job(), id, { extensions: [{ id, kind: 'rework', amount: 1.5, status: 'approved', requester: m.seller.id }], dispute: m.disputeRow });
+  assert.equal((await pay('r')).amount, '1.5');
+  assert.equal((await pay('r')).amount, '1.5');
+  await assert.rejects(pay('r-2'), refused('HIRE_ASK_AGAIN'));
+  m.now += 60;
+  await m.answers('rework', { cost: '1.5', words: 'Rework for 1.5 VRSCTEST.' });
+  await all(m, hire);
+  assert.equal((await pay('r-2')).amount, '1.5', 'another dispute, and another answer');
+});
+
+test('what Junction41 showed first counts, also after a reload: the hire\'s number, the seller\'s answer, and what was sent back', async () => {
+  const { m, hire, store } = await running();
+  const reload = async () => { const h = await open(m, { store }); await h.look(m.job(), m.keys); await all(m, h); return h; };
+  await assert.rejects(open(m, { store, job: m.job({ id: 'job-2' }) }), refused('HIRE_VIEW_DIFFERS', 'its place at Junction41'));
+  await assert.rejects(hire.look(m.job({ id: 'job-2' }), m.keys), refused('HIRE_VIEW_DIFFERS', 'its place at Junction41'));
+  await assert.rejects(open(m, { job: m.job({ id: undefined }) }), refused('HIRE_VIEW_DIFFERS', 'its place at Junction41'));
+
+  const hash = await m.delivers('Done.');
+  await all(m, hire);
+  await hire.say({ kind: 'rejection_reason', text: 'The second half is missing', about: { delivery: hash } });
+  await hire.flush(m.post);
+  const [before, delivered] = [[...m.log], m.delivered];
+  m.step(m.buyer, 'delivery_rejected');
+  await reload();
+  m.log = before; // Junction41 leaves the step out, and shows the old work as the one to judge
+  Object.assign(m, { delivered, status: 'delivered' });
+  const after = await reload();
+  assert.throws(() => after.complete(m.job(), m.keys), refused('DELIVERY_AGAIN'));
+
+  // The page says so itself, once Junction41 has taken it back.
+  const next = await m.delivers('Now all of it.');
+  await all(m, after);
+  assert.equal(after.delivery(m.job(), m.keys).hash, next);
+  await assert.rejects(after.sentBack(h64('ab')), refused('HIRE_VALUE', 'delivery'));
+  await after.sentBack(next);
+  assert.throws(() => after.delivery(m.job(), m.keys), refused('DELIVERY_AGAIN'));
+  const last = await reload();
+  assert.throws(() => last.delivery(m.job(), m.keys), refused('DELIVERY_AGAIN'));
+
+  // Another answer of the seller, though they signed it too, and none at all.
+  const was = m.accept;
+  const second = await sealAccept({ line: hire.line, buyerJobKey: m.body!.buyerJobKey, kHire: (await hireSecrets(derive, hire.facts)).kHire, ts: NOW + 9 });
+  m.accept = { ...second.send, signature: m.seller.program(second.send.text) };
+  assert.equal(await (await open(m)).look(m.job(), m.keys), 'taken', 'a browser that never saw the first one can\'t know');
+  await assert.rejects((await open(m, { store })).look(m.job(), m.keys), refused('HIRE_ACCEPT_OTHER'));
+  m.accept = null;
+  await assert.rejects((await open(m, { store })).look(m.job(), m.keys), refused('HIRE_VIEW_DIFFERS', 'the seller\'s answer'));
+  m.accept = was;
+  await reload();
+});
+
+test('notes that can\'t be read stop everything that they protect', async () => {
+  const { m, store } = await running();
+  const good = JSON.parse(store.saved!);
+  for (const buyer of [null, [], 'x', { ...good.buyer, job: 1 }, { ...good.buyer, accept: 'x' }, { ...good.buyer, back: {} }, { ...good.buyer, back: ['x'] }, { ...good.buyer, said: [] }, { ...good.buyer, paid: null }, { ...good.buyer, paid: { x: 1 } }]) {
+    store.saved = JSON.stringify({ ...good, buyer });
+    await assert.rejects(open(m, { store }), refused('HIRE_FRAME_NOTES'), JSON.stringify(buyer));
+  }
+  const { buyer, ...old } = good;
+  store.saved = JSON.stringify(old);
+  await open(m, { store });
+  assert.deepEqual(JSON.parse(store.saved!).buyer, { ...buyer, accept: null }, 'notes from before this version go on');
+});
+
+test('the page can ask which key a hire needs, and is told when it gave another month\'s', async () => {
+  const m = await ordered();
+  assert.equal(keyNumberOf(m.job()), 11);
+  assert.throws(() => keyNumberOf(m.job({ hire: null })), refused('HIRE_VIEW_DIFFERS', 'the order'));
+  await open(m, { keyNumber: 11 });
+  await assert.rejects(open(m, { keyNumber: 12, derive: deriveFromIvk(fixedRandom('January')(32)) }), refused('KEY_NUMBER_OTHER'));
+  await assert.rejects(open(m, { keyNumber: 11, derive: deriveFromIvk(fixedRandom('another wallet')(32)) }), refused('HIRE_OTHER_KEY'));
 });
 
 test('the buyer asks for more: the text names the words, their amount and the time', async () => {
@@ -361,7 +491,7 @@ test('the buyer asks for more: the text names the words, their amount and the ti
   const row = { id: 'mine', requester: m.buyer.id, amount: 1.25, estimatedTokens: 500, status: 'approved', kind: 'extension', createdAt: '2026', signed: { text: step.text, signature: 'x' } };
   await hire.flush(m.post);
   await all(m, hire);
-  assert.equal(hire.toPayMore(m.job(), 'mine', { extensions: [row] }).amount, '1.25');
+  assert.equal((await hire.toPayMore(m.job(), 'mine', { extensions: [row] })).amount, '1.25');
 });
 
 /** Disputed, with the seller's answer. */
@@ -397,10 +527,10 @@ test('a complaint names its words, and is taken back or answered with a yes to t
   assert.deepEqual(step.more, { cost: '1.5' });
   assert.deepEqual([readReworkYesV1(step.text!).amount, readReworkYesV1(step.text!).line], ['1.5', paid.is().line]);
   const row = (part: any = {}) => ({ extensions: [{ id: 'r', kind: 'rework', amount: 1.5, status: 'approved', requester: paid.m.seller.id, ...part }], dispute: paid.m.disputeRow });
-  assert.deepEqual(paid.hire.toPayMore(paid.m.job(), 'r', row()), { payTo: paid.m.seller.id, amount: '1.5', fee: '0.075', currency: 'VRSCTEST' });
-  assert.throws(() => paid.hire.toPayMore(paid.m.job(), 'r', row({ amount: 15 })), refused('HIRE_AMOUNT_DIFFERS'));
-  assert.throws(() => paid.hire.toPayMore(paid.m.job(), 'r', { ...row(), dispute: null }), refused('HIRE_ANSWER_NONE'));
-  assert.throws(() => paid.hire.toPayMore(paid.m.job(), 'r', { ...row({ amount: 15 }), dispute: { ...paid.m.disputeRow, rework_cost: 15 } }), refused('HIRE_ANSWER_DIFFERS'), 'both shown higher than signed');
+  assert.deepEqual(await paid.hire.toPayMore(paid.m.job(), 'r', row()), { payTo: paid.m.seller.id, amount: '1.5', fee: '0.075', currency: 'VRSCTEST' });
+  await assert.rejects(paid.hire.toPayMore(paid.m.job(), 'r', row({ amount: 15 })), refused('HIRE_AMOUNT_DIFFERS'));
+  await assert.rejects(paid.hire.toPayMore(paid.m.job(), 'r', { ...row(), dispute: null }), refused('HIRE_ANSWER_NONE'));
+  await assert.rejects(paid.hire.toPayMore(paid.m.job(), 'r', { ...row({ amount: 15 }), dispute: { ...paid.m.disputeRow, rework_cost: 15 } }), refused('HIRE_ANSWER_DIFFERS'), 'both shown higher than signed');
 
   const old = await answered({ action: 'rework', cost: '1.5', words: 'Rework for 1.5 VRSCTEST.' }, { signedSteps: false });
   assert.equal(old.hire.acceptRework(old.m.job(), old.m.disputeRow).text, `J41-REWORK-ACCEPT|Job:${old.m.ref}|Ts:${old.m.now}`);
