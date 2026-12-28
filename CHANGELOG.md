@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An answer with an API key is locked with a key that is made for this one answer, and no longer with the seller's own key. That one only signs. Buyers
   open it with every version since 2.16.1 (tried with 2.16.1, 2.19.0 and 2.22.0). `dispatcherEphPub` in it is therefore a new key each time, and says nothing about who the seller is.
+- `DAILY_LIMIT` (429, the free names of today are all given out) comes at once. Until now the client asked three times, for some 15 seconds. `details.nextFreeAt` says when
+  there are new ones, where Junction41 says it.
 
 ## [2.22.0] - 2026-12-28
 

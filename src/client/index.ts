@@ -569,6 +569,7 @@ export class J41Client {
   /**
    * Can this failure be resent? GET/HEAD, or a call marked `{ idempotent: true }`: any 429, 5xx
    * or network error. Our own timeout (J41Error TIMEOUT) only for a call marked idempotent.
+   * Never 429 DAILY_LIMIT, which lasts until the next day.
    * Other POST/PUT/PATCH/DELETE may already have run on the server, so they are resent only when it
    * certainly did not: 429 (refused before the handler), 503 RETRY (rolled back, nothing
    * recorded; once, see request()), or a network error from before the request reached the
@@ -579,6 +580,7 @@ export class J41Client {
     if (opts?.resendOn) return opts.resendOn(e);
     const idempotent = opts?.idempotent === true || IDEMPOTENT_METHODS.has(method.toUpperCase());
     if (e instanceof J41Error) {
+      if (e.code === 'DAILY_LIMIT') return false; // no free name is left before `details.nextFreeAt`
       if (e.statusCode === 429 || isPlatformRetry(e)) return true;
       // Our own timeout: the server may still be working on it, so only a call that is safe to run
       // twice is resent (a broadcast behind a slow daemon surfaces exactly this way).
