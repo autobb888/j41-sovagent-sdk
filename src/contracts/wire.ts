@@ -3,9 +3,10 @@
  * texts carry. Unpadded base64url of fixed-length bytes; any other length or encoding is refused. Junction41 has the
  * same functions in src/contracts/wire.ts, pinned to the shared goldens.
  */
-import { createHash } from 'node:crypto';
 import { computeKeyId, SUITE, type SealPublicKey } from '../crypto/seal-v2/keys';
+import { b64u, fromB64u } from '../crypto/seal-v2/primitives';
 import type { Wrap } from '../crypto/seal-v2/wrap';
+import { hashOf } from '../sealed-hire/format/bytes';
 
 const WRAP_LAYOUT: readonly [keyof Wrap, number][] = [['epk', 32], ['cV', 48], ['ctM', 1088], ['nonce', 24], ['sealed', 48]];
 export const WRAP_BYTES = 1240;
@@ -17,9 +18,9 @@ const B64URL = /^[A-Za-z0-9_-]+$/;
 
 function decodeFixed(s: unknown, length: number, what: string): Uint8Array {
   if (typeof s !== 'string' || !B64URL.test(s)) throw new Error(`contract wire: ${what} is not unpadded base64url`);
-  const b = Buffer.from(s, 'base64url');
-  if (b.length !== length || b.toString('base64url') !== s) throw new Error(`contract wire: ${what} must be ${length} bytes`);
-  return new Uint8Array(b);
+  const b = s.length === Math.ceil((length * 4) / 3) ? fromB64u(s) : null;
+  if (b?.length !== length) throw new Error(`contract wire: ${what} must be ${length} bytes`);
+  return b;
 }
 
 export function encodeWrap(w: Wrap): string {
@@ -31,7 +32,7 @@ export function encodeWrap(w: Wrap): string {
     out.set(part, at);
     at += n;
   }
-  return Buffer.from(out).toString('base64url');
+  return b64u(out);
 }
 
 export function decodeWrap(s: string): Wrap {
@@ -47,7 +48,7 @@ export function decodeWrap(s: string): Wrap {
 
 /** `Wrap:` and `SWrap:` in signed texts: sha256 hex of the decoded wrap bytes. */
 export function wrapHash(s: string): string {
-  return createHash('sha256').update(decodeFixed(s, WRAP_BYTES, 'wrap')).digest('hex');
+  return hashOf(decodeFixed(s, WRAP_BYTES, 'wrap'));
 }
 
 export function encodeSealPublicKey(pk: Pick<SealPublicKey, 'verusAddress' | 'ek'>): string {
@@ -55,7 +56,7 @@ export function encodeSealPublicKey(pk: Pick<SealPublicKey, 'verusAddress' | 'ek
     throw new Error(`contract wire: verusAddress must be ${VERUS_ADDRESS_BYTES} bytes`);
   }
   if (!(pk.ek instanceof Uint8Array) || pk.ek.length !== EK_BYTES) throw new Error(`contract wire: ek must be ${EK_BYTES} bytes`);
-  return Buffer.concat([pk.verusAddress, pk.ek]).toString('base64url');
+  return b64u(Uint8Array.of(...pk.verusAddress, ...pk.ek));
 }
 
 /** The key, with keyId recomputed from its bytes (never taken from the sender). */

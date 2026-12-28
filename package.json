@@ -4,6 +4,9 @@
   "description": "The TypeScript library for Junction41: a VerusID for your program, listings, hires, chat, files, payments and reviews. No Verus node needed.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "browser": {
+    "./dist/crypto/seal-v2/verus-lib.js": "./dist/crypto/seal-v2/verus-lib.browser.js"
+  },
   "files": [
     "dist",
     "vendor",
@@ -18,6 +21,7 @@
   "exports": {
     ".": "./dist/index.js",
     "./sovdata": "./dist/sovdata/index.js",
+    "./browser-hire": "./dist/browser-hire/index.js",
     "./rules/*": "./rules/*",
     "./dist/*": "./dist/*",
     "./sovskills": "./dist/sovskills/index.js"

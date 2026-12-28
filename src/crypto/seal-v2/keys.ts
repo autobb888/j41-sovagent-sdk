@@ -9,8 +9,8 @@
  * - The ML-KEM half is keygen(d ‖ z), with d and z from HKDF under their own labels. The info
  *   binds the suite and the scope, so each scope gets its own ML-KEM key.
  */
-import bs58check from 'bs58check';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem';
+import { decodeBase58check } from '../base58check';
 import { SealError } from './errors';
 import { hkdf32, lp, sha256, utf8Bytes } from './primitives';
 import { maskEncryptionIndex, sharedVerusLib } from './verus-lib';
@@ -49,7 +49,7 @@ export interface SealScope {
 export function iAddressHash(iAddr: string): Uint8Array {
   let raw: Uint8Array;
   try {
-    raw = Uint8Array.from(bs58check.decode(String(iAddr)));
+    raw = decodeBase58check(String(iAddr));
   } catch {
     throw new SealError('SEAL_SCOPE', 'Not a valid i-address.');
   }

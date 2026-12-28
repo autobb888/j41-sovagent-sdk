@@ -5,9 +5,9 @@
  * It looks nothing up. Whoever asks brings the keys: from getIdentityKeys, from a node, or for a record on chain from keysWhenSigned.
  * rules/signatures.json has examples with their one right answer, for other programs too.
  */
-import { createHash } from 'node:crypto';
-import { verifyVerusMessage } from '../identity/verus-message.js';
-import { verifyIdentityMessageOffline, verifySigndataOffline, type NetworkName } from '../identity/witness-verify.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import { verifyIdentityMessageOffline, verifySigndataOffline, verifyVerusMessage, type NetworkName } from '../identity/signature-check.js';
 
 /** What stands in front of a phone's signature. */
 export const PHONE_MARK = 'dp1:';
@@ -95,7 +95,7 @@ function covers(signature: string, isData: boolean, p: IdentitySignedParams): No
     ...('height' in p.at ? { signatureHeight: p.at.height } : {}),
   };
   const said = isData
-    ? verifySigndataOffline({ ...common, datahashHex: createHash('sha256').update(p.text, 'utf8').digest('hex') })
+    ? verifySigndataOffline({ ...common, datahashHex: bytesToHex(sha256(utf8ToBytes(p.text))) })
     : verifyIdentityMessageOffline({ ...common, message: p.text });
   if (said.verified) return null;
   if (said.reason === 'height_mismatch') return 'WRONG_HEIGHT';

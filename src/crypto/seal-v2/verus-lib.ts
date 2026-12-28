@@ -82,6 +82,11 @@ export async function loadVerusLib(opts: LoadVerusLibOptions = {}): Promise<Veru
 
 let shared: Promise<VerusLib> | undefined;
 
+/** Takes this library in place of the pinned one, from now on. In a browser it is the only way: see verus-lib.browser.ts. */
+export function useVerusLib(lib: VerusLib): void {
+  shared = Promise.resolve(lib);
+}
+
 /** One process-wide instance of the pinned library. It re-initialises itself after a trap. */
 export function sharedVerusLib(): Promise<VerusLib> {
   if (!shared) {
