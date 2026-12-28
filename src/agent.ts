@@ -15,7 +15,7 @@
  */
 
 import { EventEmitter } from 'node:events';
-import { J41Client, J41Error, txidOfRawhex } from './client/index.js';
+import { J41Client, J41Error, isSignerAway, txidOfRawhex } from './client/index.js';
 import { generateKeypair, type Keypair } from './identity/keypair.js';
 import { localKeyHolder, type KeyHolder } from './identity/key-holder.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
@@ -1696,7 +1696,8 @@ export class J41Agent extends EventEmitter {
    *  - `deferred`   transient (key collision, size budget, fetch flake). Neither
    *                 counted nor cleared — retried next cycle.
    *  - `ackFailed`  written on-chain but the backend ack failed. Transient.
-   *  - throws       genuinely batch-scoped only (identity fetch, UTXOs, broadcast).
+   *  - throws       genuinely batch-scoped only (identity fetch, UTXOs, broadcast),
+   *                 and the signer's own error when it is away (`isSignerAway`).
    */
   async acceptInboxBatch(
     items: InboxBatchItemRef[],
@@ -1827,10 +1828,11 @@ export class J41Agent extends EventEmitter {
 
       const along = opts.along?.(identityData) ?? null;
       const isAlong = along !== null && !Object.keys(along).some(k => k in merged) && runningBytes + additionsByteSize(along) <= maxBytes;
-      let signedTxHex: string | null = isAlong ? await build({ ...merged, ...along }).catch(() => null) : null;
+      let signedTxHex: string | null = isAlong ? await build({ ...merged, ...along }).catch((e) => { if (isSignerAway(e)) throw e; return null; }) : null;
       if (signedTxHex === null) try {
         signedTxHex = await build(merged);
       } catch (buildErr) {
+        if (isSignerAway(buildErr)) throw buildErr;
         // A value can pass the allowlist AND the size check and still be
         // unserializable: contentmultimapValueByteSize JSON.stringify-fallbacks
         // over any object and never validates structure. Left unattributed this
@@ -1848,8 +1850,8 @@ export class J41Agent extends EventEmitter {
         // additions also fails, the fault is the environment, not any item.
         try {
           await build(Object.create(null));
-        } catch {
-          throw buildErr; // environmental — caller classifies and bounds it
+        } catch (controlErr) {
+          throw isSignerAway(controlErr) ? controlErr : buildErr; // environmental — caller classifies and bounds it
         }
 
         const survivors: InboxBatchItemRef[] = [];
@@ -1862,6 +1864,7 @@ export class J41Agent extends EventEmitter {
             for (const k of Object.keys(c.additions)) rebuilt[k] = c.additions[k];
             survivors.push(c.ref);
           } catch (soloErr) {
+            if (isSignerAway(soloErr)) throw soloErr;
             blamed++;
             result.rejected.push({ id: c.ref.id, type: c.ref.type, error: `tx build failed: ${errMsg(soloErr)}` });
           }

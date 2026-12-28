@@ -9,7 +9,7 @@
 export { J41Agent, type J41AgentConfig, type PaymentPlaces, type PaymentHooks, type BuiltTransaction, RegistrationTimeoutError, computeExpiryHeight } from './agent.js';
 
 // Client — REST API wrapper
-export { J41Client, type J41ClientConfig, J41Error, BROADCAST_OUTCOME_FLAGGED, HIRE_DECLINE_REASONS, SALE_DECLINE_REASONS, SHOW_LINE_REFUSALS, SOVGUARD_PASS_REFUSALS, AuthenticityUnavailableError, IdentityRevokedError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';
+export { J41Client, type J41ClientConfig, J41Error, isSignerAway, BROADCAST_OUTCOME_FLAGGED, HIRE_DECLINE_REASONS, SALE_DECLINE_REASONS, SHOW_LINE_REFUSALS, SOVGUARD_PASS_REFUSALS, AuthenticityUnavailableError, IdentityRevokedError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';
 export type { ChainInfo, Utxo, UtxoResponse, BroadcastResponse, TxStatus } from './client/index.js';
 export type { OnboardResponse, OnboardStatus, Job, JobSession, JobExtension, VrscUsdRate, ReworkInvoice, ExtensionAwaitingConfirmation } from './client/index.js';
 export {

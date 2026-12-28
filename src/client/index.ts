@@ -4083,6 +4083,11 @@ export class J41Error extends Error {
   }
 }
 
+/** True for an error that says nothing about what was to be signed: whoever signs couldn't be reached. Such an error has `isSignerAway: true`. */
+export function isSignerAway(e: unknown): boolean {
+  return typeof e === 'object' && e !== null && (e as { isSignerAway?: unknown }).isSignerAway === true;
+}
+
 /**
  * An authenticity answer that is "unknown, retry": 503 `IDENTITY_LOOKUP_UNAVAILABLE` (a friendly name the
  * platform's node could not resolve) or `VERIFICATION_UNAVAILABLE` (a signature check that could not
