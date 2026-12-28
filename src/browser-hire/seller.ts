@@ -1,0 +1,80 @@
+/**
+ * What the browser knows of a seller before anybody orders: their key for sealed orders, the listing with its price, and whom the money goes to.
+ * Whatever of it isn't right is refused here, so there is nothing to order with. An order that Junction41 can read is never the way out.
+ */
+import { checkedOrderFacts, READS_HIRE, type ListingFacts } from '../hires/facts.js';
+import { checkIntakeKey, TAKES_SEALED_HIRES, type ServedBinding } from '../hires/intake.js';
+import { askedForWork } from '../hires/price.js';
+import type { SealPublicKey } from '../crypto/seal-v2/keys.js';
+import type { NetworkName } from '../identity/signature-check.js';
+import type { HireForm } from '../sealed-hire/format/fields.js';
+import { hireFee } from '../signing/hire-v1.js';
+import { keysOfAnswer } from '../signing/identity-signed.js';
+import { BuyerHireError } from './errors.js';
+
+/** The answer of GET /v1/identity/:id/keys. */
+export type KeysAnswer = Parameters<typeof keysOfAnswer>[0];
+
+export type SovguardOfSeller = 'off' | 'own' | 'j41';
+const SOVGUARD: ReadonlyMap<string, SovguardOfSeller> = new Map([['sovguard-off', 'off'], ['sovguard-own', 'own'], ['sovguard-j41', 'j41']]);
+
+export interface Seller {
+  /** i-address. */
+  seller: string;
+  /** The listing's name, or the `id` of an offer. */
+  service: string;
+  form: HireForm;
+  termsHash: string | null;
+  /** What the listing asks for one hire, and the fee on top. */
+  amount: string;
+  fee: string;
+  currency: string;
+  /** Who is paid: the seller, a key of theirs, or `owner`. */
+  payTo: string;
+  /** The VerusID that somebody runs this seller for, when that one is paid. The person has to see it. */
+  owner: string | null;
+  /** Their program reads a line that says what its terms are made of. */
+  readsForm: boolean;
+  intakeKey: SealPublicKey;
+  /** For the next look at this seller: keep it. */
+  seen: { epoch: number };
+  /** Whose SovGuard reads what the seller gets, as they signed it. */
+  sovguard: SovguardOfSeller;
+  network: NetworkName;
+  readAt: number;
+}
+
+/**
+ * `binding` is the answer of GET /v1/keys/bindings/:owner or null, `keys` of GET /v1/identity/:id/keys, `order` of GET /v1/services/:id/order.
+ * `seen` is what this gave for the seller last, or null. `isMarked`: the seller has the mark for sealed hires on the chain.
+ */
+export function readSeller(p: {
+  network: NetworkName; seller: string; service: string; binding: ServedBinding | null; keys: KeysAnswer; order: ListingFacts; seen: { epoch: number } | null; isMarked: boolean; now: number;
+}): Seller {
+  const { network, seller, now, order } = p;
+  const keys = keysOfAnswer(p.keys, seller, now);
+  if (keys.iaddress !== seller || !keys.primaryAddresses.length) throw new BuyerHireError('SELLER_UNREAD');
+  const key = checkIntakeKey({ seller, served: p.binding, keys, least: p.seen?.epoch ?? 0, network, now });
+  if (!key.ok) {
+    if (key.reason === 'revoked') throw new BuyerHireError('SELLER_REVOKED');
+    throw key.reason === 'no_binding' && !p.isMarked && !p.seen ? new BuyerHireError('SELLER_NOT_YET') : new BuyerHireError('SELLER_NOT_NOW', key.reason);
+  }
+  if (!key.caps.includes(TAKES_SEALED_HIRES)) throw p.isMarked ? new BuyerHireError('SELLER_NOT_NOW', TAKES_SEALED_HIRES) : new BuyerHireError('SELLER_NOT_YET');
+  const said = key.caps.filter((c) => c.startsWith('sovguard-'));
+  const sovguard = said.length === 1 ? SOVGUARD.get(said[0]) : undefined;
+  if (!sovguard) throw new BuyerHireError('SELLER_NOT_NOW', 'sovguard');
+
+  if (order?.service !== p.service) throw new BuyerHireError('SELLER_LISTING');
+  try { checkedOrderFacts(order, seller); } catch { throw new BuyerHireError('SELLER_LISTING'); }
+  const amount = askedForWork(order, order.currency);
+  if (order.form === 'none' || amount === null) throw new BuyerHireError('SELLER_LISTING');
+
+  // Junction41 alone names the address. It counts only when it is the seller's own, or that of an owner whom the person is shown.
+  const isKey = keys.minimumSignatures === 1 && keys.primaryAddresses.includes(order.payTo);
+  const owner = order.runBy?.owner === order.payTo && order.payTo.startsWith('i') && order.payTo !== seller ? order.payTo : null;
+  if (order.runBy ? !owner : order.payTo !== seller && !isKey) throw new BuyerHireError('PAY_NOBODY');
+  return {
+    seller, service: order.service, form: order.form, termsHash: order.termsHash, amount, fee: hireFee(amount), currency: order.currency, payTo: order.payTo, owner,
+    readsForm: order.form === 'offer' || (Array.isArray(order.reads) && order.reads.includes(READS_HIRE)), intakeKey: key.pub, seen: { epoch: key.epoch }, sovguard, network, readAt: now,
+  };
+}

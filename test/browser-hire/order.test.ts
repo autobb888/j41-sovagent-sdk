@@ -1,0 +1,123 @@
+/** Before anything is ordered: the seller's key, listing, price and address; the order's line; and what a phone is asked to sign. */
+import { before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as path from 'node:path';
+import { checkOrderRequest, checkStepRequest, makeOrder } from '../../src/browser-hire/order';
+import { readSeller } from '../../src/browser-hire/seller';
+import { deriveFromIvk, listingTermsHash, parseHireLine, personKeyNumber } from '../../src/sealed-hire/index';
+import { fixedRandom, h64 } from '../sealed-hire/helper';
+import { Market, STRANGER } from './market';
+import { NOW, person } from './people';
+
+const vectors = JSON.parse(readFileSync(path.join(__dirname, 'wallet-requests.json'), 'utf8'));
+export const refused = (code: string, field?: string) => (e: any) => {
+  assert.equal(e?.name, 'BuyerHireError', String(e?.stack ?? e));
+  assert.equal(e.code, code);
+  if (field !== undefined) assert.equal(e.field, field);
+  assert.match(e.message, /^[A-Z][^]*\.$/);
+  return true;
+};
+
+let m: Market;
+before(async () => { m = await new Market().open(); });
+const read = (part: Partial<Parameters<typeof readSeller>[0]> = {}) =>
+  readSeller({ network: 'verustest', seller: m.seller.id, service: 'Translation', binding: m.binding(), keys: m.seller.keys, order: m.order(), seen: null, isMarked: true, now: NOW, ...part });
+
+test('what the buyer knows of a seller: key, listing, price, fee and address', () => {
+  const s = read();
+  assert.deepEqual({ ...s, intakeKey: null }, {
+    seller: m.seller.id, service: 'Translation', form: 'entry', termsHash: listingTermsHash(m.entry), amount: '3.5', fee: '0.175', currency: 'VRSCTEST', payTo: m.seller.id, owner: null, readsForm: true, intakeKey: null, seen: { epoch: 5 },
+    sovguard: 'off', network: 'verustest', readAt: NOW,
+  });
+  assert.deepEqual(s.intakeKey.ek, m.intake.pub.ek);
+  assert.equal(read({ binding: m.binding({ caps: 'seal-v2,hires-v2,sovguard-own' }) }).sovguard, 'own');
+  assert.equal(read({ order: m.order({ reads: [] }) }).readsForm, false);
+  assert.equal(read({ order: m.order({ payTo: m.seller.address }) }).payTo, m.seller.address, 'a key of theirs');
+  assert.equal(read({ order: m.order({ payTo: m.owner.id, runBy: { owner: m.owner.id } }) }).owner, m.owner.id);
+});
+
+test('a seller without a good key can\'t be hired, and there is never an order that Junction41 can read', () => {
+  const none = { binding: null };
+  assert.throws(() => read({ ...none, isMarked: false }), refused('SELLER_NOT_YET'));
+  assert.throws(() => read(none), refused('SELLER_NOT_NOW', 'no_binding'));
+  assert.throws(() => read({ ...none, isMarked: false, seen: { epoch: 3 } }), refused('SELLER_NOT_NOW', 'no_binding'));
+  assert.throws(() => read({ binding: m.binding({ caps: 'seal-v2,sovguard-off' }), isMarked: false }), refused('SELLER_NOT_YET'));
+  assert.throws(() => read({ binding: m.binding({ caps: 'seal-v2,sovguard-off' }) }), refused('SELLER_NOT_NOW', 'hires-v2'));
+  assert.throws(() => read({ binding: m.binding({ exp: NOW }) }), refused('SELLER_NOT_NOW', 'expired'));
+  assert.throws(() => read({ binding: m.binding({ made: NOW - 8 * 86_400 }) }), refused('SELLER_NOT_NOW', 'stale'));
+  assert.throws(() => read({ seen: { epoch: 6 } }), refused('SELLER_NOT_NOW', 'epoch_rollback'));
+  assert.throws(() => read({ binding: m.binding({ by: person('Eve') }) }), refused('SELLER_NOT_NOW', 'bad_signature'));
+  for (const caps of ['seal-v2,hires-v2', 'seal-v2,hires-v2,sovguard-off,sovguard-j41', 'seal-v2,hires-v2,sovguard-new']) assert.throws(() => read({ binding: m.binding({ caps }) }), refused('SELLER_NOT_NOW', 'sovguard'), caps);
+  assert.throws(() => read({ keys: { ...m.seller.keys, iaddress: m.owner.id } }), refused('SELLER_UNREAD'));
+  assert.throws(() => read({ keys: { ...m.seller.keys, primaryAddresses: [] } }), refused('SELLER_UNREAD'));
+});
+
+test('a listing with another text, another name or no price isn\'t ordered, and money goes to nobody else', () => {
+  assert.throws(() => read({ order: m.order({ termsHash: h64('ab') }) }), refused('SELLER_LISTING'));
+  assert.throws(() => read({ order: m.order({ service: 'Other' }) }), refused('SELLER_LISTING'));
+  assert.throws(() => read({ order: m.order({ seller: m.owner.id }) }), refused('SELLER_LISTING'));
+  assert.throws(() => read({ order: m.order({ form: 'none', termsHash: null, value: null }) }), refused('SELLER_LISTING'));
+  assert.throws(() => read({ order: m.order({ currency: 'USDT' }) }), refused('SELLER_LISTING'));
+  const off = { ...m.entry, status: 'inactive' };
+  assert.throws(() => read({ order: m.order({ value: JSON.stringify(off), termsHash: listingTermsHash(off) }) }), refused('SELLER_LISTING'));
+  assert.throws(() => read({ order: m.order({ payTo: STRANGER }) }), refused('PAY_NOBODY'));
+  assert.throws(() => read({ order: m.order({ payTo: STRANGER, runBy: { owner: m.owner.id } }) }), refused('PAY_NOBODY'));
+  assert.throws(() => read({ order: m.order({ payTo: m.seller.id, runBy: { owner: m.owner.id } }) }), refused('PAY_NOBODY'));
+  assert.throws(() => read({ order: m.order({ payTo: m.seller.address }), keys: { ...m.seller.keys, minimumSignatures: 2, primaryAddresses: [m.seller.address, m.owner.address] } }), (e: any) => ['PAY_NOBODY', 'SELLER_NOT_NOW'].includes(e.code));
+});
+
+const derive = deriveFromIvk(fixedRandom('ivk')(32));
+const make = (part: Partial<Parameters<typeof makeOrder>[0]> = {}) =>
+  makeOrder({ derive, keyNumber: 11, buyer: m.buyer.id, from: read(), text: 'Translate this page.', sovguardToBuyer: null, sovguardToSeller: null, now: NOW, ...part });
+
+test('the order\'s line has what the buyer saw, and Junction41 gets nothing readable but the line', async () => {
+  const { ref, line, body } = await make({ deadline: NOW + 86_400 });
+  const is = parseHireLine(line);
+  assert.deepEqual([is.from, is.to, is.service, is.form, is.termsHash, is.amount, is.fee, is.currency, is.payment, is.payTo, is.sovguardToBuyer, is.sovguardToSeller, is.deadline, is.ts],
+    [m.buyer.id, m.seller.id, 'Translation', 'entry', listingTermsHash(m.entry), '3.5', '0.175', 'VRSCTEST', 'prepay', m.seller.id, null, null, NOW + 86_400, NOW]);
+  assert.equal(personKeyNumber(is.ts), 11);
+  assert.deepEqual(Object.keys(body), ['v', 'line', 'packet', 'wrap', 'buyerJobKey', 'buyerSigKey']);
+  assert.equal(body.line, line);
+  assert.ok(!JSON.stringify(body).includes('Translate this'));
+  const again = new Market();
+  again.intake = m.intake;
+  again.take(body);
+  assert.equal(await again.taken(), 'Translate this page.');
+  assert.equal(again.ref, ref);
+  assert.equal(parseHireLine((await make({ from: read({ order: m.order({ reads: [] }) }) })).line).form, undefined, 'a program of before gets the order that it reads');
+  assert.equal(parseHireLine((await make({ amount: '4' })).line).fee, '0.2');
+});
+
+test('no order for less, with old answers, with another month\'s key or against what the seller says of SovGuard', async () => {
+  await assert.rejects(make({ amount: '3.49999999' }), refused('SELLER_PRICE'));
+  await assert.rejects(make({ keyNumber: 10 }), refused('KEY_NUMBER_OTHER'));
+  await assert.rejects(make({ now: Date.UTC(2027, 0, 1) / 1000, from: { ...read(), readAt: Date.UTC(2027, 0, 1) / 1000 } }), refused('KEY_NUMBER_OTHER'));
+  await assert.rejects(make({ from: read({ now: NOW - 601, binding: m.binding() }) }), refused('SELLER_UNREAD'));
+  await assert.rejects(make({ sovguardToSeller: 'j41' }), refused('SELLER_SOVGUARD'));
+  await assert.rejects(make({ from: read({ binding: m.binding({ caps: 'seal-v2,hires-v2,sovguard-j41' }) }) }), refused('SELLER_SOVGUARD'));
+  await make({ from: read({ binding: m.binding({ caps: 'seal-v2,hires-v2,sovguard-j41' }) }), sovguardToSeller: 'j41' });
+  await make({ from: read({ binding: m.binding({ caps: 'seal-v2,hires-v2,sovguard-own' }) }) });
+  await assert.rejects(make({ sovguardToBuyer: undefined }), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'SG-ToBuyer');
+});
+
+test('the phone is only asked to sign the text that stands on the page', () => {
+  const { sign, line, lines, person: who } = vectors;
+  const check = (name: string, text = line) => checkStepRequest(sign[name], text, who, 'verustest');
+  assert.deepEqual(check('good'), { lines });
+  assert.deepEqual(check('noLines'), { lines: [] });
+  assert.deepEqual(check('noAnswerTo'), { lines });
+  assert.deepEqual(checkStepRequest(sign.mainnet, line, who, 'verus'), { lines });
+  const wrong: Record<string, string> = {
+    mainnet: 'network', unsigned: 'request', signer: 'signer', person: 'person', noSignIn: 'person', otherText: 'text', twoTexts: 'text', noText: 'text', stepAsLine: 'lines', twice: 'request', withKey: 'request', notToSign: 'request',
+  };
+  assert.deepEqual(Object.keys(sign).filter((k) => !['good', 'noLines', 'noAnswerTo'].includes(k)).sort(), Object.keys(wrong).sort(), 'every one of them is looked at');
+  for (const [name, field] of Object.entries(wrong)) assert.throws(() => check(name), refused('SIGN_REQUEST_WRONG', field), name);
+  assert.throws(() => check('good', `${line}.`), refused('SIGN_REQUEST_WRONG', 'text'));
+  assert.throws(() => checkStepRequest(vectors.key.good, line, who, 'verustest'), refused('SIGN_REQUEST_WRONG', 'request'));
+});
+
+test('an order\'s request may only be answered by the buyer of its line', async () => {
+  const { line } = await make();
+  assert.throws(() => checkOrderRequest(vectors.sign.good, line, 'verustest'), refused('SIGN_REQUEST_WRONG', 'person'));
+});

@@ -1,0 +1,32 @@
+/**
+ * The buyer of a sealed hire in a browser, with a key out of their wallet. It runs in a worker of the page and needs nothing of Node: Verus' library,
+ * storage, locks, the time and random numbers come from the caller, and so do the answers of Junction41. It asks nobody anything itself.
+ *
+ *   the key       askForKey → checkKeyRequest → the wallet → openKeyAnswer
+ *   the order     readSeller → makeOrder → checkOrderRequest → the phone signs
+ *   the hire      openBuyerHire → look → toPay → take, say, flush → delivery → the later steps, each through checkStepRequest
+ *
+ * scripts/export-browser-hire.mjs hands it over with all that it needs.
+ */
+export { useVerusLib } from '../crypto/seal-v2/verus-lib.js';
+export { wrapRawLib, type RawVerusLib } from '../sovdata/verus-raw.js';
+export { PERSON_KEY, personKeyNumber } from '../sealed-hire/format/person-key.js';
+export { lp, utf8 } from '../sealed-hire/format/bytes.js';
+export { deriveFromIvk, deriveWith, type Derive } from '../sealed-hire/person-key.js';
+export { askForKey, checkKeyRequest, openKeyAnswer, type AskedKey } from './person.js';
+export { readSeller, type KeysAnswer, type Seller, type SovguardOfSeller } from './seller.js';
+export { checkOrderRequest, checkStepRequest, makeOrder, type OrderBody } from './order.js';
+export {
+  BuyerHire, openBuyerHire, type AskLists, type AskShown, type Delivery, type HireItem, type HireMessage, type HireStep, type HireUnread, type Keys, type Lock, type LogEntry, type OpenHire, type PhoneStep, type SealedJob, type ToPay,
+} from './hire.js';
+export { stepWithoutKey, type LostStep } from './lost.js';
+export { BUYER_HIRE_ERROR_CODES, BuyerHireError, type BuyerHireErrorCode } from './errors.js';
+export { readWalletRequest, type KeyWanted, type WalletRequest } from './wallet-request.js';
+export type { BuyerStep, DisputeView } from '../hires/places.js';
+export type { AnswerStands } from '../hires/answers.js';
+export type { AskWhat } from '../hires/asks.js';
+export type { ServedBinding } from '../hires/intake.js';
+export type { ListingFacts } from '../hires/facts.js';
+export type { FrameNotes, FrameStore, SealedFrame } from '../sealed-hire/frames.js';
+export type { HireFile, HireFileKey } from '../sealed-hire/manifest.js';
+export type { ByteSource, FilePlace } from '../sealed-hire/files.js';

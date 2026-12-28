@@ -1,0 +1,67 @@
+/**
+ * The order: sealed for the seller with secrets out of the person's key, and the one line that the person signs on their phone. What the phone is
+ * asked to sign is held against it before it is shown.
+ */
+import { satsOf } from '../hires/view.js';
+import { hireAmount, type HireSovguard } from '../sealed-hire/format/fields.js';
+import { buildHireLine, jobRef, parseHireLine } from '../sealed-hire/format/lines.js';
+import type { HireParts } from '../sealed-hire/format/packet.js';
+import { PERSON_KEY, personKeyNumber } from '../sealed-hire/format/person-key.js';
+import type { RandomBytes } from '../sealed-hire/given.js';
+import { sealHirePacket } from '../sealed-hire/packet.js';
+import { hireSecrets, type Derive } from '../sealed-hire/person-key.js';
+import type { NetworkName } from '../identity/signature-check.js';
+import { hireFee } from '../signing/hire-v1.js';
+import { KEYS_MAX_AGE } from '../signing/identity-signed.js';
+import { BuyerHireError } from './errors.js';
+import type { Seller } from './seller.js';
+import { readWalletRequest } from './wallet-request.js';
+
+/** The body of a sealed order without its signature. Nothing in it is readable for Junction41 but the line. */
+export type OrderBody = HireParts & { v: 2; line: string };
+
+/**
+ * `derive` is of the key with the number `keyNumber`. `from` is what readSeller gave just now. `amount`: more than the listing asks, else that.
+ * `deadline` and `now` in seconds. Both SovGuard values have to be given: null for `-`.
+ */
+export async function makeOrder(p: {
+  derive: Derive; keyNumber: number; buyer: string; from: Seller; text: string; amount?: number | string; deadline?: number | null; sovguardToBuyer: HireSovguard; sovguardToSeller: HireSovguard; now: number; random?: RandomBytes;
+}): Promise<{ ref: string; line: string; body: OrderBody }> {
+  const { from: s, buyer, now } = p;
+  if (personKeyNumber(now) !== p.keyNumber) throw new BuyerHireError('KEY_NUMBER_OTHER');
+  if (!(now - s.readAt <= KEYS_MAX_AGE)) throw new BuyerHireError('SELLER_UNREAD');
+  if (p.sovguardToSeller !== (s.sovguard === 'j41' ? 'j41' : null)) throw new BuyerHireError('SELLER_SOVGUARD');
+  const amount = p.amount === undefined ? s.amount : hireAmount(p.amount);
+  if (satsOf(amount) < satsOf(s.amount)) throw new BuyerHireError('SELLER_PRICE');
+  const { facts, send } = await sealHirePacket({ text: p.text, from: buyer, to: s.seller, intakeKey: s.intakeKey, random: p.random, secretsFor: (hireNonce) => hireSecrets(p.derive, { from: buyer, to: s.seller, hireNonce }) });
+  const line = buildHireLine({
+    from: buyer, to: s.seller, service: s.service, ...(s.readsForm && { form: s.form }), termsHash: s.termsHash, ...facts, amount, fee: hireFee(amount), currency: s.currency, payment: 'prepay', payTo: s.payTo,
+    sovguardToBuyer: p.sovguardToBuyer, sovguardToSeller: p.sovguardToSeller, deadline: p.deadline ?? null, ts: now,
+  });
+  return { ref: jobRef(line), line, body: { v: 2, line, ...send } };
+}
+
+/** The wallet signs each line that it shows. None of them may be a step or an order of its own. */
+const isStep = (line: string): boolean => /J41-[A-Z0-9-]+\||[\u0000-\u001f\u007f]/i.test(line);
+
+function checkRequest(deeplink: string, text: string, { network, person }: { network: NetworkName; person: string }): { lines: string[] } {
+  const wrong = (field: string) => new BuyerHireError('SIGN_REQUEST_WRONG', field);
+  let is;
+  try { is = readWalletRequest(deeplink); } catch { throw wrong('request'); }
+  if (is.network !== network) throw wrong('network');
+  if (is.signer !== PERSON_KEY[network].hangsOn) throw wrong('signer');
+  if (is.person !== person) throw wrong('person');
+  const [one, other] = is.toSign;
+  if (!one || other || is.keys.length) throw wrong('request');
+  if (one.texts.length !== 1 || one.texts[0] !== text) throw wrong('text');
+  if (one.lines.some(isStep)) throw wrong('lines');
+  return { lines: one.lines };
+}
+
+/**
+ * Whether the request in this link asks the buyer to sign this order's line, and nothing else. Throws where it doesn't. `lines` is what the phone
+ * shows above it.
+ */
+export const checkOrderRequest = (deeplink: string, line: string, network: NetworkName): { lines: string[] } => checkRequest(deeplink, line, { network, person: parseHireLine(line).from });
+/** The same for the text of a later step. */
+export const checkStepRequest = (deeplink: string, text: string, person: string, network: NetworkName): { lines: string[] } => checkRequest(deeplink, text, { network, person });
