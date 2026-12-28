@@ -6,6 +6,8 @@ import { listingTermsHash } from '../sealed-hire/format/index.js';
 
 /** The word for `J41-HIRE|v:1` in the header X-J41-Reads, and in `reads` of a seller. */
 export const READS_HIRE = 'hire-1';
+/** The word for `J41-JOB|v:4`, the sealed order that can name a bounty. */
+export const READS_JOB_4 = 'job-4';
 
 /** `value`: what `termsHash` is made of, the entry as text or the offer as hex; null for `none`. */
 export interface ListingFacts extends HiredListing {

@@ -2,8 +2,9 @@
  * The order: sealed for the seller with secrets out of the person's key, and the one line that the person signs on their phone. What the phone is
  * asked to sign is held against it before it is shown.
  */
+import { awardFor, type AwardedBounty } from '../hires/bounty-line.js';
 import { satsOf } from '../hires/view.js';
-import { hireAmount, type HireSovguard } from '../sealed-hire/format/fields.js';
+import { bad, hireAmount, type HireSovguard } from '../sealed-hire/format/fields.js';
 import { buildHireLine, jobRef, parseHireLine } from '../sealed-hire/format/lines.js';
 import type { HireParts } from '../sealed-hire/format/packet.js';
 import { PERSON_KEY, personKeyNumber } from '../sealed-hire/format/person-key.js';
@@ -23,19 +24,28 @@ export type OrderBody = HireParts & { v: 2; line: string };
 /**
  * `derive` is of the key with the number `keyNumber`. `from` is what readSeller gave just now. `amount`: more than the listing asks, else that.
  * `deadline` and `now` in seconds. Both SovGuard values have to be given: null for `-`.
+ *
+ * `bounty`, in place of `text` and `amount`: this is the award of it to this seller, one order for each winner. Its words and its price are the order's.
  */
 export async function makeOrder(p: {
-  derive: Derive; keyNumber: number; buyer: string; from: Seller; text: string; amount?: number | string; deadline?: number | null; sovguardToBuyer: HireSovguard; sovguardToSeller: HireSovguard; now: number; random?: RandomBytes;
+  derive: Derive; keyNumber: number; buyer: string; from: Seller; text?: string; bounty?: AwardedBounty; amount?: number | string; deadline?: number | null; sovguardToBuyer: HireSovguard; sovguardToSeller: HireSovguard; now: number; random?: RandomBytes;
 }): Promise<{ ref: string; line: string; body: OrderBody }> {
   const { from: s, buyer, now } = p;
   if (personKeyNumber(now) !== p.keyNumber) throw new BuyerHireError('KEY_NUMBER_OTHER');
   if (!(now - s.readAt <= KEYS_MAX_AGE)) throw new BuyerHireError('SELLER_UNREAD');
   if (p.sovguardToSeller !== (s.sovguard === 'j41' ? 'j41' : null)) throw new BuyerHireError('SELLER_SOVGUARD');
-  const amount = p.amount === undefined ? s.amount : hireAmount(p.amount);
+  const award = p.bounty ? awardFor(p.bounty, { from: buyer, to: s.seller }) : null;
+  if (award) {
+    if (p.text !== undefined) bad('text');
+    if (p.amount !== undefined) bad('amount');
+    if (!s.readsMore) throw new BuyerHireError('SELLER_NO_BOUNTY');
+    if (award.currency !== s.currency) throw new BuyerHireError('SELLER_LISTING');
+  }
+  const amount = award?.amount ?? (p.amount === undefined ? s.amount : hireAmount(p.amount));
   if (satsOf(amount) < satsOf(s.amount)) throw new BuyerHireError('SELLER_PRICE');
-  const { facts, send } = await sealHirePacket({ text: p.text, from: buyer, to: s.seller, intakeKey: s.intakeKey, random: p.random, secretsFor: (hireNonce) => hireSecrets(p.derive, { from: buyer, to: s.seller, hireNonce }) });
+  const { facts, send } = await sealHirePacket({ text: award?.text ?? p.text!, from: buyer, to: s.seller, intakeKey: s.intakeKey, random: p.random, secretsFor: (hireNonce) => hireSecrets(p.derive, { from: buyer, to: s.seller, hireNonce }) });
   const line = buildHireLine({
-    from: buyer, to: s.seller, service: s.service, ...(s.readsForm && { form: s.form }), termsHash: s.termsHash, ...facts, amount, fee: hireFee(amount), currency: s.currency, payment: 'prepay', payTo: s.payTo,
+    from: buyer, to: s.seller, service: s.service, ...((s.readsForm || award) && { form: s.form }), ...(award && { bountyHash: award.bountyHash }), termsHash: s.termsHash, ...facts, amount, fee: hireFee(amount), currency: s.currency, payment: 'prepay', payTo: s.payTo,
     sovguardToBuyer: p.sovguardToBuyer, sovguardToSeller: p.sovguardToSeller, deadline: p.deadline ?? null, ts: now,
   });
   return { ref: jobRef(line), line, body: { v: 2, line, ...send } };

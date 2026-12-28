@@ -21,8 +21,8 @@ export type HireSovguard = 'j41' | null;
 export type HireForm = 'entry' | 'offer' | 'none';
 export const HIRE_FORMS: readonly HireForm[] = Object.freeze(['entry', 'offer', 'none'] as const);
 
-/** No line is longer: a name of 100 characters takes up to 1,200, everything else together less than 1,100. */
-export const HIRE_LINE_MAX = 2300;
+/** No line is longer: a name of 100 characters takes up to 1,200, everything else together less than 1,300. */
+export const HIRE_LINE_MAX = 2500;
 
 /** What stands at the end of an order that is paid before the work begins. */
 export const PAY_FIRST = 'I request this job and agree to pay upfront before work begins.';

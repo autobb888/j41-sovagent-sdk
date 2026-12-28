@@ -9,7 +9,7 @@ import type { ListingFacts } from './facts.js';
 import { buildHireV1, hireFee, hireRef, readHireV1, wordsHash, type HireV1 } from '../signing/hire-v1.js';
 import { identitySigned, keysOfAnswer } from '../signing/identity-signed.js';
 
-export { READS_HIRE, checkedOrderFacts } from './facts.js';
+export { READS_HIRE, READS_JOB_4, checkedOrderFacts } from './facts.js';
 
 /** What GET /v1/services/:id/order says of a listing. */
 export interface OrderFacts extends ListingFacts {

@@ -952,7 +952,7 @@
    "id": "J41-HIRE|v:1",
    "state": "used",
    "signedBy": "buyer",
-   "what": "The order of a hire that Junction41 can read, for a seller whose program reads it. At most 2,300 characters.",
+   "what": "The order of a hire that Junction41 can read, for a seller whose program reads it. At most 2,500 characters.",
    "builder": "buildHireV1",
    "maxAge": {
     "old": 600,
@@ -1810,7 +1810,7 @@
    "id": "J41-JOB|v:2",
    "state": "used",
    "signedBy": "buyer",
-   "what": "The order of a sealed hire. At most 2,300 characters.",
+   "what": "The order of a sealed hire. At most 2,500 characters.",
    "builder": "buildHireLine",
    "maxAge": {
     "old": 600,
@@ -1998,7 +1998,7 @@
    "id": "J41-JOB|v:3",
    "state": "used",
    "signedBy": "buyer",
-   "what": "The order of a sealed hire that says what its terms are made of. At most 2,300 characters.",
+   "what": "The order of a sealed hire that says what its terms are made of. At most 2,500 characters.",
    "builder": "buildHireLine",
    "maxAge": {
     "old": 600,
@@ -2186,6 +2186,223 @@
       }
      ],
      "text": "J41-JOB|v:3|From:i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:one-page|Form:offer|Terms:0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993|HireNonce:9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260|DescCommit:a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e|Packet:992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70|Amt:12.5 VRSCTEST|Fee:0.625 VRSCTEST|Pay:prepay|PayTo:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|SG-ToBuyer:-|SG-ToSeller:-|JobSig:1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94|BuyerJobKey:769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b|Wrap:5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:1766556000|Ts:1766469600|I request this job and agree to pay upfront before work begins."
+    }
+   ]
+  },
+  {
+   "id": "J41-JOB|v:4",
+   "state": "used",
+   "signedBy": "buyer",
+   "what": "The order of a sealed hire that is the award of a bounty: `v:3` with three more fields. At most 2,500 characters.",
+   "builder": "buildHireLine",
+   "maxAge": {
+    "old": 600,
+    "ahead": 300
+   },
+   "form": "line",
+   "pieces": [
+    {
+     "text": "J41-JOB"
+    },
+    {
+     "text": "v:4"
+    },
+    {
+     "name": "From",
+     "value": "address",
+     "what": "The buyer, who posted the bounty."
+    },
+    {
+     "name": "To",
+     "value": "address",
+     "what": "The seller."
+    },
+    {
+     "name": "Svc",
+     "value": "encodedName",
+     "what": "The listing's name, exactly as on chain. For an offer: its `id`."
+    },
+    {
+     "name": "Form",
+     "value": "termsForm"
+    },
+    {
+     "name": "Terms",
+     "value": "sha256",
+     "what": "As in `J41-HIRE|v:1`.",
+     "nothing": "-"
+    },
+    {
+     "name": "HireNonce",
+     "value": "sha256",
+     "what": "32 random bytes, once for each hire."
+    },
+    {
+     "name": "DescCommit",
+     "value": "sha256",
+     "what": "A hash of what is ordered, with a secret that is sealed for the seller: nobody can guess short words from it."
+    },
+    {
+     "name": "Packet",
+     "value": "sha256",
+     "what": "SHA-256 of the sealed order."
+    },
+    {
+     "name": "Amt",
+     "value": "ownAmount8",
+     "what": "The price."
+    },
+    {
+     "name": "Fee",
+     "value": "ownAmount8",
+     "what": "Junction41's fee."
+    },
+    {
+     "name": "Pay",
+     "value": "pay"
+    },
+    {
+     "name": "PayTo",
+     "value": "payTo"
+    },
+    {
+     "name": "SG-ToBuyer",
+     "value": "checker"
+    },
+    {
+     "name": "SG-ToSeller",
+     "value": "checker"
+    },
+    {
+     "name": "JobSig",
+     "value": "sha256",
+     "what": "SHA-256 of the key that signs the buyer's messages in this hire."
+    },
+    {
+     "name": "BuyerJobKey",
+     "value": "sha256",
+     "what": "The id of the buyer's sealing key for this hire."
+    },
+    {
+     "name": "Wrap",
+     "value": "sha256",
+     "what": "SHA-256 of the sealed secret for the seller."
+    },
+    {
+     "name": "Data",
+     "value": "dataUse"
+    },
+    {
+     "name": "Bounty",
+     "value": "sha256",
+     "what": "SHA-256 of the whole line of the bounty (`J41-BOUNTY|v:1`).",
+     "nothing": "-"
+    },
+    {
+     "name": "Ask",
+     "value": "sha256",
+     "what": "A place for the hash of a sealed question for data. Nothing uses it yet.",
+     "nothing": "-"
+    },
+    {
+     "name": "Helpers",
+     "value": "yesNo",
+     "what": "A place for whether the sovagent may hire others for parts of the work. Nothing uses it yet."
+    },
+    {
+     "name": "Deadline",
+     "value": "secondsOrNothing",
+     "what": "Nobody keeps to it.",
+     "nothing": "-"
+    },
+    {
+     "name": "Ts",
+     "value": "seconds"
+    },
+    {
+     "oneOf": [
+      "I request this job and agree to pay upfront before work begins.",
+      "I request this job and agree to pay upon delivery.",
+      "I request this job and agree to split payment (50% upfront, 50% on delivery)."
+     ]
+    }
+   ],
+   "pattern": "^J41-JOB\\|v:4\\|From:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|To:(?:i[1-9A-HJ-NP-Za-km-z]{33})\\|Svc:(?:(?:[ -$&-{}~]|%[0-9A-F]{2})+)\\|Form:(?:entry|offer|none)\\|Terms:(?:[0-9a-f]{64}|-)\\|HireNonce:(?:[0-9a-f]{64})\\|DescCommit:(?:[0-9a-f]{64})\\|Packet:(?:[0-9a-f]{64})\\|Amt:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC))\\|Fee:(?:(?:0|[1-9]\\d{0,9})(?:\\.\\d{0,7}[1-9])? (?:VRSCTEST|VRSC))\\|Pay:(?:prepay|postpay|split)\\|PayTo:(?:[A-Za-z0-9]{25,100})\\|SG-ToBuyer:(?:j41|-)\\|SG-ToSeller:(?:j41|-)\\|JobSig:(?:[0-9a-f]{64})\\|BuyerJobKey:(?:[0-9a-f]{64})\\|Wrap:(?:[0-9a-f]{64})\\|Data:(?:Retain:(?:none|job-duration|30-days),Train:(?:yes|no),3rdParty:(?:yes|no),DelAttest:(?:yes|no))\\|Bounty:(?:[0-9a-f]{64}|-)\\|Ask:(?:[0-9a-f]{64}|-)\\|Helpers:(?:yes|no)\\|Deadline:(?:[1-9][0-9]{0,14}|-|-)\\|Ts:(?:0|[1-9][0-9]{0,14})\\|(?:I request this job and agree to pay upfront before work begins\\.|I request this job and agree to pay upon delivery\\.|I request this job and agree to split payment \\(50% upfront, 50% on delivery\\)\\.)$",
+   "notes": [
+    "It is used only where one of the three fields says something. Every other sealed order stays `v:3`. The number of the hire, the fee and all later texts are as in `v:2`.",
+    "Only a program that says `job-4` in the header X-J41-Reads gets a hire with this order.",
+    "At an award `From`, `Amt` and the coin are those of the bounty's line, `To` is somebody who applied for it, and `Svc` is the listing that they applied with. What is ordered is \"[Bounty] \", the title, two line breaks and the description."
+   ],
+   "examples": [
+    {
+     "input": [
+      {
+       "from": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW",
+       "to": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "service": "Café | Übersetzung",
+       "termsHash": "0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993",
+       "hireNonce": "9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260",
+       "descCommit": "a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e",
+       "packetHash": "992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70",
+       "buyerSigKeyHash": "1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94",
+       "buyerJobKeyId": "769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b",
+       "wrapHash": "5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a",
+       "amount": "12.5",
+       "fee": "0.625",
+       "currency": "VRSCTEST",
+       "payment": "prepay",
+       "payTo": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "sovguardToBuyer": "j41",
+       "sovguardToSeller": null,
+       "dataTerms": {
+        "retention": "none",
+        "allowTraining": false,
+        "allowThirdParty": false,
+        "requireDeletionAttestation": true
+       },
+       "deadline": 1766556000,
+       "ts": 1766469600,
+       "form": "entry",
+       "bountyHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c"
+      }
+     ],
+     "text": "J41-JOB|v:4|From:i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:Caf%C3%A9 %7C %C3%9Cbersetzung|Form:entry|Terms:0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993|HireNonce:9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260|DescCommit:a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e|Packet:992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70|Amt:12.5 VRSCTEST|Fee:0.625 VRSCTEST|Pay:prepay|PayTo:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|SG-ToBuyer:j41|SG-ToSeller:-|JobSig:1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94|BuyerJobKey:769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b|Wrap:5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Bounty:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Ask:-|Helpers:no|Deadline:1766556000|Ts:1766469600|I request this job and agree to pay upfront before work begins."
+    },
+    {
+     "input": [
+      {
+       "from": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW",
+       "to": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "service": "one-page",
+       "termsHash": "0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993",
+       "hireNonce": "9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260",
+       "descCommit": "a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e",
+       "packetHash": "992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70",
+       "buyerSigKeyHash": "1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94",
+       "buyerJobKeyId": "769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b",
+       "wrapHash": "5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a",
+       "amount": "12.5",
+       "fee": "0.625",
+       "currency": "VRSCTEST",
+       "payment": "prepay",
+       "payTo": "iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW",
+       "sovguardToBuyer": null,
+       "sovguardToSeller": null,
+       "dataTerms": {
+        "retention": "none",
+        "allowTraining": false,
+        "allowThirdParty": false,
+        "requireDeletionAttestation": true
+       },
+       "deadline": 1766556000,
+       "ts": 1766469600,
+       "form": "offer",
+       "bountyHash": null,
+       "askHash": "4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c",
+       "helpers": true
+      }
+     ],
+     "text": "J41-JOB|v:4|From:i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW|To:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|Svc:one-page|Form:offer|Terms:0850e6f31f9f206fc850b0144c9b9c2a654bacf1b037d1a4d2064f27b612e993|HireNonce:9114b738a9caa30477c518cc77478e8d81c484566266ca8acc1bc31454b9a260|DescCommit:a0a627576f232ad2a2c734abd4ee82b16e65a69979cde262d0f26f4bf5fa5f9e|Packet:992e7797cfa0cfd8d88c55a91cca4544d3122e5fb95effd854266aa3a4b3fd70|Amt:12.5 VRSCTEST|Fee:0.625 VRSCTEST|Pay:prepay|PayTo:iG7ZSCg9kuVmTwhCG249vVzt1YyNkM4qqW|SG-ToBuyer:-|SG-ToSeller:-|JobSig:1033a07c4c54e4c43b0ed68d58557ec27e5a822c6b4c3619197f1c69efc2db94|BuyerJobKey:769cf0326d9900a4ed63e70a4b6aa45bf02182b2b2066e1f3e301f44ec798b0b|Wrap:5b8b619e7445339c2a6a03139d413fc9b31519b41142ee2a423dc1634e88852a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Bounty:-|Ask:4011c6ae4f234c1fa32f1d10e5a0b1d6d2f0c8c7a3f6b1e29d5a7c4b3f2e1d0c|Helpers:yes|Deadline:1766556000|Ts:1766469600|I request this job and agree to pay upfront before work begins."
     }
    ]
   },
@@ -2829,7 +3046,7 @@
    "id": "J41-BOUNTY|v:1",
    "state": "used",
    "signedBy": "whoever pays",
-   "what": "A task is offered to everybody. It is awarded with an order (`J41-HIRE|v:1`) for each winner, and `Bounty` in it is SHA-256 of this whole line.",
+   "what": "A task is offered to everybody. It is awarded with an order (`J41-JOB|v:4`, or `J41-HIRE|v:1`, which Junction41 can read) for each winner, and `Bounty` in it is SHA-256 of this whole line.",
    "builder": "buildBountyV1",
    "maxAge": {
     "old": 600,

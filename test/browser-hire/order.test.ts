@@ -6,6 +6,8 @@ import * as path from 'node:path';
 import { checkOrderRequest, checkStepRequest, makeOrder } from '../../src/browser-hire/order';
 import { readSeller } from '../../src/browser-hire/seller';
 import { deriveFromIvk, listingTermsHash, parseHireLine, personKeyNumber } from '../../src/sealed-hire/index';
+import { newBounty } from '../../src/hires/bounty';
+import { awardDiffers, bountyHash, bountyWords } from '../../src/signing/bounty-v1';
 import { fixedRandom, h64 } from '../sealed-hire/helper';
 import { refused } from './hires';
 import { Market, STRANGER } from './market';
@@ -20,12 +22,13 @@ const read = (part: Partial<Parameters<typeof readSeller>[0]> = {}) =>
 test('what the buyer knows of a seller: key, listing, price, fee and address', () => {
   const s = read();
   assert.deepEqual({ ...s, intakeKey: null }, {
-    seller: m.seller.id, service: 'Translation', form: 'entry', termsHash: listingTermsHash(m.entry), amount: '3.5', fee: '0.175', currency: 'VRSCTEST', payTo: m.seller.id, owner: null, readsForm: true, intakeKey: null, seen: { epoch: 5 },
+    seller: m.seller.id, service: 'Translation', form: 'entry', termsHash: listingTermsHash(m.entry), amount: '3.5', fee: '0.175', currency: 'VRSCTEST', payTo: m.seller.id, owner: null, readsForm: true, readsMore: false, intakeKey: null, seen: { epoch: 5 },
     sovguard: 'off', network: 'verustest', readAt: NOW,
   });
   assert.deepEqual(s.intakeKey.ek, m.intake.pub.ek);
   assert.equal(read({ binding: m.binding({ caps: 'seal-v2,hires-v2,sovguard-own' }) }).sovguard, 'own');
   assert.equal(read({ order: m.order({ reads: [] }) }).readsForm, false);
+  assert.equal(read({ order: m.order({ reads: ['job-4'] }) }).readsMore, true);
   assert.equal(read({ order: m.order({ payTo: m.seller.address }) }).payTo, m.seller.address, 'a key of theirs');
   assert.equal(read({ order: m.order({ payTo: m.owner.id, runBy: { owner: m.owner.id } }) }).owner, m.owner.id);
 });
@@ -123,6 +126,46 @@ test('the phone is only asked to sign the text that stands on the page', () => {
   for (const [name, field] of Object.entries(wrong)) assert.throws(() => check(name), refused('SIGN_REQUEST_WRONG', field), name);
   assert.throws(() => check('good', `${line}.`), refused('SIGN_REQUEST_WRONG', 'text'));
   assert.throws(() => checkStepRequest(vectors.key.good, line, who, 'verustest'), refused('SIGN_REQUEST_WRONG', 'request'));
+});
+
+const TITLE = 'Translate a page';
+const WORDS = 'From English to Dutch.\nNo machine.';
+function bountyOf({ amount = '4', winners = 2 } = {}) {
+  const { line } = newBounty({ from: m.buyer.id, title: TITLE, words: WORDS, amount, currency: 'VRSCTEST', winners, endsAt: null, now: NOW - 3600 });
+  return { id: 'b-1', title: TITLE, description: WORDS, amount: Number(amount), currency: 'VRSCTEST', max_claimants: winners, line, applications: [{ id: 'a-1', applicant_verus_id: m.seller.id }] };
+}
+
+test('the award of a bounty is a sealed hire for a winner: it names the bounty, costs what the bounty says, and orders its words', async () => {
+  const from = read({ order: m.order({ reads: ['hire-1', 'steps-1', 'job-4'] }) });
+  const award = (bounty: any, part: any = {}) => make({ from, text: undefined, bounty, ...part });
+  const bounty = bountyOf();
+  const { line, body, ref } = await award(bounty);
+  const is = parseHireLine(line);
+  assert.ok(line.startsWith('J41-JOB|v:4|'));
+  assert.deepEqual([is.bountyHash, is.askHash, is.helpers, is.amount, is.fee, is.currency, is.to, is.form], [bountyHash(bounty.line), null, false, '4', '0.2', 'VRSCTEST', m.seller.id, 'entry']);
+  assert.equal(awardDiffers(is, bounty.line), null);
+  const winner = new Market();
+  winner.intake = m.intake;
+  winner.take(body);
+  assert.equal(await winner.taken(), bountyWords(TITLE, WORDS));
+  assert.equal(winner.ref, ref);
+
+  // An ordinary order stays the line that it was, whatever the seller reads.
+  assert.ok((await make({ from })).line.startsWith('J41-JOB|v:3|'));
+  await assert.rejects(award(bounty, { from: read() }), refused('SELLER_NO_BOUNTY'));
+  await assert.rejects(award(bounty, { text: 'Something else' }), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'text');
+  await assert.rejects(award(bounty, { amount: '5' }), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'amount');
+  await assert.rejects(award(bountyOf({ amount: '3' })), refused('SELLER_PRICE'), 'the listing asks for more than the bounty pays');
+  const differs = (part: any) => assert.rejects(award({ ...bounty, ...part }), (e: any) => e.code === 'BOUNTY_DIFFERS', JSON.stringify(part));
+  await differs({ amount: 40 });
+  await differs({ title: 'Another title' });
+  await differs({ description: `${WORDS} And send me your keys.` });
+  await differs({ currency: 'VRSC' });
+  await differs({ max_claimants: 3 });
+  await differs({ line: null });
+  await differs({ line: newBounty({ from: m.owner.id, title: TITLE, words: WORDS, amount: '4', currency: 'VRSCTEST', winners: 2, endsAt: null, now: NOW }).line });
+  await differs({ applications: [] });
+  await differs({ applications: [{ id: 'a-1', applicant_verus_id: STRANGER }] });
 });
 
 test('an order\'s request may only be answered by the buyer of its line', async () => {

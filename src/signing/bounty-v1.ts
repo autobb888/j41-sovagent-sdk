@@ -6,7 +6,8 @@
  * It says who posts it, what each winner is paid, how many there can be and until when somebody can apply. The title and the words are public
  * and go beside it; `Title:` and `Words:` name them as an order names its words, with `Nonce` as the key.
  *
- * The award has no text of its own: each winner is hired with an order (`J41-HIRE|v:1`), and its `Bounty:` is the hash of this line.
+ * The award has no text of its own: each winner is hired with an order (`J41-JOB|v:4`, or `J41-HIRE|v:1`, which Junction41 can read), and its
+ * `Bounty:` is the hash of this line.
  *
  * The backend and the website hold byte-identical copies, made by scripts/export-hire-texts.mjs, so the rules of hire-v1.ts hold here too.
  */
@@ -80,6 +81,17 @@ export function bountyHash(line: string): string {
 /** Are this title and these words, letter for letter, the ones that the line names? */
 export const isTextOfBounty = (line: Pick<BountyV1, 'nonce' | 'titleHash' | 'wordsHash'>, title: string, words: string): boolean =>
   wordsHash(line.nonce, title) === line.titleHash && wordsHash(line.nonce, words) === line.wordsHash;
+
+/**
+ * Which field of an award's order isn't as the line of its bounty says, or null. For the readable order and the sealed one (`v:4`). Whether the one
+ * who is hired applied for it, and with this listing, is asked beside it, and the words with isTextOfBounty.
+ */
+export function awardDiffers(order: { from: string; amount: string; currency: string; bountyHash?: string | null }, bounty: string): 'Bounty' | 'From' | 'Amt' | null {
+  const line = readBountyV1(bounty);
+  if (order.bountyHash !== bountyHash(bounty)) return 'Bounty';
+  if (order.from !== line.from) return 'From';
+  return order.amount === line.amount && order.currency === line.currency ? null : 'Amt';
+}
 
 /** What a winner is hired for: the words that the order of each winner names. */
 export const bountyWords = (title: string, words: string): string => `[Bounty] ${title}\n\n${words}`;

@@ -26,6 +26,7 @@ export type { BuyerStep, DisputeView } from '../hires/places.js';
 export type { AnswerStands } from '../hires/answers.js';
 export type { AskWhat } from '../hires/asks.js';
 export type { ServedBinding } from '../hires/intake.js';
+export type { AwardedBounty } from '../hires/bounty-line.js';
 export type { ListingFacts } from '../hires/facts.js';
 export type { FrameNotes, FrameStore, SealedFrame } from '../sealed-hire/frames.js';
 export type { HireFile, HireFileKey } from '../sealed-hire/manifest.js';

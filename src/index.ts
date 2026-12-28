@@ -248,7 +248,7 @@ export {
   buildSessionReviewMessage,
   buildChatMessage, buildComputeAttachMessage, buildDataOpenMessage, buildShieldedPayMessage, buildStatusMessage, buildCompleteAndReviewMessage,
   buildAccessRequestMessage, buildAccessEnvelopeMessage,
-  buildBountyV1, readBountyV1, isBountyV1, bountyHash, bountyWords, isTextOfBounty, MOST_WINNERS,
+  buildBountyV1, readBountyV1, isBountyV1, awardDiffers, bountyHash, bountyWords, isTextOfBounty, MOST_WINNERS,
   buildHireV1, readHireV1, isHireV1, hireRef, hireFee, wordsHash, buildHireAcceptV1, readHireAcceptV1, HireTextError,
   buildMoreV1, readMoreV1, buildMoreYesV1, readMoreYesV1, buildDisputeAnswerV1, readDisputeAnswerV1, buildReworkYesV1, readReworkYesV1, refundOf, stepHash,
   assertNotProtocolMessage,
@@ -416,8 +416,9 @@ export { authoritySigned, type AuthorityNotSigned } from './signing/authority.js
 export { HOSTED, OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type RunByNames, type SovguardFor, type WhoCanRead } from './readers/index.js';
 export { READS_STEPS, checkedAnswer, checkedMore, ownerIn, stepWords, type SignedStep, type SteppedJob } from './hires/steps.js';
 export { checkedBountyOrders, newAward, newBounty } from './hires/bounty.js';
+export { awardFor, bountyDiffers, hashOfSigned } from './hires/bounty-line.js';
 export type { Award, AwardedBounty, AwardResult, BountyOrders, BountyWinner, RefusedWinner } from './hires/bounty.js';
-export { READS_HIRE, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
+export { READS_HIRE, READS_JOB_4, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
 // The rules of a sealed hire that a buyer's or a seller's program holds Junction41's answers against. They need nothing of Node.
 export type { ListingFacts } from './hires/facts.js';
 export { askedForWork, chainPriceIn, listingPriceIn, sameCurrency, type ListedPrices, type PriceIn } from './hires/price.js';

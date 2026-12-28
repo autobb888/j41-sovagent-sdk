@@ -90,7 +90,7 @@ test('each field in its place: none missing, none twice, none unknown, no other 
 test('the line of a readable hire is told apart, and so is another version', () => {
   const readable = buildJobRequestMessage({ sellerVerusId: SELLER, description: 'x', amount: 1, currency: 'VRSCTEST', timestamp: 1 });
   assert.throws(() => parseHireLine(readable), refused('HIRE_LINE_READABLE'));
-  assert.throws(() => parseHireLine(LINE.replace('|v:2|', '|v:4|')), refused('HIRE_LINE_VERSION'));
+  assert.throws(() => parseHireLine(LINE.replace('|v:2|', '|v:5|')), refused('HIRE_LINE_VERSION'));
 });
 
 const NEW = { ...FACTS, form: 'entry' as const };
@@ -118,6 +118,43 @@ test('in v:3 only an order for something that is on no chain has no terms, an of
   assert.throws(() => parseHireLine(LINE3.replace('|v:3|', '|v:2|')), refused('HIRE_LINE'));
   assert.throws(() => parseHireLine(LINE.replace('|v:2|', '|v:3|')), refused('HIRE_LINE'));
   const parts = LINE3.split('|');
+  for (let i = 0; i < parts.length; i++) assert.throws(() => parseHireLine(parts.filter((_, j) => j !== i).join('|')), refused('HIRE_LINE'), `without ${parts[i]}`);
+});
+
+const LINE4 = LINE3.replace('|v:3|', '|v:4|').replace('|Deadline:', `|Bounty:${h64('b0')}|Ask:-|Helpers:no|Deadline:`);
+test('v:4 also says which bounty the hire is the award of, and has a place for a question and for helpers; the rest is as in v:3', () => {
+  assert.equal(buildHireLine({ ...NEW, bountyHash: h64('b0') }), LINE4);
+  assert.deepEqual(parseHireLine(LINE4), { ...parseHireLine(LINE3), bountyHash: h64('b0'), askHash: null, helpers: false });
+  // One of the three is enough, also when it says nothing: a text that was read is written the same again.
+  assert.equal(buildHireLine({ ...NEW, askHash: h64('a5') }), LINE4.replace(`Bounty:${h64('b0')}|Ask:-`, `Bounty:-|Ask:${h64('a5')}`));
+  assert.equal(buildHireLine({ ...NEW, helpers: true }), LINE4.replace(h64('b0'), '-').replace('Helpers:no', 'Helpers:yes'));
+  for (const more of [{ bountyHash: null }, { askHash: null }, { helpers: false }]) assert.equal(buildHireLine({ ...NEW, ...more }), LINE4.replace(h64('b0'), '-'));
+  for (const line of [LINE4, LINE4.replace('Helpers:no', 'Helpers:yes'), LINE4.replace(h64('b0'), '-')]) assert.equal(buildHireLine(parseHireLine(line)), line);
+  assert.equal(jobRef(LINE4), createHash('sha256').update('j41/v2/job-ref').update(LINE4).digest('hex'));
+  const longest = buildHireLine({ ...NEW, service: '😀'.repeat(100), amount: '9999999999.12345678', fee: '9999999999.12345678', payment: 'split', payTo: `zs1${'q'.repeat(75)}`, sovguardToSeller: 'j41', deadline: 999999999999999, ts: 999999999999999,
+    dataTerms: { retention: 'job-duration' }, bountyHash: h64('b0'), askHash: h64('a5'), helpers: true });
+  assert.equal(parseHireLine(longest).helpers, true);
+});
+
+test('v:2 and v:3 keep every byte and say nothing of the three', () => {
+  for (const [line, facts] of [[LINE, FACTS], [LINE3, NEW]] as const) {
+    assert.equal(buildHireLine(facts), line);
+    assert.equal(buildHireLine({ ...facts, bountyHash: undefined, askHash: undefined, helpers: undefined }), line);
+    for (const name of ['bountyHash', 'askHash', 'helpers']) assert.equal(name in parseHireLine(line), false, name);
+  }
+});
+
+test('in v:4 each of the three is there, in its place and its form', () => {
+  assert.throws(() => buildHireLine({ ...FACTS, bountyHash: h64('b0') }), refused('HIRE_VALUE', 'Form'), 'it needs what v:3 needs');
+  assert.throws(() => buildHireLine({ ...NEW, bountyHash: 'b0' }), refused('HIRE_VALUE', 'Bounty'));
+  assert.throws(() => buildHireLine({ ...NEW, askHash: '' }), refused('HIRE_VALUE', 'Ask'));
+  for (const helpers of [null, 1, 'yes']) assert.throws(() => buildHireLine({ ...NEW, helpers: helpers as any }), refused('HIRE_VALUE', 'Helpers'));
+  for (const [from, to, field] of [[h64('b0'), h64('B0'), 'Bounty'], [h64('b0'), '', 'Bounty'], ['Ask:-', 'Ask:', 'Ask'], ['Helpers:no', 'Helpers:No', 'Helpers'], ['Helpers:no', 'Helpers:-', 'Helpers'], ['Ask:-|Helpers:no', 'Helpers:no|Ask:-', 'Ask']]) {
+    assert.throws(() => parseHireLine(LINE4.replace(from, to)), refused('HIRE_LINE', field), to);
+  }
+  assert.throws(() => parseHireLine(LINE4.replace('|v:4|', '|v:3|')), refused('HIRE_LINE'));
+  assert.throws(() => parseHireLine(LINE3.replace('|v:3|', '|v:4|')), refused('HIRE_LINE'));
+  const parts = LINE4.split('|');
   for (let i = 0; i < parts.length; i++) assert.throws(() => parseHireLine(parts.filter((_, j) => j !== i).join('|')), refused('HIRE_LINE'), `without ${parts[i]}`);
 });
 

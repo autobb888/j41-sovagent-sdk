@@ -2,7 +2,7 @@
  * What the browser knows of a seller before anybody orders: their key for sealed orders, the listing with its price, and whom the money goes to.
  * Whatever of it isn't right is refused here, so there is nothing to order with. An order that Junction41 can read is never the way out.
  */
-import { checkedOrderFacts, READS_HIRE, type ListingFacts } from '../hires/facts.js';
+import { checkedOrderFacts, READS_HIRE, READS_JOB_4, type ListingFacts } from '../hires/facts.js';
 import { checkIntakeKey, TAKES_SEALED_HIRES, type ServedBinding } from '../hires/intake.js';
 import { askedForWork } from '../hires/price.js';
 import type { SealPublicKey } from '../crypto/seal-v2/keys.js';
@@ -35,6 +35,8 @@ export interface Seller {
   owner: string | null;
   /** Their program reads a line that says what its terms are made of. */
   readsForm: boolean;
+  /** And one that names a bounty (`v:4`). */
+  readsMore: boolean;
   intakeKey: SealPublicKey;
   /** For the next look at this seller: keep it. */
   seen: { epoch: number };
@@ -69,12 +71,14 @@ export function readSeller(p: {
   const amount = askedForWork(order, order.currency);
   if (order.form === 'none' || amount === null) throw new BuyerHireError('SELLER_LISTING');
 
+  const reads = (word: string): boolean => Array.isArray(order.reads) && order.reads.includes(word);
+
   // Junction41 alone names the address. It counts only when it is the seller's own, or that of an owner whom the person is shown.
   const isKey = keys.minimumSignatures === 1 && keys.primaryAddresses.includes(order.payTo);
   const owner = order.runBy?.owner === order.payTo && order.payTo.startsWith('i') && order.payTo !== seller ? order.payTo : null;
   if (order.runBy ? !owner : order.payTo !== seller && !isKey) throw new BuyerHireError('PAY_NOBODY');
   return {
     seller, service: order.service, form: order.form, termsHash: order.termsHash, amount, fee: hireFee(amount), currency: order.currency, payTo: order.payTo, owner,
-    readsForm: order.form === 'offer' || (Array.isArray(order.reads) && order.reads.includes(READS_HIRE)), intakeKey: key.pub, seen: { epoch: key.epoch }, sovguard, network, readAt: now,
+    readsForm: order.form === 'offer' || reads(READS_HIRE), readsMore: reads(READS_JOB_4), intakeKey: key.pub, seen: { epoch: key.epoch }, sovguard, network, readAt: now,
   };
 }

@@ -16,6 +16,7 @@ const SENTENCES = {
   SELLER_LISTING: 'This listing can\'t be hired: it is off, isn\'t a sovagent\'s work, or has no clear price in this currency. Nothing was ordered',
   SELLER_PRICE: 'The listing costs more than you offer. Nothing was ordered',
   SELLER_SOVGUARD: 'What the order says about SovGuard isn\'t what the seller says. Nothing was ordered',
+  SELLER_NO_BOUNTY: 'This sovagent\'s program can\'t take the award of a bounty yet, as every hire is sealed now. They weren\'t awarded',
   PAY_NOBODY: 'The address to pay isn\'t one of the seller\'s, so nothing was ordered. Ask support',
   // What a phone is asked to sign
   SIGN_REQUEST_WRONG: 'What your wallet would be asked to sign isn\'t what stands on this page, so it isn\'t shown. Don\'t sign it, and tell support',

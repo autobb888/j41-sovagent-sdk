@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
 import {
-  bountyHash, bountyWords, buildBountyAwardMessage, buildBountyV1, hireFee, HireTextError, isBountyV1, isTextOfBounty, listingTermsHash, newAward, newBounty, readBountyV1, readHireV1, wordsHash,
+  awardDiffers, bountyHash, bountyWords, buildBountyAwardMessage, buildBountyV1, hireFee, HireTextError, isBountyV1, isTextOfBounty, listingTermsHash, newAward, newBounty, readBountyV1, readHireV1, wordsHash,
   type BountyOrders, type OrderFacts,
 } from '../src/index';
 
@@ -110,4 +110,17 @@ test('nothing is made when what Junction41 says isn\'t what the poster signed', 
   assert.throws(make({}, facts([{ ...winner(1, ONE), order: factsOf(TWO) }])), { code: 'ORDER_FACTS_WRONG' }, 'another seller\'s listing');
   assert.throws(make({}, facts([winner(1, ONE, { termsHash: h64('00') })])), { code: 'ORDER_FACTS_WRONG' }, 'the hash of another text');
   assert.throws(make({}, facts([])), { code: 'NO_WINNER' });
+});
+
+test('what of an order isn\'t as its bounty says, for a readable and a sealed one', () => {
+  const line = buildBountyV1(FACTS);
+  const order = { from: FACTS.from, amount: readBountyV1(line).amount, currency: FACTS.currency, bountyHash: bountyHash(line) };
+  assert.equal(awardDiffers(order, line), null);
+  assert.equal(awardDiffers({ ...order, bountyHash: null }, line), 'Bounty');
+  assert.equal(awardDiffers({ ...order, bountyHash: undefined }, line), 'Bounty', 'a line that knows no bounty');
+  assert.equal(awardDiffers({ ...order, bountyHash: 'ab'.repeat(32) }, line), 'Bounty');
+  assert.equal(awardDiffers({ ...order, from: ONE }, line), 'From');
+  assert.equal(awardDiffers({ ...order, amount: '1' }, line), 'Amt');
+  assert.equal(awardDiffers({ ...order, currency: 'VRSC' }, line), 'Amt');
+  assert.throws(() => awardDiffers(order, `${line} `));
 });

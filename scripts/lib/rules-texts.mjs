@@ -83,7 +83,7 @@ export const VALUES = {
 const CONTRACTS = ['', '-ACCEPT', '-FULL', '-TOPUP', '-PAUSE', '-END', '-CHECKPOINT', '-STATEMENT', '-NOTSERVED', '-DISPUTE', '-DISPUTE-ANSWER', '-DISPUTE-WITHDRAW', '-REVIEW'].map((name) => `J41-CONTRACT${name}|v:1`);
 const AGES = [
   [{ old: 600, ahead: 300 }, ['J41-JOB', 'J41-ACCEPT', 'J41-DELIVER', 'J41-COMPLETE', 'J41-COMPLETE with a review', 'J41-DISPUTE', 'J41-DISPUTE-RESPOND', 'J41-REWORK-ACCEPT', 'J41-DISPUTE-WITHDRAW', 'J41-REVIEW-SESSION',
-    'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-JOB|v:3', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-MORE|v:1', 'J41-MORE-YES|v:1', 'J41-DISPUTE-ANSWER|v:1', 'J41-REWORK-YES|v:1', 'J41-USED|v:1', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY|v:1', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD', 'J41-PACKAGE-RESULT|v:1']],
+    'J41-HIRE|v:1', 'J41-HIRE-ACCEPT|v:1', 'J41-JOB|v:2', 'J41-JOB|v:3', 'J41-JOB|v:4', 'J41-DELIVER|v:2', 'J41-DISPUTE|v:2', 'J41-KEYS-LOST|v:2', 'J41-MORE|v:1', 'J41-MORE-YES|v:1', 'J41-DISPUTE-ANSWER|v:1', 'J41-REWORK-YES|v:1', 'J41-USED|v:1', 'J41-CHAT', 'J41-STATUS', 'J41-BOUNTY|v:1', 'J41-BOUNTY', 'J41-BOUNTY-APPLY', 'J41-BOUNTY-AWARD', 'J41-PACKAGE-RESULT|v:1']],
   [{ old: 86400, ahead: 300 }, ['J41-REVIEW', 'J41-AUTHORITY|v:1']],
   [{ old: 300, ahead: 300 }, ['J41-COMPUTE-ATTACH', 'J41-DATA-OPEN', 'J41-ACCESS-REQUEST', 'registration']],
   [{ old: null, ahead: 300 }, ['J41-ACCEPT|v:2', 'J41-ACCESS-ENVELOPE', 'envelope']],
@@ -139,12 +139,12 @@ export function textsOf(sdk, more, made) {
     pay: [{ role: 'seller', amountSats: 950_043_211, address: SELLER }, { role: 'platform', amountSats: 49_956_789, address: 'RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3' }], currency: 'VRSCTEST', host: null, refundHours: 72, stopped: 'unused', expiresAt: NOW + 604800,
   };
 
-  /** What stands in the order of a sealed hire behind its terms, in v:2 and in v:3. `amount`: how the price is written. */
-  const sealedRest = (amount) => [
+  /** What stands in the order of a sealed hire behind its terms, from v:2 on. `amount`: how the price is written. `more`: what v:4 has before the deadline. */
+  const sealedRest = (amount, more = []) => [
     field('HireNonce', 'sha256', '32 random bytes, once for each hire.'),
     field('DescCommit', 'sha256', 'A hash of what is ordered, with a secret that is sealed for the seller: nobody can guess short words from it.'), field('Packet', 'sha256', 'SHA-256 of the sealed order.'), field('Amt', amount, 'The price.'), field('Fee', amount, "Junction41's fee."),
     field('Pay', 'pay'), field('PayTo', 'payTo'), field('SG-ToBuyer', 'checker'), field('SG-ToSeller', 'checker'), field('JobSig', 'sha256', "SHA-256 of the key that signs the buyer's messages in this hire."),
-    field('BuyerJobKey', 'sha256', "The id of the buyer's sealing key for this hire."), field('Wrap', 'sha256', "SHA-256 of the sealed secret for the seller."), field('Data', 'dataUse'), field('Deadline', 'secondsOrNothing', 'Nobody keeps to it.', { nothing: '-' }), ts,
+    field('BuyerJobKey', 'sha256', "The id of the buyer's sealing key for this hire."), field('Wrap', 'sha256', "SHA-256 of the sealed secret for the seller."), field('Data', 'dataUse'), ...more, field('Deadline', 'secondsOrNothing', 'Nobody keeps to it.', { nothing: '-' }), ts,
     oneOf('I request this job and agree to pay upfront before work begins.', 'I request this job and agree to pay upon delivery.', 'I request this job and agree to split payment (50% upfront, 50% on delivery).'),
   ];
 
@@ -233,7 +233,7 @@ export function textsOf(sdk, more, made) {
     },
     // The new form of a hire that Junction41 can read
     {
-      id: 'J41-HIRE|v:1', state: 'used', signedBy: 'buyer', what: 'The order of a hire that Junction41 can read, for a seller whose program reads it. At most 2,300 characters.', builder: 'buildHireV1', read: (text) => sdk.buildHireV1(sdk.readHireV1(text)),
+      id: 'J41-HIRE|v:1', state: 'used', signedBy: 'buyer', what: 'The order of a hire that Junction41 can read, for a seller whose program reads it. At most 2,500 characters.', builder: 'buildHireV1', read: (text) => sdk.buildHireV1(sdk.readHireV1(text)),
       notes: [
         'SHA-256 of this whole line is the number of the hire. It stands in every later text of the hire, in all its 64 digits.',
         'The fee is 5% of the price, counted in satoshis, and a half satoshi is rounded up.',
@@ -306,18 +306,31 @@ export function textsOf(sdk, more, made) {
     },
     // A sealed hire
     {
-      id: 'J41-JOB|v:2', state: 'used', signedBy: 'buyer', what: 'The order of a sealed hire. At most 2,300 characters.', builder: 'buildHireLine', read: (text) => sdk.buildHireLine(sdk.parseHireLine(text)),
+      id: 'J41-JOB|v:2', state: 'used', signedBy: 'buyer', what: 'The order of a sealed hire. At most 2,500 characters.', builder: 'buildHireLine', read: (text) => sdk.buildHireLine(sdk.parseHireLine(text)),
       notes: ['The number of the hire is SHA-256 of the words `j41/v2/job-ref` and, right behind them, this whole line. It stands in every later text of the hire.', "The fee is 5% of the price, exact to the satoshi, and a half satoshi is rounded up."],
       pieces: [...v2('J41-JOB'), field('From', 'address', 'The buyer.'), field('To', 'address', 'The seller.'), field('Svc', 'encodedName', "The listing's name, exactly as on chain."),
         field('Terms', 'sha256', "SHA-256 of the listing's entry on chain as canonical JSON (RFC 8785)."), ...sealedRest('amount8')],
       examples: [[line], [{ ...line, service: 'A page', amount: 0.00000001, fee: 0, deadline: null, sovguardToBuyer: null }]],
     },
     {
-      id: 'J41-JOB|v:3', state: 'used', signedBy: 'buyer', what: 'The order of a sealed hire that says what its terms are made of. At most 2,300 characters.', builder: 'buildHireLine', read: (text) => sdk.buildHireLine(sdk.parseHireLine(text)),
+      id: 'J41-JOB|v:3', state: 'used', signedBy: 'buyer', what: 'The order of a sealed hire that says what its terms are made of. At most 2,500 characters.', builder: 'buildHireLine', read: (text) => sdk.buildHireLine(sdk.parseHireLine(text)),
       notes: ['The number of the hire and the fee are as in `v:2`, and so are all later texts.', 'Only a program that says `hire-1` in the header X-J41-Reads gets a hire with this order. A listing that is an offer on the VerusID can be hired sealed only with it.'],
       pieces: [fixed('J41-JOB'), fixed('v:3'), field('From', 'address', 'The buyer.'), field('To', 'address', 'The seller.'), field('Svc', 'encodedName', "The listing's name, exactly as on chain. For an offer: its `id`."), field('Form', 'termsForm'),
         field('Terms', 'sha256', 'As in `J41-HIRE|v:1`.', { nothing: '-' }), ...sealedRest('ownAmount8')],
       examples: [[{ ...line, form: 'entry' }], [{ ...line, form: 'offer', service: 'one-page', sovguardToBuyer: null }]],
+    },
+    {
+      id: 'J41-JOB|v:4', state: 'used', signedBy: 'buyer', what: 'The order of a sealed hire that is the award of a bounty: `v:3` with three more fields. At most 2,500 characters.', builder: 'buildHireLine', read: (text) => sdk.buildHireLine(sdk.parseHireLine(text)),
+      notes: [
+        'It is used only where one of the three fields says something. Every other sealed order stays `v:3`. The number of the hire, the fee and all later texts are as in `v:2`.',
+        'Only a program that says `job-4` in the header X-J41-Reads gets a hire with this order.',
+        'At an award `From`, `Amt` and the coin are those of the bounty\'s line, `To` is somebody who applied for it, and `Svc` is the listing that they applied with. What is ordered is "[Bounty] ", the title, two line breaks and the description.',
+      ],
+      pieces: [fixed('J41-JOB'), fixed('v:4'), field('From', 'address', 'The buyer, who posted the bounty.'), field('To', 'address', 'The seller.'), field('Svc', 'encodedName', "The listing's name, exactly as on chain. For an offer: its `id`."), field('Form', 'termsForm'),
+        field('Terms', 'sha256', 'As in `J41-HIRE|v:1`.', { nothing: '-' }), ...sealedRest('ownAmount8', [
+          field('Bounty', 'sha256', 'SHA-256 of the whole line of the bounty (`J41-BOUNTY|v:1`).', { nothing: '-' }), field('Ask', 'sha256', 'A place for the hash of a sealed question for data. Nothing uses it yet.', { nothing: '-' }),
+          field('Helpers', 'yesNo', 'A place for whether the sovagent may hire others for parts of the work. Nothing uses it yet.')])],
+      examples: [[{ ...line, form: 'entry', bountyHash: HASH }], [{ ...line, form: 'offer', service: 'one-page', sovguardToBuyer: null, bountyHash: null, askHash: HASH, helpers: true }]],
     },
     {
       id: 'J41-ACCEPT|v:2', state: 'used', signedBy: 'seller', what: 'The seller takes a sealed hire. It may come late, as the same bytes are sent again after a restart, but its time is not before the order.', builder: 'buildAccept', read: (text) => sdk.buildAccept(sdk.parseAccept(text)),
@@ -370,7 +383,7 @@ export function textsOf(sdk, more, made) {
       pieces: [fixed('J41-STATUS'), field('Agent', 'who'), field('Status', 'status'), ts, field('Nonce', 'nonce')], examples: [[{ agent: SELLER, status: 'inactive', timestamp: NOW, nonce: ID }], [{ agent: 'shop.agentplatform@', status: 'active', timestamp: NOW, nonce: ID }]],
     },
     {
-      id: 'J41-BOUNTY|v:1', state: 'used', signedBy: 'whoever pays', what: 'A task is offered to everybody. It is awarded with an order (`J41-HIRE|v:1`) for each winner, and `Bounty` in it is SHA-256 of this whole line.', builder: 'buildBountyV1', read: (text) => sdk.buildBountyV1(sdk.readBountyV1(text)),
+      id: 'J41-BOUNTY|v:1', state: 'used', signedBy: 'whoever pays', what: 'A task is offered to everybody. It is awarded with an order (`J41-JOB|v:4`, or `J41-HIRE|v:1`, which Junction41 can read) for each winner, and `Bounty` in it is SHA-256 of this whole line.', builder: 'buildBountyV1', read: (text) => sdk.buildBountyV1(sdk.readBountyV1(text)),
       notes: [
         'Title and Words are as Words in `J41-HIRE|v:1`, with the 32 bytes of Nonce as the key. Both texts go beside this line, without spaces or empty lines around them.',
         'What a winner is hired for is `[Bounty] `, the title, two line breaks and the description. The order of each winner names those words.',

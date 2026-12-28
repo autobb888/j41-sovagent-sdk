@@ -5,6 +5,9 @@
  *     |BuyerJobKey:|Wrap:|Data:|Deadline:|Ts:|<the sentence on paying>     signed by the buyer's VerusID
  *   J41-JOB|v:3|From:|To:|Svc:|Form:|Terms:|HireNonce: and on as in v:2    `Form:` says what the terms are made of; a listing that has
  *                                                                          become an offer can be hired only with this one
+ *   J41-JOB|v:4|… as in v:3 to |Data:|Bounty:|Ask:|Helpers:|Deadline:      `Bounty:` is the hash of the line of the bounty that this hire is
+ *                                                                          the award of. `Ask:` (a sealed question for data) and `Helpers:`
+ *                                                                          (may the sovagent hire others?) are places that nothing uses yet
  *   J41-ACCEPT|v:2|<jobRef>|SellerJobSig:|SWrap:|Ts:                       signed by the seller's VerusID
  *   J41-DELIVER|v:2|<jobRef>|Delivery:|Ts:
  *   J41-DISPUTE|v:2|<jobRef>|Reason:|Ts:
@@ -17,8 +20,8 @@
 import { SealedHireError } from './errors.js';
 import { hashOf, utf8 } from './bytes.js';
 import {
-  address, bad, decodedName, encodedName, halves, hash, joined, listingFields, money, oneOf, ownMoney, PAY_FIRST, payAddress, readBack, readListing, readSovguard, SENTENCE, sovguard, time, values,
-  versionOf, type HireForm, type HireSovguard,
+  address, bad, decodedName, encodedName, halves, hash, hashOrNothing, joined, listingFields, money, oneOf, ownMoney, PAY_FIRST, payAddress, readBack, readListing, readNothing, readSovguard,
+  SENTENCE, sovguard, time, values, versionOf, type HireForm, type HireSovguard,
 } from './fields.js';
 
 export { HIRE_LINE_MAX, hireAmount, hireCurrency, type HireSovguard } from './fields.js';
@@ -40,6 +43,15 @@ export interface HireLineFacts {
   service: string;
   /** What `termsHash` is made of (HireForm): then it is a line `v:3`. Left out: `v:2`, which knows only an entry. */
   form?: HireForm;
+  /**
+   * bountyHash of the bounty that this hire is the award of. With one of these three it is a line `v:4`, which needs `form` too: then what isn't
+   * given stands there as null, null and false. A line that was read has all three or none.
+   */
+  bountyHash?: string | null;
+  /** The hash of a sealed question for data. */
+  askHash?: string | null;
+  /** Whether the sovagent may hire others for parts of the work. */
+  helpers?: boolean;
   /** listingTermsHash of the listing's entry as the buyer read it, or offerHash of the offer. Null only with the form `none`. */
   termsHash: string | null;
   /** These six come from sealHirePacket. */
@@ -78,6 +90,8 @@ const PAYING: ReadonlyMap<string, string> = new Map([
   ['split', 'I request this job and agree to split payment (50% upfront, 50% on delivery).'],
 ]);
 
+const saysMore = (p: HireLineFacts): boolean => p.bountyHash !== undefined || p.askHash !== undefined || p.helpers !== undefined;
+
 function yesNo(field: string, v: unknown, otherwise: boolean): string {
   if (v !== undefined && typeof v !== 'boolean') return bad(field);
   return (v ?? otherwise) ? 'yes' : 'no';
@@ -92,11 +106,13 @@ function dataUse(use: HireDataUse = {}): string {
 /** The fields of the line, each with its name. The last one has none in the line. */
 function hireFields(p: HireLineFacts): Array<[name: string, value: string]> {
   const { form } = p;
-  const coins = form === undefined ? money : ownMoney;
+  const hasMore = saysMore(p);
+  const isFirst = form === undefined && !hasMore;
+  const coins = isFirst ? money : ownMoney;
   return [
     ['From', address('From', p.from)],
     ['To', address('To', p.to)],
-    ...(form === undefined ? [['Svc', encodedName(p.service)], ['Terms', hash('Terms', p.termsHash)]] as Array<[string, string]> : listingFields({ ...p, form })),
+    ...(isFirst ? [['Svc', encodedName(p.service)], ['Terms', hash('Terms', p.termsHash)]] as Array<[string, string]> : listingFields({ ...p, form: form as HireForm })),
     ['HireNonce', hash('HireNonce', p.hireNonce)],
     ['DescCommit', hash('DescCommit', p.descCommit)],
     ['Packet', hash('Packet', p.packetHash)],
@@ -110,6 +126,9 @@ function hireFields(p: HireLineFacts): Array<[name: string, value: string]> {
     ['BuyerJobKey', hash('BuyerJobKey', p.buyerJobKeyId)],
     ['Wrap', hash('Wrap', p.wrapHash)],
     ['Data', dataUse(p.dataTerms)],
+    ...(hasMore ? [
+      ['Bounty', hashOrNothing('Bounty', p.bountyHash ?? null)], ['Ask', hashOrNothing('Ask', p.askHash ?? null)], ['Helpers', yesNo('Helpers', p.helpers, false)],
+    ] as Array<[string, string]> : []),
     ['Deadline', p.deadline === null ? '-' : p.deadline === 0 ? bad('Deadline') : time('Deadline', p.deadline)],
     ['Ts', time('Ts', p.ts)],
   ];
@@ -117,31 +136,35 @@ function hireFields(p: HireLineFacts): Array<[name: string, value: string]> {
 
 /** The line that the buyer signs for a sealed hire. */
 export function buildHireLine(p: HireLineFacts): string {
-  return joined('J41-JOB', p.form === undefined ? 'v:2' : 'v:3', hireFields(p), PAYING.get(p.payment));
+  return joined('J41-JOB', saysMore(p) ? 'v:4' : p.form === undefined ? 'v:2' : 'v:3', hireFields(p), PAYING.get(p.payment));
 }
 
 const NAMES_2 = ['From', 'To', 'Svc', 'Terms', 'HireNonce', 'DescCommit', 'Packet', 'Amt', 'Fee', 'Pay', 'PayTo', 'SG-ToBuyer', 'SG-ToSeller',
   'JobSig', 'BuyerJobKey', 'Wrap', 'Data', 'Deadline', 'Ts'];
 const NAMES_3 = NAMES_2.flatMap((name) => (name === 'Terms' ? ['Form', name] : [name]));
+const NAMES_4 = NAMES_3.flatMap((name) => (name === 'Deadline' ? ['Bounty', 'Ask', 'Helpers', name] : [name]));
+const NAMES: ReadonlyMap<string, readonly string[]> = new Map([['v:2', NAMES_2], ['v:3', NAMES_3], ['v:4', NAMES_4]]);
 const DATA_USE = /^Retain:([^,]*),Train:(yes|no),3rdParty:(yes|no),DelAttest:(yes|no)$/;
 
 /** What the line of a sealed hire says. Throws HIRE_LINE (with the field), HIRE_LINE_VERSION or HIRE_LINE_READABLE. */
 export function parseHireLine(text: string): HireLine {
   if (typeof text === 'string' && text.startsWith('J41-JOB|To:')) throw new SealedHireError('HIRE_LINE_READABLE');
-  const isNew = versionOf(text, 'J41-JOB') === 'v:3';
-  const names = isNew ? NAMES_3 : NAMES_2;
-  const parts = values(text, 'J41-JOB', isNew ? 'v:3' : 'v:2', [...names, '']);
+  const its = versionOf(text, 'J41-JOB');
+  const version = NAMES.has(its) ? its : 'v:2';
+  const names = NAMES.get(version)!;
+  const parts = values(text, 'J41-JOB', version, [...names, '']);
   const v = (name: string): string => parts[names.indexOf(name)];
   const [amount, currency] = halves(v('Amt'));
   const [fee] = halves(v('Fee'));
   const use = DATA_USE.exec(v('Data'));
   if (!use) throw new SealedHireError('HIRE_LINE', 'Data');
   const line: HireLine = {
-    from: v('From'), to: v('To'), ...(isNew ? readListing(v('Svc'), v('Form'), v('Terms')) : { service: decodedName(v('Svc')), termsHash: v('Terms') }),
+    from: v('From'), to: v('To'), ...(version !== 'v:2' ? readListing(v('Svc'), v('Form'), v('Terms')) : { service: decodedName(v('Svc')), termsHash: v('Terms') }),
     hireNonce: v('HireNonce'), descCommit: v('DescCommit'), packetHash: v('Packet'), amount, fee, currency,
     payment: v('Pay') as HirePayment, payTo: v('PayTo'), sovguardToBuyer: readSovguard(v('SG-ToBuyer')), sovguardToSeller: readSovguard(v('SG-ToSeller')),
     buyerSigKeyHash: v('JobSig'), buyerJobKeyId: v('BuyerJobKey'), wrapHash: v('Wrap'),
     dataTerms: { retention: use[1] as Required<HireDataUse>['retention'], allowTraining: use[2] === 'yes', allowThirdParty: use[3] === 'yes', requireDeletionAttestation: use[4] === 'yes' },
+    ...(version === 'v:4' && { bountyHash: readNothing(v('Bounty')), askHash: readNothing(v('Ask')), helpers: v('Helpers') === 'yes' }),
     deadline: v('Deadline') === '-' ? null : Number(v('Deadline')), ts: Number(v('Ts')),
   };
   return readBack(text, line, buildHireLine, [...names, SENTENCE]);
