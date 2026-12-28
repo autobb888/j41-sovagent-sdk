@@ -62,18 +62,21 @@ const acceptContext = (ref: string, line: HireLine, keyId: Uint8Array): WrapCont
 /**
  * Seals an order for the seller. `intakeKey` comes from the seller's key binding, checked against the chain. Afterwards:
  * buildHireLine({ …, ...facts }), save `keep`, sign the line with the buyer's VerusID, send line, signature and `send`.
+ *
+ * `secretsFor`: for a buyer who can make the secrets again from the hire's number (hireSecrets), and so doesn't save them. Else
+ * they are random.
  */
-export async function sealHirePacket(p: { text: string; from: string; to: string; intakeKey: SealPublicKey; random?: RandomBytes }): Promise<{
+export async function sealHirePacket(p: { text: string; from: string; to: string; intakeKey: SealPublicKey; secretsFor?: (hireNonce: string) => Promise<BuyerSecrets>; random?: RandomBytes }): Promise<{
   facts: SealedFacts; send: HireParts; keep: BuyerSecrets;
 }> {
   if (typeof p.text !== 'string') throw new SealedHireError('HIRE_VALUE', 'text');
   if (p.text.length > HIRE_TEXT_MAX) throw new SealedHireError('HIRE_TEXT_TOO_LONG');
-  const kHire = fresh(p.random, 32);
-  const jobSecret = fresh(p.random, 32);
-  const signSecret = fresh(p.random, 32);
+  const drawn = p.secretsFor ? null : { kHire: fresh(p.random, 32), jobSecret: fresh(p.random, 32), signSecret: fresh(p.random, 32) };
   const kd = fresh(p.random, 32);
   const hireNonce = toHex(fresh(p.random, 32));
   const nonce = fresh(p.random, NONCE_BYTES);
+  const { kHire, jobSecret, signSecret } = drawn ?? await p.secretsFor!(hireNonce);
+  for (const [name, secret] of Object.entries({ kHire, jobSecret, signSecret })) key32(name, secret);
 
   const jobKey = await using(new SealedHireError('HIRE_VALUE', 'from or to'), generateSealKeys(jobSecret, { fromIAddr: p.from, toIAddr: p.to, index: 0 }));
   if (!(p.intakeKey?.keyId instanceof Uint8Array)) throw new SealedHireError('HIRE_VALUE', 'intakeKey');

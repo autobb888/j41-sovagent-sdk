@@ -418,6 +418,15 @@ export { READS_STEPS, checkedAnswer, checkedMore, ownerIn, stepWords, type Signe
 export { checkedBountyOrders, newAward, newBounty } from './hires/bounty.js';
 export type { Award, AwardedBounty, AwardResult, BountyOrders, BountyWinner, RefusedWinner } from './hires/bounty.js';
 export { READS_HIRE, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
+// The rules of a sealed hire that a buyer's or a seller's program holds Junction41's answers against. They need nothing of Node.
+export type { ListingFacts } from './hires/facts.js';
+export { askedForWork, chainPriceIn, listingPriceIn, sameCurrency, type ListedPrices, type PriceIn } from './hires/price.js';
+export { TAKES_SEALED_HIRES, checkIntakeKey, type IntakeFault, type IntakeKey, type ServedBinding } from './hires/intake.js';
+export { isPaid, paymentDiffers, satsOf, viewDiffers, type HireView } from './hires/view.js';
+export { STEP_AT, canStep, reworkUntil, type BuyerStep, type DisputeView } from './hires/places.js';
+export { answerHead, answerStands, costsOwner, readSignedAnswer, type AnswerAction, type AnswerFault, type AnswerInHire, type AnswerSaid, type AnswerStands, type AnswerWords, type SignedAnswer } from './hires/answers.js';
+export { askRows, wordsForAsks, yesToAsk, type AskFault, type AskFound, type AskRow, type AskWhat, type AskWords } from './hires/asks.js';
+export { eventFits, type HireEvent } from './hires/events.js';
 
 // Sealed hires: the lines that both sides sign, the keys of a hire, and its messages and files, which Junction41 passes on
 // without being able to read them.

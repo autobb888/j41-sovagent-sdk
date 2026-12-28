@@ -2,7 +2,7 @@
  * The signed steps that move money inside a hire (signing/steps-v1.ts), as a program takes and answers them: what the other side signed is
  * held against the hire, the words beside it and the keys of now, before anything is said yes to.
  */
-import { J41Error } from '../client/index.js';
+import { J41Error } from '../client/error.js';
 import { jobRef, parseHireLine } from '../sealed-hire/format/index.js';
 import { hireFee, hireRef, readHireV1, wordsHash } from '../signing/hire-v1.js';
 import { readDisputeAnswerV1, readMoreV1, refundOf, stepHash, type DisputeAnswerV1, type MoreV1 } from '../signing/steps-v1.js';

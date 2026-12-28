@@ -5,7 +5,7 @@ import { createHash, createHmac, hkdfSync } from 'node:crypto';
 import { ed25519 } from '@noble/curves/ed25519';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha';
 import {
-  buildAccept, buildHireLine, checkAcceptParts, checkHireParts, confirmTag, jobKeys, jobRef, listingTermsHash, openAccept, openHirePacket, packetKey, parseAccept, sealAccept, sealHirePacket,
+  buildAccept, buildHireLine, checkAcceptParts, checkHireParts, confirmTag, deriveFromIvk, hireSecrets, jobKeys, jobRef, listingTermsHash, openAccept, openHirePacket, packetKey, parseAccept, sealAccept, sealHirePacket,
   showOrder, verifyShownOrder, type HireAnswer, type HireLineFacts, type HireParts,
 } from '../../src/sealed-hire/index';
 import { generateSealKeys, unwrapSecret, type SealKeyPair } from '../../src/crypto/seal-v2/index';
@@ -62,6 +62,23 @@ test('two orders of the same text have nothing in common, and the size of a shor
   const [a, b, c] = [await order('yes', 'a'), await order('yes', 'b'), await order('', 'c')];
   for (const k of ['hireNonce', 'descCommit', 'packetHash', 'buyerSigKeyHash', 'buyerJobKeyId', 'wrapHash'] as const) assert.notEqual(a.facts[k], b.facts[k], k);
   assert.equal(a.send.packet.length, c.send.packet.length);
+});
+
+test('a buyer who makes the secrets again from the number of the hire gets the same ones, and saves nothing', async () => {
+  const derive = deriveFromIvk(fixedRandom('person')(32));
+  const secretsFor = (hireNonce: string) => hireSecrets(derive, { from: BUYER, to: SELLER, hireNonce });
+  const sealed = await sealHirePacket({ text: TEXT, from: BUYER, to: SELLER, intakeKey: intake.pub, secretsFor, random: fixedRandom('derived') });
+  const line = buildHireLine({ ...facts(), ...sealed.facts });
+  const got = await openHirePacket({ line, ...sealed.send }, [intake]);
+  assert.equal(got.text, TEXT);
+  const again = await secretsFor(sealed.facts.hireNonce);
+  assert.deepEqual(sealed.keep, again);
+  assert.deepEqual(got.kHire, again.kHire);
+  const a = await sealAccept({ line, buyerJobKey: sealed.send.buyerJobKey, kHire: got.kHire, ts: 1766469700 });
+  assert.deepEqual((await openAccept({ ...a.send, line }, again)).keys, a.keys);
+  const other = await sealHirePacket({ text: TEXT, from: BUYER, to: SELLER, intakeKey: intake.pub, secretsFor });
+  assert.notDeepEqual(other.keep.kHire, sealed.keep.kHire, 'another hire, other secrets');
+  await assert.rejects(sealHirePacket({ text: TEXT, from: BUYER, to: SELLER, intakeKey: intake.pub, secretsFor: async (n) => ({ ...await secretsFor(n), signSecret: new Uint8Array(31) }) }), refused('HIRE_VALUE', 'signSecret'));
 });
 
 test('without fixed random numbers each order is another one', async () => {
