@@ -1,7 +1,10 @@
-/** What a phone shows beside the text of a sealed hire: made from the signed texts alone, by whoever makes the request and by whoever checks it. */
+/** What a phone shows beside the text of a sealed hire: made from the signed texts and from what the page shows of the two, by whoever makes the request and by whoever checks it. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PHONE_ROOM, phoneLinesOfOrder, phoneLinesOfStep } from '../src/signing/phone-lines';
+import { toIAddress } from 'verus-typescript-primitives';
+import { PHONE_ROOM, phoneLinesOfOrder as linesOfOrder, phoneLinesOfStep as linesOfStep, type PhoneAbout } from '../src/signing/phone-lines';
+import { addressOfName, isNameOf } from '../src/signing/verus-name';
+import { WARNING_CODES } from '../src/signing/warning-words';
 import { buildAccept, buildDispute, buildHireLine, buildKeysLost, jobRef } from '../src/sealed-hire/format/lines';
 import { buildCompleteMessage, buildDisputeWithdrawMessage, buildReworkAcceptMessage } from '../src/signing/step-messages';
 import { buildDisputeAnswerV1, buildMoreV1, buildMoreYesV1, buildReworkYesV1 } from '../src/signing/steps-v1';
@@ -14,6 +17,10 @@ const orderOf = (part: Partial<Parameters<typeof buildHireLine>[0]> = {}): strin
   amount: '3.5', fee: '0.175', currency: 'VRSCTEST', payment: 'prepay', payTo: TO, sovguardToBuyer: null, sovguardToSeller: null, deadline: null, ts: TS, ...part,
 });
 const LINE = orderOf();
+/** Nothing is known about the two but their addresses. */
+const NOBODY: PhoneAbout = { sellerName: null, buyerName: null, runBy: null, warning: null };
+const phoneLinesOfOrder = (line: string, about = NOBODY): string[] => linesOfOrder(line, 'verustest', about);
+const phoneLinesOfStep = (text: string, line: string, about = NOBODY): string[] => linesOfStep(text, line, 'verustest', about);
 const SEALED = 'What you wrote goes to them sealed. The page shows it.';
 
 test('beside the order: who, which listing, the price with its fee, and that the words are sealed', () => {
@@ -88,4 +95,102 @@ test('a step of another hire, and a text that is no step of a buyer\'s phone, ge
     buildAccept({ ref, sellerSigKeyHash: h64('c1'), swrapHash: h64('c2'), ts: TS }), buildDisputeAnswerV1({ ref, action: 'refund', percent: 50, amount: '1', currency: 'VRSCTEST', wordsHash: null, ts: TS }),
   ]) assert.throws(() => phoneLinesOfStep(text, LINE), isWrong, text);
   for (const text of ['', LINE.slice(0, -1), buildCompleteMessage(ref, TS)]) assert.throws(() => phoneLinesOfOrder(text), (e: any) => isWrong(e), text);
+});
+
+const of = (name: string): string => addressOfName(name, 'verustest')!;
+const [SELLER, CAROL, HOST, OLIVE] = ['translator.agentplatform@', 'carol@', 'hosty@', 'olive@'].map(of);
+const NAMED = orderOf({ from: CAROL, to: SELLER, payTo: OLIVE });
+const day = '2026-12-03';
+const noted = (kind: string, text: string, part: object = {}) => ({ kind, times: 1, last: day, text, ...part });
+const LATE = noted('not_delivered', "2 buyers paid and didn't get the work, the last on 3 December", { times: 2 });
+const ABOUT: PhoneAbout = {
+  sellerName: 'translator.agentplatform@', buyerName: 'carol@', warning: [LATE],
+  runBy: { host: HOST, hostName: 'hosty@', owner: OLIVE, ownerName: 'olive@', warning: null, ownerWarning: [noted('refund_unpaid', "1 buyer didn't get back the money that was promised, on 3 December")] },
+};
+const isValue = (field: string) => (e: any): boolean => e.name === 'HireTextError' && e.code === 'HIRE_VALUE' && e.field === field;
+
+test('an address is a hash of its name, as in the library of Verus', () => {
+  for (const name of ['agentplatform@', 'Agentplatform@', 'agentplatform.VRSCTEST@', 'agentplatform.vrsctest@']) assert.equal(addressOfName(name, 'verustest'), 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW', name);
+  assert.equal(addressOfName('junction41@', 'verus'), 'iF5msyTRyby76q3cAjnYELD3n3FzXFRdCR');
+  for (const name of ['alice@', 'a.b.c@', "Mike's shop@", 'Ärger.agentplatform@', 'VRSCTEST@', `${'x'.repeat(64)}@`]) {
+    assert.equal(addressOfName(name, 'verustest'), toIAddress(name, 'VRSCTEST'), name);
+    assert.equal(addressOfName(name, 'verus'), toIAddress(name, 'VRSC'), name);
+  }
+  for (const name of ['', '@', 'alice', '.alice@', 'alice..b@', ' alice@', 'alice @', 'two  spaces@', 'a@b@', 'a/b@', 'a:b@', 'a"b@', 'a|b@', `${'x'.repeat(65)}@`, null, undefined, 7]) assert.equal(addressOfName(name as any, 'verustest'), null, String(name));
+  assert.equal(addressOfName('alice@', 'other' as any), null);
+  assert.equal(isNameOf('hosty@', HOST, 'verustest'), true);
+  assert.equal(isNameOf('hosty@', HOST, 'verus'), false, 'the same name on the other network is somebody else');
+});
+
+test('the names of the two, who runs the seller, and each warning stand beside the order and beside each step', () => {
+  const who = [`You hire: translator.agentplatform.VRSCTEST@ (${SELLER.slice(0, 10)}…)`, `Run by: hosty.VRSCTEST@ (${HOST.slice(0, 10)}…). They can read all of this hire.`];
+  const warned = ["Warning about who you hire: 2 buyers paid and didn't get the work, the last on 3 December", "Warning about its owner: 1 buyer didn't get back the money that was promised, on 3 December"];
+  const you = `You sign as: carol.VRSCTEST@ (${CAROL.slice(0, 10)}…)`;
+  assert.deepEqual(phoneLinesOfOrder(NAMED, ABOUT), [...who, ...warned, 'Listing: Translation', 'Price: 3.5 VRSCTEST, and 0.175 VRSCTEST fee', `Paid to: olive.VRSCTEST@ (${OLIVE.slice(0, 10)}…)`, SEALED, you]);
+  assert.deepEqual(phoneLinesOfStep(buildCompleteMessage(jobRef(NAMED), TS), NAMED, ABOUT), [
+    'You accept the work.', "You can't take this back.", `The hire: ${who[0].slice(10)}, Translation, 3.5 VRSCTEST, ordered 2026-12-28 12:00 UTC`, who[1], ...warned, you,
+  ]);
+  // Somebody else is paid than the owner whom Junction41 names: the address stands there alone.
+  assert.ok(phoneLinesOfOrder(orderOf({ from: CAROL, to: SELLER, payTo: OWNER }), ABOUT).includes(`Paid to: ${OWNER}`));
+  assert.ok(phoneLinesOfOrder(NAMED, { ...ABOUT, runBy: { ...ABOUT.runBy!, warning: [noted('no_answer', '1 buyer complained and got no answer, the last time on 3 December')] } }).includes('Warning about who runs it: 1 buyer complained and got no answer, the last time on 3 December'));
+});
+
+test('a name stands there only if it is the one of this address, and one that is long or has other letters gives way to the address', () => {
+  const first = (name: any, to = of(name)): string => linesOfOrder(orderOf({ to, payTo: to }), 'verustest', { ...NOBODY, sellerName: name })[0];
+  assert.equal(first('Shop 24@'), `You hire: Shop 24.VRSCTEST@ (${of('Shop 24@').slice(0, 10)}…)`);
+  assert.equal(first('b\u0430nk@'), `You hire: ${of('b\u0430nk@')}`, 'a letter that only looks like an a');
+  assert.equal(first(`${'x'.repeat(64)}.agentplatform@`), `You hire: ${of(`${'x'.repeat(64)}.agentplatform@`)}`);
+  assert.equal(first(TO, TO), `You hire: ${TO}`, 'an address in the place of a name');
+  for (const name of ['translator@', 'translat0r.agentplatform@', 'translator', '', undefined, 7, `${SELLER} `]) assert.throws(() => phoneLinesOfOrder(NAMED, { ...ABOUT, sellerName: name as any }), isValue('sellerName'), String(name));
+  assert.throws(() => phoneLinesOfOrder(NAMED, { ...ABOUT, buyerName: 'olive@' }), isValue('buyerName'));
+  assert.throws(() => phoneLinesOfOrder(NAMED, { ...ABOUT, runBy: { ...ABOUT.runBy!, hostName: 'olive@' } }), isValue('hostName'));
+  assert.throws(() => phoneLinesOfOrder(NAMED, { ...ABOUT, runBy: { ...ABOUT.runBy!, ownerName: 'hosty@' } }), isValue('ownerName'));
+  assert.throws(() => linesOfOrder(NAMED, 'verus', ABOUT), isValue('sellerName'), 'the names of the other network');
+});
+
+test('what isn\'t known is no silence: each of the four has to be there', () => {
+  for (const [part, field] of [[{ sellerName: undefined }, 'sellerName'], [{ buyerName: undefined }, 'buyerName'], [{ runBy: undefined }, 'runBy'], [{ warning: undefined }, 'warning'], [{ warning: 'none' }, 'warning'], [{ runBy: { ...ABOUT.runBy, warning: undefined } }, 'warning'], [{ runBy: { ...ABOUT.runBy, ownerWarning: undefined } }, 'warning']] as Array<[object, string]>) {
+    assert.throws(() => phoneLinesOfOrder(NAMED, { ...ABOUT, ...part } as PhoneAbout), isValue(field), field);
+    assert.throws(() => phoneLinesOfStep(buildCompleteMessage(jobRef(NAMED), TS), NAMED, { ...ABOUT, ...part } as PhoneAbout), isValue(field), field);
+  }
+  for (const about of [undefined, null]) assert.throws(() => linesOfOrder(NAMED, 'verustest', about as any), isValue('about'));
+});
+
+test('each warning is one of the sentences that there are, with its number and its day', () => {
+  const says = (w: object): string => phoneLinesOfOrder(NAMED, { ...ABOUT, runBy: null, warning: [w as any] })[1].replace('Warning about who you hire: ', '');
+  const three = { times: 3 };
+  const good: Array<ReturnType<typeof noted>> = [
+    noted('stopped', "Owes 1 buyer a refund since 3 December, and can't be hired until it is paid"), noted('stopped', "Owes 3 buyers a refund, the last since 3 December, and can't be hired until they are paid", three),
+    noted('stopped', 'As the owner of helper.agentplatform@: 3 buyers are owed a refund, the last since 3 December', { ...three, as: 'owner' }), noted('stopped', 'As the host of helper.agentplatform@ and 1 other sovagent: 1 buyer is owed a refund since 3 December', { as: 'host' }),
+    noted('not_delivered', "1 buyer paid and didn't get the work, on 3 December 2026"), noted('no_answer', '3 buyers complained and got no answer, the last on 3 December', three), noted('data_failed', '1 buyer got a skill that failed its check, on 3 December'),
+    noted('data_failed', '3 buyers got data or a skill that failed its check, the last on 3 December', three), noted('refund_unpaid', "1 buyer didn't get back the money that was promised, the last time on 3 December"),
+    noted('not_passed_on', 'kept money that belongs to the owner of a sovagent, on 3 December'), noted('not_passed_on', 'As the host of helper.agentplatform@ and 12 other sovagents: kept money that belongs to 3 owners of sovagents, the last on 3 December', { ...three, as: 'host' }),
+    noted('flagged', "Junction41's rating found a pattern on 3 December: repeated double spends; a pattern listed in the published rules"), noted('flagged', "Junction41's rating found 3 patterns, the last on 3 December: repeated double spends", three),
+    noted('taken_down', 'Junction41 took down a listing of this account on 3 December, because it breaks the law'), noted('taken_down', "Junction41 took down 3 listings of this account, the last on 3 December, because it doesn't say honestly what it is", three),
+    noted('complaints_wrong', '3 of 5 complaints of this account that Junction41 could check were wrong: the data or the skill was as promised, the last time on 3 December', three),
+  ];
+  for (const w of good) assert.equal(says(w), w.text);
+  assert.deepEqual([...new Set(good.map((w) => w.kind))].sort(), [...WARNING_CODES].sort(), 'each kind is tried');
+  const [one] = [LATE];
+  for (const w of [
+    { ...one, kind: 'fine' }, { ...one, kind: 'toString' }, { ...one, kind: 'no_answer' }, { ...one, kind: undefined }, { ...one, text: undefined }, { ...one, text: '' }, { ...one, text: `${one.text}.` }, { ...one, text: `${one.text}\n` }, { ...one, text: one.text.replace('paid', 'was robbed') },
+    { ...one, times: 1 }, { ...one, times: 3 }, { ...one, times: 0 }, { ...one, times: '2' }, { ...one, times: 2.5 }, { ...one, times: undefined }, { ...one, last: '2026-12-04' }, { ...one, last: '2026-11-03' }, { ...one, last: '2026-13-03' }, { ...one, last: undefined }, { ...one, text: `${one.text} 2025` },
+    { ...one, as: 'host' }, { ...one, as: 'friend', text: `As the friend of x@: ${one.text}` }, { ...one, text: `As the host of x@: ${one.text}` }, { ...one, as: 'owner', text: `As the host of x@: ${one.text}` },
+    { ...one, as: 'host', text: `As the host of all is fine/x@: ${one.text}` }, { ...one, as: 'host', text: `As the host of b\u0430nk@: ${one.text}` }, { ...one, as: 'host', text: `As the host of x@ and 1 other sovagents: ${one.text}` }, { ...one, as: 'host', text: `As the host of x@ and 0 other sovagents: ${one.text}` },
+    noted('flagged', "Junction41's rating found a pattern on 3 December: they are thieves"), noted('taken_down', 'Junction41 took down a listing of this account on 3 December, because we don\'t like it'), null, 'x',
+    noted('complaints_wrong', '3 of 2 complaints of this account that Junction41 could check were wrong: the data was as promised, the last time on 3 December', three),
+  ]) assert.throws(() => says(w as any), isValue('warning'), JSON.stringify(w));
+});
+
+test('a warning never falls away: where its sentence has no room, the phone says how many there are', () => {
+  const five = ['not_delivered', 'no_answer', 'refund_unpaid', 'data_failed'].map((kind) => noted(kind, { not_delivered: "paid and didn't get the work", no_answer: 'complained and got no answer', refund_unpaid: "didn't get back the money that was promised", data_failed: 'got data that failed its check' }[kind]!)).map((w) => ({ ...w, text: `1 buyer ${w.text}, on 3 December` }));
+  const all = phoneLinesOfOrder(NAMED, { ...ABOUT, warning: five });
+  assert.deepEqual(all.slice(2), [
+    'Warning about who you hire: 4 facts, which the page shows', 'Warning about its owner: 1 fact, which the page shows', 'Price: 3.5 VRSCTEST, and 0.175 VRSCTEST fee', `Paid to: olive.VRSCTEST@ (${OLIVE.slice(0, 10)}…)`, 'The page shows the rest.',
+  ]);
+  assert.ok([NAMED, ...all].reduce((sum, l) => sum + Buffer.byteLength(l) + 2, 0) <= PHONE_ROOM);
+  const step = buildCompleteMessage(jobRef(NAMED), TS);
+  assert.equal(phoneLinesOfStep(step, NAMED, { ...ABOUT, warning: five }).filter((l) => l.startsWith('Warning about who you hire: 1 buyer')).length, 4, 'a step is short, so all of them have room');
+  const many = Array.from({ length: 5 }, () => five).flat();
+  assert.ok(phoneLinesOfStep(step, NAMED, { ...ABOUT, warning: many }).includes('Warning about who you hire: 20 facts, which the page shows'));
 });

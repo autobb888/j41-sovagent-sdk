@@ -20,6 +20,9 @@ before(async () => { m = await new Market().open(); });
 const read = (part: Partial<Parameters<typeof readSeller>[0]> = {}) =>
   readSeller({ network: 'verustest', seller: m.seller.id, service: 'Translation', binding: m.binding(), keys: m.seller.keys, order: m.order(), seen: null, isMarked: true, now: NOW, ...part });
 
+/** Nothing is known about the two but their addresses. */
+const NOBODY = { sellerName: null, buyerName: null, runBy: null, warning: null };
+
 test('what the buyer knows of a seller: key, listing, price, fee and address', () => {
   const s = read();
   assert.deepEqual({ ...s, intakeKey: null }, {
@@ -115,24 +118,46 @@ test('no order for less, with old answers, with another month\'s key or against 
 
 test('the phone is only asked to sign the text that stands on the page', () => {
   const { sign, line, lines, step, stepLines } = vectors;
-  const check = (name: string, text = line) => checkOrderRequest(sign[name], text, 'verustest');
+  const check = (name: string, text = line) => checkOrderRequest(sign[name], text, 'verustest', NOBODY);
   assert.deepEqual(check('good'), { lines });
   assert.deepEqual(check('noAnswerTo'), { lines });
-  assert.deepEqual(checkOrderRequest(sign.mainnet, line, 'verus'), { lines });
-  assert.deepEqual([lines, stepLines], [phoneLinesOfOrder(line), phoneLinesOfStep(step, line)], 'the requests were made with the lines of today');
+  assert.deepEqual(checkOrderRequest(sign.mainnet, line, 'verus', NOBODY), { lines });
+  assert.deepEqual([lines, stepLines], [phoneLinesOfOrder(line, 'verustest', NOBODY), phoneLinesOfStep(step, line, 'verustest', NOBODY)], 'the requests were made with the lines of today');
   const wrong: Record<string, string> = {
     mainnet: 'network', unsigned: 'request', signer: 'signer', person: 'person', noSignIn: 'person', otherText: 'text', twoTexts: 'text', noText: 'text', stepAsLine: 'lines', noLines: 'lines', otherPrice: 'lines', oneMore: 'lines', oneLess: 'lines', turned: 'lines', step: 'text', stepWithLinesOfOrder: 'text', twice: 'request', withKey: 'request', notToSign: 'request',
   };
   assert.deepEqual(Object.keys(sign).filter((k) => !['good', 'noAnswerTo'].includes(k)).sort(), Object.keys(wrong).sort(), 'every one of them is looked at');
   for (const [name, field] of Object.entries(wrong)) assert.throws(() => check(name), refused('SIGN_REQUEST_WRONG', field), name);
-  assert.throws(() => checkOrderRequest(vectors.key.good, line, 'verustest'), refused('SIGN_REQUEST_WRONG', 'request'));
+  assert.throws(() => checkOrderRequest(vectors.key.good, line, 'verustest', NOBODY), refused('SIGN_REQUEST_WRONG', 'request'));
 
-  assert.deepEqual(checkStepRequest(sign.step, step, line, 'verustest'), { lines: stepLines });
-  const stepped = (name: string, field: string) => assert.throws(() => checkStepRequest(sign[name], step, line, 'verustest'), refused('SIGN_REQUEST_WRONG', field), name);
+  assert.deepEqual(checkStepRequest(sign.step, step, line, 'verustest', NOBODY), { lines: stepLines });
+  const stepped = (name: string, field: string) => assert.throws(() => checkStepRequest(sign[name], step, line, 'verustest', NOBODY), refused('SIGN_REQUEST_WRONG', field), name);
   stepped('stepWithLinesOfOrder', 'lines');
   stepped('good', 'text');
   const other = line.replace(`HireNonce:${'5a'.repeat(32)}`, `HireNonce:${'5b'.repeat(32)}`);
-  assert.throws(() => checkStepRequest(sign.step, step, other, 'verustest'), (e: any) => e.code === 'HIRE_LINE' && e.field === 'job', 'a step of another hire');
+  assert.throws(() => checkStepRequest(sign.step, step, other, 'verustest', NOBODY), (e: any) => e.code === 'HIRE_LINE' && e.field === 'job', 'a step of another hire');
+});
+
+test('the phone shows the names and the warnings that the page shows, and no other', () => {
+  const { line, about, lines, step, stepLines, good, stepGood, wrong } = vectors.about;
+  assert.deepEqual(checkOrderRequest(good, line, 'verustest', about), { lines });
+  assert.deepEqual(checkStepRequest(stepGood, step, line, 'verustest', about), { lines: stepLines });
+  assert.deepEqual(lines, phoneLinesOfOrder(line, 'verustest', about), 'the requests were made with the lines of today');
+  const isRefused = refused('SIGN_REQUEST_WRONG', 'lines');
+  for (const name of Object.keys(wrong)) assert.throws(() => checkOrderRequest(wrong[name], line, 'verustest', about), isRefused, name);
+  // The page shows something else than the phone.
+  const [one] = about.warning;
+  for (const [part, name] of [
+    [{ sellerName: null }, 'no name'], [{ buyerName: null }, 'no name of the buyer'], [{ runBy: null }, 'nobody who runs it'], [{ runBy: { ...about.runBy, ownerWarning: null } }, 'no warning about the owner'], [{ warning: null }, 'no warning'],
+    [{ warning: [one, one] }, 'the same twice'], [{ warning: [{ ...one, times: 3, text: one.text.replace('2', '3') }] }, 'more often'],
+  ] as Array<[object, string]>) {
+    assert.throws(() => checkOrderRequest(good, line, 'verustest', { ...about, ...part }), isRefused, name);
+    assert.throws(() => checkStepRequest(stepGood, step, line, 'verustest', { ...about, ...part }), isRefused, name);
+  }
+  // And what is no name of theirs, or no warning that is known, is no silence.
+  for (const [part, field] of [[{ sellerName: 'trans1ator.agentplatform@' }, 'sellerName'], [{ warning: [{ ...one, kind: 'new_kind' }] }, 'warning'], [{ warning: undefined }, 'warning']] as Array<[object, string]>) {
+    assert.throws(() => checkOrderRequest(good, line, 'verustest', { ...about, ...part }), (e: any) => e.code === 'HIRE_VALUE' && e.field === field, field);
+  }
 });
 
 test('who may sign the request goes by the month of the text that is signed', () => {
@@ -189,5 +214,5 @@ test('the award of a bounty is a sealed hire for a winner: it names the bounty, 
 
 test('an order\'s request may only be answered by the buyer of its line', async () => {
   const { line } = await make();
-  assert.throws(() => checkOrderRequest(vectors.sign.good, line, 'verustest'), refused('SIGN_REQUEST_WRONG', 'person'));
+  assert.throws(() => checkOrderRequest(vectors.sign.good, line, 'verustest', NOBODY), refused('SIGN_REQUEST_WRONG', 'person'));
 });

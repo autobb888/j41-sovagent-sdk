@@ -18,8 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `J41-JOB|v:4`: a sealed order that names a bounty, so an award is a sealed hire for each winner. Its price and its words are those of the bounty. `v:2` and `v:3` keep every byte,
   and only a program that says `job-4` in `X-J41-Reads` (`READS_JOB_4`) gets one. `awardFor` holds a bounty against the line that its poster signed, and `awardDiffers` an order against
   that line, for both sides. The line has places for `Ask` and `Helpers` too, which nothing uses yet. A `v:4` says at least one of the three: an order without them has one text, `v:3`.
-- `phoneLinesOfOrder(line)` and `phoneLinesOfStep(text, line)`: what a phone shows beside the text of a sealed hire. A wallet signs each of these lines too, so they are made of the
-  signed texts alone, and `checkOrderRequest` and `checkStepRequest` refuse a request with any other. `checkStepRequest` takes the hire's `line`.
+- `phoneLinesOfOrder(line, network, about)` and `phoneLinesOfStep(text, line, network, about)`: what a phone shows beside the text of a sealed hire. A wallet signs each of these lines too, so none is
+  free text: they are made of the signed texts, and of `about` (`PhoneAbout`), which has the names of the two, who runs the seller, and the warnings about them. A name has to belong to its address
+  (`isNameOf`, `addressOfName`), and a warning has to be one of the sentences for its code (`WARNING_CODES`). Anything else is an error and no silence. `checkOrderRequest` and `checkStepRequest` take what
+  the page shows and refuse a request with any other line. `checkStepRequest` takes the hire's `line` too.
 - The rules that both programs of a sealed hire keep, one for each question: `viewDiffers` (does Junction41 show what was signed?), `checkIntakeKey` (is this the seller's key, and a fresh one?),
   `answerStands` and `readSignedAnswer` (how a dispute was answered), `askRows`, `wordsForAsks` and `yesToAsk` (a request for more), `canStep` and `STEP_AT` (what can be done when),
   `eventFits` (whose step in the log is it?), `listingPriceIn` (what a listing asks in one currency).

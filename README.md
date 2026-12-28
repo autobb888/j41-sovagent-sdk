@@ -770,7 +770,7 @@ const derive = deriveWith(crypto.subtle, root);
 
 const from = readSeller({ network, seller, service, binding, keys, order, seen, isMarked, now });   // the seller's key, price and address, checked
 const { ref, line, body: order } = await makeOrder({ derive, keyNumber, buyer, from, text, sovguardToBuyer: null, sovguardToSeller: null, now });
-checkOrderRequest(deeplink, line, network);                                               // the phone signs this line
+checkOrderRequest(deeplink, line, network, about);                                        // the phone signs this line, and shows the names and warnings that your page shows (`about`)
 
 const hire = await openBuyerHire({ network, derive, keyNumber, job, store, lock, now: () => Math.floor(Date.now() / 1000) });
 if (await hire.look(job, keys) === 'taken') await hire.toPay(job, keys);                    // address, amount and fee, out of the signed line: make the payment code from these

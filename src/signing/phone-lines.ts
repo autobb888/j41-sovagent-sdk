@@ -1,13 +1,32 @@
 /**
  * The lines that a phone shows beside the text of a sealed hire: beside the order, and beside each later step. The wallet signs them too, each on its own, so
- * they say only what the signed texts say. Whoever makes the request and the browser that shows it make them with this function, and the browser refuses a
- * request with any other line. Names, warnings and who runs a seller don't stand in the signed texts: the page shows them.
+ * no line is free text. They say what the signed texts say, and three things that don't stand there: the names of the two, who runs the seller, and what is
+ * noted about them (PhoneAbout), each in a fixed sentence. A name has to belong to its address, and a warning has to be one of the sentences that there are (WarningFact).
+ *
+ * Whoever makes the request and the browser that shows it make them with this function, the browser with what it shows itself, and it refuses a request with
+ * any other line. So the phone and the page say the same.
  *
  * The backend holds a byte-identical copy (scripts/export-hire-texts.mjs), and so does the website.
  */
 import { HireTextError, hireFee, ofHire } from './hire-v1.js';
 import { readMoreV1, readMoreYesV1, readReworkYesV1 } from './steps-v1.js';
+import { bad } from '../sealed-hire/format/fields.js';
 import { jobRef, parseDispute, parseHireLine, parseKeysLost, type HireLine } from '../sealed-hire/format/lines.js';
+import { isNameOf, nameBeside, type NameNetwork } from './verus-name.js';
+import { warningSentence, type WarningFact } from './warning-words.js';
+
+/**
+ * Who the two of a hire are, as Junction41 says it and as the page shows it. All four have to be there, and null says that there is none: whoever
+ * doesn't know whether something is noted about somebody can't make the lines.
+ */
+export interface PhoneAbout {
+  sellerName: string | null;
+  buyerName: string | null;
+  /** Who runs the seller for its owner. */
+  runBy: { host: string; hostName: string; owner: string; ownerName: string; warning: WarningFact[] | null; ownerWarning: WarningFact[] | null } | null;
+  /** What is noted about the seller. */
+  warning: WarningFact[] | null;
+}
 
 /** Up to so many bytes of all texts together, the code to scan is one that a phone can read from a screen (below version 37, lowest correction). */
 export const PHONE_ROOM = 1450;
@@ -23,18 +42,45 @@ const price = (amount: string, fee: string, currency: string): string => `${amou
 const guard = ({ sovguardToBuyer: you, sovguardToSeller: them }: HireLine): string[] => (
   you || them ? [`Junction41's SovGuard reads what comes in to ${you && them ? 'both of you' : you ? 'you' : 'them'}.`] : []
 );
-const paidTo = (p: HireLine): string[] => (p.payTo === p.to ? [] : [`Paid to: ${p.payTo}`]);
 
-/** Beside the order. `line` is what the buyer signs. Both of these throw HireTextError for what isn't such a text. */
-export function phoneLinesOfOrder(line: string): string[] {
+/** What the lines say of the two. `noted(false)`: only how many warnings there are, where the sentences don't fit. */
+interface Said { seller: string; runBy: string[]; owner: string | null; buyer: string[]; noted(isWhole: boolean): string[] }
+function saidOf(p: HireLine, about: PhoneAbout, network: NameNetwork): Said {
+  const named = (field: string, name: string | null, address: string): string => {
+    if (name === null || name === address) return address;
+    return typeof name === 'string' && isNameOf(name, address, network) ? nameBeside(name, address, network) : bad(field);
+  };
+  if (!about) return bad('about');
+  const { runBy: by } = about;
+  if (by === undefined) return bad('runBy');
+  const all = ([['who you hire', about.warning], ...(by ? [['who runs it', by.warning], ['its owner', by.ownerWarning]] : [])] as Array<[whose: string, warning: WarningFact[] | null]>)
+    .map(([whose, warning]) => ({ whose, facts: warning === null ? [] : Array.isArray(warning) ? warning.map((w) => warningSentence(w, network)) : bad('warning') }));
+  return {
+    seller: named('sellerName', about.sellerName, p.to),
+    runBy: by ? [`Run by: ${named('hostName', by.hostName, by.host)}. They can read all of this hire.`] : [],
+    owner: by && by.owner === p.payTo ? named('ownerName', by.ownerName, by.owner) : null,
+    buyer: about.buyerName === null ? [] : [`You sign as: ${named('buyerName', about.buyerName, p.from)}`],
+    noted: (isWhole) => all.flatMap(({ whose, facts }) => (isWhole ? facts.map((text) => `Warning about ${whose}: ${text}`)
+      : facts.length ? [`Warning about ${whose}: ${facts.length} ${facts.length === 1 ? 'fact' : 'facts'}, which the page shows`] : [])),
+  };
+}
+/** The first of these that has room beside what is signed, or else the last, which is the shortest. */
+const fitting = (signed: string, ...all: string[][]): string[] => all.find((lines) => bytesOf([signed, ...lines]) <= PHONE_ROOM) ?? all.at(-1)!;
+
+/** Beside the order. `line` is what the buyer signs. Both of these throw HireTextError for what isn't such a text, and for something about the two that can't be said. */
+export function phoneLinesOfOrder(line: string, network: NameNetwork, about: PhoneAbout): string[] {
   const p = ofHire(() => parseHireLine(line));
-  const lines = [
-    `You hire: ${p.to}`, `Listing: ${nameOf(p.service)}`, `Price: ${price(p.amount, p.fee, p.currency)}`, ...paidTo(p),
+  const { seller, runBy, owner, buyer, noted } = ofHire(() => saidOf(p, about, network));
+  const who = [`You hire: ${seller}`, ...runBy];
+  const cost = [`Price: ${price(p.amount, p.fee, p.currency)}`, ...(p.payTo === p.to ? [] : [`Paid to: ${owner ?? p.payTo}`])];
+  const short = (isWhole: boolean): string[] => [...who, ...noted(isWhole), ...cost, ...guard(p), 'The page shows the rest.'];
+  return fitting(line, [
+    ...who, ...noted(true), `Listing: ${nameOf(p.service)}`, ...cost,
     ...(p.deadline === null ? [] : [`Deadline: ${timeOf(p.deadline)}`]),
     ...guard(p),
     p.bountyHash ? 'This awards your bounty to them. Its words go with it, sealed.' : 'What you wrote goes to them sealed. The page shows it.',
-  ];
-  return bytesOf([line, ...lines]) <= PHONE_ROOM ? lines : [lines[0], lines[2], ...paidTo(p), ...guard(p), 'The page shows the rest.'];
+    ...buyer,
+  ], short(true), short(false));
 }
 
 /** The steps that both kinds of hire have, with the number of a sealed one. */
@@ -68,9 +114,11 @@ function stepOf(text: string): { ref: string; says: string[] } {
 }
 
 /** Beside a later step. `text` is what is signed, `line` the order of its hire. Throws when the step is of another hire. */
-export function phoneLinesOfStep(text: string, line: string): string[] {
+export function phoneLinesOfStep(text: string, line: string, network: NameNetwork, about: PhoneAbout): string[] {
   const { ref, says } = ofHire(() => stepOf(text));
   if (ref !== ofHire(() => jobRef(line))) throw new HireTextError('HIRE_LINE', 'job');
-  const { to, service, amount, currency, ts } = parseHireLine(line);
-  return [...says, `The hire: ${to}, ${nameOf(service)}, ${amount} ${currency}, ordered ${timeOf(ts)}`];
+  const p = parseHireLine(line);
+  const { seller, runBy, buyer, noted } = ofHire(() => saidOf(p, about, network));
+  const lines = (isWhole: boolean): string[] => [...says, `The hire: ${seller}, ${nameOf(p.service)}, ${p.amount} ${p.currency}, ordered ${timeOf(p.ts)}`, ...runBy, ...noted(isWhole), ...buyer];
+  return fitting(text, lines(true), lines(false));
 }

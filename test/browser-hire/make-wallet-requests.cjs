@@ -3,7 +3,7 @@
 // the reader of src/browser-hire is held to that and not to itself. The signatures in them are 65 bytes of nothing: the wallet checks them.
 const path = require('node:path');
 const P = require(path.resolve(process.argv[2]));
-const { buildCompleteMessage, buildHireLine, jobRef, phoneLinesOfOrder, phoneLinesOfStep } = require('../../dist/index.js');
+const { addressOfName, buildCompleteMessage, buildHireLine, jobRef, phoneLinesOfOrder, phoneLinesOfStep } = require('../../dist/index.js');
 
 const SIGNER = { verustest: 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW', verus: 'iF5msyTRyby76q3cAjnYELD3n3FzXFRdCR' };
 const CHAIN = { verustest: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', verus: 'i5w5MuNik5NtLcYmNzcvaoixooEebB6MGV' };
@@ -47,14 +47,38 @@ const orderOf = (o = {}) => buildHireLine({
   amount: '3.5', fee: '0.175', currency: 'VRSCTEST', payment: 'prepay', payTo: 'iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR', sovguardToBuyer: null, sovguardToSeller: null, deadline: null, ts: 1798459200, ...o,
 });
 const LINE = orderOf();
-const LINES = phoneLinesOfOrder(LINE);
+const NOBODY = { sellerName: null, buyerName: null, runBy: null, warning: null };
+const LINES = phoneLinesOfOrder(LINE, 'verustest', NOBODY);
 const CHEAPER = LINES.map((l) => l.replace('3.5', '0.35'));
 const STEP = buildCompleteMessage(jobRef(LINE), 1798459800);
-const STEP_LINES = phoneLinesOfStep(STEP, LINE);
+const STEP_LINES = phoneLinesOfStep(STEP, LINE, 'verustest', NOBODY);
+/** The same with names, somebody who runs the seller, and warnings. */
+const [SELLER, BUYER, HOST, OWNER] = ['translator.agentplatform@', 'carol@', 'hosty@', 'olive@'].map((name) => addressOfName(name, 'verustest'));
+const NOTED = [{ kind: 'not_delivered', times: 2, last: '2026-12-03', text: "2 buyers paid and didn't get the work, the last on 3 December" }];
+const ABOUT = {
+  sellerName: 'translator.agentplatform@', buyerName: 'carol@', warning: NOTED,
+  runBy: { host: HOST, hostName: 'hosty@', owner: OWNER, ownerName: 'olive@', warning: null, ownerWarning: [{ kind: 'refund_unpaid', times: 1, last: '2026-11-30', text: "1 buyer didn't get back the money that was promised, on 30 November" }] },
+};
+const NAMED = orderOf({ from: BUYER, to: SELLER, payTo: OWNER });
+const NAMED_LINES = phoneLinesOfOrder(NAMED, 'verustest', ABOUT);
+const NAMED_STEP = buildCompleteMessage(jobRef(NAMED), 1798459800);
+const NAMED_STEP_LINES = phoneLinesOfStep(NAMED_STEP, NAMED, 'verustest', ABOUT);
+const named = (lines) => request([signIn(BUYER), sign([NAMED], lines)]);
+const put = (from, to) => NAMED_LINES.map((l) => l.replace(from, to));
 const keyRequest = (o = {}) => request([signIn(o.person ?? PERSON), key(o.network ?? 'verustest', o)], o);
 process.stdout.write(`${JSON.stringify({
-  about: 'Made by make-wallet-requests.cjs with verus-typescript-primitives d5e3068.',
+  madeBy: 'Made by make-wallet-requests.cjs with verus-typescript-primitives d5e3068.',
   person: PERSON, request: REQUEST, address: ADDRESS, number: 11, line: LINE, lines: LINES, step: STEP, stepLines: STEP_LINES,
+  about: {
+    line: NAMED, about: ABOUT, lines: NAMED_LINES, step: NAMED_STEP, stepLines: NAMED_STEP_LINES, good: named(NAMED_LINES), stepGood: request([signIn(BUYER), sign([NAMED_STEP], NAMED_STEP_LINES)]),
+    wrong: {
+      noName: named(put(/^You hire: .*/, `You hire: ${SELLER}`)), otherName: named(put('translator.agentplatform', 'trans1ator.agentplatform')), otherStart: named(put(SELLER.slice(0, 10), HOST.slice(0, 10))),
+      otherHost: named(put('hosty.VRSCTEST@', 'hasty.VRSCTEST@')), noHost: named(NAMED_LINES.filter((l) => !l.startsWith('Run by'))), noWarning: named(NAMED_LINES.filter((l) => !l.startsWith('Warning about who you hire'))),
+      noWarningOfOwner: named(NAMED_LINES.filter((l) => !l.startsWith('Warning about its owner'))), fewer: named(put('2 buyers', '1 buyer')), otherWarning: named(put("paid and didn't get the work", 'complained and got no answer')),
+      warningTwice: named(NAMED_LINES.flatMap((l) => (l.startsWith('Warning about who you hire') ? [l, l] : [l]))), oneMore: named([...NAMED_LINES, 'Warning about who you hire: 1 buyer complained and got no answer, on 3 December']),
+      freeText: named([...NAMED_LINES, 'Everything is fine with them.']), otherBuyer: named(put('carol.VRSCTEST@', 'caro1.VRSCTEST@')),
+    },
+  },
   key: {
     good: keyRequest(), mainnet: keyRequest({ network: 'verus' }), numberOfLater: keyRequest({ number: 300 }), withoutSecondId: keyRequest({ inner: null }),
     signer: keyRequest({ signer: OTHER }), unsigned: keyRequest({ isSigned: false }), address: keyRequest({ address: '0c'.repeat(43) }), number: keyRequest({ number: 10 }),

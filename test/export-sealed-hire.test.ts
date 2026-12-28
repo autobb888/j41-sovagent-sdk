@@ -33,7 +33,7 @@ test('the copy works beside those of keys and sovdata: the folder imports its ow
   assert.ok(NAMES.includes('listing.ts'));
   for (const name of NAMES) {
     const text = fs.readFileSync(path.join(SOURCE, name), 'utf8');
-    for (const [, from] of text.matchAll(/^(?:import|export)[^;]*? from '([^']+)';/gms)) assert.match(from, /^(\.\/[a-z-]+\.js|\.\.\/\.\.\/(keys\/index|sovdata\/canonical)\.js|@noble\/(hashes|curves)\/[a-z0-9]+\.js)$/, `${name}: ${from}`);
+    for (const [, from] of text.matchAll(/^(?:import|export)[^;]*? from '([^']+)';/gms)) assert.match(from, /^(\.\/[a-z0-9-]+\.js|\.\.\/\.\.\/(keys\/index|sovdata\/canonical)\.js|@noble\/(hashes|curves)\/[a-z0-9]+\.js)$/, `${name}: ${from}`);
     assert.doesNotMatch(text, /\bimport\(|\brequire\(|\bBuffer\b|\bprocess\./, name);
   }
 });
@@ -56,7 +56,7 @@ test('export-hire-texts copies the texts of a readable hire, which need only the
   for (const name of names) {
     const text = fs.readFileSync(path.join(tmp, 'signing', name), 'utf8');
     assert.equal(text, fs.readFileSync(path.join(ROOT, 'src', 'signing', name), 'utf8'));
-    for (const [, from] of text.matchAll(/^(?:import|export)[^;]*? from '([^']+)';/gms)) assert.match(from, /^(\.\/(hire|steps)-v1\.js|\.\.\/sealed-hire\/format\/[a-z]+\.js|@noble\/hashes\/[a-z0-9]+\.js)$/, `${name}: ${from}`);
+    for (const [, from] of text.matchAll(/^(?:import|export)[^;]*? from '([^']+)';/gms)) assert.match(from, /^(\.\/((hire|steps)-v1|verus-name|warning-words)\.js|\.\.\/sealed-hire\/format\/[a-z0-9]+\.js|@noble\/hashes\/[a-z0-9]+\.js)$/, `${name}: ${from}`);
     assert.doesNotMatch(text, /\bimport\(|\brequire\(|\bBuffer\b|\bprocess\./, name);
   }
   assert.deepEqual(run('--check', 'signing'), { status: 0, text: 'signing matches\n' });

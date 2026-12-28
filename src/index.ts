@@ -250,7 +250,7 @@ export {
   buildAccessRequestMessage, buildAccessEnvelopeMessage,
   buildBountyV1, readBountyV1, isBountyV1, awardDiffers, bountyHash, bountyWords, isTextOfBounty, MOST_WINNERS,
   buildHireV1, readHireV1, isHireV1, hireRef, hireFee, wordsHash, buildHireAcceptV1, readHireAcceptV1, HireTextError,
-  buildMoreV1, readMoreV1, buildMoreYesV1, readMoreYesV1, buildDisputeAnswerV1, readDisputeAnswerV1, buildReworkYesV1, readReworkYesV1, refundOf, stepHash, phoneLinesOfOrder, phoneLinesOfStep,
+  buildMoreV1, readMoreV1, buildMoreYesV1, readMoreYesV1, buildDisputeAnswerV1, readDisputeAnswerV1, buildReworkYesV1, readReworkYesV1, refundOf, stepHash, phoneLinesOfOrder, phoneLinesOfStep, addressOfName, isNameOf, WARNING_CODES, type PhoneAbout, type WarningFact,
   assertNotProtocolMessage,
   type AcceptMessageParams,
   type DeliverMessageParams,

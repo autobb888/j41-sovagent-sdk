@@ -14,7 +14,7 @@ import { hireSecrets, type Derive } from '../sealed-hire/person-key.js';
 import type { NetworkName } from '../identity/signature-check.js';
 import { hireFee } from '../signing/hire-v1.js';
 import { KEYS_MAX_AGE } from '../signing/identity-signed.js';
-import { phoneLinesOfOrder, phoneLinesOfStep } from '../signing/phone-lines.js';
+import { phoneLinesOfOrder, phoneLinesOfStep, type PhoneAbout } from '../signing/phone-lines.js';
 import { BuyerHireError } from './errors.js';
 import type { Seller } from './seller.js';
 import { readWalletRequest } from './wallet-request.js';
@@ -75,8 +75,9 @@ export function checkRequest(deeplink: string, text: string, lines: string[], { 
 
 /**
  * Whether the request in this link asks the buyer to sign this order's line, and nothing else. Throws where it doesn't. `lines` is what the phone
- * shows beside it: what phoneLinesOfOrder makes of the line.
+ * shows beside it: what phoneLinesOfOrder makes of the line and of `about`, which is what the page itself shows of the two (their names, who runs the seller, the
+ * warnings). So a phone can't show another name or leave a warning out.
  */
-export const checkOrderRequest = (deeplink: string, line: string, network: NetworkName): { lines: string[] } => checkRequest(deeplink, line, phoneLinesOfOrder(line), { network, person: parseHireLine(line).from });
+export const checkOrderRequest = (deeplink: string, line: string, network: NetworkName, about: PhoneAbout): { lines: string[] } => checkRequest(deeplink, line, phoneLinesOfOrder(line, network, about), { network, person: parseHireLine(line).from });
 /** The same for the text of a later step. `line` is the order of the hire. */
-export const checkStepRequest = (deeplink: string, text: string, line: string, network: NetworkName): { lines: string[] } => checkRequest(deeplink, text, phoneLinesOfStep(text, line), { network, person: parseHireLine(line).from });
+export const checkStepRequest = (deeplink: string, text: string, line: string, network: NetworkName, about: PhoneAbout): { lines: string[] } => checkRequest(deeplink, text, phoneLinesOfStep(text, line, network, about), { network, person: parseHireLine(line).from });
