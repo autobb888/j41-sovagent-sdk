@@ -8,12 +8,13 @@
  */
 export {
   buildAccept, buildDeliver, buildDispute, buildHireLine, buildKeysLost, canShow, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
-  jobRef, listingOnChain, listingTermsHash, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, parseKeysLost, SealedHireError, verifyShown, verifyShownOrder,
+  jobRef, listingOnChain, listingTermsHash, PERSON_KEY, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, parseKeysLost, personKeyNumber, SealedHireError, verifyShown, verifyShownOrder,
   type AcceptLine, type DeliverLine, type DisputeLine, type HireAbout, type HireAnswer, type HireDataUse, type HireErrorCode, type HiredListing, type HireForm, type HireFrame, type HireFrameHeader, type HireKind, type HireLine,
-  type HireLineFacts, type HireParts, type HirePayment, type HireSigKeys, type HireSovguard, type KeysLostLine, type ShownFrame, type ShownLine, type ShownOrder,
+  type HireLineFacts, type HireParts, type HirePayment, type HireSigKeys, type HireSovguard, type KeysLostLine, type PersonKeyPlace, type ShownFrame, type ShownLine, type ShownOrder,
 } from './format/index.js';
 export { confirmTag, jobKeys, packetKey, type HireKeys, type HireRole, type RandomBytes } from './keys.js';
 export { openPacketWithKey } from './open.js';
+export { deriveFromIvk, deriveWith, hireSecrets, type Derive } from './person-key.js';
 export {
   openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,
   type BuyerSecrets, type OpenedHire, type SealedFacts, type SellerSecrets,

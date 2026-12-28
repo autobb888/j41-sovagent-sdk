@@ -424,13 +424,13 @@ export { READS_HIRE, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob,
 export {
   buildAccept, buildDeliver, buildDispute, buildHireLine, buildKeysLost, canShow, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
   jobRef, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, parseKeysLost, SealedHireError, verifyShown, verifyShownOrder,
-  confirmTag, jobKeys, packetKey, openPacketWithKey, listingTermsHash, openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,
+  deriveFromIvk, deriveWith, hireSecrets, PERSON_KEY, personKeyNumber, confirmTag, jobKeys, packetKey, openPacketWithKey, listingTermsHash, openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,
   HireFrames, openFrameWithKey, HIRE_FILE_MAX, HIRE_FILES_MAX, listingOnChain, openFile, openFileInto, sealedFileSize, sealFile, SOVGUARD_IDENTITY, sovguardIdentity,
   askSovguard, isPassedFile, junction41Sovguard, ownSovguard, SOVGUARD_ANSWER_CODES, SOVGUARD_FILE_MAX, SOVGUARD_MODES, SOVGUARD_PROGRAM_CODES,
 } from './sealed-hire/index.js';
 export type {
   AcceptLine, DeliverLine, DisputeLine, HireAbout, HireAnswer, HireDataUse, HireErrorCode, HiredListing, HireForm, HireFrame, HireFrameHeader, HireKind, HireLine, HireLineFacts, HireParts, HirePayment, HireSigKeys, HireSovguard, KeysLostLine,
-  ShownFrame, ShownLine, ShownOrder, HireKeys, HireRole, RandomBytes, BuyerSecrets, OpenedHire, SealedFacts, SellerSecrets, FrameNotes, FrameStore, HireFramesOptions, OldCopy, OpenedFrame, ReadFrame,
+  Derive, PersonKeyPlace, ShownFrame, ShownLine, ShownOrder, HireKeys, HireRole, RandomBytes, BuyerSecrets, OpenedHire, SealedFacts, SellerSecrets, FrameNotes, FrameStore, HireFramesOptions, OldCopy, OpenedFrame, ReadFrame,
   SealedFrame, HireFile, HireFileKey, ByteSource, FilePlace,
   ChainSource, IdentityState, Sovguard, SovguardAnswerCode, SovguardAsk, SovguardMode, SovguardOptions, SovguardProgramCode, SovguardResult, SovguardSeen, SovguardVerdict,
 } from './sealed-hire/index.js';

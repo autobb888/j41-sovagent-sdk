@@ -1,7 +1,7 @@
 /**
  * Makes the files of rules/ that come from code, and holds the ones that are written by hand against it.
  *
- *   node scripts/make-rules.mjs           write the files of rules/ that are made: texts, schema, signatures, skills and readers
+ *   node scripts/make-rules.mjs           write the files of rules/ that are made: texts, schema, signatures, skills, readers and person-key
  *   node scripts/make-rules.mjs --check   exit 1 and say what is wrong: a file that isn't what the code says, a number without its rule
  *
  * rules/api.json, the list of the addresses of Junction41, is made on the server. It is only looked at here, if it is there.
@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { register } from 'tsx/cjs/api';
+import { personKeyOf } from './lib/rules-person-key.mjs';
 import { readersOf, readersProblems } from './lib/rules-readers.mjs';
 import { schemaOf } from './lib/rules-schema.mjs';
 import { signaturesOf } from './lib/rules-signatures.mjs';
@@ -109,6 +110,7 @@ const readers = readersOf(src('readers/index.ts'));
 problems.push(...readersProblems(readers));
 const files = {
   'texts.json': texts, 'schema.json': schemaOf(sdk), 'signatures.json': signatures, 'skills.json': skillsOf(skills), 'readers.json': readers,
+  'person-key.json': await personKeyOf({ ...src('sealed-hire/format/person-key.ts'), ...src('sealed-hire/person-key.ts') }),
 };
 for (const [name, value] of Object.entries(files)) {
   const text = `${JSON.stringify(value, null, 1)}\n`;

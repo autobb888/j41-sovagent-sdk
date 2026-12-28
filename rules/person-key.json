@@ -1,0 +1,131 @@
+{
+ "about": "Hires that are made on the website. The buyer's wallet makes a key for them, one for each person and month, and the same one on each scan. Out of it and the line of the hire come the three secrets of the buyer. So another program of the same person can open these hires too. All keys here are made up.",
+ "networks": {
+  "verustest": {
+   "name": "agentplatform.vrsctest::hires.personkey",
+   "derivationId": "i9ABvNLjUMtQEH3cnAXiTq1xXaPkccJEkz",
+   "hangsOn": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW"
+  },
+  "verus": {
+   "name": "junction41.vrsc::hires.personkey",
+   "derivationId": "iLtrfFDTXQxQKKtfWMmPjxWizZJjezrGmM",
+   "hangsOn": "iF5msyTRyby76q3cAjnYELD3n3FzXFRdCR"
+  }
+ },
+ "number": "The number of the key (derivationNumber): the month of Ts in the line of the hire, in UTC, counted from January 2026 = 0.",
+ "numbers": [
+  {
+   "utc": "2026-01-01T00:00:00Z",
+   "ts": 1767225600,
+   "number": 0
+  },
+  {
+   "utc": "2026-01-31T23:59:59Z",
+   "ts": 1769903999,
+   "number": 0
+  },
+  {
+   "utc": "2026-02-01T00:00:00Z",
+   "ts": 1769904000,
+   "number": 1
+  },
+  {
+   "utc": "2026-02-28T23:59:59Z",
+   "ts": 1772323199,
+   "number": 1
+  },
+  {
+   "utc": "2026-03-01T00:00:00Z",
+   "ts": 1772323200,
+   "number": 2
+  },
+  {
+   "utc": "2026-12-15T12:00:00Z",
+   "ts": 1797336000,
+   "number": 11
+  },
+  {
+   "utc": "2026-12-31T23:59:59Z",
+   "ts": 1798761599,
+   "number": 11
+  },
+  {
+   "utc": "2027-01-01T00:00:00Z",
+   "ts": 1798761600,
+   "number": 12
+  },
+  {
+   "utc": "2028-02-29T23:59:59Z",
+   "ts": 1835481599,
+   "number": 25
+  },
+  {
+   "utc": "2028-03-01T00:00:00Z",
+   "ts": 1835481600,
+   "number": 26
+  }
+ ],
+ "root": {
+  "what": "HKDF-SHA256 (RFC 5869) of the 32 bytes of the incoming viewing key (ivk) in the answer of the wallet, with this salt as UTF-8 and no info, 32 bytes long.",
+  "salt": "j41/person-key/v1"
+ },
+ "info": {
+  "what": "Each secret is HKDF-SHA256 of the root, with the 32 bytes of HireNonce as salt, 32 bytes long. The info is five texts, each with its length in bytes in front (4 bytes, the highest first): the version, buyer, From, To, and the name of the secret.",
+  "version": "j41/hire-secrets/v1",
+  "names": {
+   "kHire": "The buyer's part of the key of the hire.",
+   "jobSecret": "The seed of the key that opens the answer of the seller.",
+   "signSecret": "The Ed25519 key that signs the buyer's messages."
+  }
+ },
+ "secrets": [
+  {
+   "ivk": "8e3d4d94423a62a1eaa6cc9f0f0ee77c8472c77aa4ef0a1ef7b52f2939cb5318",
+   "from": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+   "to": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+   "hireNonce": "0f5dba13cabe675d67a654b073c583c7f4aa9dae53d17a369e1291376073daa8",
+   "root": "7f61a478666c9ac821e379e773eca7a6e50d614ed413aef900ac7088d1375736",
+   "gives": {
+    "kHire": "71962688871c2a3bada5d173eb7bd8db2acb5bb6d18a2eda643e5194fe73ef35",
+    "jobSecret": "44c644cee243cc78f080dcc719da26e9ea54862318543ec966fa25f41093d84e",
+    "signSecret": "159c4773633261f42dfc75923b07a904d6bac68b7f0dcb7d46a8c12400a29ef9"
+   }
+  },
+  {
+   "ivk": "8e3d4d94423a62a1eaa6cc9f0f0ee77c8472c77aa4ef0a1ef7b52f2939cb5318",
+   "from": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+   "to": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+   "hireNonce": "606dbbebe1e66e09d84f8c81d0ffeea99048f2f86d2bf1c703983d4570992548",
+   "root": "7f61a478666c9ac821e379e773eca7a6e50d614ed413aef900ac7088d1375736",
+   "gives": {
+    "kHire": "0caa3a6a887c60b25732dee9845f6c948587636c5389d1ba87a9193912f7f146",
+    "jobSecret": "3efd20cac0c09e3315ba9d1a431ed5ee68636dc91bce984eb3a4e590127f2a19",
+    "signSecret": "ea05a1caeafd1b45db2ed1af5c2024413ee95f7f285b7396d70ff4e8c6a7e671"
+   }
+  },
+  {
+   "ivk": "765d5029f2d88d7343c82840986964bbc84b34180493eb84421345de5d75231c",
+   "from": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+   "to": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+   "hireNonce": "0f5dba13cabe675d67a654b073c583c7f4aa9dae53d17a369e1291376073daa8",
+   "root": "56d4b77a1aa88274124d8ed7a95fdf7119ba9a5c5178b648a3b2ec078d8e9628",
+   "gives": {
+    "kHire": "94616a0076db222f4e3d6240128ca3200a0f01a4f78ffa1d8dd32b3e73a07a65",
+    "jobSecret": "0415ae792d933b2bd6ca13edda73f592d9d5752f2930e18f18addf48d41d09a7",
+    "signSecret": "13279474c71dbf74b7876078d6bb5500008387e3bfaaccfbbe930180682b69e1"
+   }
+  },
+  {
+   "ivk": "8e3d4d94423a62a1eaa6cc9f0f0ee77c8472c77aa4ef0a1ef7b52f2939cb5318",
+   "from": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+   "to": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+   "hireNonce": "0f5dba13cabe675d67a654b073c583c7f4aa9dae53d17a369e1291376073daa8",
+   "root": "7f61a478666c9ac821e379e773eca7a6e50d614ed413aef900ac7088d1375736",
+   "gives": {
+    "kHire": "e4b7a8b059ff6acfac1f4708f3736e35c2c01dfe455f0c2c42bde7a53d4559d1",
+    "jobSecret": "168cf272b943738d6fc86793a7f8177b23452f56ddc38315045a4ada8c25d2ef",
+    "signSecret": "a097ab6f5287f8c603542a83c42257e7a7e0f18404c025aed8bff97cddcfaeab"
+   }
+  }
+ ]
+}

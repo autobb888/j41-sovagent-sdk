@@ -12,3 +12,4 @@ export * from './lines.js';
 export * from './listing.js';
 export * from './packet.js';
 export * from './frame.js';
+export * from './person-key.js';

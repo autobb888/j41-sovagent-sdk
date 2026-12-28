@@ -33,7 +33,7 @@ test('the copy works beside those of keys and sovdata: the folder imports its ow
   assert.ok(NAMES.includes('listing.ts'));
   for (const name of NAMES) {
     const text = fs.readFileSync(path.join(SOURCE, name), 'utf8');
-    for (const [, from] of text.matchAll(/^(?:import|export)[^;]*? from '([^']+)';/gms)) assert.match(from, /^(\.\/[a-z]+\.js|\.\.\/\.\.\/(keys\/index|sovdata\/canonical)\.js|@noble\/(hashes|curves)\/[a-z0-9]+\.js)$/, `${name}: ${from}`);
+    for (const [, from] of text.matchAll(/^(?:import|export)[^;]*? from '([^']+)';/gms)) assert.match(from, /^(\.\/[a-z-]+\.js|\.\.\/\.\.\/(keys\/index|sovdata\/canonical)\.js|@noble\/(hashes|curves)\/[a-z0-9]+\.js)$/, `${name}: ${from}`);
     assert.doesNotMatch(text, /\bimport\(|\brequire\(|\bBuffer\b|\bprocess\./, name);
   }
 });
