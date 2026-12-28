@@ -366,6 +366,7 @@ test('one yes and one payment for the same words, whatever Junction41 calls the 
 
   // A budget that was agreed to goes on as an extension of its own. That one is paid, once.
   await yes(hire, { budgets: [row(budget)] });
+  await assert.rejects(yes(hire, { budgets: [row(budget, { id: 'copy' })] }), again, 'before anything of it is paid');
   const moved = (id: string) => row(budget, { id, requester: m.seller.id, kind: 'extension', status: 'approved' });
   assert.equal((await pay(hire, 'ext-7', [moved('ext-7')])).amount, '2');
   assert.equal((await pay(hire, 'ext-7', [moved('ext-7')])).amount, '2', 'the code is shown again');
@@ -443,6 +444,15 @@ test('what Junction41 showed first counts, also after a reload: the hire\'s numb
   const last = await reload();
   assert.throws(() => last.delivery(m.job(), m.keys), refused('DELIVERY_AGAIN'));
 
+  // One more that the log does show as sent back: the others stay.
+  const third = await m.delivers('Once more.');
+  await all(m, last);
+  await last.say({ kind: 'rejection_reason', text: 'Still not', about: { delivery: third } });
+  await last.flush(m.post);
+  m.step(m.buyer, 'delivery_rejected');
+  await reload();
+  assert.deepEqual(JSON.parse(store.saved!).buyer.back.sort(), [hash, next, third].sort());
+
   // Another answer of the seller, though they signed it too, and none at all.
   const was = m.accept;
   const second = await sealAccept({ line: hire.line, buyerJobKey: m.body!.buyerJobKey, kHire: (await hireSecrets(derive, hire.facts)).kHire, ts: NOW + 9 });
@@ -458,7 +468,7 @@ test('what Junction41 showed first counts, also after a reload: the hire\'s numb
 test('notes that can\'t be read stop everything that they protect', async () => {
   const { m, store } = await running();
   const good = JSON.parse(store.saved!);
-  for (const buyer of [null, [], 'x', { ...good.buyer, job: 1 }, { ...good.buyer, accept: 'x' }, { ...good.buyer, back: {} }, { ...good.buyer, back: ['x'] }, { ...good.buyer, said: [] }, { ...good.buyer, paid: null }, { ...good.buyer, paid: { x: 1 } }]) {
+  for (const buyer of [null, [], 'x', { ...good.buyer, job: 1 }, { ...good.buyer, accept: 'x' }, { ...good.buyer, back: {} }, { ...good.buyer, back: ['x'] }, { ...good.buyer, said: [] }, { ...good.buyer, paid: null }, { ...good.buyer, paid: { x: 'row' } }, { ...good.buyer, said: { [h64('ab')]: 1 } }]) {
     store.saved = JSON.stringify({ ...good, buyer });
     await assert.rejects(open(m, { store }), refused('HIRE_FRAME_NOTES'), JSON.stringify(buyer));
   }
