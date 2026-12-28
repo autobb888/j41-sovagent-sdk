@@ -770,8 +770,8 @@
    ],
    "text": "J41-BOUNTY|v:1|From:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|Nonce:abababababababababababababababababababababababababababababababab|Title:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|Words:efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef|Amt:12.5 VRSCTEST|Winners:3|End:1765736400|Ts:1765650000",
    "signature": "HzWkjzd4J3IJHFc79330HD6K2mc7BCTqJZ4s+Es3DNb3SWKszm2hLBS7mK0DXyi2YufPBtihvrC6PUoWcUAYZ8s="
-   },
-   {
+  },
+  {
    "kind": "buildAuthorityText",
    "args": [
     {
@@ -783,6 +783,34 @@
    ],
    "text": "J41-AUTHORITY|v:1|Net:verustest|Of:i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg|By:iKtoihpBbpnHp6kZdwPtSbX4ETJUaKRG1z|Ts:1765650000|I take the right to revoke this VerusID and to recover it.",
    "signature": "HxgoTS9+6h9JAofWqqy3yTJjYKuwgcDhqcU2J7eamKofYzLhNV9mwtN5tg14+RxJ6DHTXLnD9f5AdGicFe6WFHs="
+  },
+  {
+   "kind": "access-envelope-one-time-key",
+   "args": {
+    "request": {
+     "buyerVerusId": "RPnXXafTDpA1pNLSSjnqBh5ajURQXQ1hm3",
+     "sellerVerusId": "i5WpjyEsnU1W93JezQTkL7SqXGHbe2ZZGg",
+     "ephemeralPubKey": "026f99bf43f8df365acde5364ad8665d96addd4b8010527355532b8cb7f6574b53",
+     "nonce": "0123456789abcdef0123456789abcdef",
+     "timestamp": 1765650000,
+     "buyerSignature": ""
+    },
+    "payload": {
+     "apiKey": "sk-made-up",
+     "endpointUrl": "https://example.com/v1",
+     "expiresAt": "2026-12-31T00:00:00.000Z",
+     "models": [
+      "a-model"
+     ]
+    },
+    "nowMs": 1765650000000,
+    "randomHex": [
+     "000102030405060708090a0b",
+     "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+    ]
+   },
+   "text": "J41-ACCESS-ENVELOPE|Cipher:k61Flya6CpIbV4Yfke+FlJ5/Mxw04RD0shIhoPjKuia4znIQnU0s8vsthtwfJfMKmu1IZg90z4IAB9YKKh+/Bpj+xfl3CGTVUc+V5Iz/5DRcxbDIdK8I4X3xNFuRg2f4UZ1O35UlfqKI44vivl3/ggFlALn8J/v5MJI=|IV:000102030405060708090a0b|Tag:1ea7539c4e76dc4916219e7a07c834f2|DispPub:029c5530e4385ebc41cdaf8257edf9a2baaf8506a4099103211e6ed7382103ed67|Ts:1765650000|Expires:2026-12-31T00:00:00.000Z",
+   "signature": "H7crFxRe6MyX1nJZAXXV0Az+h/Z3U+EYpDSyukdnvrB3KCeXUiMlMm7sLBRzI6pKVH9d6Z0YMvs1RU5w8pFGBs4="
   }
  ],
  "bound": [

@@ -37,15 +37,16 @@ export interface Goldens { texts: GoldenText[]; bound: GoldenBound[]; transactio
 export const GOLDENS_FILE = join(__dirname, '..', 'fixtures', 'signing-goldens.json');
 export const readGoldens = (): Goldens => JSON.parse(readFileSync(GOLDENS_FILE, 'utf8'));
 
-/** Runs `fn` with the clock and the random bytes standing still: the access texts hold both. */
-function atFixed<T>(fixed: { nowMs: number; randomHex: string }, fn: () => T): T {
+/** Runs `fn` with the clock and the random bytes standing still: the access texts hold both. Several random values: the one with the length that is asked for. */
+function atFixed<T>(fixed: { nowMs: number; randomHex: string | string[] }, fn: () => T): T {
   const c = require('node:crypto') as typeof import('node:crypto');
   const { randomBytes } = c;
   const { now } = Date;
   Date.now = () => fixed.nowMs;
   (c as any).randomBytes = (n: number) => {
-    const b = Buffer.from(fixed.randomHex, 'hex');
-    if (b.length !== n) throw new Error(`fixed random bytes: ${n} asked, ${b.length} given`);
+    const given = [fixed.randomHex].flat().map((h) => Buffer.from(h, 'hex'));
+    const b = given.find((x) => x.length === n);
+    if (!b) throw new Error(`fixed random bytes: ${n} asked, ${given.map((x) => x.length).join(' and ')} given`);
     return b;
   };
   try { return fn(); } finally { Date.now = now; (c as any).randomBytes = randomBytes; }
@@ -65,7 +66,8 @@ export function makeText(kind: string, args: any, text?: string): { text: string
       signature: r.buyerSignature,
     };
   }
-  if (kind === 'access-envelope') {
+  // 'access-envelope' is one of before 2.23.0, locked with the seller's own key. No code makes such a one any more: it is a text like any other.
+  if (kind === 'access-envelope-one-time-key') {
     const e = atFixed(args, () => mintAccessEnvelope(args.request, wif, args.payload, 'verustest'));
     return {
       text: `J41-ACCESS-ENVELOPE|Cipher:${e.ciphertext}|IV:${e.iv}|Tag:${e.authTag}|DispPub:${e.dispatcherEphPub}|Ts:${e.timestamp}|Expires:${e.expiresAt}`,

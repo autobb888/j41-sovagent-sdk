@@ -82,11 +82,11 @@ const texts: Array<{ kind: string; args?: any; text?: string }> = [
   { kind: 'buildAccessEnvelopeMessage', args: [{ ciphertext: 'AAEC', iv: '0b'.repeat(12), authTag: '0c'.repeat(16), dispatcherEphPub: PUBKEY, timestamp: TS, expiresAt: '2026-12-31T00:00:00.000Z' }] },
   { kind: 'access-request', args: { sellerVerusId: OTHER_ID, ephPubHex: PUBKEY, nowMs: TS * 1000, randomHex: '0123456789abcdef0123456789abcdef' } },
   {
-    kind: 'access-envelope',
+    kind: 'access-envelope-one-time-key',
     args: {
       request: { buyerVerusId: OTHER_R, sellerVerusId: ID, ephemeralPubKey: PUBKEY, nonce: '0123456789abcdef0123456789abcdef', timestamp: TS, buyerSignature: '' },
       payload: { apiKey: 'sk-made-up', endpointUrl: 'https://example.com/v1', expiresAt: '2026-12-31T00:00:00.000Z', models: ['a-model'] },
-      nowMs: TS * 1000, randomHex: '000102030405060708090a0b',
+      nowMs: TS * 1000, randomHex: ['000102030405060708090a0b', '5a'.repeat(32)],
     },
   },
   { kind: 'deletion-attestation', args: { jobId: 'job-41', containerId: 'c-41', createdAt: '2026-12-01T00:00:00.000Z', destroyedAt: '2026-12-02T00:00:00.000Z', dataVolumes: ['/data'], attestedBy: 'golden.agentplatform@' } },

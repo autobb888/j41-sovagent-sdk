@@ -32,7 +32,7 @@ test('every stored signature is what the code makes', () => {
 test('nothing is missing from the file', () => {
   const kinds = goldens.texts.map((t) => t.kind);
   assert.equal(new Set(kinds).size, kinds.length, 'a kind is in it twice');
-  for (const kind of ['access-request', 'access-envelope', 'deletion-attestation', 'login-challenge', 'empty', 'emoji', 'line-breaks', '20000-characters']) {
+  for (const kind of ['access-request', 'access-envelope', 'access-envelope-one-time-key', 'deletion-attestation', 'login-challenge', 'empty', 'emoji', 'line-breaks', '20000-characters']) {
     assert.ok(kinds.includes(kind), kind);
   }
   assert.deepEqual(goldens.bound.filter((b) => b.network === 'verustest').map((b) => b.blockHeight), [1, 1371134, 4294967295]);

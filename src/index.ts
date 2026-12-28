@@ -301,14 +301,16 @@ export { BuyerWorkspace, type BuyerWorkspaceConfig, type BuyerWorkspaceStats } f
 export {
   generateEphemeralKeypair,
   buildAccessRequest,
+  signAccessRequest,
   mintAccessEnvelope,
+  sealAccessEnvelope,
   openAccessEnvelope,
   openVerifiedAccessEnvelope,
   verifyAccessEnvelope,
   verifyAccessRequest,
 } from './crypto/envelope.js';
 
-export type { AccessVerifyOptions, OpenVerifyContext } from './crypto/envelope.js';
+export type { AccessVerifyOptions, OpenVerifyContext, TextSigner } from './crypto/envelope.js';
 
 export type {
   AccessRequest,

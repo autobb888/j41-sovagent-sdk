@@ -1,0 +1,36 @@
+{
+ "what": "An API access of SDK 2.23.0, locked with a one-time key. The SDKs in openedBy opened it on the day it was made. All keys were made up for it and hold nothing.",
+ "openedBy": [
+  "2.16.1",
+  "2.19.0",
+  "2.22.0"
+ ],
+ "buyersKeyIsTheSha256Of": "junction41 one-time key of a buyer who asks for API access",
+ "sellerAddress": "RXXVpM1EmJqd5aa5rhigCLWMC5ov6B24n5",
+ "sellerPublicKey": "03a163987340fa2d6e67939694c92fa4408349edea813884504d8a683b5bfe0ffc",
+ "request": {
+  "buyerVerusId": "RBNWzg7N2USy9MxgFPWbkajKoYEfL755tY",
+  "sellerVerusId": "iHTZqgCQmaPLmL1Nz6ZTw3FM9PxYYcaTto",
+  "ephemeralPubKey": "02a8ad0de53a226dd9e8c4466e0316c7d945c995cbcf045473651c063e9358ae7c",
+  "nonce": "3d80a005e5ffe78811b41835e4767d35",
+  "timestamp": 1798484072,
+  "buyerSignature": "IHXnZYfn4OvvQ9p4bGQ4WgFPa/ImHn4DFp6LwTgjA/8PEMJ/QhqEa3Vmtaljsm9P5wFbDyd2Jqvlfi4HMg2YIS8="
+ },
+ "payload": {
+  "apiKey": "sk-made-up",
+  "endpointUrl": "https://example.com/v1",
+  "expiresAt": "2027-12-31T00:00:00.000Z",
+  "models": [
+   "a-model"
+  ]
+ },
+ "envelope": {
+  "ciphertext": "vEzvY+AWBy0cFw650jBmG9LKlkeHRdd44pgGEBgdZA339Dcqpw5/6AT7WBAg8d+PM+zYX4vgHH1SeAtQTDEIqhvGSXbISiMQYa77Xxai68SGJI5jrG5agUALOLaWW94xvk773jUgFWGc1pJBbfVfsToAEzp/PJJ5bXI=",
+  "iv": "d7be5499f064f604e2716fa1",
+  "authTag": "0b459e7b8fb425b1c44e6801cef21fed",
+  "dispatcherEphPub": "03310d3c37ea73bb86430cd278a6c8d92b61a3fe2c5021d622a2bfc2cdeed3abb7",
+  "expiresAt": "2027-12-31T00:00:00.000Z",
+  "timestamp": 1798484072,
+  "dispatcherSignature": "Hz0KS2acQUm3Cwyu0zkeUsqJNo5FyDVQjXMb5vyF9Sj6SC+rE0roIhTUB9rryJzSNkgHHvCbFGyo3G/bDBuf9hU="
+ }
+}

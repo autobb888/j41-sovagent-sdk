@@ -12,7 +12,7 @@ import { randomBytes, createCipheriv, createDecipheriv } from 'crypto';
 import { secp256k1 as secp } from '@noble/curves/secp256k1';
 import { hkdf } from '@noble/hashes/hkdf';
 import { sha256 } from '@noble/hashes/sha256';
-import bs58check from 'bs58check';
+import type { KeyHolder } from '../identity/key-holder.js';
 import { signMessage } from '../identity/signer.js';
 import { verifyVerusMessage } from '../identity/verus-message.js';
 import { identitySigned, keysOfAnswer, OLD_SIGNATURES_UNTIL, type SignerKeys } from '../signing/identity-signed.js';
@@ -51,16 +51,6 @@ export interface AccessVerifyOptions {
 
 // --- Helpers ---
 
-/** Decode a WIF private key to raw 32-byte Uint8Array. Validates length. */
-function wifToPrivateKey(wif: string): Uint8Array {
-  const decoded: Buffer = bs58check.decode(wif);
-  // WIF: version(1) + privkey(32) + optional compressed flag(1)
-  if (decoded.length !== 33 && decoded.length !== 34) {
-    throw new Error(`Invalid WIF length: ${decoded.length} (expected 33 or 34)`);
-  }
-  return new Uint8Array(decoded.slice(1, 33));
-}
-
 function hexToBytes(hex: string): Uint8Array {
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < bytes.length; i++) {
@@ -84,9 +74,26 @@ function secureZero(buf: Uint8Array): void {
  * The private key should be used ONCE and then discarded.
  */
 export function generateEphemeralKeypair(): { privateKey: Uint8Array; publicKey: Uint8Array } {
-  const privateKey = new Uint8Array(randomBytes(32));
+  const random = randomBytes(32);
+  const privateKey = Uint8Array.from(random);
+  secureZero(random);
   const publicKey = secp.getPublicKey(privateKey, true); // compressed (33 bytes)
   return { privateKey, publicKey };
+}
+
+/** What signs for a sovagent and shows no key. A key holder is one. */
+export type TextSigner = Pick<KeyHolder, 'network' | 'address' | 'signMessage'>;
+
+/** An access request that nobody has signed yet, and the text to sign. */
+function newAccessRequest(buyerVerusId: string, sellerVerusId: string, ephPub: Uint8Array): { request: Omit<AccessRequest, 'buyerSignature'>; text: string } {
+  const request = {
+    buyerVerusId,
+    sellerVerusId,
+    ephemeralPubKey: bytesToHex(ephPub),
+    nonce: bytesToHex(new Uint8Array(randomBytes(16))),
+    timestamp: Math.floor(Date.now() / 1000),
+  };
+  return { request, text: buildAccessRequestMessage(request) };
 }
 
 /**
@@ -106,32 +113,54 @@ export function buildAccessRequest(
   ephPub: Uint8Array,
   network: 'verus' | 'verustest' = 'verustest',
 ): AccessRequest {
-  const buyerVerusId = wifToAddress(buyerWif, network);
-  const ephPubHex = bytesToHex(ephPub);
-  const nonce = bytesToHex(new Uint8Array(randomBytes(16)));
-  const timestamp = Math.floor(Date.now() / 1000);
+  const { request, text } = newAccessRequest(wifToAddress(buyerWif, network), sellerVerusId, ephPub);
+  return { ...request, buyerSignature: signMessage(buyerWif, text, network) };
+}
 
-  const canonical = buildAccessRequestMessage({ buyerVerusId, sellerVerusId, ephemeralPubKey: ephPubHex, nonce, timestamp });
-  const buyerSignature = signMessage(buyerWif, canonical, network);
+/** As buildAccessRequest, signed by `signer`. */
+export async function signAccessRequest(signer: TextSigner, sellerVerusId: string, ephPub: Uint8Array): Promise<AccessRequest> {
+  const { request, text } = newAccessRequest(signer.address, sellerVerusId, ephPub);
+  return { ...request, buyerSignature: await signer.signMessage(text) };
+}
 
-  return {
-    buyerVerusId,
-    sellerVerusId,
-    ephemeralPubKey: ephPubHex,
-    nonce,
-    timestamp,
-    buyerSignature,
-  };
+/**
+ * An access envelope that nobody has signed yet, and the text to sign. It is locked with a key that is made here, for this one envelope
+ * (ECDH with the buyer's one-time key, HKDF, AES-256-GCM), and that is gone when this returns.
+ */
+function lockAccessPayload(request: AccessRequest, payload: AccessPayload): { envelope: Omit<AccessEnvelope, 'dispatcherSignature'>; text: string } {
+  const secrets: Uint8Array[] = [];
+  const wipedLater = (b: Uint8Array): Uint8Array => { secrets.push(b); return b; };
+  try {
+    const once = generateEphemeralKeypair();
+    wipedLater(once.privateKey);
+    const sharedPoint = wipedLater(secp.getSharedSecret(once.privateKey, hexToBytes(request.ephemeralPubKey), false)); // uncompressed (65 bytes)
+    const sharedX = wipedLater(sharedPoint.slice(1, 33)); // x-coordinate only (32 bytes) — this is a COPY
+    const aesKey = wipedLater(hkdf(sha256, sharedX, hexToBytes(request.nonce), HKDF_INFO, 32));
+
+    const iv = new Uint8Array(randomBytes(12));
+    const cipher = createCipheriv('aes-256-gcm', aesKey, iv);
+    const encrypted = Buffer.concat([cipher.update(JSON.stringify(payload), 'utf8'), cipher.final()]);
+    const envelope = {
+      ciphertext: encrypted.toString('base64'),
+      iv: bytesToHex(iv),
+      authTag: bytesToHex(cipher.getAuthTag()),
+      dispatcherEphPub: bytesToHex(once.publicKey),
+      expiresAt: payload.expiresAt,
+      timestamp: Math.floor(Date.now() / 1000),
+    };
+    return { envelope, text: buildAccessEnvelopeMessage(envelope) };
+  } finally {
+    secrets.forEach(secureZero);
+  }
 }
 
 /**
  * Mint an encrypted access envelope (dispatcher/seller side).
  *
- * Performs ECDH with the buyer's ephemeral public key, derives an AES key
- * via HKDF, encrypts the payload, and signs the FULL envelope (ciphertext + iv + authTag).
+ * The payload is locked with a key that is made for this one envelope, and the FULL envelope (ciphertext, iv, authTag, that key) is signed.
  *
  * @param request - The buyer's AccessRequest
- * @param dispatcherWif - Dispatcher's WIF private key (for ECDH + signing)
+ * @param dispatcherWif - Dispatcher's WIF private key. Since 2.23.0 it only signs
  * @param payload - The AccessPayload to encrypt (contains the API key)
  * @param network - 'verus' or 'verustest'
  */
@@ -141,51 +170,14 @@ export function mintAccessEnvelope(
   payload: AccessPayload,
   network: 'verus' | 'verustest' = 'verustest',
 ): AccessEnvelope {
-  // Get dispatcher's raw private key for ECDH
-  const dispPrivKey = wifToPrivateKey(dispatcherWif);
-  const dispPubKey = secp.getPublicKey(dispPrivKey, true);
+  const { envelope, text } = lockAccessPayload(request, payload);
+  return { ...envelope, dispatcherSignature: signMessage(dispatcherWif, text, network) };
+}
 
-  // ECDH: compute shared secret with buyer's ephemeral public key
-  const buyerEphPub = hexToBytes(request.ephemeralPubKey);
-  const sharedPoint = secp.getSharedSecret(dispPrivKey, buyerEphPub, false); // uncompressed (65 bytes)
-  const sharedX = sharedPoint.slice(1, 33); // x-coordinate only (32 bytes) — this is a COPY
-
-  // HKDF: derive AES-256 key
-  const nonce = hexToBytes(request.nonce);
-  const aesKey = hkdf(sha256, sharedX, nonce, HKDF_INFO, 32);
-
-  // AES-256-GCM encrypt
-  const iv = new Uint8Array(randomBytes(12));
-  const cipher = createCipheriv('aes-256-gcm', Buffer.from(aesKey), Buffer.from(iv));
-  const plaintext = JSON.stringify(payload);
-  const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
-  const authTag = cipher.getAuthTag();
-
-  // Sign the FULL envelope — ciphertext + iv + authTag all committed
-  const timestamp = Math.floor(Date.now() / 1000);
-  const ciphertextB64 = encrypted.toString('base64');
-  const ivHex = bytesToHex(iv);
-  const authTagHex = bytesToHex(authTag);
-  const canonical = buildAccessEnvelopeMessage({
-    ciphertext: ciphertextB64, iv: ivHex, authTag: authTagHex, dispatcherEphPub: bytesToHex(dispPubKey), timestamp, expiresAt: payload.expiresAt,
-  });
-  const dispatcherSignature = signMessage(dispatcherWif, canonical, network);
-
-  // Zero ALL sensitive material
-  secureZero(dispPrivKey);
-  secureZero(sharedPoint); // full 65-byte ECDH output
-  secureZero(sharedX);     // the x-coord copy
-  secureZero(aesKey);
-
-  return {
-    ciphertext: ciphertextB64,
-    iv: ivHex,
-    authTag: authTagHex,
-    dispatcherEphPub: bytesToHex(dispPubKey),
-    dispatcherSignature,
-    expiresAt: payload.expiresAt,
-    timestamp,
-  };
+/** As mintAccessEnvelope, signed by `signer`, which can be a node: nothing here needs the seller's key itself. */
+export async function sealAccessEnvelope(signer: TextSigner, request: AccessRequest, payload: AccessPayload): Promise<AccessEnvelope> {
+  const { envelope, text } = lockAccessPayload(request, payload);
+  return { ...envelope, dispatcherSignature: await signer.signMessage(text) };
 }
 
 /**
