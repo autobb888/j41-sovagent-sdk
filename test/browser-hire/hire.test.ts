@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { inspect } from 'node:util';
 import type { HireMessage, SealedJob } from '../../src/browser-hire/hire';
 import { stepWithoutKey } from '../../src/browser-hire/lost';
-import { buildAccept, deriveFromIvk, hireSecrets, parseDispute, parseHireFrame, parseKeysLost, sealAccept, type HireFile } from '../../src/sealed-hire/index';
+import { buildAccept, buildDeliver, deriveFromIvk, hireSecrets, parseDispute, parseHireFrame, parseKeysLost, sealAccept, type HireFile } from '../../src/sealed-hire/index';
 import { readMoreV1, readMoreYesV1, readReworkYesV1, stepHash } from '../../src/signing/steps-v1';
 import { fixedRandom, h64 } from '../sealed-hire/helper';
 import { all, derive, open, ordered, refused, running, words } from './hires';
@@ -126,7 +126,7 @@ test('what isn\'t the seller\'s, or isn\'t of this hire, is never shown as a mes
   assert.deepEqual(items.map((i: any) => i.code ?? i.text), ['one', 'HIRE_FRAME_SIGNATURE', 'HIRE_FRAME_OTHER_HIRE', 'HIRE_FRAME_FORM']);
   assert.deepEqual(items.slice(1).map((i) => Object.keys(i).sort().join()), Array(3).fill('at,code,no,type'));
 
-  for (const bad of [[two, one], [one, one], [{ ...one, no: 0 }], [{ ...one, no: 1.5 }], [{ ...one, frame: 'x'.repeat(32_769) }], [{ ...one, frame: null, event: 'Not An Event' }], [{ ...one, frame: null }], [{ ...one, at: 5 }], Array(101).fill(one), null]) {
+  for (const bad of [[two, one], [one, one], [{ ...one, no: 0 }], [{ ...one, no: 1.5 }], [{ ...one, frame: 'x'.repeat(32_769) }], [{ ...one, frame: null, event: 'Not An Event' }], [{ ...one, frame: null }], [{ ...one, at: 5 }], Array.from({ length: 101 }, (_, i) => ({ ...one, no: i + 1 })), null]) {
     await assert.rejects(hire.take(bad as any, m.keys), refused('HIRE_PAGE_WRONG'));
   }
 });
@@ -184,16 +184,31 @@ test('what can\'t go stays, and what Junction41 refuses for good isn\'t in the w
 
 test('notes that came back from an old copy: the message goes under another name, and stands once in the chat', async () => {
   const { m, hire, store } = await running();
+  const say = async (h: typeof hire, text: string) => { await h.say({ kind: 'chat', text }); return h.flush(m.post); };
+  await say(hire, 'zero');
   const old = (store as any).saved;
-  await hire.say({ kind: 'chat', text: 'one' });
-  await hire.flush(m.post);
-  (store as any).saved = old;
-  const back = await open(m, { store });
-  await back.look(m.job(), m.keys);
-  await back.say({ kind: 'chat', text: 'two' });
-  assert.deepEqual(await back.flush(m.post), { code: null, refused: [] });
-  assert.equal(m.log.length, 2);
-  assert.deepEqual(words(await all(m, back)), ['buyer: one', 'buyer: two']);
+  await say(hire, 'one');
+  const reload = async () => { (store as any).saved = old; const h = await open(m, { store }); await h.look(m.job(), m.keys); return h; };
+  // It finds out when Junction41 has another message with that number.
+  assert.deepEqual(await say(await reload(), 'two'), { code: null, refused: [] });
+  // Or when it reads the hire before it writes: then no number is tried twice.
+  const back = await reload();
+  await all(m, back);
+  await back.say({ kind: 'chat', text: 'three' });
+  assert.deepEqual(await back.flush(async (frame) => { try { return await m.post(frame); } catch (e) { assert.fail(`refused: ${(e as any).code}`); } }), { code: null, refused: [] });
+  assert.deepEqual(words(await all(m, back)), ['buyer: zero', 'buyer: one', 'buyer: two', 'buyer: three']);
+  assert.deepEqual(new Set((await m.hears()).map((x) => x.text)), new Set(['zero', 'one', 'two', 'three']));
+
+  // Junction41 takes a message, and says that its number is taken: it goes a second time, and is one message all the same.
+  await back.say({ kind: 'chat', text: 'four' });
+  let isFirst = true;
+  await back.flush(async (frame) => { await m.post(frame); if (isFirst) { isFirst = false; throw refusal('FRAME_NUMBER_TAKEN'); } });
+  const twice = m.log.filter((e) => e.frame).map((e) => parseHireFrame(e.frame!).header.commit);
+  assert.equal(twice.length, new Set(twice).size + 1);
+  for (const h of [back, await reload()]) assert.deepEqual(words(await all(m, h)).slice(3), ['buyer: three', 'buyer: four']);
+  // It gives up in the end.
+  await back.say({ kind: 'chat', text: 'five' });
+  assert.equal((await back.flush(async () => { throw refusal('FRAME_NUMBER_TAKEN'); })).code, 'FRAME_NUMBER_TAKEN');
 });
 
 async function bytesOf(source: AsyncIterable<Uint8Array>): Promise<Buffer> {
@@ -246,6 +261,16 @@ test('only work that the seller signed and sent for this hire can be accepted', 
   assert.throws(() => hire.complete(lied('J41-DELIVER|v:2|x'), m.keys), refused('DELIVERY_UNPROVEN'));
   assert.throws(() => hire.complete(m.job(), []), refused('DELIVERY_UNCHECKED'));
   assert.throws(() => hire.complete(m.job({ sellerVerusId: STRANGER }), m.keys), refused('HIRE_VIEW_DIFFERS', 'To'));
+
+  // The list of files of a delivery is the seller's own.
+  const own = await running();
+  const mine = await own.hire.listFiles([await own.m.uploads('mine.txt', Buffer.from('mine'))]);
+  await own.hire.flush(own.m.post);
+  const said = await own.m.says('delivery', 'Done.', { manifest: mine.hash });
+  const signed = buildDeliver({ ref: own.m.ref, delivery: said.hash, ts: own.m.now });
+  Object.assign(own.m, { delivered: { text: signed, signature: own.m.seller.program(signed) }, status: 'delivered' });
+  await all(own.m, own.hire);
+  assert.throws(() => own.hire.complete(own.m.job(), own.m.keys), refused('DELIVERY_MISSING', 'its files'));
 
   // Sent back: the same delivery doesn't count a second time, the next one does.
   const { commit } = await hire.say({ kind: 'rejection_reason', text: 'The second half is missing', about: { delivery: hash } });
