@@ -2,56 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inspect } from 'node:util';
-import { openBuyerHire, type BuyerHire, type HireMessage, type OpenHire, type SealedJob } from '../../src/browser-hire/hire';
+import type { HireMessage, SealedJob } from '../../src/browser-hire/hire';
 import { stepWithoutKey } from '../../src/browser-hire/lost';
-import { makeOrder } from '../../src/browser-hire/order';
-import { readSeller } from '../../src/browser-hire/seller';
-import { buildAccept, deriveFromIvk, hireSecrets, parseDispute, parseHireFrame, parseKeysLost, sealAccept, type FrameStore, type HireFile } from '../../src/sealed-hire/index';
+import { buildAccept, deriveFromIvk, hireSecrets, parseDispute, parseHireFrame, parseKeysLost, sealAccept, type HireFile } from '../../src/sealed-hire/index';
 import { readMoreV1, readMoreYesV1, readReworkYesV1, stepHash } from '../../src/signing/steps-v1';
 import { fixedRandom, h64 } from '../sealed-hire/helper';
-import { Market, memoryLock, memoryStore, refusal, STRANGER } from './market';
+import { all, derive, open, ordered, refused, running, words } from './hires';
+import { Market, memoryLock, refusal, STRANGER } from './market';
 import { NOW, person } from './people';
-
-const refused = (code: string, field?: string) => (e: any) => {
-  assert.equal(e?.code, code, String(e?.stack ?? e));
-  if (field !== undefined) assert.equal(e.field, field);
-  assert.match(e.message, /^[A-Z][^]*\.$/);
-  return true;
-};
-const ivk = fixedRandom('Bea\'s wallet')(32);
-const derive = deriveFromIvk(ivk);
-
-/** Ordered with the phone. */
-async function ordered({ isOwned = false, signedSteps = true, text = 'Translate this page.' } = {}): Promise<Market> {
-  const m = await new Market().open();
-  Object.assign(m, { isOwned, signedSteps });
-  const from = readSeller({ network: 'verustest', seller: m.seller.id, service: 'Translation', binding: m.binding(), keys: m.seller.keys, order: m.order(), seen: null, isMarked: true, now: NOW });
-  m.take((await makeOrder({ derive, keyNumber: 11, buyer: m.buyer.id, from, text, sovguardToBuyer: null, sovguardToSeller: null, now: NOW })).body);
-  return m;
-}
-const open = (m: Market, part: Partial<OpenHire> = {}) =>
-  openBuyerHire({ network: 'verustest', derive, job: m.job(), store: memoryStore(), lock: memoryLock(), now: () => m.now, ...part });
-/** All pages of the log. */
-async function all(m: Market, hire: BuyerHire) {
-  const items = [];
-  for (let at = 0; ;) {
-    const page = m.page(at);
-    if (!page.length) return items;
-    items.push(...await hire.take(page, m.keys));
-    at = page.at(-1)!.no;
-  }
-}
-/** A hire that is paid, and open in one browser. */
-async function running(o: Parameters<typeof ordered>[0] = {}): Promise<{ m: Market; hire: BuyerHire; store: FrameStore }> {
-  const m = await ordered(o);
-  await m.taken();
-  m.paid();
-  const store = memoryStore();
-  const hire = await open(m, { store });
-  await hire.look(m.job(), m.keys);
-  return { m, hire, store };
-}
-const words = (items: any[]) => items.filter((i) => i.type === 'message').map((i) => `${i.by}: ${i.text}`);
 
 test('the order opens again with nothing but the key, and with no other', async () => {
   const m = await ordered();
@@ -72,6 +30,11 @@ const shown = `${inspect(hire, { depth: 20, showHidden: true, maxStringLength: n
   const swapped = m.job();
   swapped.sealed!.order = other.job().sealed!.order;
   await assert.rejects(open(m, { job: swapped }), (e: any) => /_CHANGED$/.test(e.code));
+  for (const part of ['wrap', 'buyerJobKey', 'buyerSigKey'] as const) {
+    const mixed = m.job();
+    mixed.sealed!.order![part] = other.job().sealed!.order![part];
+    await assert.rejects(open(m, { job: mixed }), (e: any) => /_CHANGED$/.test(e.code), part);
+  }
   const gone = m.job();
   gone.sealed!.order = null;
   assert.equal((await open(m, { job: gone })).order, null, 'the texts were removed');
@@ -189,24 +152,6 @@ test('two tabs share their notes: no number is used twice, and a message goes on
   assert.equal(new Set(m.log.map((e) => parseHireFrame(e.frame!).header.device)).size, 1);
   assert.ok(heard.every((x) => x.missing === 0 && !x.broken));
   assert.equal((await all(m, hire)).length, 20);
-});
-
-test('40 browsers in one hire: each opens it, writes in it, and the seller hears all of them', async () => {
-  const { m } = await running();
-  for (let i = 0; i < 40; i++) {
-    const b = await open(m);
-    await b.look(m.job(), m.keys);
-    assert.equal((await all(m, b)).length, i * 2);
-    await b.say({ kind: 'chat', text: `browser ${i}` });
-    assert.deepEqual(await b.flush(m.post), { code: null, refused: [] });
-    assert.deepEqual((await m.hears()).map((x) => [x.text, x.missing, x.broken, x.oldCopy]), [[`browser ${i}`, 0, false, false]]);
-    await m.says('chat', `answer ${i}`);
-  }
-  const last = await open(m);
-  await last.look(m.job(), m.keys);
-  const items = await all(m, last);
-  assert.deepEqual(words(items), Array.from({ length: 40 }, (_, i) => [`buyer: browser ${i}`, `seller: answer ${i}`]).flat());
-  assert.ok(items.every((i: any) => i.code === null));
 });
 
 test('what can\'t go stays, and what Junction41 refuses for good isn\'t in the way', async () => {

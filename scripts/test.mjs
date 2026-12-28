@@ -18,7 +18,7 @@ if (gone.length) {
   process.exit(2);
 }
 const inFolder = (folder) => fs.readdirSync(folder).filter((f) => /\.test\.(ts|mjs)$/.test(f)).map((f) => path.join(folder, f));
-const files = named.length ? named : [...inFolder('test'), ...inFolder('test/sealed-hire')];
+const files = named.length ? named : [...inFolder('test'), ...inFolder('test/sealed-hire'), ...inFolder('test/browser-hire')];
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'j41-test-home-'));
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(J41_|XDG_|npm_)/i.test(name)));

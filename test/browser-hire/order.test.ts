@@ -7,18 +7,11 @@ import { checkOrderRequest, checkStepRequest, makeOrder } from '../../src/browse
 import { readSeller } from '../../src/browser-hire/seller';
 import { deriveFromIvk, listingTermsHash, parseHireLine, personKeyNumber } from '../../src/sealed-hire/index';
 import { fixedRandom, h64 } from '../sealed-hire/helper';
+import { refused } from './hires';
 import { Market, STRANGER } from './market';
 import { NOW, person } from './people';
 
 const vectors = JSON.parse(readFileSync(path.join(__dirname, 'wallet-requests.json'), 'utf8'));
-export const refused = (code: string, field?: string) => (e: any) => {
-  assert.equal(e?.name, 'BuyerHireError', String(e?.stack ?? e));
-  assert.equal(e.code, code);
-  if (field !== undefined) assert.equal(e.field, field);
-  assert.match(e.message, /^[A-Z][^]*\.$/);
-  return true;
-};
-
 let m: Market;
 before(async () => { m = await new Market().open(); });
 const read = (part: Partial<Parameters<typeof readSeller>[0]> = {}) =>
@@ -56,6 +49,8 @@ test('a seller without a good key can\'t be hired, and there is never an order t
 test('a listing with another text, another name or no price isn\'t ordered, and money goes to nobody else', () => {
   assert.throws(() => read({ order: m.order({ termsHash: h64('ab') }) }), refused('SELLER_LISTING'));
   assert.throws(() => read({ order: m.order({ service: 'Other' }) }), refused('SELLER_LISTING'));
+  const other = { ...m.entry, name: 'Other' };
+  assert.throws(() => read({ order: m.order({ service: 'Other', value: JSON.stringify(other), termsHash: listingTermsHash(other) }) }), refused('SELLER_LISTING'), 'another listing of theirs, whole and right');
   assert.throws(() => read({ order: m.order({ seller: m.owner.id }) }), refused('SELLER_LISTING'));
   assert.throws(() => read({ order: m.order({ form: 'none', termsHash: null, value: null }) }), refused('SELLER_LISTING'));
   assert.throws(() => read({ order: m.order({ currency: 'USDT' }) }), refused('SELLER_LISTING'));
@@ -64,7 +59,20 @@ test('a listing with another text, another name or no price isn\'t ordered, and 
   assert.throws(() => read({ order: m.order({ payTo: STRANGER }) }), refused('PAY_NOBODY'));
   assert.throws(() => read({ order: m.order({ payTo: STRANGER, runBy: { owner: m.owner.id } }) }), refused('PAY_NOBODY'));
   assert.throws(() => read({ order: m.order({ payTo: m.seller.id, runBy: { owner: m.owner.id } }) }), refused('PAY_NOBODY'));
-  assert.throws(() => read({ order: m.order({ payTo: m.seller.address }), keys: { ...m.seller.keys, minimumSignatures: 2, primaryAddresses: [m.seller.address, m.owner.address] } }), (e: any) => ['PAY_NOBODY', 'SELLER_NOT_NOW'].includes(e.code));
+  assert.throws(() => read({ order: m.order({ runBy: { owner: m.seller.id } }) }), refused('PAY_NOBODY'), 'an owner who is the seller');
+
+  // A seller who signs with two keys: one key alone isn't where their money goes.
+  const both = { ...m.seller.keys, minimumSignatures: 2, primaryAddresses: [m.seller.address, m.owner.address] };
+  const signed = (text: string) => {
+    const [a, b] = [m.seller, m.owner].map((who) => Buffer.from(who.phone(text, m.seller.id), 'base64'));
+    assert.equal(a[6], 1);
+    return Buffer.concat([a.subarray(0, 6), Buffer.of(2), a.subarray(7), b.subarray(7)]).toString('base64');
+  };
+  const { binding, fresh, ...rest } = m.binding();
+  const byBoth = { ...rest, binding, fresh, bindingSig: signed(binding), freshSig: signed(fresh) };
+  assert.equal(read({ keys: both, binding: byBoth }).payTo, m.seller.id);
+  assert.throws(() => read({ keys: both, binding: m.binding() }), refused('SELLER_NOT_NOW', 'bad_signature'));
+  assert.throws(() => read({ keys: both, binding: byBoth, order: m.order({ payTo: m.seller.address }) }), refused('PAY_NOBODY'));
 });
 
 const derive = deriveFromIvk(fixedRandom('ivk')(32));
