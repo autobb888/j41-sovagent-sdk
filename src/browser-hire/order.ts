@@ -7,13 +7,14 @@ import { satsOf } from '../hires/view.js';
 import { bad, hireAmount, type HireSovguard } from '../sealed-hire/format/fields.js';
 import { buildHireLine, jobRef, parseHireLine } from '../sealed-hire/format/lines.js';
 import type { HireParts } from '../sealed-hire/format/packet.js';
-import { personKeyNumber, personKeyPlace } from '../sealed-hire/format/person-key.js';
+import { PERSON_KEY, personKeyNumber, personKeyPlace } from '../sealed-hire/format/person-key.js';
 import type { RandomBytes } from '../sealed-hire/given.js';
 import { sealHirePacket } from '../sealed-hire/packet.js';
 import { hireSecrets, type Derive } from '../sealed-hire/person-key.js';
 import type { NetworkName } from '../identity/signature-check.js';
 import { hireFee } from '../signing/hire-v1.js';
 import { KEYS_MAX_AGE } from '../signing/identity-signed.js';
+import { phoneLinesOfOrder, phoneLinesOfStep } from '../signing/phone-lines.js';
 import { BuyerHireError } from './errors.js';
 import type { Seller } from './seller.js';
 import { readWalletRequest } from './wallet-request.js';
@@ -51,27 +52,31 @@ export async function makeOrder(p: {
   return { ref: jobRef(line), line, body: { v: 2, line, ...send } };
 }
 
-/** The wallet signs each line that it shows. None of them may be a step or an order of its own. */
-const isStep = (line: string): boolean => /J41-[A-Z0-9-]+\||[\u0000-\u001f\u007f]/i.test(line);
+/** The time that a text of a hire says it was made at. */
+const timeOf = (text: string): number => Number(/\|Ts:(\d+)(?:\||$)/.exec(text)?.[1]);
 
-function checkRequest(deeplink: string, text: string, { network, person }: { network: NetworkName; person: string }): { lines: string[] } {
+/**
+ * The wallet signs each line that it shows, on its own, so they have to be `lines` and no other: with a free one, whoever makes the request would hold
+ * the person's signature under it. `all` is for tests.
+ */
+export function checkRequest(deeplink: string, text: string, lines: string[], { network, person, all }: { network: NetworkName; person: string; all?: typeof PERSON_KEY }): { lines: string[] } {
   const wrong = (field: string) => new BuyerHireError('SIGN_REQUEST_WRONG', field);
   let is;
   try { is = readWalletRequest(deeplink); } catch { throw wrong('request'); }
   if (is.network !== network) throw wrong('network');
-  if (is.signer !== personKeyPlace(network, 0).hangsOn) throw wrong('signer');
+  if (is.signer !== personKeyPlace(network, personKeyNumber(timeOf(text)), all).hangsOn) throw wrong('signer');
   if (is.person !== person) throw wrong('person');
   const [one, other] = is.toSign;
   if (!one || other || is.keys.length) throw wrong('request');
   if (one.texts.length !== 1 || one.texts[0] !== text) throw wrong('text');
-  if (one.lines.some(isStep)) throw wrong('lines');
-  return { lines: one.lines };
+  if (one.lines.length !== lines.length || one.lines.some((l, i) => l !== lines[i])) throw wrong('lines');
+  return { lines };
 }
 
 /**
  * Whether the request in this link asks the buyer to sign this order's line, and nothing else. Throws where it doesn't. `lines` is what the phone
- * shows above it.
+ * shows beside it: what phoneLinesOfOrder makes of the line.
  */
-export const checkOrderRequest = (deeplink: string, line: string, network: NetworkName): { lines: string[] } => checkRequest(deeplink, line, { network, person: parseHireLine(line).from });
-/** The same for the text of a later step. */
-export const checkStepRequest = (deeplink: string, text: string, person: string, network: NetworkName): { lines: string[] } => checkRequest(deeplink, text, { network, person });
+export const checkOrderRequest = (deeplink: string, line: string, network: NetworkName): { lines: string[] } => checkRequest(deeplink, line, phoneLinesOfOrder(line), { network, person: parseHireLine(line).from });
+/** The same for the text of a later step. `line` is the order of the hire. */
+export const checkStepRequest = (deeplink: string, text: string, line: string, network: NetworkName): { lines: string[] } => checkRequest(deeplink, text, phoneLinesOfStep(text, line), { network, person: parseHireLine(line).from });

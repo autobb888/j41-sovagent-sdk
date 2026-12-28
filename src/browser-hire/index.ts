@@ -16,6 +16,7 @@ export { deriveFromIvk, deriveWith, type Derive } from '../sealed-hire/person-ke
 export { askForKey, checkKeyRequest, openKeyAnswer, type AskedKey } from './person.js';
 export { readSeller, type KeysAnswer, type Seller, type SovguardOfSeller } from './seller.js';
 export { checkOrderRequest, checkStepRequest, makeOrder, type OrderBody } from './order.js';
+export { phoneLinesOfOrder, phoneLinesOfStep } from '../signing/phone-lines.js';
 export {
   BuyerHire, openBuyerHire, type AskLists, type AskShown, type Delivery, type HireItem, type HireMessage, type HireStep, type HireUnread, type Keys, type Lock, type LogEntry, type OpenHire, type PhoneStep, type SealedJob, type ToPay,
 } from './hire.js';

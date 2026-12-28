@@ -1,8 +1,9 @@
-// node make-wallet-requests.cjs <folder of verus-typescript-primitives> > wallet-requests.json
+// npx tsc && node make-wallet-requests.cjs <folder of verus-typescript-primitives> > wallet-requests.json
 // Requests for a wallet as Junction41's server makes them, written by Verus' own library (d5e3068, the one of Verus Mobile 1.1.1), so that
 // the reader of src/browser-hire is held to that and not to itself. The signatures in them are 65 bytes of nothing: the wallet checks them.
 const path = require('node:path');
 const P = require(path.resolve(process.argv[2]));
+const { buildCompleteMessage, buildHireLine, jobRef, phoneLinesOfOrder, phoneLinesOfStep } = require('../../dist/index.js');
 
 const SIGNER = { verustest: 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW', verus: 'iF5msyTRyby76q3cAjnYELD3n3FzXFRdCR' };
 const CHAIN = { verustest: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', verus: 'i5w5MuNik5NtLcYmNzcvaoixooEebB6MGV' };
@@ -40,12 +41,20 @@ function request(details, { network = 'verustest', signer, isSigned = true, uri 
   return r.toWalletDeeplinkUri();
 }
 
-const LINE = `J41-JOB|v:3|From:${PERSON}|${'a line of about nine hundred characters '.repeat(22)}`;
-const LINES = ['Junction41: hire this sovagent', 'You pay 3.5 VRSCTEST'];
+const hash = (two) => two.repeat(32);
+const orderOf = (o = {}) => buildHireLine({
+  from: PERSON, to: 'iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR', service: 'Translation', form: 'entry', termsHash: hash('a1'), hireNonce: hash('5a'), descCommit: hash('a2'), packetHash: hash('a3'), buyerSigKeyHash: hash('a4'), buyerJobKeyId: hash('a5'), wrapHash: hash('a6'),
+  amount: '3.5', fee: '0.175', currency: 'VRSCTEST', payment: 'prepay', payTo: 'iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR', sovguardToBuyer: null, sovguardToSeller: null, deadline: null, ts: 1798459200, ...o,
+});
+const LINE = orderOf();
+const LINES = phoneLinesOfOrder(LINE);
+const CHEAPER = LINES.map((l) => l.replace('3.5', '0.35'));
+const STEP = buildCompleteMessage(jobRef(LINE), 1798459800);
+const STEP_LINES = phoneLinesOfStep(STEP, LINE);
 const keyRequest = (o = {}) => request([signIn(o.person ?? PERSON), key(o.network ?? 'verustest', o)], o);
 process.stdout.write(`${JSON.stringify({
   about: 'Made by make-wallet-requests.cjs with verus-typescript-primitives d5e3068.',
-  person: PERSON, request: REQUEST, address: ADDRESS, number: 11, line: LINE, lines: LINES,
+  person: PERSON, request: REQUEST, address: ADDRESS, number: 11, line: LINE, lines: LINES, step: STEP, stepLines: STEP_LINES,
   key: {
     good: keyRequest(), mainnet: keyRequest({ network: 'verus' }), numberOfLater: keyRequest({ number: 300 }), withoutSecondId: keyRequest({ inner: null }),
     signer: keyRequest({ signer: OTHER }), unsigned: keyRequest({ isSigned: false }), address: keyRequest({ address: '0c'.repeat(43) }), number: keyRequest({ number: 10 }),
@@ -54,9 +63,11 @@ process.stdout.write(`${JSON.stringify({
     noSignIn: request([key('verustest')]), twoKeys: request([signIn(PERSON), key('verustest'), key('verustest', { number: 10 })]), alsoToSign: request([signIn(PERSON), key('verustest'), sign([LINE], [])]),
   },
   sign: {
-    good: request([signIn(PERSON), sign([LINE], LINES)]), noLines: request([signIn(PERSON), sign([LINE], [])]), noAnswerTo: request([signIn(PERSON), sign([LINE], LINES)], { uri: false }), mainnet: request([signIn(PERSON), sign([LINE], LINES)], { network: 'verus' }),
+    good: request([signIn(PERSON), sign([LINE], LINES)]), noAnswerTo: request([signIn(PERSON), sign([LINE], LINES)], { uri: false }), mainnet: request([signIn(PERSON), sign([LINE], LINES)], { network: 'verus' }),
     otherText: request([signIn(PERSON), sign([`${LINE} `], LINES)]), twoTexts: request([signIn(PERSON), sign([LINE, 'and this'], LINES)]), noText: request([signIn(PERSON), sign([], LINES)]),
     stepAsLine: request([signIn(PERSON), sign([LINE], ['Hire this sovagent', 'J41-COMPLETE|Job:x|Ts:1|I have received the work.'])]), notToSign: request([signIn(PERSON), sign([LINE], LINES, P.DataPacketRequestDetails.FLAG_FOR_TRANSMITTAL_TO_USER)]),
+    noLines: request([signIn(PERSON), sign([LINE], [])]), otherPrice: request([signIn(PERSON), sign([LINE], CHEAPER)]), oneMore: request([signIn(PERSON), sign([LINE], [...LINES, 'I owe them 100 VRSCTEST.'])]), oneLess: request([signIn(PERSON), sign([LINE], LINES.slice(0, -1))]),
+    turned: request([signIn(PERSON), sign([LINE], [...LINES].reverse())]), step: request([signIn(PERSON), sign([STEP], STEP_LINES)]), stepWithLinesOfOrder: request([signIn(PERSON), sign([STEP], LINES)]),
     person: request([signIn(OTHER), sign([LINE], LINES)]), noSignIn: request([sign([LINE], LINES)]), twice: request([signIn(PERSON), sign([LINE], LINES), sign(['and this'], [])]), withKey: request([signIn(PERSON), sign([LINE], LINES), key('verustest')]),
     unsigned: request([signIn(PERSON), sign([LINE], LINES)], { isSigned: false }), signer: request([signIn(PERSON), sign([LINE], LINES)], { signer: OTHER }),
   },

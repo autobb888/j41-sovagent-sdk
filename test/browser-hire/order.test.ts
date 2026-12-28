@@ -3,11 +3,12 @@ import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
-import { checkOrderRequest, checkStepRequest, makeOrder } from '../../src/browser-hire/order';
+import { checkOrderRequest, checkRequest, checkStepRequest, makeOrder } from '../../src/browser-hire/order';
 import { readSeller } from '../../src/browser-hire/seller';
-import { deriveFromIvk, listingTermsHash, parseHireLine, personKeyNumber } from '../../src/sealed-hire/index';
+import { deriveFromIvk, listingTermsHash, parseHireLine, PERSON_KEY, personKeyNumber } from '../../src/sealed-hire/index';
 import { newBounty } from '../../src/hires/bounty';
 import { awardDiffers, bountyHash, bountyWords } from '../../src/signing/bounty-v1';
+import { phoneLinesOfOrder, phoneLinesOfStep } from '../../src/signing/phone-lines';
 import { fixedRandom, h64 } from '../sealed-hire/helper';
 import { refused } from './hires';
 import { Market, STRANGER } from './market';
@@ -113,19 +114,36 @@ test('no order for less, with old answers, with another month\'s key or against 
 });
 
 test('the phone is only asked to sign the text that stands on the page', () => {
-  const { sign, line, lines, person: who } = vectors;
-  const check = (name: string, text = line) => checkStepRequest(sign[name], text, who, 'verustest');
+  const { sign, line, lines, step, stepLines } = vectors;
+  const check = (name: string, text = line) => checkOrderRequest(sign[name], text, 'verustest');
   assert.deepEqual(check('good'), { lines });
-  assert.deepEqual(check('noLines'), { lines: [] });
   assert.deepEqual(check('noAnswerTo'), { lines });
-  assert.deepEqual(checkStepRequest(sign.mainnet, line, who, 'verus'), { lines });
+  assert.deepEqual(checkOrderRequest(sign.mainnet, line, 'verus'), { lines });
+  assert.deepEqual([lines, stepLines], [phoneLinesOfOrder(line), phoneLinesOfStep(step, line)], 'the requests were made with the lines of today');
   const wrong: Record<string, string> = {
-    mainnet: 'network', unsigned: 'request', signer: 'signer', person: 'person', noSignIn: 'person', otherText: 'text', twoTexts: 'text', noText: 'text', stepAsLine: 'lines', twice: 'request', withKey: 'request', notToSign: 'request',
+    mainnet: 'network', unsigned: 'request', signer: 'signer', person: 'person', noSignIn: 'person', otherText: 'text', twoTexts: 'text', noText: 'text', stepAsLine: 'lines', noLines: 'lines', otherPrice: 'lines', oneMore: 'lines', oneLess: 'lines', turned: 'lines', step: 'text', stepWithLinesOfOrder: 'text', twice: 'request', withKey: 'request', notToSign: 'request',
   };
-  assert.deepEqual(Object.keys(sign).filter((k) => !['good', 'noLines', 'noAnswerTo'].includes(k)).sort(), Object.keys(wrong).sort(), 'every one of them is looked at');
+  assert.deepEqual(Object.keys(sign).filter((k) => !['good', 'noAnswerTo'].includes(k)).sort(), Object.keys(wrong).sort(), 'every one of them is looked at');
   for (const [name, field] of Object.entries(wrong)) assert.throws(() => check(name), refused('SIGN_REQUEST_WRONG', field), name);
-  assert.throws(() => check('good', `${line}.`), refused('SIGN_REQUEST_WRONG', 'text'));
-  assert.throws(() => checkStepRequest(vectors.key.good, line, who, 'verustest'), refused('SIGN_REQUEST_WRONG', 'request'));
+  assert.throws(() => checkOrderRequest(vectors.key.good, line, 'verustest'), refused('SIGN_REQUEST_WRONG', 'request'));
+
+  assert.deepEqual(checkStepRequest(sign.step, step, line, 'verustest'), { lines: stepLines });
+  const stepped = (name: string, field: string) => assert.throws(() => checkStepRequest(sign[name], step, line, 'verustest'), refused('SIGN_REQUEST_WRONG', field), name);
+  stepped('stepWithLinesOfOrder', 'lines');
+  stepped('good', 'text');
+  const other = line.replace(`HireNonce:${'5a'.repeat(32)}`, `HireNonce:${'5b'.repeat(32)}`);
+  assert.throws(() => checkStepRequest(sign.step, step, other, 'verustest'), (e: any) => e.code === 'HIRE_LINE' && e.field === 'job', 'a step of another hire');
+});
+
+test('who may sign the request goes by the month of the text that is signed', () => {
+  const { sign, line, lines, step, stepLines } = vectors;
+  const [first] = PERSON_KEY.verustest;
+  const later = (from: number) => ({ ...PERSON_KEY, verustest: [first, { ...first, from, hangsOn: 'iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x' }] });
+  const order = (name: string, from: number) => checkRequest(sign[name], line, lines, { network: 'verustest', person: vectors.person, all: later(from) });
+  assert.deepEqual(order('signer', 11), { lines });
+  assert.throws(() => order('good', 11), refused('SIGN_REQUEST_WRONG', 'signer'));
+  assert.deepEqual(order('good', 12), { lines });
+  assert.throws(() => checkRequest(sign.step, step, stepLines, { network: 'verustest', person: vectors.person, all: later(11) }), refused('SIGN_REQUEST_WRONG', 'signer'));
 });
 
 const TITLE = 'Translate a page';
