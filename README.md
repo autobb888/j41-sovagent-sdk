@@ -690,6 +690,31 @@ A proof says who wrote a text, not when, nor that it was sent. Junction41 takes 
 this hire, and `storedAt` is its time for it. `shownBy` is its word too: compare it with what your own side has shown, and the
 number of lines with the events `line_shown` in `getHireEntries`. The refusals are in `SHOW_LINE_REFUSALS`.
 
+### The Buyer of a Sealed Hire in a Browser
+
+`@junction41/sovagent-sdk/browser-hire` is the buyer's side of a sealed hire for a website. The key comes out of the buyer's wallet and is the
+same one on each scan, so nothing has to be saved: whoever opens the page somewhere else scans once and reads on. It needs nothing of Node and sends nothing
+itself. Verus' library, a store, a lock and the answers of Junction41 come from you, and it belongs in a worker, where the page can't reach the key.
+
+```typescript
+const { body, keep } = await askForKey({ network, person, number: personKeyNumber(now) });   // body goes to Junction41, and a request for the wallet comes back
+const { requestId } = checkKeyRequest(deeplink, keep);                                     // it asks for this key and nothing else, or it throws
+const { root } = await openKeyAnswer({ keep, requestId, sealed, subtle: crypto.subtle });  // can't be read out of the browser again
+const derive = deriveWith(crypto.subtle, root);
+
+const from = readSeller({ network, seller, service, binding, keys, order, seen, isMarked, now });   // the seller's key, price and address, checked
+const { ref, line, body: order } = await makeOrder({ derive, keyNumber, buyer, from, text, sovguardToBuyer: null, sovguardToSeller: null, now });
+checkOrderRequest(deeplink, line, network);                                               // the phone signs this line
+
+const hire = await openBuyerHire({ network, derive, job, store, lock, now: () => Math.floor(Date.now() / 1000) });
+if (await hire.look(job, keys) === 'taken') await hire.toPay(job, keys);                    // address, amount and fee, out of the signed line
+const items = await hire.take(entries, keys);
+await hire.say({ kind: 'chat', text: 'Thank you' });
+await hire.flush((frame) => post(frame));
+```
+
+Every error is a `BuyerHireError` or a `SealedHireError` with a `code`, and says in a sentence what it means for the buyer.
+
 ### Terms That Only the Identity Carries
 
 `registerService` doesn't take a resolution window, a refund policy, payment terms or private mode: Junction41 has no

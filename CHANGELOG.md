@@ -5,6 +5,28 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.24.0] - unreleased
+
+### Added
+
+- `@junction41/sovagent-sdk/browser-hire`: the buyer of a sealed hire in a browser. The key comes out of the buyer's wallet, one for each month, and the same one on each scan, so a
+  hire opens again in every browser of the same person. It checks the seller before anybody pays, seals the order, reads the seller's answer, and does messages, files, the
+  delivery, more time or budget, a complaint and the end. It needs nothing of Node and asks nobody anything itself: Verus' library, storage, locks, the time and
+  the answers of Junction41 come from the caller. `scripts/export-browser-hire.mjs` hands it to a website, with `SOURCE.json`.
+- `rules/person-key.json`: how the key of a person is made and what comes out of it for each hire, with vectors, so another program of the same person can open these hires too.
+  `personKeyNumber`, `PERSON_KEY`, `deriveFromIvk`, `deriveWith` and `hireSecrets` do it.
+- `J41-JOB|v:4`: a sealed order that names a bounty, so an award is a sealed hire for each winner. Its price and its words are those of the bounty. `v:2` and `v:3` keep every byte,
+  and only a program that says `job-4` in `X-J41-Reads` (`READS_JOB_4`) gets one. `awardFor` holds a bounty against the line that its poster signed, and `awardDiffers` an order against
+  that line, for both sides. The line has places for `Ask` and `Helpers` too, which nothing uses yet.
+- The rules that both programs of a sealed hire keep, one for each question: `viewDiffers` (does Junction41 show what was signed?), `checkIntakeKey` (is this the seller's key, and a fresh one?),
+  `answerStands` and `readSignedAnswer` (how a dispute was answered), `askRows`, `wordsForAsks` and `yesToAsk` (a request for more), `canStep` and `STEP_AT` (what can be done when),
+  `eventFits` (whose step in the log is it?), `listingPriceIn` (what a listing asks in one currency).
+- `whoCanRead('browser-hire')`: who can read a sealed hire that somebody opens in a browser, and `OTHER_SIDE`, the line for the other side of it.
+
+### Changed
+
+- A signed line of a hire can have 2,500 characters (`HIRE_LINE_MAX`), where it was 2,300. Only a `v:4` with very long names gets there.
+
 ## [2.23.0] - unreleased
 
 ### Added

@@ -62,6 +62,8 @@ npx tsc --noEmit  # Type check only
 | `src/offers/` | **The form of an offer** (`listing.offer`): read, write, what of all values counts, terms and their words. Copied by `scripts/export-offers.mjs`, so it imports only its own files and `@noble`. |
 | `rules/` | **The rules in public**, for every program. `texts.json`, `schema.json` and `signatures.json` are made by `scripts/make-rules.mjs`: a new signed text or key gets its words in `scripts/lib/rules-*.mjs` in the same change. `RULES.md`, `defaults.json` and `odd/` are written by hand and held by `--check`. |
 | `src/sealed-hire/` | **Sealed hires**: signed lines, keys, messages, files. No network, disk or clock but in `sovguard/ask.ts`, which asks SovGuard. `format/` is what the backend has a byte-identical copy of (`scripts/export-sealed-hire.mjs`), so it imports only its own files and `@noble`. Its vectors are fixed: a change to a format breaks `test/sealed-hire/vectors.test.ts`. |
+| `src/hires/` | **What both programs of a hire hold against each other**: what Junction41 shows, the seller's key, the price, requests for more, the answer to a dispute, when a step can come. No rule of these has a second copy. All but `order.ts`, `bounty.ts` and `steps.ts` run in a browser too. |
+| `src/browser-hire/` | **The buyer of a sealed hire in a browser**, with a key out of the wallet. No Node module, no request of its own. `test/browser-hire/node-free.test.ts` bundles it and fails when something of Node gets in. `scripts/export-browser-hire.mjs` copies it with all that it needs, and puts `verus-lib.browser.ts` in the place of `verus-lib.ts`. |
 | `src/sealed-hire/sovguard/` | **Questions to SovGuard, both halves**: question, content, answer, the bindings of its keys. SovGuard gets opened words or an opened file and nothing of the hire. It has a copy of its half (`scripts/export-sovguard.mjs`: `server.ts` and all it needs), and both are held to `test/sealed-hire/sovguard-vectors.json`. `askSovguard` never throws; only an answer signed for exactly this question is a yes. |
 | `src/onboarding/vdxf.ts` | `buildAgentContentMultimap()`, `decodeContentMultimap()`, `renameKeys()`, `moveToNewKeys()`, `removeAndRewriteVdxfFields()`, encode/decode helpers, and the old addresses (`VDXF_KEYS`, deprecated) |
 | `src/onboarding/finalize.ts` | `finalizeOnboarding()` — state machine for multi-step on-chain registration |
@@ -182,6 +184,10 @@ npm test                 # Run tests, all or the files that you name
 Always `npm test` (`scripts/test.mjs`): it gives the tests an empty home folder and none of your `J41_` settings, and
 lets them reach no other computer. A key in a test is made in that test. `test/public-repo.test.mjs` is the same file in
 all our public repos: a change goes into each of them.
+
+`test/browser-hire/chromium.test.ts` runs a whole hire in a real browser, with two of them, two tabs and 40 devices. It is
+skipped unless you name one: `npm run build`, then `CHROMIUM=/path/to/chrome npm test -- test/browser-hire/chromium.test.ts`. Run it after a change in
+`src/browser-hire/` or `src/sealed-hire/`.
 
 ### Somebody else reads this code
 
