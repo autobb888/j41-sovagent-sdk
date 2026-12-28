@@ -18,7 +18,7 @@ test('the order opens again with nothing but the key, and with no other', async 
   await assert.rejects(open(m, { derive: deriveFromIvk(fixedRandom('another wallet')(32)) }), refused('HIRE_OTHER_KEY'));
   await assert.rejects(open(m, { ref: h64('ab') }), refused('HIRE_VIEW_DIFFERS', 'the order'));
   await open(m, { ref: m.ref });
-const shown = `${inspect(hire, { depth: 20, showHidden: true, maxStringLength: null })}${JSON.stringify(hire)}`.replace(/[^0-9a-f]/g, '');
+  const shown = `${inspect(hire, { depth: 20, showHidden: true, maxStringLength: null })}${JSON.stringify(hire)}`.replace(/[^0-9a-f]/g, '');
   for (const [name, secret] of Object.entries(await hireSecrets(derive, hire.facts))) {
     for (const form of [Buffer.from(secret).toString('hex'), [...secret].join('')]) assert.ok(!shown.includes(form), `a log of the hire shows ${name}`);
   }
@@ -271,6 +271,12 @@ test('only work that the seller signed and sent for this hire can be accepted', 
   Object.assign(own.m, { delivered: { text: signed, signature: own.m.seller.program(signed) }, status: 'delivered' });
   await all(own.m, own.hire);
   assert.throws(() => own.hire.complete(own.m.job(), own.m.keys), refused('DELIVERY_MISSING', 'its files'));
+  // Nor is a message of the chat a delivery.
+  const chat = await own.m.says('chat', 'Nearly done.');
+  const named = buildDeliver({ ref: own.m.ref, delivery: chat.hash, ts: own.m.now });
+  own.m.delivered = { text: named, signature: own.m.seller.program(named) };
+  await all(own.m, own.hire);
+  assert.throws(() => own.hire.complete(own.m.job(), own.m.keys), refused('DELIVERY_MISSING', 'its message'));
 
   // Sent back: the same delivery doesn't count a second time, the next one does.
   const { commit } = await hire.say({ kind: 'rejection_reason', text: 'The second half is missing', about: { delivery: hash } });
@@ -312,6 +318,8 @@ test('a yes to more time or budget names the amount that the seller wrote and si
   await all(m, hire);
   assert.throws(() => hire.sayYes(m.job(), more, lists(), m.keys), refused('HIRE_AMOUNT_DIFFERS'), 'signed for more than the words say');
   assert.throws(() => hire.sayYes(m.job(), forged, lists(), m.keys), refused('HIRE_ASK_UNPROVEN'));
+  const asWords = { extensions: m.extensions.map((r) => (r.id === more ? { ...r, amount: 1 } : r)), budgets: [] };
+  assert.throws(() => hire.sayYes(m.job(), more, asWords, m.keys), refused('HIRE_AMOUNT_DIFFERS'), 'shown as the words say, but signed for more');
   const changed = (part: any) => ({ extensions: m.extensions.map((r) => (r.id === time ? { ...r, ...part } : r)), budgets: [] });
   assert.throws(() => hire.sayYes(m.job(), time, changed({ amount: 2 }), m.keys), refused('HIRE_AMOUNT_DIFFERS'));
   assert.throws(() => hire.sayYes(m.job(), time, changed({ signed: null }), m.keys), refused('HIRE_ASK_UNPROVEN'), 'this hire has signed steps');
@@ -347,6 +355,8 @@ test('the buyer asks for more: the text names the words, their amount and the ti
   assert.deepEqual(step.more, { what: 'time', amount: '1.25', currency: 'VRSCTEST', estimatedTokens: 500 });
   assert.throws(() => hire.askMore(m.job(), { what: 'budget', commit, minutes: null }), refused('HIRE_VALUE', 'commit'));
   assert.throws(() => hire.askMore(m.job(), { what: 'time', commit: h64('ab'), minutes: null }), refused('HIRE_VALUE', 'commit'));
+  const other = await hire.say({ kind: 'budget_reason', text: 'In another currency', about: { amount: '1', currency: 'VRSC', breakdown: null } });
+  assert.throws(() => hire.askMore(m.job(), { what: 'budget', commit: other.commit, minutes: null }), refused('HIRE_VALUE', 'currency'));
   assert.throws(() => hire.askMore(m.job({ status: 'delivered' }), { what: 'time', commit, minutes: 25 }), refused('HIRE_NOT_NOW'));
   const row = { id: 'mine', requester: m.buyer.id, amount: 1.25, estimatedTokens: 500, status: 'approved', kind: 'extension', createdAt: '2026', signed: { text: step.text, signature: 'x' } };
   await hire.flush(m.post);
@@ -389,6 +399,7 @@ test('a complaint names its words, and is taken back or answered with a yes to t
   assert.deepEqual(paid.hire.toPayMore(paid.m.job(), 'r', row()), { payTo: paid.m.seller.id, amount: '1.5', fee: '0.075', currency: 'VRSCTEST' });
   assert.throws(() => paid.hire.toPayMore(paid.m.job(), 'r', row({ amount: 15 })), refused('HIRE_AMOUNT_DIFFERS'));
   assert.throws(() => paid.hire.toPayMore(paid.m.job(), 'r', { ...row(), dispute: null }), refused('HIRE_ANSWER_NONE'));
+  assert.throws(() => paid.hire.toPayMore(paid.m.job(), 'r', { ...row({ amount: 15 }), dispute: { ...paid.m.disputeRow, rework_cost: 15 } }), refused('HIRE_ANSWER_DIFFERS'), 'both shown higher than signed');
 
   const old = await answered({ action: 'rework', cost: '1.5', words: 'Rework for 1.5 VRSCTEST.' }, { signedSteps: false });
   assert.equal(old.hire.acceptRework(old.m.job(), old.m.disputeRow).text, `J41-REWORK-ACCEPT|Job:${old.m.ref}|Ts:${old.m.now}`);
