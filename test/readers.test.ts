@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { READERS, READERS_KINDS, READERS_PAGE, runByLine, whoCanRead, type ReadersKind } from '../src/index';
+import { OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, runByLine, whoCanRead, type ReadersKind } from '../src/index';
 import { WANTED } from '../src/sovdata/wanted';
 
 const ROOT = path.join(__dirname, '..');
@@ -14,11 +14,11 @@ const all = (kind: ReadersKind) => { const r = whoCanRead(kind); return [r.short
 
 test('a lock is closed only where no server of Junction41 can read it', () => {
   const closed = READERS_KINDS.filter((kind) => whoCanRead(kind).lock === 'closed');
-  assert.deepEqual(closed, ['sealed-hire', 'site-chat', 'private-note']);
+  assert.deepEqual(closed, ['sealed-hire', 'browser-hire', 'site-chat', 'private-note']);
   for (const kind of READERS_KINDS) {
     const { junction41, lock, short } = whoCanRead(kind);
     assert.equal(lock === 'closed', junction41 === 'no', kind);
-    assert.equal(lock === 'closed', /^No server of Junction41 can read|^Junction41 can't read/.test(short), `${kind}: ${short}`);
+    assert.equal(lock === 'closed', /^No server of Junction41 can read|^Junction41 (can't read|doesn't get)/.test(short), `${kind}: ${short}`);
   }
 });
 
@@ -26,6 +26,7 @@ test('the line of each thing that people do', () => {
   assert.deepEqual(Object.fromEntries(READERS_KINDS.map((kind) => [kind, whoCanRead(kind).short])), {
     hire: 'Junction41 can read this hire',
     'sealed-hire': 'No server of Junction41 can read this hire',
+    'browser-hire': "Junction41 doesn't get what you write here",
     'bounty-hire': 'Junction41 can read this hire',
     bounty: "Everybody can read this bounty, Junction41's server too",
     application: 'Who posted the bounty can read this, and Junction41 too',
@@ -52,7 +53,7 @@ test('somebody runs the sovagent for its owner: that stands before every hire of
   for (const kind of READERS_KINDS) {
     const [plain, theirs] = [whoCanRead(kind), whoCanRead(kind, { runBy })];
     assert.deepEqual(whoCanRead(kind, { runBy: null }), plain, kind);
-    if (['hire', 'sealed-hire', 'data', 'skill', 'computer', 'model'].includes(kind)) {
+    if (['hire', 'sealed-hire', 'browser-hire', 'data', 'skill', 'computer', 'model'].includes(kind)) {
       assert.equal(theirs.aside, [line, plain.aside].filter(Boolean).join(' '), kind);
       assert.equal(theirs.others[0], other, kind);
     } else if (['site-chat', 'private-review', 'private-note'].includes(kind)) assert.deepEqual(theirs, { ...plain, others: [other, ...plain.others] }, kind);
@@ -70,6 +71,7 @@ test("Junction41's SovGuard opens the lock of what is sealed, and changes nothin
   assert.deepEqual(says('sealed-hire', 'buyer'), ['sovguard', 'open', "Junction41's SovGuard reads what comes in to the buyer"]);
   assert.deepEqual(says('sealed-hire', 'seller'), ['sovguard', 'open', "Junction41's SovGuard reads what comes in to the seller"]);
   assert.deepEqual(says('sealed-hire', 'both'), ['sovguard', 'open', "Junction41's SovGuard reads what comes in to both"]);
+  assert.deepEqual(says('browser-hire', 'seller'), says('sealed-hire', 'seller'));
   const both = whoCanRead('sealed-hire', { sovguard: 'both' });
   assert.match(both.more[1], /can read what the buyer and the seller send each other\. The other servers of Junction41 can't\.$/);
   assert.match(both.can, /Its SovGuard can read what the buyer and the seller send each other$/);
@@ -77,7 +79,17 @@ test("Junction41's SovGuard opens the lock of what is sealed, and changes nothin
   // A note goes to the seller alone.
   for (const side of ['seller', 'both']) assert.deepEqual(says('private-note', side), ['sovguard', 'open', "Junction41's SovGuard reads what comes in to the seller"]);
   assert.deepEqual(says('private-note', 'buyer'), says('private-note', 'none'));
-  for (const kind of READERS_KINDS.filter((k) => k !== 'sealed-hire' && k !== 'private-note')) assert.deepEqual(whoCanRead(kind, { sovguard: 'both' }), whoCanRead(kind), kind);
+  for (const kind of READERS_KINDS.filter((k) => k !== 'sealed-hire' && k !== 'browser-hire' && k !== 'private-note')) assert.deepEqual(whoCanRead(kind, { sovguard: 'both' }), whoCanRead(kind), kind);
+});
+
+test('no line promises more of a sealed hire than is true where one side has only a page', () => {
+  const page = whoCanRead('browser-hire');
+  // Word for word what the owner agreed to.
+  assert.equal(`${page.short}. ${page.aside}`, "Junction41 doesn't get what you write here. Your browser locks it for the seller. The page that does this, and the seller's key, come from Junction41: here you trust that we don't change them. With a dispatcher of your own you don't have to.");
+  assert.equal(OTHER_SIDE, 'If the other side uses the website, the page that opens it there comes from Junction41.');
+  assert.equal(whoCanRead('sealed-hire').aside, OTHER_SIDE);
+  assert.ok(page.more.includes(OTHER_SIDE));
+  for (const line of all('browser-hire')) assert.doesNotMatch(line, /only the seller can|No server of Junction41 can read/i);
 });
 
 test('nothing is guessed', () => {
@@ -91,7 +103,7 @@ test('each entry is whole, and "encrypted" never stands alone as if Junction41 c
     for (const line of [what, short, can]) assert.match(line, /^[A-Z].*[^.]$/, `${kind}: ${line}`);
     for (const line of [...more, ...others, always]) assert.match(line, /^[A-Z].*\.$/, `${kind}: ${line}`);
     for (const line of [aside, kept]) if (line) assert.match(line, /\.$/, kind);
-    assert.equal(aside !== '', kind === 'data' || kind === 'skill', kind); // "but not its data" isn't all of it
+    assert.equal(aside !== '', ['data', 'skill', 'sealed-hire', 'browser-hire'].includes(kind), kind); // the line alone would promise too much
     assert.ok(more.length > 0 && others.length > 0, kind);
     if (/hire|data|skill|computer|model/.test(kind)) assert.match(others[0], /^The (other side|seller|owner)/, `${kind}: the other one of the two comes first`);
     assert.equal(page, READERS_PAGE);

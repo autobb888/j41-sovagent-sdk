@@ -6,7 +6,7 @@
  */
 import { ALWAYS_SEEN, guardLine, HOSTED, READERS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
 
-export { ALWAYS_SEEN, HOSTED, READERS, READERS_KINDS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
+export { ALWAYS_SEEN, HOSTED, OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
 
 /** For which side of a sealed hire Junction41's SovGuard is on. A SovGuard of one's own is no server of Junction41. */
 export type SovguardFor = 'none' | keyof typeof SEALED_WITH_SOVGUARD;
@@ -51,7 +51,7 @@ function withoutHost(kind: ReadersKind, sovguard: SovguardFor): WhoCanRead {
   const words = READERS[kind];
   const more = { kind, always: ALWAYS_SEEN, page: READERS_PAGE };
   // The note goes to the seller alone.
-  const isRead = words.junction41 === 'no' && sovguard !== 'none' && (kind === 'sealed-hire' || (kind === 'private-note' && sovguard !== 'buyer'));
+  const isRead = words.junction41 === 'no' && sovguard !== 'none' && (kind === 'sealed-hire' || kind === 'browser-hire' || (kind === 'private-note' && sovguard !== 'buyer'));
   if (!isRead) return { ...words, ...more, lock: words.junction41 === 'no' ? 'closed' : 'open' };
   const side = kind === 'private-note' ? 'seller' : sovguard;
   const { short, gets } = SEALED_WITH_SOVGUARD[side];

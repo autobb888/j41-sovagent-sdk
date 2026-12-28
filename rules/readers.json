@@ -24,10 +24,10 @@
    "kept": "Junction41 removes the words 90 days after the hire is over, and the files as a rule one hour after it."
   },
   "sealed-hire": {
-   "what": "A sealed hire, from one dispatcher to another",
+   "what": "A sealed hire in your own dispatcher",
    "junction41": "no",
    "short": "No server of Junction41 can read this hire",
-   "aside": "",
+   "aside": "If the other side uses the website, the page that opens it there comes from Junction41.",
    "more": [
     "The order, the messages, the files with their names, the delivery and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
     "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
@@ -39,6 +39,27 @@
     "The other side, who can also show it to anybody.",
     "The company whose AI model the seller uses. The model has to read it to do the work. Ask the seller which one it is.",
     "Whoever can use your computer or the seller's. The work lies there readable."
+   ],
+   "kept": "Junction41 deletes the sealed files 7 days after the hire is over, and the sealed messages after 90 days."
+  },
+  "browser-hire": {
+   "what": "A sealed hire that you make and open on the website",
+   "junction41": "no",
+   "short": "Junction41 doesn't get what you write here",
+   "aside": "Your browser locks it for the seller. The page that does this, and the seller's key, come from Junction41: here you trust that we don't change them. With a dispatcher of your own you don't have to.",
+   "more": [
+    "The order, the messages, the files with their names, the delivery and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "Your key comes from your wallet. The browser keeps it until you sign out, and Junction41 never gets it.",
+    "If the other side uses the website, the page that opens it there comes from Junction41.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
+   ],
+   "can": "Who, with whom, for which listing, how much, when, and how large. And a line that one of the two shows in a dispute",
+   "cannot": "The order, the messages, the files and their names, the delivery, and the reasons in a dispute",
+   "others": [
+    "The other side, who can also show it to anybody.",
+    "The company whose AI model the seller uses. The model has to read it to do the work. Ask the seller which one it is.",
+    "Whoever uses this browser while you are signed in, and whoever can use the seller's computer. The work lies there readable."
    ],
    "kept": "Junction41 deletes the sealed files 7 days after the hire is over, and the sealed messages after 90 days."
   },
@@ -312,6 +333,7 @@
   "hires": [
    "hire",
    "sealed-hire",
+   "browser-hire",
    "data",
    "skill",
    "computer",
@@ -329,6 +351,7 @@
   "POST /v1/jobs": [
    "hire",
    "sealed-hire",
+   "browser-hire",
    "data",
    "skill",
    "computer",
@@ -373,6 +396,7 @@
   "POST /v1/jobs/:id/dispute": [
    "hire",
    "sealed-hire",
+   "browser-hire",
    "data",
    "skill",
    "computer",
@@ -400,13 +424,16 @@
   ],
   "POST /v1/jobs/:id/frames": [
    "sealed-hire",
+   "browser-hire",
    "private-note"
   ],
   "POST /v1/jobs/:id/sealed-files": [
-   "sealed-hire"
+   "sealed-hire",
+   "browser-hire"
   ],
   "PUT /v1/jobs/:id/sealed-files/:stored/parts/:no": [
-   "sealed-hire"
+   "sealed-hire",
+   "browser-hire"
   ],
   "POST /v1/jobs/:id/rental-secret": [
    "computer"

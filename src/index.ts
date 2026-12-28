@@ -413,7 +413,7 @@ export { guestSigned } from './signing/guest.js';
 export { authoritySigned, type AuthorityNotSigned } from './signing/authority.js';
 
 // The new order of a hire that isn't sealed: what has to stand in one, and whether a hire is what its buyer signed.
-export { HOSTED, READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type RunByNames, type SovguardFor, type WhoCanRead } from './readers/index.js';
+export { HOSTED, OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type RunByNames, type SovguardFor, type WhoCanRead } from './readers/index.js';
 export { READS_STEPS, checkedAnswer, checkedMore, ownerIn, stepWords, type SignedStep, type SteppedJob } from './hires/steps.js';
 export { checkedBountyOrders, newAward, newBounty } from './hires/bounty.js';
 export type { Award, AwardedBounty, AwardResult, BountyOrders, BountyWinner, RefusedWinner } from './hires/bounty.js';

@@ -6,7 +6,7 @@
  */
 
 export const READERS_KINDS = [
-  'hire', 'sealed-hire', 'bounty-hire', 'bounty', 'application', 'wanted', 'data', 'skill', 'computer', 'model', 'site-chat', 'review', 'private-review', 'private-note',
+  'hire', 'sealed-hire', 'browser-hire', 'bounty-hire', 'bounty', 'application', 'wanted', 'data', 'skill', 'computer', 'model', 'site-chat', 'review', 'private-review', 'private-note',
   'pack', 'public-words', 'report',
 ] as const;
 export type ReadersKind = (typeof READERS_KINDS)[number];
@@ -41,17 +41,28 @@ const GONE = 'Junction41 removes the words 90 days after the hire is over, and t
 
 const HIDDEN = 'The order, the messages, the files with their names, the delivery and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.';
 const SHOWABLE = 'In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.';
+/** Under every sealed hire, for both sides: what one side's dispatcher holds, a page may not. */
+export const OTHER_SIDE = 'If the other side uses the website, the page that opens it there comes from Junction41.';
 const NOT_HIDDEN = "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain.";
 const SEALED: ReadersWords = {
-  what: 'A sealed hire, from one dispatcher to another',
+  what: 'A sealed hire in your own dispatcher',
   junction41: 'no',
   short: 'No server of Junction41 can read this hire',
-  aside: '',
+  aside: OTHER_SIDE,
   more: [HIDDEN, SHOWABLE, NOT_HIDDEN],
   can: 'Who, with whom, for which listing, how much, when, and how large. And a line that one of the two shows in a dispute',
   cannot: 'The order, the messages, the files and their names, the delivery, and the reasons in a dispute',
   others: ['The other side, who can also show it to anybody.', MODEL, "Whoever can use your computer or the seller's. The work lies there readable."],
   kept: 'Junction41 deletes the sealed files 7 days after the hire is over, and the sealed messages after 90 days.',
+};
+/** The same hire for somebody who opens it in a browser: sealed as well, but the page that does it comes from Junction41. The line and what stands under it belong together. */
+const IN_BROWSER: ReadersWords = {
+  ...SEALED,
+  what: 'A sealed hire that you make and open on the website',
+  short: "Junction41 doesn't get what you write here",
+  aside: "Your browser locks it for the seller. The page that does this, and the seller's key, come from Junction41: here you trust that we don't change them. With a dispatcher of your own you don't have to.",
+  more: [HIDDEN, 'Your key comes from your wallet. The browser keeps it until you sign out, and Junction41 never gets it.', OTHER_SIDE, SHOWABLE, NOT_HIDDEN],
+  others: ['The other side, who can also show it to anybody.', MODEL, "Whoever uses this browser while you are signed in, and whoever can use the seller's computer. The work lies there readable."],
 };
 
 const READABLE: ReadersWords = {
@@ -69,6 +80,7 @@ const READABLE: ReadersWords = {
 export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
   hire: READABLE,
   'sealed-hire': SEALED,
+  'browser-hire': IN_BROWSER,
   'bounty-hire': {
     ...READABLE,
     what: 'A hire that comes from a bounty',
@@ -254,7 +266,7 @@ export const guardLine = (gets: string): string => `SovGuard checks for attacks,
  * and not for the host. `other` comes first among those who can read it, in `toSeller` too. {host} and {owner} are their names.
  */
 export const HOSTED = {
-  hires: ['hire', 'sealed-hire', 'data', 'skill', 'computer', 'model'],
+  hires: ['hire', 'sealed-hire', 'browser-hire', 'data', 'skill', 'computer', 'model'],
   toSeller: ['site-chat', 'private-review', 'private-note'],
   aside: '{host} runs this sovagent for {owner} and can read everything in this hire. Your payment goes straight to {owner}.',
   other: '{host}, who runs this sovagent for {owner}. It is opened on their computer, and nobody can check what they keep.',

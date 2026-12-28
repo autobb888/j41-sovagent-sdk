@@ -2,7 +2,7 @@
 
 /** Where words of a person go in, and what they are. An address with words for more than one of them has all. */
 const WORDS = {
-  'POST /v1/jobs': ['hire', 'sealed-hire', 'data', 'skill', 'computer', 'model'],
+  'POST /v1/jobs': ['hire', 'sealed-hire', 'browser-hire', 'data', 'skill', 'computer', 'model'],
   'POST /v1/jobs/:id/deliver': ['hire', 'sealed-hire'],
   'POST /v1/jobs/:id/reject-delivery': ['hire'],
   'POST /v1/jobs/:id/end-session': ['hire'],
@@ -12,14 +12,14 @@ const WORDS = {
   'POST /v1/jobs/:id/messages': ['hire', 'data', 'skill', 'computer', 'model'],
   'POST /v1/jobs/:id/files': ['hire', 'data', 'skill', 'computer', 'model'],
   'POST /v1/jobs/:jobId/held-messages/:id/appeal': ['hire'],
-  'POST /v1/jobs/:id/dispute': ['hire', 'sealed-hire', 'data', 'skill', 'computer', 'model'],
+  'POST /v1/jobs/:id/dispute': ['hire', 'sealed-hire', 'browser-hire', 'data', 'skill', 'computer', 'model'],
   'POST /v1/jobs/:id/dispute/respond': ['hire', 'sealed-hire', 'computer', 'model'],
   'POST /v1/jobs/dispute-consent/challenge': ['hire', 'data', 'skill', 'computer', 'model'],
   'POST /v1/jobs/dispute-consent/confirm/:id': ['data', 'skill'],
   'POST /v1/jobs/:id/dispute/shown': ['sealed-hire'],
-  'POST /v1/jobs/:id/frames': ['sealed-hire', 'private-note'],
-  'POST /v1/jobs/:id/sealed-files': ['sealed-hire'],
-  'PUT /v1/jobs/:id/sealed-files/:stored/parts/:no': ['sealed-hire'],
+  'POST /v1/jobs/:id/frames': ['sealed-hire', 'browser-hire', 'private-note'],
+  'POST /v1/jobs/:id/sealed-files': ['sealed-hire', 'browser-hire'],
+  'PUT /v1/jobs/:id/sealed-files/:stored/parts/:no': ['sealed-hire', 'browser-hire'],
   'POST /v1/jobs/:id/rental-secret': ['computer'],
   'POST /v1/jobs/:id/complete': ['review', 'private-review'],
   'POST /v1/jobs/complete-consent/challenge': ['review', 'private-review'],
