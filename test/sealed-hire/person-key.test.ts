@@ -1,11 +1,14 @@
 /** The key of a person for their hires on the website: its number, its constants, and the three secrets of a hire that come out of it. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hkdfSync, webcrypto } from 'node:crypto';
+import { createHash, hkdfSync, webcrypto } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { jubjub, jubjub_findGroupHash } from '@noble/curves/misc.js';
+import { blake2b, blake2s } from '@noble/hashes/blake2.js';
 import { getDataKey, toIAddress } from 'verus-typescript-primitives';
-import { PERSON_KEY, personKeyNumber } from '../../src/sealed-hire/format/person-key';
+import { decodeBase58check } from '../../src/crypto/base58check';
+import { PERSON_KEY, personKeyNumber, personKeyPlace } from '../../src/sealed-hire/format/person-key';
 import { deriveFromIvk, deriveWith, hireSecrets, rootKey, type Derive } from '../../src/sealed-hire/person-key';
 import * as sdk from '../../src/index';
 
@@ -22,14 +25,32 @@ const infoOf = (...parts: string[]): Buffer => Buffer.concat(parts.flatMap((p) =
 test('the constants are the addresses of names that are used for nothing else', () => {
   assert.deepEqual(Object.keys(PERSON_KEY), ['verustest', 'verus']);
   for (const [network, owner, parent] of [['verustest', 'agentplatform', 'vrsctest'], ['verus', 'junction41', 'vrsc']] as const) {
-    const k = PERSON_KEY[network];
+    const [k, ...later] = PERSON_KEY[network];
+    assert.equal(k.from, 0);
+    assert.deepEqual(later, [], 'an entry for later months is added behind this one, and this one stays');
     assert.equal(k.name, `${owner}.${parent}::hires.personkey`);
     assert.equal(k.derivationId, getDataKey(k.name).id);
     assert.equal(k.hangsOn, toIAddress(`${owner}.${parent}@`));
     assert.notEqual(k.derivationId, k.hangsOn);
-    assert.ok(Object.isFrozen(k));
+    assert.ok(Object.isFrozen(k) && Object.isFrozen(PERSON_KEY[network]));
   }
   assert.ok(Object.isFrozen(PERSON_KEY));
+});
+
+test('today\'s constants stay for the keys of these months, byte for byte', () => {
+  for (const number of [0, 11, 300]) {
+    assert.deepEqual(personKeyPlace('verustest', number), { from: 0, name: 'agentplatform.vrsctest::hires.personkey', derivationId: 'i9ABvNLjUMtQEH3cnAXiTq1xXaPkccJEkz', hangsOn: 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW' });
+    assert.deepEqual(personKeyPlace('verus', number), { from: 0, name: 'junction41.vrsc::hires.personkey', derivationId: 'iLtrfFDTXQxQKKtfWMmPjxWizZJjezrGmM', hangsOn: 'iF5msyTRyby76q3cAjnYELD3n3FzXFRdCR' });
+  }
+});
+
+test('a new identity or name counts from its month on, and the months before keep theirs', () => {
+  const [first] = PERSON_KEY.verustest;
+  const all = { ...PERSON_KEY, verustest: [first, { ...first, from: 14, hangsOn: FROM }, { ...first, from: 20, hangsOn: TO }] };
+  const on = (number: number): string => personKeyPlace('verustest', number, all).hangsOn;
+  assert.deepEqual([0, 13, 14, 19, 20, 500].map(on), [first.hangsOn, first.hangsOn, FROM, FROM, TO, TO]);
+  for (const number of [-1, 1.5, NaN, '3', undefined]) assert.throws(() => personKeyPlace('verustest', number as number), refused('number'), String(number));
+  for (const network of ['other', 'toString', undefined]) assert.throws(() => personKeyPlace(network as 'verus', 1), refused('network'), String(network));
 });
 
 test('the number is the month of the line, in UTC, and changes with its first second', () => {
@@ -110,7 +131,9 @@ test('what isn\'t whole is refused', async () => {
 });
 
 test('rules/person-key.json: numbers, constants and secrets for other programs', async () => {
-  for (const [network, { name, derivationId, hangsOn }] of Object.entries(PERSON_KEY)) assert.deepEqual(vectors.networks[network], { name, derivationId, hangsOn });
+  assert.deepEqual(vectors.networks, PERSON_KEY);
+  assert.match(vectors.info.without, /Price, coin and the address to pay/);
+  assert.match(vectors.place, /stay able to sign as long as a hire of that month is open/);
   assert.ok(vectors.numbers.length >= 8);
   for (const { ts, utc, number } of vectors.numbers) {
     assert.equal(Date.parse(utc) / 1000, ts);
@@ -130,7 +153,58 @@ test('rules/person-key.json: numbers, constants and secrets for other programs',
   }
 });
 
+/** ZIP 32 for Sapling by hand, only with hashes and the curve: what Verus' library makes is held against this. */
+function saplingKey(seed: Uint8Array, index: number): { spendingKey: Buffer; ivk: Buffer } {
+  const { Fn } = jubjub.Point;
+  const hash = (personalization: string, dkLen: number, ...parts: Uint8Array[]): Buffer => Buffer.from(blake2b(Buffer.concat(parts), { dkLen, personalization: Buffer.from(personalization) }));
+  const prf = (...parts: Uint8Array[]): Buffer => hash('Zcash_ExpandSeed', 64, ...parts);
+  const number = (b: Uint8Array): bigint => BigInt(`0x${hex(Buffer.from(b).reverse())}`);
+  const le = (n: bigint): Buffer => Buffer.from(n.toString(16).padStart(64, '0'), 'hex').reverse();
+  const point = (name: string) => jubjub_findGroupHash(new Uint8Array(), Buffer.from(name));
+  const publicOf = (k: { ask: bigint; nsk: bigint }): Buffer => Buffer.concat([point('Zcash_G_').multiply(k.ask).toBytes(), point('Zcash_H_').multiply(k.nsk).toBytes()]);
+  const first = hash('ZcashIP32Sapling', 64, seed);
+  const sk = first.subarray(0, 32);
+  let k = { ask: number(prf(sk, Buffer.of(0))) % Fn.ORDER, nsk: number(prf(sk, Buffer.of(1))) % Fn.ORDER, ovk: prf(sk, Buffer.of(2)).subarray(0, 32), dk: prf(sk, Buffer.of(16)).subarray(0, 32), chain: first.subarray(32) };
+  let head = Buffer.alloc(0);
+  [32, 133, index].forEach((n, depth) => {
+    const child = Buffer.alloc(4);
+    child.writeUInt32LE((n | 0x80000000) >>> 0);
+    head = Buffer.concat([Buffer.of(depth + 1), hash('ZcashSaplingFVFP', 32, publicOf(k), k.ovk).subarray(0, 4), child]);
+    const next = prf(k.chain, Buffer.of(0x11), le(k.ask), le(k.nsk), k.ovk, k.dk, child);
+    const left = next.subarray(0, 32);
+    k = {
+      ask: (k.ask + number(prf(left, Buffer.of(0x13)))) % Fn.ORDER, nsk: (k.nsk + number(prf(left, Buffer.of(0x14)))) % Fn.ORDER,
+      ovk: prf(left, Buffer.of(0x15), k.ovk).subarray(0, 32), dk: prf(left, Buffer.of(0x16), k.dk).subarray(0, 32), chain: next.subarray(32),
+    };
+  });
+  const ivk = Buffer.from(blake2s(publicOf(k), { dkLen: 32, personalization: Buffer.from('Zcashivk') }));
+  ivk[31] &= 7;
+  return { spendingKey: Buffer.concat([head, k.chain, le(k.ask), le(k.nsk), k.ovk, k.dk]), ivk };
+}
+
+test('rules/person-key.json: what a wallet makes of a request, both steps, made here a second time by hand', () => {
+  const { rule, from, tried, examples } = vectors.wallet;
+  assert.ok(rule.length > 1 && tried);
+  assert.match(from.rule, /verus-typescript-primitives, commit d5e3068021cfa83e3aae489403f4d63aad0c1a6c/);
+  assert.match(from.keys, /zsupportextension, commit 6ccbb85f382ad4ddc1d632e94a973c6947ab8185/);
+  const id = (address: string): Uint8Array => decodeBase58check(address).slice(1);
+  const seedOf = (key: Uint8Array, one: string, other: string): Buffer => createHash('sha256').update(key).update(id(one)).update(id(other)).digest();
+  assert.deepEqual(examples.map((v: any) => [v.network, v.number]), [['verustest', 11], ['verustest', 12], ['verus', 11]]);
+  for (const v of examples) {
+    const { hangsOn, derivationId } = personKeyPlace(v.network, v.number);
+    assert.deepEqual([v.hangsOn, v.derivationId], [hangsOn, derivationId]);
+    const own = saplingKey(bytes(v.seed), 0);
+    const one = saplingKey(seedOf(own.spendingKey, v.person, hangsOn), v.number);
+    assert.equal(hex(one.spendingKey), v.first);
+    const two = saplingKey(seedOf(one.spendingKey, v.person, derivationId), 0);
+    assert.equal(hex(two.ivk), v.ivk);
+    assert.equal(hex(rootKey(bytes(v.ivk))), v.root);
+    assert.notEqual(hex(one.ivk), v.ivk, 'one step alone gives another key');
+  }
+  assert.equal(new Set(examples.map((v: any) => v.ivk)).size, examples.length);
+});
+
 test('the package gives them', () => {
-  for (const name of ['PERSON_KEY', 'personKeyNumber', 'deriveFromIvk', 'deriveWith', 'hireSecrets']) assert.ok((sdk as any)[name], name);
+  for (const name of ['PERSON_KEY', 'personKeyNumber', 'personKeyPlace', 'deriveFromIvk', 'deriveWith', 'hireSecrets']) assert.ok((sdk as any)[name], name);
   assert.equal((sdk as any).rootKey, undefined, 'the root itself is asked for nowhere');
 });

@@ -6,7 +6,7 @@
 import { sharedVerusLib } from '../crypto/seal-v2/verus-lib.js';
 import { utf8, lp } from '../sealed-hire/format/bytes.js';
 import { address } from '../sealed-hire/format/fields.js';
-import { PERSON_KEY } from '../sealed-hire/format/person-key.js';
+import { PERSON_KEY, personKeyPlace } from '../sealed-hire/format/person-key.js';
 import { fresh, type RandomBytes } from '../sealed-hire/given.js';
 import { deriveWith, rootKey, type Derive } from '../sealed-hire/person-key.js';
 import { SealedHireError } from '../sealed-hire/format/errors.js';
@@ -34,8 +34,8 @@ export interface AskedKey {
 /** A new one-time key, and what goes to Junction41 for it. `number` is personKeyNumber of the time of the hire. */
 export async function askForKey(p: { network: NetworkName; person: string; number: number; random?: RandomBytes }): Promise<{ body: { encryptToAddressHex: string; number: number }; keep: AskedKey }> {
   const { network, number } = p;
-  if (!Object.hasOwn(PERSON_KEY, network)) throw new SealedHireError('HIRE_VALUE', 'network');
-  if (!Number.isInteger(number) || number < 0 || number > NUMBER_MAX) throw new SealedHireError('HIRE_VALUE', 'number');
+  personKeyPlace(network, number);
+  if (number > NUMBER_MAX) throw new SealedHireError('HIRE_VALUE', 'number');
   const person = address('person', p.person);
   const none = new Uint8Array(20);
   const seed = fresh(p.random, 32);
@@ -46,12 +46,12 @@ export async function askForKey(p: { network: NetworkName; person: string; numbe
   return { body: { encryptToAddressHex: keep.address, number }, keep };
 }
 
-/** Whether the request in this link asks the wallet for the key that was asked for, and for nothing else. */
-export function checkKeyRequest(deeplink: string, keep: AskedKey): { requestId: string } {
+/** Whether the request in this link asks the wallet for the key that was asked for, and for nothing else. `all` is for tests. */
+export function checkKeyRequest(deeplink: string, keep: AskedKey, all: typeof PERSON_KEY = PERSON_KEY): { requestId: string } {
   const wrong = (field: string) => new BuyerHireError('KEY_REQUEST_WRONG', field);
   let is;
   try { is = readWalletRequest(deeplink); } catch { throw wrong('request'); }
-  const { hangsOn, derivationId } = PERSON_KEY[keep.network];
+  const { hangsOn, derivationId } = personKeyPlace(keep.network, keep.number, all);
   if (is.network !== keep.network) throw wrong('network');
   if (is.signer !== hangsOn) throw wrong('signer');
   if (is.person !== keep.person) throw wrong('person');

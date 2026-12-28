@@ -7,7 +7,7 @@ import { satsOf } from '../hires/view.js';
 import { bad, hireAmount, type HireSovguard } from '../sealed-hire/format/fields.js';
 import { buildHireLine, jobRef, parseHireLine } from '../sealed-hire/format/lines.js';
 import type { HireParts } from '../sealed-hire/format/packet.js';
-import { PERSON_KEY, personKeyNumber } from '../sealed-hire/format/person-key.js';
+import { personKeyNumber, personKeyPlace } from '../sealed-hire/format/person-key.js';
 import type { RandomBytes } from '../sealed-hire/given.js';
 import { sealHirePacket } from '../sealed-hire/packet.js';
 import { hireSecrets, type Derive } from '../sealed-hire/person-key.js';
@@ -59,7 +59,7 @@ function checkRequest(deeplink: string, text: string, { network, person }: { net
   let is;
   try { is = readWalletRequest(deeplink); } catch { throw wrong('request'); }
   if (is.network !== network) throw wrong('network');
-  if (is.signer !== PERSON_KEY[network].hangsOn) throw wrong('signer');
+  if (is.signer !== personKeyPlace(network, 0).hangsOn) throw wrong('signer');
   if (is.person !== person) throw wrong('person');
   const [one, other] = is.toSign;
   if (!one || other || is.keys.length) throw wrong('request');

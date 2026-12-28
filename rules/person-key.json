@@ -1,17 +1,24 @@
 {
  "about": "Hires that are made on the website. The buyer's wallet makes a key for them, one for each person and month, and the same one on each scan. Out of it and the line of the hire come the three secrets of the buyer. So another program of the same person can open these hires too. All keys here are made up.",
  "networks": {
-  "verustest": {
-   "name": "agentplatform.vrsctest::hires.personkey",
-   "derivationId": "i9ABvNLjUMtQEH3cnAXiTq1xXaPkccJEkz",
-   "hangsOn": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW"
-  },
-  "verus": {
-   "name": "junction41.vrsc::hires.personkey",
-   "derivationId": "iLtrfFDTXQxQKKtfWMmPjxWizZJjezrGmM",
-   "hangsOn": "iF5msyTRyby76q3cAjnYELD3n3FzXFRdCR"
-  }
+  "verustest": [
+   {
+    "from": 0,
+    "name": "agentplatform.vrsctest::hires.personkey",
+    "derivationId": "i9ABvNLjUMtQEH3cnAXiTq1xXaPkccJEkz",
+    "hangsOn": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW"
+   }
+  ],
+  "verus": [
+   {
+    "from": 0,
+    "name": "junction41.vrsc::hires.personkey",
+    "derivationId": "iLtrfFDTXQxQKKtfWMmPjxWizZJjezrGmM",
+    "hangsOn": "iF5msyTRyby76q3cAjnYELD3n3FzXFRdCR"
+   }
+  ]
  },
+ "place": "What the key hangs on, oldest first: an entry counts from the key with the number `from` on, until the next one. hangsOn signs the request to the wallet, and derivationId stands in it. An entry that is there never changes, and the identity of a month has to stay able to sign as long as a hire of that month is open. Otherwise nobody can open that hire on the website again.",
  "number": "The number of the key (derivationNumber): the month of Ts in the line of the hire, in UTC, counted from January 2026 = 0.",
  "numbers": [
   {
@@ -72,6 +79,7 @@
  "info": {
   "what": "Each secret is HKDF-SHA256 of the root, with the 32 bytes of HireNonce as salt, 32 bytes long. The info is five texts, each with its length in bytes in front (4 bytes, the highest first): the version, buyer, From, To, and the name of the secret.",
   "version": "j41/hire-secrets/v1",
+  "without": "Price, coin and the address to pay are not in it, on purpose. A line with the same keys and another price opens with the same secrets, and it is stopped by the answer of the seller, which names the whole line (jobRef). So a program holds the money only against the line that the signed answer of the seller names.",
   "names": {
    "kHire": "The buyer's part of the key of the hire.",
    "jobSecret": "The seed of the key that opens the answer of the seller.",
@@ -127,5 +135,54 @@
     "signSecret": "a097ab6f5287f8c603542a83c42257e7a7e0f18404c025aed8bff97cddcfaeab"
    }
   }
- ]
+ ],
+ "wallet": {
+  "what": "What a wallet has to answer to the request, so that the same person gets the same key from another wallet, or from a later version of it.",
+  "rule": [
+   "The key of two identities, out of a Sapling spending key (169 bytes): SHA-256 of the spending key, the 20 bytes of the one identity and the 20 bytes of the other is a seed, and the key is the one at m/32'/133'/index' of that seed (ZIP 32). It is what z_getencryptionaddress of Verus does.",
+   "First: out of the spending key of the wallet, for the person and hangsOn, with the number of the key as the index. `first` is its spending key.",
+   "Then: out of `first`, for the person and derivationId, with the index 0. Its incoming viewing key is `ivk`, the answer of the wallet.",
+   "In these examples the spending key of the wallet is the one at m/32'/133'/0' of `seed`. All of them are made up."
+  ],
+  "from": {
+   "rule": "verus-typescript-primitives, commit d5e3068021cfa83e3aae489403f4d63aad0c1a6c, AppEncryptionRequestDetails: the library that Verus Mobile 1.1.1 has. At commit 27e6c07 it knows only the first step.",
+   "keys": "zsupportextension, commit 6ccbb85f382ad4ddc1d632e94a973c6947ab8185: Verus' own functions for these keys, in the build that vendor/PROVENANCE.md describes."
+  },
+  "tried": "These are the numbers of the libraries. No phone has been asked for them yet.",
+  "examples": [
+   {
+    "network": "verustest",
+    "seed": "b7371eb344b61ed8df2fd846645f35b1869a02ffafe56d74e9c050f87c0444e8",
+    "person": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+    "number": 11,
+    "hangsOn": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW",
+    "derivationId": "i9ABvNLjUMtQEH3cnAXiTq1xXaPkccJEkz",
+    "first": "03628dd1e30b0000802be9d47337edee792ceecbebf51958384302ef1b6277f947448678d838356bf5029a7bef8bae5de1e03497fc598a3f319b3eb81135b376753893aa5e5aea260b7575d3fbe6812f6ab9c9bc81c8a14356ca790715320a431fe5c640d802c7950c549cd0975d84da9ad68eafe58133386df7bc4a1e8a04c86e2943e69fc5aa06bcb364914e9770b4cda8ca7aeb494ff2d11281aa8dda0e1f60e24478548a6c0d9d",
+    "ivk": "c1b28d2acbcdbd65a53289c9af11e4aed701cc45809867e9f5b7fd1f7dc2e800",
+    "root": "dcd514df6fd5880d5ff7b117684e84498131644578a4f294f4784c7ab23ee97c"
+   },
+   {
+    "network": "verustest",
+    "seed": "b7371eb344b61ed8df2fd846645f35b1869a02ffafe56d74e9c050f87c0444e8",
+    "person": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+    "number": 12,
+    "hangsOn": "i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW",
+    "derivationId": "i9ABvNLjUMtQEH3cnAXiTq1xXaPkccJEkz",
+    "first": "03628dd1e30c000080269cfea1bdd9a4ff9ae638e0fd2f65ee7fd61217d72dc2e02b923d261e6b30eea4fab82c2cb644a07e893843c174003c47762268e2e8872e1b6a00487b8fbe0be5ec833e3389d9e028b1c9444f515da78acaff37953325dc4b3e7d384faa5908bac3471619507830c1cbc0ae3500d401290f3473189cb2f6b32910c1e4ab5fb431da2e5954b2f7b5c0eb902e9f30e67af59eb68032866271e024d5f2f21488f3",
+    "ivk": "8a34d2e640c828ccab42f6b2f56575b7192806f8c1a4726f298f614ee27e6a04",
+    "root": "ca8f3280b474d9e03313ca26a0aeafec468b40423da3c6d50c13c7d4e854ce93"
+   },
+   {
+    "network": "verus",
+    "seed": "b7371eb344b61ed8df2fd846645f35b1869a02ffafe56d74e9c050f87c0444e8",
+    "person": "iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x",
+    "number": 11,
+    "hangsOn": "iF5msyTRyby76q3cAjnYELD3n3FzXFRdCR",
+    "derivationId": "iLtrfFDTXQxQKKtfWMmPjxWizZJjezrGmM",
+    "first": "032e99d5400b00008070eb40b430df3cadca99bcd9b561c88b0d19bbf4816e8d2f97bdf5403872f5899ca9dadc4e546bfe584e3c5db9b0c557046980e719f4e77eecfaee3b2d673d09d204eaf051aac0f000dfe900bf76106e8feede211002339605e460e1ae14530159d3d06f28013b832ea0dcd7d1c44cb58631a9c3e773e2143d4898c20cac0d29d427cafb39bdb7afe604c3d476f5750a5c2a0edaf9748eb8793ea28b386af882",
+    "ivk": "fe682347fd469ecdf4866e906845965e877ea5db33253c9f80d3e132bc0db306",
+    "root": "cc08ccf26e8aa2318535ba9079a3c94224909568acd21f1b3a2f9ecca7d4558a"
+   }
+  ]
+ }
 }

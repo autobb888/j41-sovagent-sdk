@@ -321,7 +321,7 @@ export function textsOf(sdk, more, made) {
       examples: [[{ ...line, form: 'entry' }], [{ ...line, form: 'offer', service: 'one-page', sovguardToBuyer: null }]],
     },
     {
-      id: 'J41-JOB|v:4', state: 'used', signedBy: 'buyer', what: 'The order of a sealed hire that is the award of a bounty: `v:3` with three more fields. At most 2,500 characters.', builder: 'buildHireLine', read: (text) => sdk.buildHireLine(sdk.parseHireLine(text)),
+      id: 'J41-JOB|v:4', state: 'used', signedBy: 'buyer', what: 'The order of a sealed hire that is the award of a bounty: `v:3` with three more fields, and at least one of them says something. At most 2,500 characters.', builder: 'buildHireLine', read: (text) => sdk.buildHireLine(sdk.parseHireLine(text)),
       notes: [
         'It is used only where one of the three fields says something. Every other sealed order stays `v:3`. The number of the hire, the fee and all later texts are as in `v:2`.',
         'Only a program that says `job-4` in the header X-J41-Reads gets a hire with this order.',

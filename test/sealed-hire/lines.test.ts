@@ -125,15 +125,25 @@ const LINE4 = LINE3.replace('|v:3|', '|v:4|').replace('|Deadline:', `|Bounty:${h
 test('v:4 also says which bounty the hire is the award of, and has a place for a question and for helpers; the rest is as in v:3', () => {
   assert.equal(buildHireLine({ ...NEW, bountyHash: h64('b0') }), LINE4);
   assert.deepEqual(parseHireLine(LINE4), { ...parseHireLine(LINE3), bountyHash: h64('b0'), askHash: null, helpers: false });
-  // One of the three is enough, also when it says nothing: a text that was read is written the same again.
+  // One of the three is enough.
   assert.equal(buildHireLine({ ...NEW, askHash: h64('a5') }), LINE4.replace(`Bounty:${h64('b0')}|Ask:-`, `Bounty:-|Ask:${h64('a5')}`));
   assert.equal(buildHireLine({ ...NEW, helpers: true }), LINE4.replace(h64('b0'), '-').replace('Helpers:no', 'Helpers:yes'));
-  for (const more of [{ bountyHash: null }, { askHash: null }, { helpers: false }]) assert.equal(buildHireLine({ ...NEW, ...more }), LINE4.replace(h64('b0'), '-'));
-  for (const line of [LINE4, LINE4.replace('Helpers:no', 'Helpers:yes'), LINE4.replace(h64('b0'), '-')]) assert.equal(buildHireLine(parseHireLine(line)), line);
+  for (const line of [LINE4, LINE4.replace('Helpers:no', 'Helpers:yes'), LINE4.replace(h64('b0'), '-').replace('Helpers:no', 'Helpers:yes'), LINE4.replace(`Bounty:${h64('b0')}|Ask:-`, `Bounty:-|Ask:${h64('a5')}`)]) assert.equal(buildHireLine(parseHireLine(line)), line);
   assert.equal(jobRef(LINE4), createHash('sha256').update('j41/v2/job-ref').update(LINE4).digest('hex'));
   const longest = buildHireLine({ ...NEW, service: '😀'.repeat(100), amount: '9999999999.12345678', fee: '9999999999.12345678', payment: 'split', payTo: `zs1${'q'.repeat(75)}`, sovguardToSeller: 'j41', deadline: 999999999999999, ts: 999999999999999,
     dataTerms: { retention: 'job-duration' }, bountyHash: h64('b0'), askHash: h64('a5'), helpers: true });
   assert.equal(parseHireLine(longest).helpers, true);
+});
+
+test('an order that says none of the three has one way to be written: it is no v:4', () => {
+  const none = LINE4.replace(h64('b0'), '-');
+  assert.match(none, /\|Bounty:-\|Ask:-\|Helpers:no\|/);
+  assert.throws(() => parseHireLine(none), refused('HIRE_LINE', 'Bounty'));
+  assert.throws(() => jobRef(none), refused('HIRE_LINE', 'Bounty'));
+  for (const more of [{ bountyHash: null }, { askHash: null }, { helpers: false }, { bountyHash: null, askHash: null, helpers: false }]) {
+    assert.equal(buildHireLine({ ...NEW, ...more }), LINE3, JSON.stringify(more));
+    assert.equal(buildHireLine({ ...FACTS, ...more }), LINE, JSON.stringify(more));
+  }
 });
 
 test('v:2 and v:3 keep every byte and say nothing of the three', () => {

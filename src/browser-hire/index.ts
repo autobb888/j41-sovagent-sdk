@@ -10,7 +10,7 @@
  */
 export { useVerusLib } from '../crypto/seal-v2/verus-lib.js';
 export { wrapRawLib, type RawVerusLib } from '../sovdata/verus-raw.js';
-export { PERSON_KEY, personKeyNumber } from '../sealed-hire/format/person-key.js';
+export { PERSON_KEY, personKeyNumber, personKeyPlace } from '../sealed-hire/format/person-key.js';
 export { lp, utf8 } from '../sealed-hire/format/bytes.js';
 export { deriveFromIvk, deriveWith, type Derive } from '../sealed-hire/person-key.js';
 export { askForKey, checkKeyRequest, openKeyAnswer, type AskedKey } from './person.js';

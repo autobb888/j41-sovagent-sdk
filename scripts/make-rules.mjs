@@ -110,7 +110,7 @@ const readers = readersOf(src('readers/index.ts'));
 problems.push(...readersProblems(readers));
 const files = {
   'texts.json': texts, 'schema.json': schemaOf(sdk), 'signatures.json': signatures, 'skills.json': skillsOf(skills), 'readers.json': readers,
-  'person-key.json': await personKeyOf({ ...src('sealed-hire/format/person-key.ts'), ...src('sealed-hire/person-key.ts') }),
+  'person-key.json': await personKeyOf({ ...src('sealed-hire/format/person-key.ts'), ...src('sealed-hire/person-key.ts'), ...src('crypto/seal-v2/verus-lib.ts'), ...src('crypto/base58check.ts') }),
 };
 for (const [name, value] of Object.entries(files)) {
   const text = `${JSON.stringify(value, null, 1)}\n`;

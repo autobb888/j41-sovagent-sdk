@@ -2194,7 +2194,7 @@
    "id": "J41-JOB|v:4",
    "state": "used",
    "signedBy": "buyer",
-   "what": "The order of a sealed hire that is the award of a bounty: `v:3` with three more fields. At most 2,500 characters.",
+   "what": "The order of a sealed hire that is the award of a bounty: `v:3` with three more fields, and at least one of them says something. At most 2,500 characters.",
    "builder": "buildHireLine",
    "maxAge": {
     "old": 600,

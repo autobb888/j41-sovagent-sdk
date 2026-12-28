@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hire opens again in every browser of the same person. It checks the seller before anybody pays, seals the order, reads the seller's answer, and does messages, files, the
   delivery, more time or budget, a complaint and the end. It needs nothing of Node and asks nobody anything itself: Verus' library, storage, locks, the time and
   the answers of Junction41 come from the caller. `scripts/export-browser-hire.mjs` hands it to a website, with `SOURCE.json`.
-- `rules/person-key.json`: how the key of a person is made and what comes out of it for each hire, with vectors, so another program of the same person can open these hires too.
+- `rules/person-key.json`: how the key of a person is made and what comes out of it for each hire, with vectors, so another program of the same person can open these hires too. What the key hangs on stands there by month (`PERSON_KEY`, `personKeyPlace`), and what a wallet has to answer, both steps of it, with an example.
   `personKeyNumber`, `PERSON_KEY`, `deriveFromIvk`, `deriveWith` and `hireSecrets` do it.
 - `J41-JOB|v:4`: a sealed order that names a bounty, so an award is a sealed hire for each winner. Its price and its words are those of the bounty. `v:2` and `v:3` keep every byte,
   and only a program that says `job-4` in `X-J41-Reads` (`READS_JOB_4`) gets one. `awardFor` holds a bounty against the line that its poster signed, and `awardDiffers` an order against

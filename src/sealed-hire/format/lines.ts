@@ -8,6 +8,7 @@
  *   J41-JOB|v:4|… as in v:3 to |Data:|Bounty:|Ask:|Helpers:|Deadline:      `Bounty:` is the hash of the line of the bounty that this hire is
  *                                                                          the award of. `Ask:` (a sealed question for data) and `Helpers:`
  *                                                                          (may the sovagent hire others?) are places that nothing uses yet
+ *                                                                          One of the three says something, otherwise it is a `v:3`
  *   J41-ACCEPT|v:2|<jobRef>|SellerJobSig:|SWrap:|Ts:                       signed by the seller's VerusID
  *   J41-DELIVER|v:2|<jobRef>|Delivery:|Ts:
  *   J41-DISPUTE|v:2|<jobRef>|Reason:|Ts:
@@ -44,8 +45,8 @@ export interface HireLineFacts {
   /** What `termsHash` is made of (HireForm): then it is a line `v:3`. Left out: `v:2`, which knows only an entry. */
   form?: HireForm;
   /**
-   * bountyHash of the bounty that this hire is the award of. With one of these three it is a line `v:4`, which needs `form` too: then what isn't
-   * given stands there as null, null and false. A line that was read has all three or none.
+   * bountyHash of the bounty that this hire is the award of. Where one of these three says something it is a line `v:4`, which needs `form` too, and
+   * the others stand there as null, null and false. Where none does it is no `v:4`. A line that was read has all three or none.
    */
   bountyHash?: string | null;
   /** The hash of a sealed question for data. */
@@ -90,7 +91,8 @@ const PAYING: ReadonlyMap<string, string> = new Map([
   ['split', 'I request this job and agree to split payment (50% upfront, 50% on delivery).'],
 ]);
 
-const saysMore = (p: HireLineFacts): boolean => p.bountyHash !== undefined || p.askHash !== undefined || p.helpers !== undefined;
+/** Does one of the three say something? An order that says none of them is never a `v:4`: it would have two texts, and two numbers. */
+const saysMore = (p: HireLineFacts): boolean => (p.bountyHash ?? null) !== null || (p.askHash ?? null) !== null || p.helpers === true;
 
 function yesNo(field: string, v: unknown, otherwise: boolean): string {
   if (v !== undefined && typeof v !== 'boolean') return bad(field);
@@ -107,6 +109,7 @@ function dataUse(use: HireDataUse = {}): string {
 function hireFields(p: HireLineFacts): Array<[name: string, value: string]> {
   const { form } = p;
   const hasMore = saysMore(p);
+  const helpers = yesNo('Helpers', p.helpers, false);
   const isFirst = form === undefined && !hasMore;
   const coins = isFirst ? money : ownMoney;
   return [
@@ -127,7 +130,7 @@ function hireFields(p: HireLineFacts): Array<[name: string, value: string]> {
     ['Wrap', hash('Wrap', p.wrapHash)],
     ['Data', dataUse(p.dataTerms)],
     ...(hasMore ? [
-      ['Bounty', hashOrNothing('Bounty', p.bountyHash ?? null)], ['Ask', hashOrNothing('Ask', p.askHash ?? null)], ['Helpers', yesNo('Helpers', p.helpers, false)],
+      ['Bounty', hashOrNothing('Bounty', p.bountyHash ?? null)], ['Ask', hashOrNothing('Ask', p.askHash ?? null)], ['Helpers', helpers],
     ] as Array<[string, string]> : []),
     ['Deadline', p.deadline === null ? '-' : p.deadline === 0 ? bad('Deadline') : time('Deadline', p.deadline)],
     ['Ts', time('Ts', p.ts)],

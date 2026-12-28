@@ -8,7 +8,7 @@ import { decodeBase58check } from '../../src/crypto/base58check';
 import { loadVerusLib, sharedVerusLib, type VerusLib } from '../../src/crypto/seal-v2/verus-lib';
 import { askForKey, checkKeyRequest, markOf, openKeyAnswer, type AskedKey } from '../../src/browser-hire/person';
 import { readWalletRequest } from '../../src/browser-hire/wallet-request';
-import { deriveFromIvk, deriveWith, hireSecrets } from '../../src/sealed-hire/index';
+import { deriveFromIvk, deriveWith, hireSecrets, PERSON_KEY } from '../../src/sealed-hire/index';
 import { fixedRandom, h64 } from '../sealed-hire/helper';
 
 const vectors = JSON.parse(readFileSync(path.join(__dirname, 'wallet-requests.json'), 'utf8'));
@@ -64,6 +64,15 @@ test('the page shows only a request for the key that it asked for', () => {
   assert.deepEqual(Object.keys(vectors.key).filter((k) => k !== 'good' && k !== 'numberOfLater').sort(), Object.keys(wrong).sort(), 'every one of them is looked at');
   for (const [name, field] of Object.entries(wrong)) assert.throws(() => checkKeyRequest(vectors.key[name], keep()), refused('KEY_REQUEST_WRONG', field), name);
   assert.throws(() => checkKeyRequest(vectors.sign.good, keep()), refused('KEY_REQUEST_WRONG', 'request'));
+});
+
+test('the request for a month has to be signed by the identity of that month, not by the one of today', () => {
+  const [first] = PERSON_KEY.verustest;
+  const later = (from: number) => ({ ...PERSON_KEY, verustest: [first, { ...first, from, hangsOn: 'iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x' }] });
+  assert.deepEqual(checkKeyRequest(vectors.key.signer, keep(), later(11)), { requestId: REQUEST });
+  assert.throws(() => checkKeyRequest(vectors.key.good, keep(), later(11)), refused('KEY_REQUEST_WRONG', 'signer'));
+  assert.deepEqual(checkKeyRequest(vectors.key.good, keep(), later(12)), { requestId: REQUEST });
+  assert.throws(() => checkKeyRequest(vectors.key.signer, keep(), later(12)), refused('KEY_REQUEST_WRONG', 'signer'));
 });
 
 /** What the wallet answers: its key, sealed to the one-time address. */
