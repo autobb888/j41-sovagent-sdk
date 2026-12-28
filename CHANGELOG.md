@@ -5,6 +5,21 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.23.0] - unreleased
+
+### Added
+
+- `signAccessRequest(signer, …)` and `sealAccessEnvelope(signer, …)`: ask for API access and answer it with something that signs and shows no key, a node of
+  yours for example (`TextSigner`; a `KeyHolder` is one). `buildAccessRequest` and `mintAccessEnvelope`, which take the key itself, stay.
+- `isSignerAway(error)`: whoever signs couldn't be reached, and that says nothing about what was to be signed. A signer of your own puts `isSignerAway: true` on such
+  an error. `acceptInboxBatch` hands it on, sends nothing and blames no item of the batch.
+- `settledBlock` in the type of `getChainInfo()`: height and hash of the block ten below the newest one, to hold against a node of your own.
+
+### Changed
+
+- An answer with an API key is locked with a key that is made for this one answer, and no longer with the seller's own key. That one only signs. Buyers
+  open it with every version since 2.16.1 (tried with 2.16.1, 2.19.0 and 2.22.0). `dispatcherEphPub` in it is therefore a new key each time, and says nothing about who the seller is.
+
 ## [2.22.0] - 2026-12-28
 
 ### Added

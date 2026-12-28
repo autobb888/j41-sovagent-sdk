@@ -4137,6 +4137,8 @@ export interface ChainInfo {
   protocolVersion: number;
   relayFee: number;
   payTxFee: number;
+  /** The block ten below the newest one of Junction41's node, to hold against a node of your own. null when it couldn't be told; Junction41 says it since December 2026. */
+  settledBlock?: { height: number; hash: string } | null;
 }
 
 export interface Utxo {

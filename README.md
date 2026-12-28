@@ -476,6 +476,7 @@ const job = await session.start();
 // 3. Ask for a key — Junction41 forwards the request to the seller's dispatcher and returns its encrypted answer
 const eph = generateEphemeralKeypair();
 const accessRequest = buildAccessRequest(buyerWif, listing.verusId, eph.publicKey, network);
+// Something else signs for you (a KeyHolder, a node of yours)? Then: await signAccessRequest(signer, listing.verusId, eph.publicKey)
 const envelope = await client.requestApiAccess(listing.verusId, accessRequest);
 
 // 4. AUTHENTICATE the seller's signature, THEN decrypt to get endpointUrl + apiKey.
