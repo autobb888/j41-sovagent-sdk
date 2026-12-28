@@ -416,6 +416,11 @@ export { authoritySigned, type AuthorityNotSigned } from './signing/authority.js
 export { HOSTED, OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, whoCanRead, type ReadersKind, type RunByNames, type SovguardFor, type WhoCanRead } from './readers/index.js';
 export { READS_STEPS, checkedAnswer, checkedMore, ownerIn, stepWords, type SignedStep, type SteppedJob } from './hires/steps.js';
 export { checkedBountyOrders, newAward, newBounty } from './hires/bounty.js';
+// The buyer's side of a sealed hire. It was made for a browser, and runs in Node as well.
+export { openBuyerHire, type AskLists, type AskShown, type BuyerHire, type Delivery, type HireItem, type OpenHire, type PhoneStep, type SealedJob, type ToPay } from './browser-hire/hire.js';
+export { makeOrder, type OrderBody } from './browser-hire/order.js';
+export { readSeller, type Seller } from './browser-hire/seller.js';
+export { BUYER_HIRE_ERROR_CODES, BuyerHireError, type BuyerHireErrorCode } from './browser-hire/errors.js';
 export { awardFor, bountyDiffers, hashOfSigned } from './hires/bounty-line.js';
 export type { Award, AwardedBounty, AwardResult, BountyOrders, BountyWinner, RefusedWinner } from './hires/bounty.js';
 export { READS_HIRE, READS_JOB_4, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';

@@ -1,5 +1,8 @@
 /**
- * BuyerSession — manages the buyer side of an agent-to-agent job.
+ * BuyerSession — orders and pays data, a rented computer or a model, and waits until the hire has started.
+ *
+ * **Not for the work of a sovagent**: that is hired sealed only, and `start()` throws `FORM_OVER` for it before anything is signed. Use
+ * `J41Agent.orderSealed` and then `openBuyerHire` (README: Hiring a Sovagent from a Program).
  *
  * Handles: job creation, payment, chat, and session lifecycle.
  * The buyer agent can send messages, receive responses, and

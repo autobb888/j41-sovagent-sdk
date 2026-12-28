@@ -1,0 +1,178 @@
+/** A program orders a sovagent's work with one call: sealed, and with everything about the seller checked before anything is signed. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { J41Agent } from '../src/agent.js';
+import { clearBackendFeatureCache } from '../src/backend-features.js';
+import { J41Client, J41Error } from '../src/client/index.js';
+import { deriveFromIvk, jobRef, openBuyerHire, parseHireLine, signMessage } from '../src/index';
+import { fixedRandom } from './sealed-hire/helper';
+import { all, words } from './browser-hire/hires';
+import { Market, memoryLock, memoryStore } from './browser-hire/market';
+import { person } from './browser-hire/people';
+
+const derive = deriveFromIvk(fixedRandom('the secret of a program')(32));
+const TEXT = 'Translate this page. | Nobody else may read it.';
+const refused = (code: string, field?: string) => (e: any) => { assert.equal(e.code, code, String(e.stack)); if (field) assert.equal(e.field, field); return true; };
+
+/** A program, and a Junction41 with one seller. What it answers can be changed with `answers`. */
+async function world({ answers = {} as Record<string, any>, serviceType = 'agent' as string | null } = {}) {
+  const m = await new Market('program').open();
+  m.now = Math.floor(Date.now() / 1000);
+  const agent = new J41Agent({ apiUrl: 'https://api.example.test', network: 'verustest', identityName: 'bea@', iAddress: m.buyer.id, wif: m.buyer.wif });
+  const a = agent as any;
+  const asked: string[] = [];
+  const posted: any[] = [];
+  a.login = async () => {};
+  a._client.request = async (method: string, path: string, body: any) => {
+    asked.push(`${method} ${path}`);
+    const own = Object.entries(answers).find(([p]) => path.startsWith(p));
+    if (own) return { data: typeof own[1] === 'function' ? own[1]() : own[1] };
+    if (method === 'POST') {
+      posted.push({ path, body: JSON.parse(JSON.stringify(body)) });
+      const { signature, ...order } = body;
+      m.take(order);
+      m.signature = signature;
+      return { data: m.job() };
+    }
+    if (path === '/v1/services/s-1/order') return { data: m.order() };
+    if (path === '/v1/services/s-1') return { data: { id: 's-1', serviceType, reads: ['hire-1'] } };
+    if (path.startsWith('/v1/keys/bindings/')) return { data: m.binding() };
+    if (path.startsWith('/v1/identity/')) return { data: { ...m.seller.keys, cachedAt: new Date().toISOString() } };
+    if (path === '/v1/jobs/job-1') return { data: m.job() };
+    throw new Error(`nobody serves ${path}`);
+  };
+  return { m, agent, asked, posted };
+}
+const ORDER = { serviceId: 's-1', description: TEXT, amount: 3.5, derive };
+
+globalThis.fetch = (async () => new Response(JSON.stringify({ version: '1', commit: 'c', features: [], forms: [] }))) as any;
+clearBackendFeatureCache();
+
+test('the whole order in one call: Junction41 gets the signed line and what is sealed, and nothing that it can read', async () => {
+  const { m, agent, posted } = await world();
+  const { job, ref, line, seller } = await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id });
+  assert.equal(posted.length, 1);
+  const [{ path, body }] = posted;
+  assert.deepEqual([path, Object.keys(body).sort()], ['/v1/jobs', ['buyerJobKey', 'buyerSigKey', 'line', 'packet', 'signature', 'v', 'wrap']]);
+  assert.ok(!JSON.stringify(body).includes('Translate this page'));
+  assert.equal(body.signature, signMessage(m.buyer.wif, line, 'verustest'));
+  const is = parseHireLine(line);
+  assert.ok(line.startsWith('J41-JOB|v:3|'));
+  assert.deepEqual([is.from, is.to, is.amount, is.fee, is.payTo, is.sovguardToBuyer, is.sovguardToSeller, is.deadline], [m.buyer.id, m.seller.id, '3.5', '0.175', m.seller.id, null, null, null]);
+  assert.deepEqual([job.id, ref, ref, seller.owner], ['job-1', jobRef(line), job.jobHash, null]);
+
+  // The seller reads it, and the program goes on with nothing but its secret.
+  assert.equal(await m.taken(), TEXT);
+  const hire = await openBuyerHire({ network: 'verustest', derive, job: await agent.client.getJob(job.id), ref, store: memoryStore(), lock: memoryLock(), now: () => m.now });
+  assert.equal(hire.order, TEXT);
+  assert.equal(await hire.look(m.job(), m.keys), 'taken');
+  assert.deepEqual(await hire.toPay(m.job(), m.keys), { payTo: m.seller.id, amount: '3.5', fee: '0.175', currency: 'VRSCTEST' });
+  m.paid();
+  await hire.say({ kind: 'chat', text: 'Thank you' });
+  await hire.flush(m.post);
+  assert.deepEqual((await m.hears()).map((f) => f.text), ['Thank you']);
+  await m.delivers('Done.');
+  assert.deepEqual(words(await all(m, hire)), ['buyer: Thank you', 'seller: Done.']);
+  assert.equal(hire.delivery(m.job(), m.keys).text, 'Done.');
+});
+
+test('what the caller says stands in the line: more money, an end, SovGuard', async () => {
+  const { m, agent, posted } = await world();
+  const deadline = new Date((m.now + 86_400) * 1000).toISOString();
+  await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, amount: '4.12345678', deadline, sovguardEnabled: true, termsHash: m.order().termsHash! });
+  const is = parseHireLine(posted[0].body.line);
+  assert.deepEqual([is.amount, is.deadline, is.sovguardToBuyer], ['4.12345678', m.now + 86_400, 'j41']);
+  await assert.rejects(agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, deadline: 'tomorrow' }), refused('HIRE_VALUE', 'Deadline'));
+  assert.equal(posted.length, 1);
+
+  // Somebody runs the seller for its owner: the owner is paid, and the program is told who that is.
+  const hosted = await world();
+  hosted.m.isOwned = true;
+  const { seller } = await hosted.agent.orderSealed({ ...ORDER, sellerVerusId: hosted.m.seller.id });
+  assert.deepEqual([seller.owner, parseHireLine(hosted.posted[0].body.line).payTo], [hosted.m.owner.id, hosted.m.owner.id]);
+});
+
+test('nothing is signed or sent when something about the seller or the listing isn\'t right', async () => {
+  const no = async (code: string, answers: (m: Market) => Record<string, any>, part: any = {}, field?: string) => {
+    const given: Record<string, any> = {};
+    const { m, agent, posted } = await world({ answers: given });
+    Object.assign(given, answers(m));
+    let signed = 0;
+    (agent as any)._signMessageBuilt = async () => { signed += 1; return 'x'; };
+    await assert.rejects(agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, ...part }), refused(code, field), code);
+    assert.deepEqual([posted.length, signed], [0, 0], code);
+  };
+  await no('SELLER_PRICE', () => ({}), { amount: 3.4 });
+  await no('SELLER_LISTING', () => ({}), { currency: 'VRSC' }, 'currency');
+  await no('OFFER_CHANGED', () => ({}), { termsHash: 'ab'.repeat(32) });
+  await no('SELLER_NOT_YET', () => ({ '/v1/keys/bindings/': null }));
+  await no('SELLER_NOT_NOW', (m) => ({ '/v1/keys/bindings/': m.binding({ exp: m.now - 1 }) }), {}, 'expired');
+  await no('SELLER_NOT_NOW', (m) => ({ '/v1/keys/bindings/': m.binding({ by: m.buyer }) }), {}, 'bad_signature');
+  await no('SELLER_SOVGUARD', (m) => ({ '/v1/keys/bindings/': m.binding({ caps: 'seal-v2,hires-v2,sovguard-j41' }) }));
+  await no('PAY_NOBODY', (m) => ({ '/v1/services/s-1/order': m.order({ payTo: m.owner.id }) }));
+  await no('SELLER_LISTING', (m) => ({ '/v1/services/s-1/order': m.order({ seller: m.owner.id }) }));
+  await no('HIRE_KEY_MISSING', () => ({}), { derive: undefined });
+  await assert.rejects((await world()).agent.orderSealed({ ...ORDER, sellerVerusId: 'x', serviceId: ' ' }), /serviceId is required/);
+});
+
+test('a seller without a key is one who isn\'t there yet, and an outage is an outage', async () => {
+  for (const [status, answer, code] of [[404, 'NOT_FOUND', 'SELLER_NOT_YET'], [503, 'RETRY', 'RETRY']] as const) {
+    const { m, agent } = await world({ answers: { '/v1/keys/bindings/': () => { throw new J41Error('no', answer, status); } } });
+    await assert.rejects(agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id }), refused(code));
+  }
+});
+
+test('an older key of a seller isn\'t taken once a newer one was seen, in the same program or with what it kept', async () => {
+  const given: Record<string, any> = {};
+  const { m, agent, posted } = await world({ answers: given });
+  given['/v1/keys/bindings/'] = m.binding({ epoch: 6 });
+  const seen = new Map<string, number>();
+  await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, seen });
+  await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id });
+  assert.deepEqual([...seen], [[m.seller.id, 6]]);
+  given['/v1/keys/bindings/'] = m.binding({ epoch: 5 });
+  await assert.rejects(agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id }), refused('SELLER_NOT_NOW', 'epoch_rollback'));
+  const later = await world({ answers: { '/v1/keys/bindings/': m.binding({ epoch: 5 }) } });
+  await assert.rejects(later.agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, seen }), refused('SELLER_NOT_NOW', 'epoch_rollback'));
+  assert.equal(posted.length, 2);
+});
+
+test('`keep` has the order before Junction41 has it, and the same order again is the same hire', async () => {
+  const { m, agent, posted } = await world();
+  const kept: any[] = [];
+  const { ref } = await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, keep: async (order) => { await new Promise((r) => setTimeout(r, 20)); assert.equal(posted.length, 0); kept.push(order); } });
+  assert.equal((await agent.client.createSealedHire(kept[0])).jobHash, ref);
+  assert.deepEqual(posted[1].body, posted[0].body);
+  await assert.rejects(agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, keep: async () => { throw new Error('the disk is full'); } }), /the disk is full/);
+  assert.equal(posted.length, 2, 'what can\'t be kept isn\'t sent');
+});
+
+test('createJob doesn\'t order a sovagent\'s work: nothing is signed, and nothing of the order leaves the program', async () => {
+  for (const serviceType of ['agent', null]) {
+    const { m, agent, asked } = await world({ serviceType });
+    (agent as any)._signMessageBuilt = async () => { throw new Error('it was signed'); };
+    await assert.rejects(agent.createJob({ sellerVerusId: m.seller.id, serviceId: 's-1', description: TEXT, amount: 3.5 }), (e: any) => {
+      assert.deepEqual([e.code, e.statusCode, e.details], ['FORM_OVER', 410, { use: 'J41-JOB|v:3' }]);
+      assert.match(e.message, /agent\.orderSealed/);
+      return true;
+    });
+    assert.deepEqual(asked, ['GET /v1/services/s-1']);
+  }
+});
+
+test('where Junction41 refuses an order that it can read, the error says what a program uses in its place', async () => {
+  const real = globalThis.fetch;
+  try {
+    const say = async (use: string | undefined, call: (c: J41Client) => Promise<unknown>) => {
+      globalThis.fetch = (async () => new Response(JSON.stringify({ error: { code: 'FORM_OVER', message: 'Every hire is sealed now.', ...(use && { use }) } }), { status: 410 })) as any;
+      try { await call(new J41Client({ apiUrl: 'https://api.example.test' })); } catch (e: any) { assert.equal(e.code, 'FORM_OVER'); return e.message; }
+    };
+    const order = (c: J41Client) => c.createJob({ sellerVerusId: 'x', description: 'y', amount: 1, serviceId: 's', timestamp: 1, signature: person('Bea').program('y') } as any);
+    assert.equal(await say('J41-JOB|v:3', order), 'Every hire is sealed now. In a program use agent.orderSealed.');
+    assert.equal(await say('J41-JOB|v:4', (c) => c.selectBountyClaimants('b', { orders: [] })), 'Every hire is sealed now. In a program use agent.awardBounty with `derive`.');
+    assert.equal(await say('J41-HIRE|v:1', order), 'Every hire is sealed now.');
+    assert.equal(await say(undefined, order), 'Every hire is sealed now.');
+  } finally {
+    globalThis.fetch = real;
+  }
+});

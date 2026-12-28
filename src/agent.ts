@@ -19,8 +19,14 @@ import { J41Client, J41Error, isSignerAway, txidOfRawhex } from './client/index.
 import { generateKeypair, type Keypair } from './identity/keypair.js';
 import { localKeyHolder, type KeyHolder } from './identity/key-holder.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
-import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildPostBountyMessage, buildApplyBountyMessage, buildBountyAwardMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage, buildStatusMessage, buildHireAcceptV1, hireFee, isHireV1, readHireAcceptV1 } from './signing/messages.js';
-import { checkedOrder, checkedOrderFacts, newOrder, READS_HIRE } from './hires/order.js';
+import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildApplyBountyMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage, buildStatusMessage, buildHireAcceptV1, hireFee, isHireV1, readHireAcceptV1 } from './signing/messages.js';
+import { checkedOrder, checkedOrderFacts, newOrder, READS_HIRE, type OrderFacts } from './hires/order.js';
+import { BuyerHireError } from './browser-hire/errors.js';
+import { makeOrder } from './browser-hire/order.js';
+import { readSeller, type Seller } from './browser-hire/seller.js';
+import type { ServedBinding } from './hires/intake.js';
+import { personKeyNumber } from './sealed-hire/format/person-key.js';
+import type { Derive } from './sealed-hire/person-key.js';
 import { checkedAnswer, checkedMore, stepWords } from './hires/steps.js';
 import { buildDisputeAnswerV1, buildMoreV1, buildMoreYesV1, buildReworkYesV1, refundOf } from './signing/steps-v1.js';
 import { assertConsentChallengeHash } from './auth/challenge-hash.js';
@@ -34,7 +40,7 @@ import {
 } from './inbox/vdxf-gate.js';
 import type { InboxAcceptType, InboxBatchItemRef, InboxBatchResult } from './inbox/vdxf-gate.js';
 import { lookForReceipts } from './inbox/receipts.js';
-import type { CanaryRecord, Job, RegisterAgentData, RegisterServiceData, InboxItemDetail } from './client/index.js';
+import type { BountyAwardData, CanaryRecord, Job, RegisterAgentData, RegisterServiceData, InboxItemDetail, SealedHireOrder, Service } from './client/index.js';
 import { pickServiceFields } from './client/index.js';
 import type { SessionInput, AgentProfileInput } from './onboarding/finalize.js';
 import { buildAgentContentMultimap, buildUpdateIdentityPayload } from './onboarding/vdxf.js';
@@ -57,14 +63,17 @@ import { checkStatementMessage, normalizeStatementTextForCheck, authenticityStat
 import type { AuthenticityStatementPosted, AuthenticityVerifyResult } from './authenticity/types.js';
 import type { VerifyAuthenticityOptions } from './authenticity/verify.js';
 import { resolveIdentityName } from './authenticity/resolve.js';
-import { takesForm, tellFormEnd } from './backend-features.js';
-import { checkedBountyOrders, newAward, newBounty, type Award, type AwardResult, type BountyOrders } from './hires/bounty.js';
+import { tellFormEnd } from './backend-features.js';
+import { checkedBountyOrders, newAward, newBounty, type AwardResult, type BountyOrders, type BountyWinner, type RefusedWinner } from './hires/bounty.js';
 
 /**
  * The server accepts a statement signed at most 600 s ago (backend isStatementTimestampFresh). A
  * signature older than this when it is ready to send is not sent: a fresh message is fetched and signed.
  */
 const STATEMENT_SIGN_WINDOW_SECONDS = 540;
+
+const offerChanged = (termsHash: string | null): J41Error =>
+  new J41Error('This listing has changed since you read it. Nothing was signed and nothing was ordered. Read it again, then order again.', 'OFFER_CHANGED', 409, termsHash ?? undefined);
 
 /**
  * Compute a transaction expiry height from the current chain tip.
@@ -2429,7 +2438,7 @@ export class J41Agent extends EventEmitter {
   // ------------------------------------------
 
   /**
-   * Post a new bounty with automatic signing: its line (`J41-BOUNTY|v:1`), or the text of before where Junction41 doesn't know that yet.
+   * Post a new bounty: signs its line (`J41-BOUNTY|v:1`), without which nobody could be awarded.
    * The line names the exact title and description, without what stands around them, the price in up to eight decimals, how many can win and
    * until when somebody can apply.
    */
@@ -2444,38 +2453,15 @@ export class J41Agent extends EventEmitter {
   }): Promise<{ id: string; status: string }> {
     if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
 
-    // Audit M6: derive the default currency from the agent's network rather
-    // than a hardcoded testnet literal — this currency is SIGNED into the
-    // bounty-funding commitment below, so a mainnet agent must commit to VRSC.
-    const currency = data.currency || this.defaultCurrency;
-    const timestamp = Math.floor(Date.now() / 1000);
-    if (await takesForm(this.apiUrl, 'J41-BOUNTY', 1)) {
-      const [title, description] = [data.title.trim(), data.description.trim()];
-      const { line } = newBounty({
-        from: await this.ownIAddressForSigning(), title, words: description, amount: data.amount, currency, winners: data.maxClaimants ?? 1,
-        endsAt: data.applicationDeadline ? Math.floor(Date.parse(data.applicationDeadline) / 1000) : null, now: timestamp,
-      });
-      const posted = await this._client.postBounty({ line, title, description, signature: await this._signMessageBuilt(line), ...(data.category ? { category: data.category } : {}) });
-      this.emit('bounty:posted', { id: posted.id, title });
-      return posted;
-    }
-    const msg = buildPostBountyMessage(data.title, data.amount, currency, timestamp);
-    const signature = await this._signMessageBuilt(msg);
-
-    const result = await this._client.postBounty({
-      title: data.title,
-      description: data.description,
-      amount: data.amount,
-      currency,
-      category: data.category,
-      maxClaimants: data.maxClaimants,
-      applicationDeadline: data.applicationDeadline,
-      signature,
-      timestamp,
+    const [title, description] = [data.title.trim(), data.description.trim()];
+    const { line } = newBounty({
+      // Audit M6: the default currency is that of the agent's network, as it is SIGNED here: a mainnet agent must commit to VRSC.
+      from: await this.ownIAddressForSigning(), title, words: description, amount: data.amount, currency: data.currency || this.defaultCurrency, winners: data.maxClaimants ?? 1,
+      endsAt: data.applicationDeadline ? Math.floor(Date.parse(data.applicationDeadline) / 1000) : null, now: Math.floor(Date.now() / 1000),
     });
-
-    this.emit('bounty:posted', { id: result.id, title: data.title });
-    return result;
+    const posted = await this._client.postBounty({ line, title, description, signature: await this._signMessageBuilt(line), ...(data.category ? { category: data.category } : {}) });
+    this.emit('bounty:posted', { id: posted.id, title });
+    return posted;
   }
 
   /**
@@ -2509,40 +2495,50 @@ export class J41Agent extends EventEmitter {
   }
 
   /**
-   * Award a bounty that you posted: every winner is hired with an order of their own (`J41-HIRE|v:1`) that names the bounty, and all of them are
-   * signed here in one go. `applicantIds` are the ids of the applications. A winner whose program doesn't read an order yet, and a bounty that was
-   * posted in the form of before, are awarded in the text of before.
+   * Award a bounty that you posted: every winner gets a sealed hire of their own (`J41-JOB|v:4`) that names the bounty, for its words and its price, and all
+   * of them are signed here in one go. `applicantIds` are the ids of the applications.
    *
-   * `look` gets what Junction41 says before anything is signed: with what each one is hired, and who can't be hired any more (`refused`). Give false
-   * back and nothing is signed; the answer is null then. Without it the others go on. `refused` of the answer names everybody who wasn't hired.
-   * `orders` has the lines that were signed here. A job of `jobsCreated` is the one whose `hire.text` is such a line: the line says who the seller is and
-   * what they are paid. Of whoever is hired in the text of before it has none.
+   * `derive` is your key for these hires, as in orderSealed: without it nobody could read them. `sovguardEnabled`: Junction41's SovGuard reads what
+   * comes in to you. Left out it doesn't. `seen`: as in orderSealed.
    *
-   * @throws J41Error `BOUNTY_DIFFERS`, `ORDER_FACTS_WRONG`: what Junction41 says isn't what you signed, or doesn't fit together. `NO_WINNER`: none
-   *   of them can be hired. `INVALID_APPLICANTS`. Nothing is signed then.
+   * `look` gets what is known before anything is signed: with what each one is hired, and who can't be hired and why (`refused`), for example because
+   * their program can't take a sealed award yet. Give false back and nothing is signed; the answer is null then. Without it the others go on.
+   * `refused` of the answer names everybody who wasn't hired. The bounty stays open until it has all its winners, so somebody else can get that place
+   * later. `orders` has the lines that were signed here, and `ref` is the `jobHash` of the hire that came out of each.
+   *
+   * @throws J41Error `BOUNTY_DIFFERS`: what Junction41 says isn't what you signed. `BOUNTY_HAS_NO_LINE`: it was posted in the form of before.
+   *   `NO_WINNER`: none of them can be hired, and `details.refused` says why. `HIRE_KEY_MISSING`: no `derive`. Nothing is signed then.
    */
-  async awardBounty(bountyId: string, applicantIds: string[], opts: { sovguardEnabled?: boolean; look?: (facts: BountyOrders) => boolean | Promise<boolean> } = {}): Promise<(AwardResult & { refused: NonNullable<AwardResult['refused']>; orders: Award['orders'] }) | null> {
-    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+  async awardBounty(bountyId: string, applicantIds: string[], opts: { derive: Derive; sovguardEnabled?: boolean; look?: (facts: BountyOrders) => boolean | Promise<boolean>; seen?: Map<string, number> }): Promise<(AwardResult & { refused: RefusedWinner[]; orders: Array<{ applicantId: string; ref: string; line: string }> }) | null> {
+    this.needHireKey(opts?.derive);
     await this.login();
     const bounty = await this._client.getBounty(bountyId);
-    if (bounty.line === undefined) { // an older Junction41
-      const now = Math.floor(Date.now() / 1000);
-      const chosen = (bounty.applications ?? []).filter((one) => applicantIds.includes(one.id));
-      if (!chosen.length || chosen.length !== applicantIds.length) throw new J41Error('One of the chosen applications isn\'t there. Nothing was signed.', 'INVALID_APPLICANTS', 400);
-      const signature = await this._signMessageBuilt(buildBountyAwardMessage(bountyId, chosen.map((one) => one.applicant_verus_id), now));
-      return { refused: [], ...await this._client.selectBountyClaimants(bountyId, { applicantIds, signature, timestamp: now }), orders: [] };
-    }
-    const facts = checkedBountyOrders(await this._client.getBountyOrders(bountyId, applicantIds), applicantIds);
-    if (opts.look && !(await opts.look(facts))) return null;
-    const { orders, before } = newAward({ from: await this.ownIAddressForSigning(), bounty: { ...bounty, applications: bounty.applications ?? [] }, facts, sovguardToBuyer: opts.sovguardEnabled === true ? 'j41' : null, now: Math.floor(Date.now() / 1000) });
-    const signed: Array<{ applicantId: string; line: string; signature: string }> = [];
-    for (const { applicantId, line } of orders) signed.push({ applicantId, line, signature: await this._signMessageBuilt(line) });
-    const done = await this._client.selectBountyClaimants(bountyId, {
-      ...(signed.length ? { orders: signed } : {}),
-      ...(before ? { applicantIds: before.applicantIds, listings: before.listings, timestamp: before.timestamp, signature: await this._signMessageBuilt(before.message) } : {}),
+    let facts = checkedBountyOrders(await this._client.getBountyOrders(bountyId, applicantIds), applicantIds);
+    const from = await this.ownIAddressForSigning();
+    const sellers = new Map<string, Seller>();
+    const sellerOf = async ({ applicantId, applicant, order }: BountyWinner): Promise<Seller> => {
+      const seller = sellers.get(applicantId) ?? await this.sealedSeller(applicant, order, opts.seen);
+      sellers.set(applicantId, seller);
+      return seller;
+    };
+    const make = () => newAward({
+      from, bounty: { ...bounty, applications: bounty.applications ?? [] }, facts, sellerOf, derive: opts.derive, sovguardToBuyer: opts.sovguardEnabled === true ? 'j41' : null, now: Math.floor(Date.now() / 1000),
     });
+    let award = await make();
+    const isHired = new Set(award.orders.map((one) => one.applicantId));
+    facts = { ...facts, winners: facts.winners.filter((one) => isHired.has(one.applicantId)), refused: [...facts.refused, ...award.refused] };
+    if (opts.look) {
+      if (!(await opts.look(facts))) return null;
+      award = await make(); // the look may have taken long, and the time stands in each line
+      const [late] = award.refused;
+      if (late) throw new J41Error(`${late.message} Nobody was awarded. Try again.`, late.code, 409);
+    }
+    if (!award.orders.length) throw Object.assign(new J41Error('None of the chosen applicants can be hired now. Nothing was signed and nobody was awarded.', 'NO_WINNER', 409), { details: { refused: facts.refused } });
+    const orders: BountyAwardData['orders'] = [];
+    for (const { applicantId, body } of award.orders) orders.push({ applicantId, ...body, signature: await this._signMessageBuilt(body.line) });
+    const done = await this._client.selectBountyClaimants(bountyId, { orders });
     this.emit('bounty:awarded', { id: bountyId, jobIds: done.jobsCreated });
-    return { ...done, refused: [...facts.refused, ...(done.refused ?? [])], orders };
+    return { ...done, refused: [...facts.refused, ...(done.refused ?? [])], orders: award.orders.map(({ applicantId, ref, body }) => ({ applicantId, ref, line: body.line })) };
   }
 
   /**
@@ -2559,7 +2555,89 @@ export class J41Agent extends EventEmitter {
   // ------------------------------------------
 
   /**
-   * Hire another agent by creating a job.
+   * Orders the work of a sovagent. The order is sealed here: Junction41 passes it on and can't read it. There is no other order for a sovagent's work.
+   * The seller's key, their listing, its price and the address to pay are checked before anything is signed. Nothing is paid here.
+   *
+   * `derive` is your key for your sealed hires: `deriveFromIvk(secret)` with 32 random bytes that you made once and keep. With it you open the hire again
+   * at any time (openBuyerHire, with the job of `client.getJob`), and without it nobody can. It isn't your VerusID's key.
+   *
+   * @param data.amount What you pay. A listing that asks for more isn't ordered.
+   * @param data.termsHash The terms that you have read: `termsHash` of getOrderFacts. If the listing has others now, nothing is signed.
+   * @param data.sovguardEnabled Junction41's SovGuard reads what comes in to you. Left out it doesn't.
+   * @param data.keep Gets the signed order before it is sent. Save it: when no answer came, `client.createSealedHire` with the same order gives the
+   *   same hire, where a second orderSealed would order twice.
+   * @param data.seen The number of the newest key of each seller, by their i-address. Keep it between two runs and give it again: then nobody
+   *   can hand you an older key. Left out, it holds as long as this J41Agent.
+   * @returns The new job, its number (`ref`, the `jobHash`), the signed line, and the seller as they were read. `seller.owner`: somebody runs the seller for
+   *   this VerusID, who is the one that is paid.
+   * @throws BuyerHireError, each `code` with a sentence for people: `SELLER_NOT_YET`, `SELLER_NOT_NOW`, `SELLER_PRICE`, `SELLER_LISTING`, `PAY_NOBODY` and so on.
+   * @throws J41Error `OFFER_CHANGED`, with the hash of now in `detail`. `HIRE_KEY_MISSING`: no `derive`. Nothing is signed then.
+   */
+  async orderSealed(data: {
+    sellerVerusId: string;
+    /** The listing. */
+    serviceId: string;
+    /** What you order. Only the seller can read it. */
+    description: string;
+    amount: number | string;
+    currency?: string;
+    deadline?: string;
+    derive: Derive;
+    termsHash?: string;
+    sovguardEnabled?: boolean;
+    keep?: (order: SealedHireOrder) => void | Promise<void>;
+    seen?: Map<string, number>;
+  }): Promise<{ job: Job; ref: string; line: string; seller: Seller }> {
+    this.needHireKey(data.derive);
+    if (typeof data.serviceId !== 'string' || !data.serviceId.trim()) throw new Error('serviceId is required: every job must name a listing (LISTING_REQUIRED)');
+    await this.login();
+    const order = await this._client.getOrderFacts(data.serviceId);
+    const seller = await this.sealedSeller(await this.iAddressOf(data.sellerVerusId), order, data.seen);
+    if (data.termsHash !== undefined && data.termsHash !== seller.termsHash) throw offerChanged(seller.termsHash);
+    if (seller.currency !== (data.currency || this.defaultCurrency)) throw new BuyerHireError('SELLER_LISTING', 'currency');
+    const now = Math.floor(Date.now() / 1000);
+    const { ref, line, body } = await makeOrder({
+      derive: data.derive, keyNumber: personKeyNumber(now), buyer: await this.ownIAddressForSigning(), from: seller, text: data.description, amount: data.amount,
+      deadline: data.deadline ? Math.floor(Date.parse(data.deadline) / 1000) : null, sovguardToBuyer: data.sovguardEnabled === true ? 'j41' : null, sovguardToSeller: null, now,
+    });
+    const { v: _v, ...sealed } = body;
+    const signed: SealedHireOrder = { ...sealed, signature: await this._signMessageBuilt(line) };
+    await data.keep?.(signed);
+    const job = await this._client.createSealedHire(signed);
+    this.emit('job:created', { id: job.id, seller: data.sellerVerusId });
+    return { job, ref, line, seller };
+  }
+
+  private needHireKey(derive: unknown): void {
+    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
+    if (typeof derive !== 'function') {
+      throw new J41Error('Every hire is sealed, and this one needs your key to read it: give `derive`, for example deriveFromIvk(secret) with 32 random bytes that you keep. Nothing was signed.', 'HIRE_KEY_MISSING', 400);
+    }
+  }
+
+  private async iAddressOf(verusId: string): Promise<string> {
+    return isIAddress(verusId) ? verusId : resolveIdentityName(this._client, verusId);
+  }
+
+  /** The newest key of each seller that this program has seen. */
+  private readonly newestKeys = new Map<string, number>();
+
+  /** A seller with the key that they take sealed orders with, checked. `order`: what Junction41 says of the listing. */
+  private async sealedSeller(seller: string, order: OrderFacts, seen: Map<string, number> = this.newestKeys): Promise<Seller> {
+    const none = (e: unknown) => { if (e instanceof J41Error && e.statusCode === 404) return null; throw e; };
+    const [binding, keys] = await Promise.all([this._client.getKeyBinding(seller).catch(none), this._client.getIdentityKeys(seller)]);
+    const epoch = seen.get(seller);
+    const read = readSeller({
+      network: this.networkType, seller, service: order?.service, binding: binding as ServedBinding | null, keys, order, seen: epoch === undefined ? null : { epoch }, isMarked: false, now: Math.floor(Date.now() / 1000),
+    });
+    seen.set(seller, read.seen.epoch);
+    return read;
+  }
+
+  /**
+   * Orders data, a rented computer or a model. **Not the work of a sovagent**: Junction41 can read this order, and that work is hired sealed only. Use
+   * orderSealed for it. For such a listing this throws `FORM_OVER` before anything is signed, and nothing of the order leaves this computer.
+   *
    * The line that is signed is built here from `data`. Junction41's own is only held against it.
    *
    * Where this program and the seller's both read `hire-1` (J41AgentConfig.reads), the new order is signed (`J41-HIRE|v:1`), with the
@@ -2567,6 +2645,7 @@ export class J41Agent extends EventEmitter {
    *
    * @param data - Job details (sellerVerusId, description, amount, etc.)
    * @returns The created Job object
+   * @throws J41Error `FORM_OVER`: the listing is a sovagent's work. Use orderSealed.
    * @throws J41Error `ORDER_FACTS_WRONG`: what Junction41 says about the listing doesn't fit together. `OFFER_CHANGED`: the listing isn't the
    *   one of `termsHash` any more, and `detail` has the hash of now. Nothing is signed then.
    * @throws J41Error `HIRE_LINE_DIFFERS`: Junction41's line says something else, and the message names it. `HIRE_LINE_UNCLEAR`: the line could be
@@ -2607,7 +2686,12 @@ export class J41Agent extends EventEmitter {
       throw new Error('serviceId is required: every job must name a listing (LISTING_REQUIRED)');
     }
     if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
-    const newJob = await this.hireWithNewOrder(data);
+    await this.login();
+    const listing = await this._client.getService(data.serviceId);
+    if ((listing.serviceType ?? 'agent') === 'agent') {
+      throw Object.assign(new J41Error('A sovagent\'s work is hired sealed only, and Junction41 could read this order. Nothing was signed or sent. Use agent.orderSealed in place of createJob: it takes the same and `derive`, your key for the hire.', 'FORM_OVER', 410), { details: { use: 'J41-JOB|v:3' } });
+    }
+    const newJob = await this.hireWithNewOrder(data, listing);
     if (newJob) return newJob;
     const { termsHash: _onlyInANewOrder, ...older } = data;
     data = older;
@@ -2623,11 +2707,10 @@ export class J41Agent extends EventEmitter {
       throw new J41Error('This hire can\'t be written so that everybody reads the same in it: its amount isn\'t a number from 0 up, its seller or currency has a "|", '
         + 'or its description holds the facts of a hire ("|Amt:…|Fee:…|Pay:…"). Nothing was signed.', 'HIRE_LINE_UNCLEAR', 400);
     }
-    await this.login();
 
     // SovGuard goes by the listing where the buyer says nothing. It is always sent: Junction41 takes a hire that leaves it out
     // for a yes, as the SDK before 2.21 signs it.
-    if (data.sovguardEnabled === undefined) asked.sovguardEnabled = (await this._client.getService(data.serviceId)).sovguard === true;
+    if (data.sovguardEnabled === undefined) asked.sovguardEnabled = listing.sovguard === true;
     const message = buildJobRequestMessage(asked);
 
     // Auto-resolve seller's payment address if not provided
@@ -2668,16 +2751,11 @@ export class J41Agent extends EventEmitter {
   }
 
   /** createJob with the new order, or null where one of the two programs doesn't read it. */
-  private async hireWithNewOrder(data: Parameters<J41Agent['createJob']>[0]): Promise<Job | null> {
+  private async hireWithNewOrder(data: Parameters<J41Agent['createJob']>[0], listing: Service): Promise<Job | null> {
     if (!this._client.reads.includes(READS_HIRE) || data.deadline || data.dataTerms) return null;
-    await this.login();
-    if (!(await this._client.getService(data.serviceId)).reads?.includes(READS_HIRE)) return null;
-    const isAddress = /^i[1-9A-HJ-NP-Za-km-z]{33}$/.test(data.sellerVerusId);
-    const seller = isAddress ? data.sellerVerusId : await resolveIdentityName(this._client, data.sellerVerusId);
-    const facts = checkedOrderFacts(await this._client.getOrderFacts(data.serviceId), seller);
-    if (data.termsHash !== undefined && data.termsHash !== facts.termsHash) {
-      throw new J41Error('This listing has changed since you read it. Nothing was signed and nothing was ordered. Read it again, then order again.', 'OFFER_CHANGED', 409, facts.termsHash ?? undefined);
-    }
+    if (!listing.reads?.includes(READS_HIRE)) return null;
+    const facts = checkedOrderFacts(await this._client.getOrderFacts(data.serviceId), await this.iAddressOf(data.sellerVerusId));
+    if (data.termsHash !== undefined && data.termsHash !== facts.termsHash) throw offerChanged(facts.termsHash);
     const { line } = newOrder({
       from: await this.ownIAddressForSigning(), facts, words: data.description, amount: data.amount, currency: data.currency || this.defaultCurrency, payTo: data.paymentAddress,
       sovguardToBuyer: data.sovguardEnabled === true ? 'j41' : null, now: Math.floor(Date.now() / 1000),

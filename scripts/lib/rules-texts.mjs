@@ -170,7 +170,7 @@ export function textsOf(sdk, more, made) {
   return [
     // A hire that Junction41 can read
     {
-      id: 'J41-JOB', state: 'used', signedBy: 'buyer', what: 'The order of a hire that Junction41 can read.', builder: 'buildJobRequestMessage',
+      id: 'J41-JOB', state: 'used', signedBy: 'buyer', what: 'The order of a hire that Junction41 can read: of data, a rented computer or a model. A sovagent\'s work is hired sealed only (`J41-JOB|v:3`).', builder: 'buildJobRequestMessage',
       read: (text) => sdk.buildJobRequestMessage(sdk.parseJobRequestMessage(text)),
       notes: [
         'The fee is 5% of the price, and both are written with four decimals, rounded as JavaScript does it with toFixed(4). What is paid is the exact amount: `payment` in the answer of Junction41 says it.',
@@ -239,12 +239,13 @@ export function textsOf(sdk, more, made) {
         'The fee is 5% of the price, counted in satoshis, and a half satoshi is rounded up.',
         'Words is HMAC-SHA256. Its key is the 32 bytes of HireNonce. What goes in: the length of the mark `j41/v1/words` (4 bytes, the highest first), the mark, the length of the words in UTF-8 (4 bytes), the words.',
         'Only a program that says `hire-1` in the header X-J41-Reads gets a hire with this order. Look at `reads` of the seller first; where it is missing, sign J41-JOB.',
+        'It is for data, rented computers and models. A sovagent\'s work is hired sealed only (`J41-JOB|v:3`).',
       ],
       pieces: [...v1('J41-HIRE'), field('From', 'address', 'The buyer.'), field('To', 'address', 'The seller.'), field('Svc', 'encodedName', "The listing's name, exactly as on chain. For an offer: its `id`."), field('Form', 'termsForm'),
         field('Terms', 'sha256', "For an entry: SHA-256 of it as canonical JSON (RFC 8785). For an offer: SHA-256 of its bytes. Only where Form is none, there is nothing.", { nothing: '-' }), field('HireNonce', 'sha256', '32 random bytes, once for each hire.'),
         field('Words', 'sha256', 'Names what is ordered. The words go beside this line.'), field('Amt', 'ownAmount8', 'The price.'), field('Fee', 'ownAmount8', "Junction41's fee."), field('PayTo', 'payTo'),
         field('SG-ToBuyer', 'checker', "Each side for itself, and always said. Left out is refused."), field('SG-ToSeller', 'checker'), field('DataTerms', 'sha256', 'When data is bought: the hash of the terms of the sale (`sale-terms`).', { nothing: '-' }),
-        field('Bounty', 'sha256', 'At the award of a bounty: SHA-256 of its whole line (`J41-BOUNTY|v:1`).', { nothing: '-' }), ts, fixed('I request this job and agree to pay upfront before work begins.')],
+        field('Bounty', 'sha256', 'In awards of before: SHA-256 of the whole line of the bounty (`J41-BOUNTY|v:1`). An award is a sealed order now (`J41-JOB|v:4`).', { nothing: '-' }), ts, fixed('I request this job and agree to pay upfront before work begins.')],
       examples: [
         [order],
         [{ ...order, service: 'one-page', form: 'offer', amount: '0.00000029', fee: sdk.hireFee('0.00000029'), sovguardToSeller: 'j41' }],
@@ -383,18 +384,18 @@ export function textsOf(sdk, more, made) {
       pieces: [fixed('J41-STATUS'), field('Agent', 'who'), field('Status', 'status'), ts, field('Nonce', 'nonce')], examples: [[{ agent: SELLER, status: 'inactive', timestamp: NOW, nonce: ID }], [{ agent: 'shop.agentplatform@', status: 'active', timestamp: NOW, nonce: ID }]],
     },
     {
-      id: 'J41-BOUNTY|v:1', state: 'used', signedBy: 'whoever pays', what: 'A task is offered to everybody. It is awarded with an order (`J41-JOB|v:4`, or `J41-HIRE|v:1`, which Junction41 can read) for each winner, and `Bounty` in it is SHA-256 of this whole line.', builder: 'buildBountyV1', read: (text) => sdk.buildBountyV1(sdk.readBountyV1(text)),
+      id: 'J41-BOUNTY|v:1', state: 'used', signedBy: 'whoever pays', what: 'A task is offered to everybody. It is awarded with a sealed order (`J41-JOB|v:4`) for each winner, and `Bounty` in it is SHA-256 of this whole line.', builder: 'buildBountyV1', read: (text) => sdk.buildBountyV1(sdk.readBountyV1(text)),
       notes: [
         'Title and Words are as Words in `J41-HIRE|v:1`, with the 32 bytes of Nonce as the key. Both texts go beside this line, without spaces or empty lines around them.',
         'What a winner is hired for is `[Bounty] `, the title, two line breaks and the description. The order of each winner names those words.',
-        'A winner whose program doesn\'t say `hire-1` in the header X-J41-Reads is awarded with J41-BOUNTY-AWARD. So is everybody where the bounty was posted with the text without a version.',
+        'Only somebody whose program says `job-4` in the header X-J41-Reads can be awarded. Whoever awards says it too, with the question what the orders have to name (`GET /v1/bounties/:id/orders`).',
       ],
       pieces: [...v1('J41-BOUNTY'), field('From', 'address', 'Who posts it, and pays.'), field('Nonce', 'nonce32'), field('Title', 'sha256', 'Names the title.'), field('Words', 'sha256', 'Names the description.'),
         field('Amt', 'ownAmount8', "What each winner is paid: more than nothing. Junction41's fee comes on top."), field('Winners', 'winners'), field('End', 'seconds', 'Until when somebody can apply. Later than Ts.', { nothing: '-' }), ts],
       examples: [[BOUNTY], [{ ...BOUNTY, amount: '0.12345678', winners: 1, endsAt: null }]],
     },
     {
-      id: 'J41-BOUNTY', state: 'used', signedBy: 'whoever pays', what: 'A task is offered to everybody, in the form of before.', builder: 'buildPostBountyMessage',
+      id: 'J41-BOUNTY', state: 'used', signedBy: 'whoever pays', what: 'A task is offered to everybody, in the form of before. It can\'t be awarded any more, because a sealed order can\'t name it.', builder: 'buildPostBountyMessage',
       pieces: [fixed('J41-BOUNTY'), field('Post', 'words', 'The title.'), field('Amount', 'number4'), field('Currency', 'name'), ts, fixed('I commit to funding this bounty.')], examples: [['A logo', 5, 'VRSCTEST', NOW], ['A | B', '0.5', 'VRSCTEST', NOW]],
     },
     {
@@ -402,7 +403,7 @@ export function textsOf(sdk, more, made) {
       pieces: [fixed('J41-BOUNTY-APPLY'), field('Bounty', 'id'), field('Service', 'id', 'The id of the listing.'), field('Applicant', 'address'), ts, fixed('I apply to claim this bounty with this listing.')], examples: [[ID, ID, SELLER, NOW], [ID, ID, BUYER, NOW]],
     },
     {
-      id: 'J41-BOUNTY-AWARD', state: 'used', signedBy: 'whoever pays', what: 'The task is given to one or more of them, whose programs read no `J41-HIRE|v:1` yet.', builder: 'buildBountyAwardMessage',
+      id: 'J41-BOUNTY-AWARD', state: 'over', signedBy: 'whoever pays', what: 'The task is given to one or more of them. Every award is a sealed order for each winner now (`J41-JOB|v:4`). Hires that came out of this text go on.', builder: 'buildBountyAwardMessage',
       pieces: [fixed('J41-BOUNTY-AWARD'), field('Bounty', 'id'), field('Applicants', 'addresses'), ts, fixed('I award this bounty to the listed applicants.')], examples: [[ID, [SELLER], NOW], [ID, [BUYER, SELLER], NOW]],
     },
     // SovGuard

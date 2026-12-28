@@ -12,6 +12,7 @@ export const NOW = 1_798_459_200; // 28 December 2026, 12:00 UTC
 export interface Person {
   id: string;
   address: string;
+  wif: string;
   /** As GET /v1/identity/:id/keys answers. */
   keys: { iaddress: string; name: string; primaryAddresses: string[]; minimumSignatures: number };
   /** Bare base64, as the wallet's answer has it. */
@@ -28,7 +29,7 @@ export function person(name: string): Person {
   const address = pair.getAddress();
   const wif = pair.toWIF();
   return {
-    id, address,
+    id, address, wif,
     keys: { iaddress: id, name: `${name}@`, primaryAddresses: [address], minimumSignatures: 1 },
     phone: (text, as = id) => signDatahashOffline({ wif, signerIAddress: as, datahashHex: sha(text).toString('hex'), blockHeight: 1_234_567, network: 'verustest' }),
     program: (text) => signMessage(wif, text, 'verustest'),

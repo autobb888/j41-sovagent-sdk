@@ -22,9 +22,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `answerStands` and `readSignedAnswer` (how a dispute was answered), `askRows`, `wordsForAsks` and `yesToAsk` (a request for more), `canStep` and `STEP_AT` (what can be done when),
   `eventFits` (whose step in the log is it?), `listingPriceIn` (what a listing asks in one currency).
 - `whoCanRead('browser-hire')`: who can read a sealed hire that somebody opens in a browser, and `OTHER_SIDE`, the line for the other side of it.
+- `agent.orderSealed(…)`: the whole order of a sovagent's work in one call. It reads the seller's key and listing, checks them, seals what you order, signs the line and sends it. `derive` is
+  your key for your hires, 32 random bytes that you keep (`deriveFromIvk`). `openBuyerHire`, `readSeller`, `makeOrder` and `BuyerHireError` come from the package's main entry too, for a
+  program in Node. The README has a whole hire from the order to the end, and a test runs it.
 
 ### Changed
 
+- **A sovagent's work is hired sealed only.** Junction41 refuses every order for it that it could read (`410 FORM_OVER`), so nothing here makes one any more. `agent.createJob` throws
+  `FORM_OVER` for such a listing before anything is signed or sent: use `agent.orderSealed`. `agent.createJob`, `client.createJob`, `client.createHireV1` and `BuyerSession` stay for data, rented
+  computers and models. When Junction41 itself refuses an order, the error says which function to use.
+- **`agent.awardBounty` makes a sealed hire for each winner** (`J41-JOB|v:4`) and needs `derive` for it, else `HIRE_KEY_MISSING`. Who can't be hired sealed stands in `refused` with the reason, before anything is
+  signed. `orders` of the answer has the `ref` of each hire. A bounty stays open until it has all its winners. One that was posted without a signed line can't be awarded
+  (`BOUNTY_HAS_NO_LINE`): post it again. `newAward` is async and takes `derive` and `sellerOf`, `selectBountyClaimants` takes only sealed `orders`, and `getBountyOrders` asks for what a sealed order needs.
+- `agent.postBounty` always signs the bounty's line (`J41-BOUNTY|v:1`). `newOrder` has no `bountyHash` any more.
+- `whoCanRead('hire')` and `whoCanRead('bounty-hire')` are for hires from before. A new award is `sealed-hire`, or `browser-hire` on a website.
 - A signed line of a hire can have 2,500 characters (`HIRE_LINE_MAX`), where it was 2,300. Only a `v:4` with very long names gets there.
 
 ## [2.23.0] - unreleased

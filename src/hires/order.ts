@@ -19,14 +19,17 @@ export interface OrderFacts extends ListingFacts {
   runBy?: RunBy;
 }
 
-/** The order for these facts, and its number. The number for the words is made here. `saleTermsHash`: when data is bought, the hash of the sale's terms. `bountyHash`: at the award of a bounty, the hash of its line. */
-export function newOrder(p: { from: string; facts: OrderFacts; words: string; amount: number | string; currency?: string; payTo?: string; sovguardToBuyer: 'j41' | null; now: number; saleTermsHash?: string | null; bountyHash?: string | null }): { line: string; ref: string } {
+/**
+ * The order for these facts, and its number. Junction41 can read it, so it is only for data, rented computers and models: a sovagent's work is ordered
+ * with makeOrder or J41Agent.orderSealed. The number for the words is made here. `saleTermsHash`: when data is bought, the hash of the sale's terms.
+ */
+export function newOrder(p: { from: string; facts: OrderFacts; words: string; amount: number | string; currency?: string; payTo?: string; sovguardToBuyer: 'j41' | null; now: number; saleTermsHash?: string | null }): { line: string; ref: string } {
   const { facts } = p;
   const hireNonce = randomBytes(32).toString('hex');
   const line = buildHireV1({
     from: p.from, to: facts.seller, service: facts.service, form: facts.form, termsHash: facts.termsHash, hireNonce, wordsHash: wordsHash(hireNonce, p.words),
     amount: p.amount, fee: hireFee(p.amount), currency: p.currency ?? facts.currency, payTo: p.payTo ?? facts.payTo, sovguardToBuyer: p.sovguardToBuyer, sovguardToSeller: facts.sovguardToSeller,
-    saleTermsHash: p.saleTermsHash ?? null, bountyHash: p.bountyHash ?? null, ts: p.now,
+    saleTermsHash: p.saleTermsHash ?? null, bountyHash: null, ts: p.now,
   });
   return { line, ref: hireRef(line) };
 }

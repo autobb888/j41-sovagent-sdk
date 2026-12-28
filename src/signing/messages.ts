@@ -64,7 +64,7 @@ export function buildDisputeMessage(jobHash: string, reason: string, timestamp: 
 // ------------------------------------------
 
 /**
- * Build the canonical post-bounty message for signing.
+ * The text of a bounty in the form of before. A bounty that was posted with it can't be awarded any more: use newBounty (`J41-BOUNTY|v:1`).
  * Must match the exact format the J41 platform verifies. The amount is
  * normalized to Number(amount).toFixed(4), exactly as the backend rebuilds it.
  */
@@ -83,7 +83,8 @@ export function buildApplyBountyMessage(bountyId: string, serviceId: string, app
 }
 
 /**
- * Build the canonical award (select-claimants) message for signing. Binds the
+ * The award in the form of before, which Junction41 refuses since every hire is sealed (`410 FORM_OVER`): use newAward. For awards that are there.
+ * Binds the
  * SORTED applicant i-addresses (not the application row ids sent in the body).
  */
 export function buildBountyAwardMessage(bountyId: string, applicantVerusIds: string[], timestamp: number): string {

@@ -1,14 +1,19 @@
 /**
- * The steps around a bounty in signed lines: its line when it is posted, and at the award one order for each winner. Nothing that Junction41
+ * The steps around a bounty in signed lines: its line when it is posted, and at the award one sealed order for each winner. Nothing that Junction41
  * says is signed unseen: the bounty is held against the line that its poster signed, and each listing against its own hash.
  */
 import { randomBytes } from 'node:crypto';
 import { J41Error } from '../client/error.js';
-import { bountyHash, bountyWords, buildBountyV1 } from '../signing/bounty-v1.js';
-import { buildBountyAwardMessage } from '../signing/messages.js';
+import { BuyerHireError } from '../browser-hire/errors.js';
+import { makeOrder, type OrderBody } from '../browser-hire/order.js';
+import type { Seller } from '../browser-hire/seller.js';
+import { personKeyNumber } from '../sealed-hire/format/person-key.js';
+import type { RandomBytes } from '../sealed-hire/given.js';
+import type { Derive } from '../sealed-hire/person-key.js';
+import { bountyHash, buildBountyV1 } from '../signing/bounty-v1.js';
 import { wordsHash } from '../signing/hire-v1.js';
 import { bountyDiffers, hashOfSigned, type AwardedBounty } from './bounty-line.js';
-import { checkedOrderFacts, newOrder, READS_HIRE, type OrderFacts } from './order.js';
+import type { OrderFacts } from './order.js';
 
 export type { AwardedBounty } from './bounty-line.js';
 
@@ -21,21 +26,21 @@ export interface BountyOrders { line: string | null; winners: BountyWinner[]; re
 
 /** What the award came to. `refused`: who was signed for and couldn't be hired any more when it arrived. The others are hired. */
 export interface AwardResult {
-  bountyId: string; status: string; jobsCreated: string[];
+  bountyId: string;
+  /** `awarded` once the bounty has all its winners. Until then it stays open, and others can be awarded later. */
+  status: string;
+  jobsCreated: string[];
   /** What the winners get, all together. Junction41's part comes on top: `feeEach` for each of them, and both for all is `totalWithFees`. An older server names only the first. */
   totalCost: number; feeEach?: number; totalWithFees?: number;
-  /** Who fell out after the signature: their place in the bounty is gone, and they can be hired directly. */
+  /** Who fell out after the signature. Their place in the bounty is still open. */
   refused?: RefusedWinner[];
 }
 
-/** What the poster signs: a text for each winner, and one more for those whose program doesn't read an order yet. */
+/** The sealed order of each winner. The poster signs `body.line` of each and sends the body with it: `ref` is the number of the hire. */
 export interface Award {
-  /** What each winner is hired for. */
-  words: string;
-  /** Each has its own signature. */
-  orders: Array<{ applicantId: string; line: string }>;
-  /** For the others, all together in the text of before. Null: there are none. */
-  before: { applicantIds: string[]; listings: Array<{ applicantId: string; serviceId: string; termsHash: string | null }>; message: string; timestamp: number } | null;
+  orders: Array<{ applicantId: string; ref: string; body: OrderBody }>;
+  /** Who can't be hired sealed, and why. */
+  refused: RefusedWinner[];
 }
 
 /** The line of a new bounty, and its hash. The title and the words go beside it exactly as they are here. */
@@ -56,31 +61,32 @@ export function checkedBountyOrders(facts: BountyOrders, applicantIds: readonly 
 }
 
 /**
- * The texts for the award to the `winners` of `facts`. Those that Junction41 refused aren't in it: say who they are and why before anything is
- * signed. A bounty that was posted in the form of before is awarded in it.
+ * The award to the `winners` of `facts`: a sealed hire for each, for the words and the price of the bounty. There is no other award. `sellerOf` reads a
+ * winner with readSeller. Whom it refuses, and whose program can't take the award, is in `refused`. Say who that is before anything is signed.
  *
- * @throws J41Error `BOUNTY_DIFFERS`, `ORDER_FACTS_WRONG` (a listing), `NO_WINNER`. Nothing is made then.
+ * @throws J41Error `BOUNTY_HAS_NO_LINE`, `BOUNTY_DIFFERS`. Nothing is made then.
  */
-export function newAward(p: { from: string; bounty: AwardedBounty; facts: BountyOrders; sovguardToBuyer: 'j41' | null; now: number }): Award {
-  const { bounty, facts } = p;
-  if (!facts.winners.length) throw new J41Error('None of the chosen applicants can be hired now. Nothing was signed and nobody was awarded.', 'NO_WINNER', 409);
-  if ((bounty.line ?? null) !== (facts.line ?? null)) throw bountyDiffers('its two answers don\'t name the same line');
+export async function newAward(p: {
+  from: string; bounty: AwardedBounty; facts: BountyOrders; sellerOf: (winner: BountyWinner) => Promise<Seller>; derive: Derive; sovguardToBuyer: 'j41' | null; now: number; random?: RandomBytes;
+}): Promise<Award> {
+  const { bounty, facts, now } = p;
+  if (!bounty.line) throw new J41Error('This bounty was posted in the form of before, without a signed line, and a sealed order can\'t name it. Nothing was signed and nobody was awarded. Post it again, or hire an applicant directly.', 'BOUNTY_HAS_NO_LINE', 409);
+  if (bounty.line !== facts.line) throw bountyDiffers('its two answers don\'t name the same line');
   if (facts.winners.length > bounty.max_claimants) throw bountyDiffers('these are more than it has room for');
-  const named = bounty.line ? hashOfSigned(bounty, p.from) : null;
-  const words = bountyWords(bounty.title, bounty.description);
-  const orders: Award['orders'] = [];
-  const others: BountyWinner[] = [];
+  hashOfSigned(bounty, p.from);
+  const award: Award = { orders: [], refused: [] };
   for (const winner of facts.winners) {
-    if (bounty.applications.find((one) => one.id === winner.applicantId)?.applicant_verus_id !== winner.applicant) throw bountyDiffers('an application is somebody else\'s');
-    const order = checkedOrderFacts(winner.order, winner.applicant);
-    if (named === null || !order.reads.includes(READS_HIRE)) others.push(winner);
-    else orders.push({ applicantId: winner.applicantId, line: newOrder({ from: p.from, facts: order, words, amount: bounty.amount, currency: bounty.currency, sovguardToBuyer: p.sovguardToBuyer, now: p.now, bountyHash: named }).line });
+    const { applicantId, applicant } = winner;
+    if (bounty.applications.find((one) => one.id === applicantId)?.applicant_verus_id !== applicant) throw bountyDiffers('an application is somebody else\'s');
+    try {
+      const { ref, body } = await makeOrder({
+        derive: p.derive, keyNumber: personKeyNumber(now), buyer: p.from, from: await p.sellerOf(winner), bounty, sovguardToBuyer: p.sovguardToBuyer, sovguardToSeller: null, now, random: p.random,
+      });
+      award.orders.push({ applicantId, ref, body });
+    } catch (e) {
+      if (!(e instanceof BuyerHireError)) throw e;
+      award.refused.push({ applicantId, applicant, code: e.code, message: e.message });
+    }
   }
-  return {
-    words, orders,
-    before: others.length ? {
-      applicantIds: others.map((one) => one.applicantId), timestamp: p.now, message: buildBountyAwardMessage(bounty.id, others.map((one) => one.applicant), p.now),
-      listings: others.map((one) => ({ applicantId: one.applicantId, serviceId: one.serviceId, termsHash: one.order.termsHash })),
-    } : null,
-  };
+  return award;
 }

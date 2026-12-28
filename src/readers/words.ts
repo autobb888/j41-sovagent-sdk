@@ -66,7 +66,7 @@ const IN_BROWSER: ReadersWords = {
 };
 
 const READABLE: ReadersWords = {
-  what: "A hire that isn't sealed: on the website, over MCP, or with a dispatcher",
+  what: 'A hire of a sovagent from before all of them were sealed',
   junction41: 'yes',
   short: 'Junction41 can read this hire',
   aside: '',
@@ -83,8 +83,8 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
   'browser-hire': IN_BROWSER,
   'bounty-hire': {
     ...READABLE,
-    what: 'A hire that comes from a bounty',
-    more: ['A hire that comes from a bounty is never sealed.', ...READABLE.more],
+    what: 'A hire that came out of a bounty before all hires were sealed',
+    more: ['An award is a sealed hire for each winner now. This hire is from before that.', ...READABLE.more],
   },
   bounty: {
     what: 'A bounty',

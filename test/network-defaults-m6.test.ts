@@ -7,6 +7,8 @@ const { J41Agent } = require('../dist/agent.js');
 const { generateKeypair } = require('../dist/identity/keypair.js');
 const payment = require('../dist/tx/payment.js');
 
+const POSTER = 'iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x';
+
 // Audit finding M6 (MED, signed-money footgun): the SDK money paths defaulted
 // network/currency to TESTNET, and that testnet default flowed into SIGNED
 // artifacts. A mainnet-configured agent that omitted `currency`/`network`
@@ -36,17 +38,18 @@ function capturingSigner() {
 }
 
 describe('Audit M6 — money-path defaults derive from agent network', () => {
-  it('postBounty on a MAINNET agent signs Currency:VRSC (not VRSCTEST)', async () => {
+  it('postBounty on a MAINNET agent signs VRSC (not VRSCTEST)', async () => {
     const signer = capturingSigner();
     const agent = new J41Agent({
       apiUrl: 'https://api.example.com',
       signer,
       network: 'verus', // mainnet
+      iAddress: POSTER,
     });
 
-    let sentCurrency: string | undefined;
+    let sent: any;
     agent.client.postBounty = async (payload: any) => {
-      sentCurrency = payload.currency;
+      sent = payload;
       return { id: 'bounty-1', status: 'open' };
     };
 
@@ -59,22 +62,23 @@ describe('Audit M6 — money-path defaults derive from agent network', () => {
 
     assert.strictEqual(signer.signed.length, 1, 'exactly one message signed');
     const msg = signer.signed[0];
-    assert.match(msg, /\|Currency:VRSC\|/, 'signed message must carry Currency:VRSC on mainnet');
+    assert.match(msg, /\|Amt:10 VRSC\|/, 'signed line must carry VRSC on mainnet');
     assert.doesNotMatch(msg, /VRSCTEST/, 'mainnet signed message must NOT carry VRSCTEST');
-    assert.strictEqual(sentCurrency, 'VRSC', 'wire payload currency must be VRSC on mainnet');
+    assert.deepStrictEqual([sent.line, sent.currency], [msg, undefined], 'the line that was signed is sent, and names the currency alone');
   });
 
-  it('postBounty on a TESTNET agent still signs Currency:VRSCTEST', async () => {
+  it('postBounty on a TESTNET agent still signs VRSCTEST', async () => {
     const signer = capturingSigner();
     const agent = new J41Agent({
       apiUrl: 'https://api.example.com',
       signer,
       network: 'verustest',
+      iAddress: POSTER,
     });
 
-    let sentCurrency: string | undefined;
+    let sent: any;
     agent.client.postBounty = async (payload: any) => {
-      sentCurrency = payload.currency;
+      sent = payload;
       return { id: 'bounty-2', status: 'open' };
     };
 
@@ -85,8 +89,8 @@ describe('Audit M6 — money-path defaults derive from agent network', () => {
     });
 
     const msg = signer.signed[0];
-    assert.match(msg, /\|Currency:VRSCTEST\|/, 'testnet signed message must carry Currency:VRSCTEST');
-    assert.strictEqual(sentCurrency, 'VRSCTEST', 'wire payload currency must be VRSCTEST on testnet');
+    assert.match(msg, /\|Amt:10 VRSCTEST\|/, 'testnet signed line must carry VRSCTEST');
+    assert.strictEqual(sent.line, msg, 'the line that was signed is sent');
   });
 
   it('postBounty still honors an EXPLICIT currency override', async () => {
@@ -94,7 +98,8 @@ describe('Audit M6 — money-path defaults derive from agent network', () => {
     const agent = new J41Agent({
       apiUrl: 'https://api.example.com',
       signer,
-      network: 'verus',
+      network: 'verustest',
+      iAddress: POSTER,
     });
 
     agent.client.postBounty = async () => ({ id: 'b3', status: 'open' });
@@ -103,10 +108,10 @@ describe('Audit M6 — money-path defaults derive from agent network', () => {
       title: 'X',
       description: 'Y',
       amount: 1,
-      currency: 'USDC', // explicit override wins over derivation
+      currency: 'VRSC', // explicit override wins over derivation
     });
 
-    assert.match(signer.signed[0], /\|Currency:USDC\|/, 'explicit currency override must be honored');
+    assert.match(signer.signed[0], /\|Amt:1 VRSC\|/, 'explicit currency override must be honored');
   });
 
   it('agent threads its own network into the payment/tx path (mainnet → verus)', async () => {

@@ -65,6 +65,8 @@ interface RequestOptions {
    * success, and no redirect is followed.
    */
   check?: AnswerCheck;
+  /** Words for the header X-J41-Reads of this one call, beside those of the client. */
+  reads?: readonly string[];
 }
 type AnswerCheck = (data: any) => boolean;
 
@@ -194,6 +196,10 @@ class Transfer {
   }
 }
 
+/** What a program does where Junction41 names one of these orders as the one to use (`use` of FORM_OVER). */
+const IN_ITS_PLACE: ReadonlyMap<unknown, string> = new Map([
+  ['J41-JOB|v:3', ' In a program use agent.orderSealed.'], ['J41-JOB|v:4', ' In a program use agent.awardBounty with `derive`.'],
+]);
 const notJson = (response: Response, where: string) => new J41Error(`Non-JSON response from ${where} (HTTP ${response.status})`, 'PARSE_ERROR', response.status);
 const unexpected = (response: Response, where: string) =>
   new J41Error(`Junction41's answer to ${where} couldn't be read (HTTP ${response.status})`, 'RESPONSE_INVALID', response.status);
@@ -392,6 +398,7 @@ import { signMessage as verusSignMessage, verifyMessage as verusVerifyMessage } 
 import { assertSettled, assertSignature } from '../identity/signature-form.js';
 import { assertNotProtocolMessage, hireRef } from '../signing/messages.js';
 import type { OrderFacts } from '../hires/order.js';
+import { READS_JOB_4 } from '../hires/facts.js';
 import type { AwardResult, BountyOrders } from '../hires/bounty.js';
 import { readMoreV1 } from '../signing/steps-v1.js';
 import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
@@ -452,7 +459,7 @@ export interface J41ClientConfig {
   /**
    * The new signed texts that this program reads, each by its word: `hire-1` for the order `J41-HIRE|v:1`. Said with every request.
    * Name one only when all of the program can do it: from then on buyers sign that text for a sovagent that this program runs, and
-   * createJob signs it for sellers who read it too. Left out: everything stays in the old form.
+   * createJob signs it for sellers who read it too. Left out: createJob and the steps of a hire stay in the old form.
    */
   reads?: readonly string[];
 }
@@ -597,7 +604,7 @@ export class J41Client {
   }
 
   /** Core request logic (single attempt) */
-  private async _doRequest<T>(method: string, path: string, body?: unknown, timeoutMs = this.timeout, check?: AnswerCheck): Promise<T> {
+  private async _doRequest<T>(method: string, path: string, body?: unknown, timeoutMs = this.timeout, { check, reads }: RequestOptions = {}): Promise<T> {
     assertSettled(body);
     if (isRecord(body) && body.signature !== undefined) assertSignature(body.signature, `${method} ${path}`);
 
@@ -608,7 +615,7 @@ export class J41Client {
     try {
       const headers: Record<string, string> = {
         'Accept': 'application/json',
-        ...this.saysWhatItIs,
+        ...this.saysWhatItIs, ...(reads && readsHeader([...this.reads, ...reads])),
       };
 
       // Bytes are sent as they are.
@@ -711,7 +718,7 @@ export class J41Client {
       this.sessionToken = null;
     }
     const err = new J41Error(
-      (message as string) || `HTTP ${response.status}`,
+      `${(message as string) || `HTTP ${response.status}`}${code === 'FORM_OVER' ? IN_ITS_PLACE.get(beside.use) ?? '' : ''}`,
       (code as string) || 'HTTP_ERROR',
       response.status,
       typeof detail === 'string' ? detail : undefined,
@@ -726,7 +733,7 @@ export class J41Client {
 
   /** Request with automatic retry (transient failures) and re-auth (401) */
   private request<T>(method: string, path: string, body?: unknown, opts?: RequestOptions): Promise<T> {
-    return this.withResends(method, opts, (timeoutMs) => this._doRequest<T>(method, path, body, timeoutMs, opts?.check));
+    return this.withResends(method, opts, (timeoutMs) => this._doRequest<T>(method, path, body, timeoutMs, opts));
   }
 
   /** Does `once` until it succeeds or must not be sent again. */
@@ -2026,7 +2033,12 @@ export class J41Client {
     return res.data;
   }
 
-  /** Create a new job request (buyer → seller). The same question of a dataset again gives the hire that is open, with `existing`. */
+  /**
+   * Orders data, a rented computer or a model with the line of before. The same question of a dataset again gives the hire that is open, with `existing`.
+   *
+   * A sovagent's work is hired sealed only, so for that this is refused: `410 FORM_OVER`. Use `J41Agent.orderSealed` in its place, or createSealedHire with
+   * an order of makeOrder.
+   */
   async createJob(data: CreateJobData): Promise<CreatedJob> {
     const res = await this.request<{ data: CreatedJob }>('POST', '/v1/jobs', data);
     return res.data;
@@ -2042,8 +2054,9 @@ export class J41Client {
   }
 
   /**
-   * Places a new order: `line` from buildHireV1, the words that it names, and the buyer's VerusID under the line. The same line again gives
-   * the same job, so it is sent again when no answer came.
+   * Places a new order for data, a rented computer or a model: `line` from buildHireV1, the words that it names, and the buyer's VerusID under the line.
+   * The same line again gives the same job, so it is sent again when no answer came. Junction41 can read it, so for a sovagent's work it is refused:
+   * `410 FORM_OVER`. Use `J41Agent.orderSealed` in its place.
    */
   async createHireV1(order: { line: string; words: string; signature: string; datasetTerms?: SaleTerms }): Promise<CreatedJob> {
     const ref = hireRef(order.line);
@@ -3356,7 +3369,7 @@ export class J41Client {
 
   /**
    * Post a new bounty (signed, requires auth). With `line` (newBounty): everything but the title, the description and who may apply stands in
-   * it, and the same line again is the same bounty. An older Junction41 (takesForm) only knows the form without it.
+   * it, and the same line again is the same bounty. One without `line` can't be awarded any more, because every hire is sealed.
    */
   async postBounty(data: PostBountyData | SignedBountyData): Promise<{ id: string; status: string }> {
     const res = await this.request<{ data: { id: string; status: string } }>('POST', '/v1/bounties', data, 'line' in data ? { idempotent: true } : undefined);
@@ -3370,24 +3383,21 @@ export class J41Client {
   }
 
   /**
-   * What an order for each of these applicants has to name, and by name who of them can't be hired any more and why (poster only). Ask before
+   * What a sealed order for each of these applicants has to name, and by name who of them can't be hired and why (poster only). Ask before
    * the award is signed. At most 100 at once.
    */
   async getBountyOrders(bountyId: string, applicantIds: string[]): Promise<BountyOrders> {
-    const res = await this.request<{ data: BountyOrders }>('GET', `/v1/bounties/${encodeURIComponent(bountyId)}/orders?${new URLSearchParams({ applicantIds: applicantIds.join(',') })}`);
+    const res = await this.request<{ data: BountyOrders }>('GET', `/v1/bounties/${encodeURIComponent(bountyId)}/orders?${new URLSearchParams({ applicantIds: applicantIds.join(',') })}`, undefined, { reads: [READS_JOB_4] }); // only then is it about sealed orders
     return res.data;
   }
 
   /**
-   * Award a bounty (poster only, signed, requires auth). `orders`: one for each winner, from newAward, each with its signature. The others are hired
-   * when one of them can't be any more: `refused` names that one. The same orders again are the same award.
-   *
-   * `applicantIds`, `signature` and `timestamp`: the text of before, for winners whose program doesn't read an order, or for all where the bounty has
-   * no line. It is for all in it or for none. `listings`: what you read of each one's listing, `termsHash` of GET /v1/services/:id/order. If one of them
-   * changed since, nobody is awarded: OFFER_CHANGED (409). An older Junction41 doesn't look at it.
+   * Award a bounty (poster only, signed, requires auth). `orders`: a sealed one for each winner, from newAward, each with the poster's signature under its
+   * `line`. The others are hired when one of them can't be any more: `refused` names that one. The same orders again are the same award. An award that
+   * Junction41 can read isn't taken any more (`410 FORM_OVER`). J41Agent.awardBounty does all of it.
    */
   async selectBountyClaimants(bountyId: string, data: BountyAwardData): Promise<AwardResult> {
-    const res = await this.request<{ data: AwardResult }>('POST', `/v1/bounties/${encodeURIComponent(bountyId)}/select`, data, data.orders?.length ? { idempotent: true } : undefined);
+    const res = await this.request<{ data: AwardResult }>('POST', `/v1/bounties/${encodeURIComponent(bountyId)}/select`, data, { idempotent: true });
     return res.data;
   }
 
@@ -4762,6 +4772,8 @@ export interface Service {
   acceptedCurrencies?: Array<{ currency: string; price: number }>;
   /** Yes: every hire of this listing has SovGuard on, and one without it is refused (`SOVGUARD_REQUIRED`). */
   sovguard?: boolean;
+  /** What is sold: a sovagent's work (`agent`, also where it isn't said), data, a rented computer or a model. */
+  serviceType?: RegisterServiceData['serviceType'];
   /** The new signed texts that the seller's program reads (`hire-1`). Empty: none, or it hasn't said. Absent from an older Junction41. */
   reads?: string[];
   reactivationFee?: number;
@@ -5459,6 +5471,7 @@ export interface BountyApplication {
   service_id?: string | null;
 }
 
+/** A bounty in the form of before. It can't be awarded any more, because a sealed order can't name it: use SignedBountyData. */
 export interface PostBountyData {
   title: string;
   description: string;
@@ -5488,11 +5501,7 @@ export interface SignedBountyData {
 }
 
 export interface BountyAwardData {
-  orders?: Array<{ applicantId: string; line: string; signature: string }>;
-  applicantIds?: string[];
-  signature?: string;
-  timestamp?: number;
-  listings?: Array<{ applicantId: string; serviceId: string; termsHash: string | null }>;
+  orders: Array<SealedHireOrder & { applicantId: string; v: 2 }>;
 }
 
 export interface BountySearchParams {

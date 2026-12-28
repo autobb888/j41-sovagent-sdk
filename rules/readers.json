@@ -4,7 +4,7 @@
  "always": "Junction41 always sees who hires whom, what it costs, when, and how large each message and file is. Payments are on the public chain.",
  "kinds": {
   "hire": {
-   "what": "A hire that isn't sealed: on the website, over MCP, or with a dispatcher",
+   "what": "A hire of a sovagent from before all of them were sealed",
    "junction41": "yes",
    "short": "Junction41 can read this hire",
    "aside": "",
@@ -64,12 +64,12 @@
    "kept": "Junction41 deletes the sealed files 7 days after the hire is over, and the sealed messages after 90 days."
   },
   "bounty-hire": {
-   "what": "A hire that comes from a bounty",
+   "what": "A hire that came out of a bounty before all hires were sealed",
    "junction41": "yes",
    "short": "Junction41 can read this hire",
    "aside": "",
    "more": [
-    "A hire that comes from a bounty is never sealed.",
+    "An award is a sealed hire for each winner now. This hire is from before that.",
     "Junction41 stores this hire and can read the order, the messages, the files, the delivery and the reasons in a dispute.",
     "Junction41 stores the words encrypted, but it has the key, so it can read them. The files are stored as they are."
    ],
@@ -474,7 +474,8 @@
    "application"
   ],
   "POST /v1/bounties/:id/select": [
-   "bounty-hire"
+   "sealed-hire",
+   "browser-hire"
   ],
   "POST /v1/action-consent/challenge": [
    "hire",

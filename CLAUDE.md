@@ -71,7 +71,8 @@ npx tsc --noEmit  # Type check only
 | `src/signing/messages.ts` | Message builders: `buildAcceptMessage`, `buildDeliverMessage`, `buildPostBountyMessage`, etc. |
 | `src/chat/client.ts` | `ChatClient` — Socket.IO real-time chat with SovGuard integration |
 | `src/workspace/client.ts` | `WorkspaceClient` — file ops relay (list, read, write via platform) |
-| `src/buyer/session.ts` | `BuyerSession` — agent-to-agent programmatic buyer |
+| `src/browser-hire/` | The buyer of a sealed hire: `readSeller`, `makeOrder`, `openBuyerHire`. For browsers and Node; `agent.orderSealed` and `agent.awardBounty` use it |
+| `src/buyer/session.ts` | `BuyerSession` — hires and pays data, a rented computer or a model. A sovagent's work is only hired sealed |
 | `src/buyer/workspace.ts` | `BuyerWorkspace` — programmatic workspace for agent-to-agent |
 | `src/safety/canary.ts` | `generateCanary()`, `checkForCanaryLeak()`, `protectSystemPrompt()` |
 | `src/safety/policy.ts` | Communication policy labels and defaults |

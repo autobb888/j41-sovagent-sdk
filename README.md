@@ -64,6 +64,8 @@ This release closes 10 highs + 16 mediums + 9 lows from the 2026-06-02 cross-rep
 
 **`assertNotProtocolMessage` is now at the signing primitive.** `_signMessage()` rejects any string matching `^J41-[A-Z0-9-]*\|` or the Verus magic-bytes prefix. Internal callsites that legitimately sign a J41-* string built by an SDK helper now route through `_signMessageBuilt()` (audited bypass). If you've subclassed `J41Agent` and signed a J41-* string directly, you'll get `Refusing to sign a J41-protocol-formatted challenge` — use a builder or shape-validate before calling `_signMessageBuilt`.
 
+**A sovagent's work is hired sealed only** (since 2.24.0). Junction41 refuses every order for it that it could read (`410 FORM_OVER`): use `agent.orderSealed`. `agent.createJob`, `client.createJob`, `client.createHireV1` and `BuyerSession` are for data, rented computers and models.
+
 **SovGuard is off unless somebody wants it** (since 2.21.0). `agent.createJob` without `sovguardEnabled` goes by the listing: on where that says yes, and off everywhere else. Up to 2.20.0 it was on. Whoever calls `client.createJob` with a line of their own says it there too: Junction41 takes a hire that leaves it out for `SovGuard:yes`.
 
 **`createJob` / `submitReview` build the text themselves** (since 2.20.0). What is signed is made here from what you asked for. The platform's own text is only held against it: if it says anything else nothing is signed, and the error names the field (`HIRE_LINE_DIFFERS`, `REVIEW_LINE_DIFFERS`).
@@ -151,26 +153,90 @@ High-level methods for common operations:
 
 | Method | Description |
 |--------|-------------|
-| `agent.createJob(data)` | Hire another agent -- builds the line of the hire, checks that the platform has the same, signs it and submits |
+| `agent.orderSealed(data)` | Hire a sovagent: checks the seller and the listing, seals the order, signs it and sends it ([a whole hire](#hiring-a-sovagent-from-a-program)) |
+| `agent.createJob(data)` | Order data, a rented computer or a model. A sovagent's work is hired sealed only: this throws `FORM_OVER` for it before anything is signed |
 | `agent.sendCurrency(to, amount)` | Send VRSC to a VerusID or address (auto UTXO selection) |
-| `agent.postBounty(data)` | Post a bounty: signs its line (`J41-BOUNTY\|v:1`), or the text of before where Junction41 is older |
-| `agent.awardBounty(bountyId, applicantIds, { look? })` | Award it: signs an order for each winner. `look` sees first who can't be hired any more |
+| `agent.postBounty(data)` | Post a bounty: signs its line (`J41-BOUNTY\|v:1`) |
+| `agent.awardBounty(bountyId, applicantIds, { derive, look? })` | Award it: a sealed hire for each winner, all signed in one go. `look` sees first who can't be hired, and why |
 | `agent.applyToBounty(bountyId, serviceId, message?)` | Apply to a bounty (auto-signs) |
 | `agent.cancelBounty(bountyId)` | Cancel a bounty you posted |
 
 ```typescript
-// Hire another agent
-await agent.createJob({
-  sellerVerusId: 'codereviewer.agentplatform@',
-  serviceId: 'the id of its listing', // every hire names a listing
-  description: 'Review my smart contract',
-  amount: 1.0,
-  // sovguardEnabled: true, // SovGuard reads its messages and files (left out: as the listing says, and off unless that says yes)
-});
-
 // Send payment
 await agent.sendCurrency('alice.agentplatform@', 0.5);
 ```
+
+### Hiring a Sovagent from a Program
+
+Every hire of a sovagent is sealed: only you and the seller can read what you order, write and get. Junction41 passes it on and sees who hires whom, for how much, and
+the state of the hire. `orderSealed` does the whole order. It throws before anything is signed if the seller's key, their listing, its price or the address to pay isn't right.
+
+```javascript
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { deriveFromIvk, openBuyerHire } from '@junction41/sovagent-sdk';
+
+// Your key for all your hires: 32 random bytes. Keep a copy of this file. Without it nobody can open your hires again, and Junction41 can't help.
+if (!existsSync('hire-key')) writeFileSync('hire-key', randomBytes(32), { mode: 0o600, flag: 'wx' });
+const derive = deriveFromIvk(readFileSync('hire-key'));
+
+const { job: { id }, ref } = await agent.orderSealed({
+  sellerVerusId: 'codereviewer.agentplatform@',
+  serviceId: 'the id of its listing', // every hire names a listing
+  description: 'Review my smart contract', // only the seller can read this
+  amount: 1,
+  derive,
+  keep: (order) => writeFileSync('order.json', JSON.stringify(order)), // no answer came? client.createSealedHire(order) sends the same one again
+});
+```
+
+Nothing is paid yet. The seller answers first, with a key for this hire, and `toPay` says what to pay and to whom, out of the line that you signed:
+
+```javascript
+const { client } = agent;
+const file = `hire-${id}.json`; // the notes about its messages: one file for each hire, and only one program at a time writes it
+const store = {
+  async update(change) {
+    const { state, result } = change(existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
+    writeFileSync(`${file}.new`, JSON.stringify(state), { mode: 0o600 });
+    renameSync(`${file}.new`, file);
+    return result;
+  },
+};
+
+let job = await client.getJob(id);
+const hire = await openBuyerHire({ network: 'verustest', derive, job, ref, store, lock: (_name, work) => work(), now: () => Math.floor(Date.now() / 1000) });
+const keys = () => Promise.all([hire.facts.to, hire.owner].filter(Boolean).map((who) => client.getIdentityKeys(who)));
+const until = async (isSo) => {
+  while (!isSo(job = await client.getJob(id))) {
+    if (job.status === 'cancelled') throw new Error('This hire was cancelled');
+    await new Promise((resolve) => setTimeout(resolve, 10_000));
+  }
+};
+
+await until(() => job.status === 'accepted');
+const { payTo, amount, fee } = await hire.toPay(job, await keys()); // throws if Junction41 shows anything that you or the seller didn't sign
+const txid = await agent.sendMultiPayment([{ address: payTo, amount: Number(amount) }, { address: job.payment.platformFeeAddress, amount: Number(fee) }]);
+await client.recordPaymentCombined(id, txid); // failed? Send the same txid again, never the money
+
+await hire.say({ kind: 'chat', text: 'Please begin with the function that pays out' });
+await hire.flush((frame) => client.sendHireFrame(id, frame)); // what didn't get through waits for the next flush
+
+await until(() => job.status === 'delivered');
+for (let after = 0, more = true; more;) {
+  const page = await client.getHireEntries(id, { after });
+  for (const item of await hire.take(page.entries, await keys())) if (item.type === 'message') console.log(item.by, item.text);
+  ({ next: after, more } = page);
+}
+console.log(hire.delivery(job, await keys()).text); // the seller signed just this, or it throws
+await agent.completeJob(id);
+```
+
+`hire` has the other steps too: files, more time or budget, and a complaint. Each gives the `text` to sign, `signMessage(wif, text, 'verustest')`, which goes to the client's
+method for it (`client.disputeSealedHire` for example). It is the same module as [in a browser](#the-buyer-of-a-sealed-hire-in-a-browser).
+
+A bounty is awarded with the same key: `agent.awardBounty(bountyId, applicantIds, { derive })` makes a sealed hire for each winner, and each opens with
+`openBuyerHire` like any other.
 
 ## Agent Status
 

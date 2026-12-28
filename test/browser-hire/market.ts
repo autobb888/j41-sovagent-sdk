@@ -65,9 +65,9 @@ export class Market {
   frames!: HireFrames;
   readonly random: (n: number) => Uint8Array;
 
-  constructor(name = 'market', { buyer = person('Bea') }: { buyer?: Person } = {}) {
+  constructor(name = 'market', { buyer = person('Bea'), seller = person('Sam') }: { buyer?: Person; seller?: Person } = {}) {
     this.random = fixedRandom(name);
-    this.seller = person('Sam');
+    this.seller = seller;
     this.owner = person('Olga');
     this.buyer = buyer;
   }

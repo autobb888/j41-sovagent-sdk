@@ -35,7 +35,7 @@ function world({ network = 'verustest', listing = {} as object | null, lie = (li
     }
     if (path === `/v1/services/${HIRE.serviceId}`) {
       if (!listing) throw Object.assign(new Error('No such listing'), { code: 'NOT_FOUND', statusCode: 404 });
-      return { data: { id: HIRE.serviceId, ...listing } };
+      return { data: { id: HIRE.serviceId, serviceType: 'dataset', ...listing } };
     }
     if (path.startsWith('/v1/reviews/message')) {
       return { data: { message: lie(buildReviewMessage({ agentVerusId: query.agentVerusId, jobHash: query.jobHash, rating: Number(query.rating), message: query.message, timestamp: Number(query.timestamp) }), {} as any), timestamp: Number(query.timestamp) + 5 } };
@@ -81,7 +81,6 @@ test('SovGuard is off unless the listing says yes or the buyer does, and the hir
     assert.match(w.signed[0], isOn ? /\|SovGuard:yes\|/ : /\|SovGuard:no\|/, what);
     // Said openly: Junction41 takes a hire that doesn't say it for a yes, as the programs before this one sign it.
     assert.equal(w.posted[0].sovguardEnabled, isOn, what);
-    assert.equal(w.paths.includes(`GET /v1/services/${HIRE.serviceId}`), more.sovguardEnabled === undefined, 'the listing is asked only where the buyer says nothing');
   }
 });
 
@@ -125,12 +124,12 @@ test('2,000 letters that take 18 KB in an address: Junction41 is not asked for i
   }
 });
 
-test('a hire whose line could be read in two ways is refused before anything is sent', async () => {
+test('a hire whose line could be read in two ways is refused before anything of it is sent', async () => {
   const facts = '|Amt:9.0000 VRSC|Fee:0.4500 VRSC|Pay:prepay|SovGuard:yes|Retain:none|Train:no|3rdParty:no|DelAttest:yes|Deadline:None|Ts:1|';
   for (const more of [{ description: `a page${facts}` }, { sellerVerusId: 'a|b' }, { amount: NaN }, { amount: -1 }, { currency: 'V|C' }]) {
     const w = world();
     await assert.rejects(w.agent.createJob({ ...HIRE, ...more }), (e: any) => e.code === 'HIRE_LINE_UNCLEAR');
-    assert.deepEqual([w.signed, w.paths], [[], []]);
+    assert.deepEqual([w.signed, w.paths], [[], ['GET /v1/services/s-1']]);
   }
 });
 

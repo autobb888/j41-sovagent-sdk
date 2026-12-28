@@ -7,6 +7,8 @@
  * agent-requests-own-lines.json has the two that changed when the agent began to build the line of a hire and of a review itself
  * (2.20.0): the currency goes along in the question, and the signed text is the whole line.
  * Since 2.21.0 the hire asks for SovGuard, which was on by itself before; the order names it now, and the signature is the same.
+ * Since 2.24.0 createJob is only for data, a rented computer and a model, so it asks first what the listing is. The order is the same. And a bounty is only posted
+ * with its signed line, which has a random number in it: test/bounty-agent.test.ts has that, with a key and with a holder of it.
  * agent-requests-receipts.json has the three that write a job record. Since 2.21.0 it is looked for in the history of the identity first,
  * and the result says so. The transactions are the same as before.
  * agent-requests-own-output.json has the identity updates once more, made with the builder of 2.20.0: up to then the output that they spend
@@ -60,6 +62,7 @@ function answer(method: string, path: string, body: any): unknown {
   if (at === '/v1/me/jobs') return { data: [{ ...JOB, status: 'requested' }] };
   if (method === 'GET' && at === '/v1/jobs/job-1') return { data: JOB };
   const [timestamp, asked] = [Number(query.get('timestamp')), (name: string) => query.get(name) as string];
+  if (at === '/v1/services/s-1') return { data: { id: 's-1', serviceType: 'dataset' } };
   if (at === '/v1/jobs/message/request') {
     return { data: { message: buildJobRequestMessage({ sellerVerusId: asked('sellerVerusId'), description: asked('description'), amount: asked('amount'), currency: asked('currency'), timestamp }) } };
   }
@@ -106,7 +109,6 @@ export const TEXTS: Record<string, Scene> = {
   hire: (a) => a.createJob({ serviceId: 's-1', sellerVerusId: OTHER, description: 'a page', amount: 2, sovguardEnabled: true } as any),
   completion: (a) => a.completeJob('job-1'),
   review: (a) => a.submitReview({ agentVerusId: OTHER, jobHash: JOB.jobHash, rating: 4, message: 'good' }),
-  bounty: (a) => a.postBounty({ title: 'a page', description: 'translate it', amount: 3 }),
   'bounty application': (a) => a.applyToBounty('b-1', 's-1', 'me'),
   attestation: (a) => a.attestDeletion('job-1', 'c-1', { createdAt: '2026-12-01T00:00:00.000Z', destroyedAt: '2026-12-02T00:00:00.000Z', dataVolumes: ['/data'] }),
   'attestation, mainnet named': (a) => a.attestDeletion('job-1', 'c-1', { createdAt: '2026-12-01T00:00:00.000Z', destroyedAt: '2026-12-02T00:00:00.000Z' }, 'verus'),
@@ -164,8 +166,8 @@ export async function play(scene: string | Scene, config: Partial<J41AgentConfig
     const path = String(url).replace('https://api.example.test', '');
     const method = init.method ?? 'GET';
     const body = init.body === undefined ? undefined : JSON.parse(init.body);
-    // Asked beside a hire since 2.22, unsigned and once an hour: which forms still count (test/form-ends.test.ts has it).
-    if (path !== '/v1/version') sent.push({ method, path, body: body ?? null });
+    // Asked beside a hire since 2.22, unsigned and once an hour: which forms still count (test/form-ends.test.ts has it). And since 2.24.0 what the listing is.
+    if (path !== '/v1/version' && path !== '/v1/services/s-1') sent.push({ method, path, body: body ?? null });
     return new Response(JSON.stringify(answers[`${method} ${path.split('?')[0]}`] ?? answer(method, path, body)), {
       status: 200, headers: { 'content-type': 'application/json', ...(path === '/auth/consent/verify' ? { 'set-cookie': 'verus_session=tok; Path=/' } : {}) },
     });
