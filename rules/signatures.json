@@ -633,6 +633,27 @@
    "says": "SIGNATURE_FORM"
   },
   {
+   "what": "The same where the _ is the first of four letters, which a loose reader takes for a /.",
+   "identity": {
+    "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+    "keys": {
+     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",
+     "primaryAddresses": [
+      "RWrvz3VcKUcQYkCZfp9eboX2bFeAGgpxHJ"
+     ],
+     "minimumSignatures": 1,
+     "readAt": 1766469630
+    }
+   },
+   "text": "J41-ACCEPT|Job:b94935ea07301b82e718cba854d2fe06|Buyer:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|Amt:2.5 VRSCTEST|Ts:1766469600|I accept this job and commit to delivering the work. (56)",
+   "signatures": "IIeKfamu0ZHweC29uFioVMDh6ZGBro6g_yaCXMYN1wJGWqtCdS2v4Fukpb3EmqK2dkXWJLEC1gJqo1lb07twmJo=",
+   "form": "step",
+   "at": {
+    "now": 1766469660
+   },
+   "says": "SIGNATURE_FORM"
+  },
+  {
    "what": "No signature.",
    "identity": {
     "iaddress": "iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR",

@@ -9,6 +9,7 @@ import {
   OLD_SIGNATURES_UNTIL, verifyAccessRequest, verifyCanonicalSignatures,
 } from '../src/index.js';
 import { verifyIdentityMessageOffline, verifySigndataOffline } from '../src/identity/witness-verify.js';
+import { verifyVerusMessage } from '../src/identity/signature-check.js';
 import { coversIdentity } from '../src/sealed-hire/sovguard/identity-signature.js';
 
 const { examples } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'rules', 'signatures.json'), 'utf8'));
@@ -31,6 +32,17 @@ test('signatures that a node made, for two of two and two of three keys', () => 
   assert.deepEqual(identitySigned({ ...asked, at: { height: 1359445 } }), { ok: true });
   assert.deepEqual(identitySigned({ ...asked, at: { height: 1359446 } }), { ok: false, why: 'WRONG_HEIGHT' });
   assert.deepEqual(identitySigned({ ...asked, network: 'verus' }), { ok: false, why: 'TOO_FEW_KEYS' });
+});
+
+test('the check of a single key that other places use says the same, also of letters that are no base64', () => {
+  let asked = 0;
+  for (const { identity: { keys }, text, signatures, says } of examples) {
+    if (Array.isArray(signatures) || keys.primaryAddresses.length !== 1 || !(['ok', 'TOO_FEW_KEYS'].includes(says) || /[-_]/.test(signatures))) continue;
+    if (Buffer.from(signatures, 'base64').length !== 65) continue;
+    assert.equal(verifyVerusMessage(text, keys.primaryAddresses[0], signatures.trim()), says === 'ok', signatures);
+    asked += 1;
+  }
+  assert.ok(asked >= 5, String(asked));
 });
 
 test('the checks of a whole VerusID that other places use say the same', () => {

@@ -51,6 +51,8 @@ export function signaturesOf({ sdk, utxolib, bs58check }) {
     if (!/[+/]/.test(signature)) throw new Error('rules/signatures.json: this signature has neither + nor /, so its example would show nothing');
     return signature.replaceAll('+', '-').replaceAll('/', '_');
   };
+  /** A text whose signature has a / as the first of four letters and no other letter of that kind: a loose reader takes the _ in its place for a /. */
+  const LOOSE = Array.from({ length: 5000 }, (_, i) => `${TEXT} (${i + 1})`).find((text) => /^([A-Za-z0-9]{4})*\/[A-Za-z0-9]{3}([A-Za-z0-9]{4})*[A-Za-z0-9]{3}=$/.test(single(A, text)));
   const example = (what, identity, signatures, says, { form = 'step', at = now, text = TEXT } = {}) => ({ what, identity, text, signatures, form, at, says });
   const but = (identity, more) => ({ ...identity, keys: { ...identity.keys, ...more } });
 
@@ -89,6 +91,7 @@ export function signaturesOf({ sdk, utxolib, bs58check }) {
       example('A line end after it, as a program prints it.', one, `${single(A)}\n`, 'ok'),
       example('The = at the end left out. A signature is written in the usual base64.', one, single(A).replace('=', ''), 'SIGNATURE_FORM'),
       example('Written with - and _, as in addresses on the web.', one, inWebLetters(single(A)), 'SIGNATURE_FORM'),
+      example('The same where the _ is the first of four letters, which a loose reader takes for a /.', one, inWebLetters(single(A, LOOSE)), 'SIGNATURE_FORM', { text: LOOSE }),
       example('No signature.', one, '', 'SIGNATURE_FORM'),
       example('Words in place of a signature.', one, 'signed, honestly', 'SIGNATURE_FORM'),
       example("A phone's signature where only signmessage counts.", one, phone(ONE, [A]), 'SIGNATURE_FORM', { form: 'message' }),

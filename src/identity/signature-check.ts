@@ -56,7 +56,7 @@ const messageHash = (message: string): Uint8Array => sha256(sized(new TextEncode
 const hash160 = (b: Uint8Array): Uint8Array => ripemd160(sha256(b));
 const equal = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 
-/** As Buffer.from(text, 'base64') reads it. */
+/** As Buffer.from(text, 'base64') reads it. The caller has tested the letters: one that is none would count as a / here. */
 function fromBase64(text: string): Uint8Array {
   const letters = text.replace(/=+$/, '');
   const out = new Uint8Array(Math.floor((letters.length * 3) / 4));
@@ -87,7 +87,7 @@ export const magicHash = (message: string): Uint8Array => sha256(concat(PREFIX, 
 
 /** Whether the key of this R-address signed the text (signmessage). False for anything that can't be read. */
 export function verifyVerusMessage(message: string, address: string, signatureB64: string): boolean {
-  if (!message || !address || typeof signatureB64 !== 'string' || !signatureB64) return false;
+  if (!message || !address || typeof signatureB64 !== 'string' || !BASE64.test(signatureB64)) return false;
   try {
     const signature = fromBase64(signatureB64);
     const signer = signerOf(signature, magicHash(message), ((signature[0] - 27) & 4) !== 0);

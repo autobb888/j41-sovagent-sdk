@@ -30,7 +30,7 @@ const WORDS = {
   'POST /v1/jobs/:id/decline': ['hire', 'data', 'skill', 'computer', 'model'],
   'POST /v1/bounties': ['bounty'],
   'POST /v1/bounties/:id/apply': ['application'],
-  'POST /v1/bounties/:id/select': ['sealed-hire', 'browser-hire'],
+  'POST /v1/bounties/:id/select': ['bounty-award'],
   'POST /v1/action-consent/challenge': ['hire', 'bounty', 'application'],
   'POST /v1/wanted': ['wanted'],
   'POST /v1/alerts/:id/report': ['report'],

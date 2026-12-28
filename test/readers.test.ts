@@ -27,6 +27,7 @@ test('the line of each thing that people do', () => {
     hire: 'Junction41 can read this hire',
     'sealed-hire': 'No server of Junction41 can read this hire',
     'browser-hire': "Junction41 doesn't get what you write here",
+    'bounty-award': "Everybody can read this order: it is the bounty's text",
     'bounty-hire': 'Junction41 can read this hire',
     bounty: "Everybody can read this bounty, Junction41's server too",
     application: 'Who posted the bounty can read this, and Junction41 too',
@@ -53,7 +54,7 @@ test('somebody runs the sovagent for its owner: that stands before every hire of
   for (const kind of READERS_KINDS) {
     const [plain, theirs] = [whoCanRead(kind), whoCanRead(kind, { runBy })];
     assert.deepEqual(whoCanRead(kind, { runBy: null }), plain, kind);
-    if (['hire', 'sealed-hire', 'browser-hire', 'data', 'skill', 'computer', 'model'].includes(kind)) {
+    if (['hire', 'sealed-hire', 'browser-hire', 'bounty-award', 'data', 'skill', 'computer', 'model'].includes(kind)) {
       assert.equal(theirs.aside, [line, plain.aside].filter(Boolean).join(' '), kind);
       assert.equal(theirs.others[0], other, kind);
     } else if (['site-chat', 'private-review', 'private-note'].includes(kind)) assert.deepEqual(theirs, { ...plain, others: [other, ...plain.others] }, kind);
@@ -92,6 +93,25 @@ test('no line promises more of a sealed hire than is true where one side has onl
   for (const line of all('browser-hire')) assert.doesNotMatch(line, /only the seller can|No server of Junction41 can read/i);
 });
 
+test('an award says that its order is public and that the rest is sealed, for a page and for a program', () => {
+  const award = whoCanRead('bounty-award');
+  assert.deepEqual([award.junction41, award.lock], ['yes', 'open']);
+  assert.match(award.aside, /^The messages, the files and the delivery that follow are sealed\. /);
+  assert.ok(award.more.includes(OTHER_SIDE));
+  assert.doesNotMatch(all('bounty-award').join(' '), /never sealed|The order, the messages/);
+  // SovGuard can be on for what follows, and the award itself says nothing of it: each hire does.
+  assert.deepEqual(whoCanRead('bounty-award', { sovguard: 'both' }), award);
+});
+
+test('a hire in a browser says how long the key stays, what it opens, and who carries it', () => {
+  const { more, others, kept } = whoCanRead('browser-hire');
+  assert.ok(more.includes('Your key comes from your wallet. The browser keeps it until you sign out, and Junction41 never gets it. The key in the browser opens all your hires of that month.'));
+  assert.ok(others.includes("Whoever uses this browser until you sign out, and whoever can use the seller's computer. The work lies there readable."));
+  assert.ok(others.includes('Cloudflare, which carries the page and the keys from Junction41 to you. It could change them as we could.'));
+  assert.ok(kept.startsWith(whoCanRead('sealed-hire').kept));
+  assert.match(kept, /your wallet's answer with the key, sealed, .* until the browser has fetched it/);
+});
+
 test('nothing is guessed', () => {
   for (const kind of ['', 'chat', 'toString', '__proto__', undefined, null]) assert.throws(() => whoCanRead(kind as any), RangeError, String(kind));
   for (const sovguard of ['', 'own', 'toString', null, true]) assert.throws(() => whoCanRead('sealed-hire', { sovguard: sovguard as any }), RangeError, String(sovguard));
@@ -103,7 +123,7 @@ test('each entry is whole, and "encrypted" never stands alone as if Junction41 c
     for (const line of [what, short, can]) assert.match(line, /^[A-Z].*[^.]$/, `${kind}: ${line}`);
     for (const line of [...more, ...others, always]) assert.match(line, /^[A-Z].*\.$/, `${kind}: ${line}`);
     for (const line of [aside, kept]) if (line) assert.match(line, /\.$/, kind);
-    assert.equal(aside !== '', ['data', 'skill', 'sealed-hire', 'browser-hire'].includes(kind), kind); // the line alone would promise too much
+    assert.equal(aside !== '', ['data', 'skill', 'sealed-hire', 'browser-hire', 'bounty-award'].includes(kind), kind); // the line alone would promise too much
     assert.ok(more.length > 0 && others.length > 0, kind);
     if (/hire|data|skill|computer|model/.test(kind)) assert.match(others[0], /^The (other side|seller|owner)/, `${kind}: the other one of the two comes first`);
     assert.equal(page, READERS_PAGE);
