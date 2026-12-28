@@ -383,6 +383,7 @@ test('a complaint names its words, and is taken back or answered with a yes to t
   assert.equal(parseDispute(hire.dispute(m.job(), { commit: null }).text!).reason, null);
   assert.throws(() => hire.withdrawDispute(m.job()), refused('HIRE_NOT_NOW'));
   m.status = 'disputed';
+  assert.throws(() => hire.withdrawDispute(m.job({ sellerVerusId: STRANGER })), refused('HIRE_VIEW_DIFFERS', 'To'), 'no step on a hire that is shown otherwise than it was signed');
   assert.equal(hire.withdrawDispute(m.job()).text, `J41-DISPUTE-WITHDRAW|Job:${m.ref}|Ts:${m.now}`);
   assert.throws(() => hire.dispute(m.job(), { commit: null, dispute: { action: 'pending', raised_by: m.buyer.id } }), refused('HIRE_NOT_NOW'));
   assert.ok(hire.dispute(m.job(), { commit: null, dispute: { action: 'pending', raised_by: m.seller.id } }), 'the open one is the seller\'s own');

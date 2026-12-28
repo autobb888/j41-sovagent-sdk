@@ -156,6 +156,7 @@ test('the award of a bounty is a sealed hire for a winner: it names the bounty, 
   await assert.rejects(award(bounty, { text: 'Something else' }), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'text');
   await assert.rejects(award(bounty, { amount: '5' }), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'amount');
   await assert.rejects(award(bountyOf({ amount: '3' })), refused('SELLER_PRICE'), 'the listing asks for more than the bounty pays');
+  await assert.rejects(award(bounty, { from: { ...from, currency: 'VRSC' } }), refused('SELLER_LISTING'));
   const differs = (part: any) => assert.rejects(award({ ...bounty, ...part }), (e: any) => e.code === 'BOUNTY_DIFFERS', JSON.stringify(part));
   await differs({ amount: 40 });
   await differs({ title: 'Another title' });
