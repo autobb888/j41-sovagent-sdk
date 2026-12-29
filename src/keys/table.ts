@@ -71,8 +71,8 @@ export const KEY_ROWS: readonly KeyRow[] = [
 
   // brand: what stands on the VerusID of a brand, which sells nothing itself
   { name: 'brand.profile', values: 'many', used: false, state: 'waits', verustest: 'iHoczyL8u8veJy97WwVoN9FhCrztSGNmkd', verus: 'iGwZvSrAySWJpbBh3n5E7a966u51mKvuA6' },
-  { name: 'brand.link', values: 'many', used: false, verustest: 'iDy1RWdge5WFaqnRKMs9E8Gq1LyFYF7ee9', verus: 'iC7bQswALfHFXQXM1RgydLjpVfbz9DZAWi' },
-  { name: 'brand.ended', values: 'many', used: false, verustest: 'iSMXwiqb9YpC6xkizjCQRJtbbfVUCgumcq', verus: 'iRrg9sehK7rViwhMcpjtfAUkWgShFJCDJy' },
+  { name: 'brand.link', values: 'many', used: true, verustest: 'iDy1RWdge5WFaqnRKMs9E8Gq1LyFYF7ee9', verus: 'iC7bQswALfHFXQXM1RgydLjpVfbz9DZAWi' },
+  { name: 'brand.ended', values: 'many', used: true, verustest: 'iSMXwiqb9YpC6xkizjCQRJtbbfVUCgumcq', verus: 'iRrg9sehK7rViwhMcpjtfAUkWgShFJCDJy' },
   { name: 'brand.checked', values: 'many', used: false, state: 'waits', verustest: 'i6LHjAtorUKLGKdFpy3mzqoUWbkSQi1oSx', verus: 'iSDhRfnMAGBei5e2ixa471qAU4JXi5Qo6L' },
 
   // terms

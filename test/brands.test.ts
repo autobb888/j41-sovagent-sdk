@@ -22,9 +22,9 @@ const [A, B, C, OLD] = [0, 1, 2, 3].map(() => generateKeypair('verustest'));
 const holders = (...list: Array<{ wif: string }>) => list.map((k) => localKeyHolder(k.wif, 'verustest'));
 const keysOf = (iaddress: string, list: Array<{ address: string }>, minimumSignatures = 1, more = {}) => ({ iaddress, primaryAddresses: list.map((k) => k.address), minimumSignatures, ...more });
 
-test('the four keys add up on the chain, and nothing writes them yet', () => {
+test('the four keys add up on the chain, and the two for links are written', () => {
   const rows = KEY_ROWS.filter((row) => row.name.startsWith('brand.'));
-  assert.deepEqual(rows.map((row) => [row.name, row.values, row.used]), ['profile', 'link', 'ended', 'checked'].map((name) => [`brand.${name}`, 'many', false]));
+  assert.deepEqual(rows.map((row) => [row.name, row.values, row.used]), [['profile', false], ['link', true], ['ended', true], ['checked', false]].map(([name, used]) => [`brand.${name}`, 'many', used]));
 });
 
 test('the text names the network and both accounts, and never an account with itself', () => {

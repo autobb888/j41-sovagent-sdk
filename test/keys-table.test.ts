@@ -43,7 +43,8 @@ const IN_USE: Array<[string, string, 'one' | 'many']> = [
   ['record.job', 'job.record', 'many'],
 ];
 /** Those that never had another name. `each`: the newest value of each `id` counts. */
-const IN_USE_NEW: Array<[string, 'one' | 'each']> = [
+const IN_USE_NEW: Array<[string, 'one' | 'many' | 'each']> = [
+  ['brand.link', 'many'], ['brand.ended', 'many'],
   ['listing.offer', 'each'], ['listing.since', 'one'], ['listing.kind', 'one'], ['listing.sealkeys', 'one'],
 ];
 /** Names that are settled and that nothing writes yet: those of the June list, then those added since. */
@@ -57,7 +58,7 @@ const NOT_IN_USE = {
     'schema.signers', 'listing.endpoints', 'agent.access', 'terms.hosting',
     'listing.keybinding', 'listing.access', 'listing.host',
   ],
-  many: ['record.bounty', 'record.bountyApplication', 'record.license', 'record.orderReview', 'brand.profile', 'brand.link', 'brand.ended', 'brand.checked'],
+  many: ['record.bounty', 'record.bountyApplication', 'record.license', 'record.orderReview', 'brand.profile', 'brand.checked'],
   each: [],
 };
 
