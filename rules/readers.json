@@ -385,7 +385,9 @@
    "sealed-hire"
   ],
   "POST /v1/jobs/:id/reject-delivery": [
-   "hire"
+   "hire",
+   "computer",
+   "model"
   ],
   "POST /v1/jobs/:id/end-session": [
    "hire"
@@ -394,7 +396,9 @@
    "hire"
   ],
   "POST /v1/jobs/:id/extensions": [
-   "hire"
+   "hire",
+   "computer",
+   "model"
   ],
   "POST /v1/jobs/:id/budget-request": [
    "hire"
@@ -414,7 +418,11 @@
    "model"
   ],
   "POST /v1/jobs/:jobId/held-messages/:id/appeal": [
-   "hire"
+   "hire",
+   "data",
+   "skill",
+   "computer",
+   "model"
   ],
   "POST /v1/jobs/:id/dispute": [
    "hire",
