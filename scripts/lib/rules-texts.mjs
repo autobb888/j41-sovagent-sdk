@@ -451,7 +451,7 @@ export function textsOf(sdk, more, made) {
     },
     // Brands
     {
-      id: 'J41-BRAND-LINK|v:1', state: 'off', signedBy: 'the main account of a brand', what: 'Another account belongs to the same owner. That account says yes by writing the signature into its own VerusID, under `brand.link`. No program writes that key yet.',
+      id: 'J41-BRAND-LINK|v:1', state: 'used', signedBy: 'the main account of a brand', what: 'Another account belongs to the same owner. That account says yes by writing the signature into its own VerusID, under `brand.link`.',
       builder: 'buildBrandLinkText',
       notes: [
         'It has no time. The signature names its block, and it has to stand on the VerusID of the member within a day of it. `brand` in schema.json says when a link counts.',

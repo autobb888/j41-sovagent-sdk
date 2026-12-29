@@ -3595,7 +3595,7 @@ export class J41Client {
   // Brands: accounts of one owner, linked on the chain
   // ------------------------------------------
 
-  /** The page of a brand (public): what stands in `brand.profile`, and the accounts that count as its own. The cursor goes on with these. */
+  /** The page of a brand (public): the accounts that count as its own, with their numbers, and what stands in `brand.profile` (null until that is open). The cursor goes on with these. */
   async getBrand(brand: string, params: BrandPageParams = {}): Promise<BrandPage> {
     return this.brands(this.request<BrandPage>('GET', `/v1/brands/${encodeURIComponent(brand)}${brandQuery(params)}`, undefined, { resendOn: resendForWanted }));
   }
@@ -3627,7 +3627,8 @@ export class J41Client {
   }
 
   /**
-   * Asks Junction41 to look at who holds your VerusID, the main account of a brand (requires auth). A person there says yes or no. With a
+   * Asks Junction41 to look at who holds your VerusID, the main account of a brand (requires auth). Not open yet: until its key name is
+   * on the chain the error is BRAND_PAGE_NOT_THERE. A person there says yes or no. With a
    * website, `/.well-known/j41-brand.txt` on it has to have your i-address on a line of its own; if not, the error is BRAND_WEBSITE_SILENT.
    */
   async askBrandCheck(website?: string): Promise<BrandCheckRequest> {

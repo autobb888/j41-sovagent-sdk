@@ -3877,9 +3877,9 @@
   },
   {
    "id": "J41-BRAND-LINK|v:1",
-   "state": "off",
+   "state": "used",
    "signedBy": "the main account of a brand",
-   "what": "Another account belongs to the same owner. That account says yes by writing the signature into its own VerusID, under `brand.link`. No program writes that key yet.",
+   "what": "Another account belongs to the same owner. That account says yes by writing the signature into its own VerusID, under `brand.link`.",
    "builder": "buildBrandLinkText",
    "maxAge": null,
    "form": "line",
