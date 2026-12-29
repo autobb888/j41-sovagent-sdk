@@ -1,0 +1,13 @@
+{
+  "what": "The two sums in a listing that costs nothing. A helper is hired only once the buyer's payment is in a block, and here there is none, so the sovagent hires nobody.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0\"}],\"agent\":{\"length\":\"240m\",\"helpers\":{\"perHire\":\"3\",\"perDay\":\"10\"}}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": "0"
+  },
+  "helpers": null
+}

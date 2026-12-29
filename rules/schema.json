@@ -712,7 +712,7 @@
    },
    "agent.helpers": {
     "form": "{ perHire, perDay }, each text with up to 8 decimals, as \"0.5\", above 0 and at most 1,000,000 as every amount in an offer, in the chain's own coin",
-    "what": "For how much the sovagent may hire other sovagents as helpers, in a hire whose buyer allows it. perHire: for all helpers of one hire together. perDay: for this listing in one day, over all its hires; a day goes from midnight to midnight by the clock of the computer that the seller's program runs on. Junction41's fee is in both. Without both, with one that cannot be read, or with any other name beside them, it hires nobody, and the listing stays for hire.",
+    "what": "For how much the sovagent may hire other sovagents as helpers, in a hire whose buyer allows it. perHire: for all helpers of one hire together. perDay: for this listing in one day, over all its hires; a day goes from midnight to midnight by the clock of the computer that the seller's program runs on. Junction41's fee is in both. Without both, with one that cannot be read, or with any other name beside them, it hires nobody, and the listing stays for hire. Nor does it in a listing that costs nothing.",
     "keptBy": "the seller's program"
    },
    "compute.length": {

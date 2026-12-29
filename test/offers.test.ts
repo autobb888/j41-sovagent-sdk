@@ -221,6 +221,9 @@ test('what a sovagent may spend on helpers: both sums or none, and what nobody c
   assert.deepEqual(limits({ perHire: '3', perDay: '2.5' }), [{ perHire: '3', perDay: '2.5' }, []], 'less in a day than in one hire is the seller\'s to say');
   assert.equal(helperLimits(PAGE), null);
   assert.equal(helperLimits(DATA), null);
+  const priced = (...amounts: string[]) => ({ ...withHelpers(HELPERS), price: amounts.map((amount, i) => ({ currency: ['VRSCTEST', 'bridge.vETH'][i], amount })) }) as Offer;
+  assert.deepEqual([helperLimits(priced('0')), helperLimits(priced('0.00', '0')), termsOf(priced('0'), RULE).helpers], [null, null, undefined], 'what costs nothing hires nobody, and its buyer reads nothing of helpers');
+  assert.deepEqual(helperLimits(priced('0.00000001')), HELPERS);
   for (const wrong of [
     {}, { perHire: '3' }, { perDay: '10' }, { ...HELPERS, perHire: 3 }, { ...HELPERS, perHire: '0' }, { ...HELPERS, perDay: '0.00' }, { ...HELPERS, perHire: '-3' }, { ...HELPERS, perHire: '3 VRSCTEST' }, { ...HELPERS, perHire: '3.123456789' },
     { ...HELPERS, perHelper: '1' }, { ...HELPERS, perHire2: 'x' }, { ...HELPERS, perDay: '1000001' }, { ...HELPERS, perDay: '' }, { ...HELPERS, perDay: null }, null, 'yes', true, 3, [], ['3', '10'],

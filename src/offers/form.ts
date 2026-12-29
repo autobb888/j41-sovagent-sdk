@@ -276,10 +276,14 @@ export function offerMinutes(offer: Offer): number | null {
   return minutesIn(offer.compute?.length ?? offer.agent?.length);
 }
 
-/** For how much this sovagent may hire helpers, or null: its seller doesn't say it, or not both sums, or something that this version can't read. Then it hires nobody. */
+/**
+ * For how much this sovagent may hire helpers, or null: its seller doesn't say it, or not both sums, or something that this version can't read. Then it hires nobody.
+ * Nor does it where the listing costs nothing: a helper is hired once the buyer's payment is in a block, and there is none.
+ */
 export function helperLimits(offer: Offer): HelperLimits | null {
   const its = offer.agent?.helpers;
-  return its !== undefined && HELPERS(its, 'agent.helpers') === null ? { perHire: its.perHire, perDay: its.perDay } : null;
+  const costs = (offer.price ?? []).some((p) => Number(p.amount) > 0);
+  return its !== undefined && costs && HELPERS(its, 'agent.helpers') === null ? { perHire: its.perHire, perDay: its.perDay } : null;
 }
 
 /** The coin that hires are paid in: an entry of `currencies` in rules/defaults.json. `also`: what else older listings call it. */
