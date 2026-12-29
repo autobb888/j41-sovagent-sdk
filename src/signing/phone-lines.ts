@@ -124,7 +124,7 @@ export function phoneLinesOfStep(text: string, line: string, network: NameNetwor
   const signed = review === undefined ? [text] : [text, reviewOfStep(text, line, review)];
   const p = parseHireLine(line);
   const { seller, runBy, buyer, noted } = ofHire(() => saidOf(p, about, network));
-  const reviewed = review === undefined ? [] : [`Your review: ${review.rating} of 5 stars.${review.words ? ' Everybody can read its words.' : ''}`];
+  const reviewed = review === undefined ? [] : [`Your review: ${review.rating} of 5 stars.${review.isPublic ? ' Everybody can read it.' : ''}`];
   const lines = (isWhole: boolean): string[] => [...says, ...reviewed, `The hire: ${seller}, ${nameOf(p.service)}, ${p.amount} ${p.currency}, ordered ${timeOf(p.ts)}`, ...runBy, ...noted(isWhole), ...buyer];
   const made = fitting(signed, lines(true), lines(false));
   if (review !== undefined && bytesOf([...signed, ...made]) > PHONE_ROOM) throw new HireTextError('HIRE_VALUE', 'review');

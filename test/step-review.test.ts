@@ -22,21 +22,22 @@ const lines = (text: string, review?: StepReview, about = NOBODY): string[] => p
 const isValue = (e: any): boolean => e.name === 'HireTextError' && e.code === 'HIRE_VALUE' && e.field === 'review';
 
 test('its text is the one of every review of a job: of this hire and its seller, made at the time of the yes', () => {
-  const text = reviewOfStep(YES, LINE, { rating: 4, words: 'Quick and good.' });
+  const text = reviewOfStep(YES, LINE, { rating: 4, words: 'Quick and good.', isPublic: true });
   assert.equal(text, `J41-REVIEW|Agent:${TO}|Job:${ref}|Rating:4|Msg:Quick and good.|Ts:${TS + 600}|I submit this review for a completed job.`);
   assert.equal(text, buildReviewMessage({ agentVerusId: TO, jobHash: ref, rating: 4, message: 'Quick and good.', timestamp: TS + 600 }));
-  assert.equal(reviewOfStep(YES, LINE, { rating: 1, words: '' }), buildReviewMessage({ agentVerusId: TO, jobHash: ref, rating: 1, timestamp: TS + 600 }), 'stars alone');
+  assert.equal(reviewOfStep(YES, LINE, { rating: 1, words: '', isPublic: false }), buildReviewMessage({ agentVerusId: TO, jobHash: ref, rating: 1, timestamp: TS + 600 }), 'stars alone');
 });
 
-test('the phone says the stars, and that everybody can read the words where there are some', () => {
+test('the phone says the stars, and that everybody can read the review where they can', () => {
   const [accepts, forGood, ...hire] = lines(YES);
-  assert.deepEqual(lines(YES, { rating: 4, words: 'Quick and good.' }), [accepts, forGood, 'Your review: 4 of 5 stars. Everybody can read its words.', ...hire]);
-  assert.deepEqual(lines(YES, { rating: 1, words: '' }), [accepts, forGood, 'Your review: 1 of 5 stars.', ...hire]);
+  assert.deepEqual(lines(YES, { rating: 4, words: 'Quick and good.', isPublic: true }), [accepts, forGood, 'Your review: 4 of 5 stars. Everybody can read it.', ...hire]);
+  assert.deepEqual(lines(YES, { rating: 1, words: '', isPublic: true }), [accepts, forGood, 'Your review: 1 of 5 stars. Everybody can read it.', ...hire], 'stars alone');
+  assert.deepEqual(lines(YES, { rating: 1, words: '', isPublic: false }), [accepts, forGood, 'Your review: 1 of 5 stars.', ...hire], 'of a hire that was paid in private');
   assert.deepEqual(lines(YES, undefined), [accepts, forGood, ...hire]);
 });
 
 test('it goes with the yes to this hire and with no other step', () => {
-  const review = { rating: 5, words: '' };
+  const review = { rating: 5, words: '', isPublic: true };
   for (const text of [buildDisputeWithdrawMessage(ref, TS), buildDispute({ ref, reason: null, ts: TS }), buildKeysLost({ ref, ts: TS })]) {
     assert.throws(() => lines(text, review), isValue, text);
     assert.throws(() => reviewOfStep(text, LINE, review), isValue, text);
@@ -44,8 +45,10 @@ test('it goes with the yes to this hire and with no other step', () => {
   assert.throws(() => reviewOfStep(YES, orderOf(h64('5b')), review), (e: any) => e.name === 'HireTextError' && e.code === 'HIRE_LINE' && e.field === 'job', 'of another hire');
 });
 
-test('one to five whole stars, and at most a thousand characters', () => {
-  for (const review of [{ rating: 0, words: '' }, { rating: 6, words: '' }, { rating: 4.5, words: '' }, { rating: '4', words: '' }, { rating: 4 }, { rating: 4, words: null }, { words: 'x' }, { rating: 4, words: 'x'.repeat(1001) }, null, 4]) {
+test('one to five whole stars, at most a thousand characters, and no words that the phone wouldn\'t call public', () => {
+  const isPublic = true;
+  for (const review of [{ rating: 0, words: '', isPublic }, { rating: 6, words: '', isPublic }, { rating: 4.5, words: '', isPublic }, { rating: '4', words: '', isPublic }, { rating: 4, isPublic }, { rating: 4, words: null, isPublic }, { words: 'x', isPublic },
+    { rating: 4, words: 'x'.repeat(1001), isPublic }, { rating: 4, words: '' }, { rating: 4, words: 'x', isPublic: false }, null, 4]) {
     assert.throws(() => reviewOfStep(YES, LINE, review as any), isValue, JSON.stringify(review));
     assert.throws(() => lines(YES, review as any), isValue, JSON.stringify(review));
   }
@@ -55,15 +58,15 @@ test('both texts and all lines fit into one code, or none is made', () => {
   const size = (review: StepReview, about = NOBODY): number => [YES, reviewOfStep(YES, LINE, review), ...lines(YES, review, about)].reduce((sum, t) => sum + Buffer.byteLength(t) + 2, 0);
   let most = 0;
   for (let n = 0; n <= 1000; n += 1) {
-    try { assert.ok(size({ rating: 5, words: 'x'.repeat(n) }) <= PHONE_ROOM, String(n)); assert.equal(most, Math.max(0, n - 1)); most = n; } catch (e) { if (!isValue(e)) throw e; }
+    try { assert.ok(size({ rating: 5, words: 'x'.repeat(n), isPublic: true }) <= PHONE_ROOM, String(n)); assert.equal(most, Math.max(0, n - 1)); most = n; } catch (e) { if (!isValue(e)) throw e; }
   }
   assert.ok(most >= 600, `room for ${most} letters`);
-  assert.throws(() => lines(YES, { rating: 5, words: '語'.repeat(most / 2) }), isValue, 'bytes count, and not letters');
+  assert.throws(() => lines(YES, { rating: 5, words: '語'.repeat(most / 2), isPublic: true }), isValue, 'bytes count, and not letters');
   // The words take the room, so the warnings are only counted.
   const text = "1 buyer paid and didn't get the work, on 3 December";
   const about = { ...NOBODY, warning: Array.from({ length: 4 }, () => ({ kind: 'not_delivered', times: 1, last: '2026-12-03', text })) };
-  assert.equal(lines(YES, { rating: 5, words: '' }, about).filter((l) => l.endsWith(text)).length, 4);
-  const short = lines(YES, { rating: 5, words: 'x'.repeat(most - 80) }, about);
+  assert.equal(lines(YES, { rating: 5, words: '', isPublic: true }, about).filter((l) => l.endsWith(text)).length, 4);
+  const short = lines(YES, { rating: 5, words: 'x'.repeat(most - 80), isPublic: true }, about);
   assert.ok(!short.some((l) => l.endsWith(text)) && short.some((l) => l.includes('4 facts')));
-  assert.ok(size({ rating: 5, words: 'x'.repeat(most - 80) }, about) <= PHONE_ROOM);
+  assert.ok(size({ rating: 5, words: 'x'.repeat(most - 80), isPublic: true }, about) <= PHONE_ROOM);
 });

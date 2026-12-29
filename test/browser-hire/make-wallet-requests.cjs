@@ -53,7 +53,7 @@ const CHEAPER = LINES.map((l) => l.replace('3.5', '0.35'));
 const STEP = buildCompleteMessage(jobRef(LINE), 1798459800);
 const STEP_LINES = phoneLinesOfStep(STEP, LINE, 'verustest', NOBODY);
 /** The yes to the work with a review beside it. */
-const REVIEW = { rating: 4, words: "Good work, and quick.\nI'd hire them again." };
+const REVIEW = { rating: 4, words: "Good work, and quick.\nI'd hire them again.", isPublic: true };
 const reviewText = (part = {}, step = STEP, line = LINE) => reviewOfStep(step, line, { ...REVIEW, ...part });
 const reviewLines = (part = {}) => phoneLinesOfStep(STEP, LINE, 'verustest', NOBODY, { ...REVIEW, ...part });
 const OTHER_LINE = orderOf({ hireNonce: hash('5b') });
@@ -79,7 +79,7 @@ process.stdout.write(`${JSON.stringify({
     wrong: {
       none: reviewed([STEP]), fewerStars: reviewed([STEP, reviewText({ rating: 1 })]), otherWords: reviewed([STEP, reviewText({ words: `${REVIEW.words} ` })]), ofAnother: reviewed([STEP, reviewText({}, buildCompleteMessage(jobRef(OTHER_LINE), 1798459800), OTHER_LINE)]),
       turned: reviewed([reviewText(), STEP]), twice: reviewed([STEP, reviewText(), reviewText()]), oneMore: reviewed([STEP, reviewText(), 'and this']), alone: reviewed([reviewText()]),
-      linesOfNone: reviewed([STEP, reviewText()], STEP_LINES), linesOfMore: reviewed([STEP, reviewText()], reviewLines({ rating: 5 })), secretly: reviewed([STEP, reviewText()], reviewLines({ words: '' })),
+      linesOfNone: reviewed([STEP, reviewText()], STEP_LINES), linesOfMore: reviewed([STEP, reviewText()], reviewLines({ rating: 5 })), secretly: reviewed([STEP, reviewText()], reviewLines({ words: '', isPublic: false })),
     },
   },
   person: PERSON, request: REQUEST, address: ADDRESS, number: 11, line: LINE, lines: LINES, step: STEP, stepLines: STEP_LINES,
