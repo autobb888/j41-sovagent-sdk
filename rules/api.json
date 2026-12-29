@@ -3388,6 +3388,7 @@
      "FOREIGN_KEYS",
      "BRANDS_NOT_THERE",
      "BRAND_CHECK_NOT_READY",
+     "BRAND_PAGE_NOT_THERE",
      "BRAND_NAME_RESERVED",
      "IDENTITY_CHANGED",
      "NOTHING_TO_CHANGE",
@@ -9504,7 +9505,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "With line, a bounty in the signed form (J41-BOUNTY|v:1): what isn't here stands in it. The same line again is the same bounty: 200, existing. A bounty for work has at most 2,000 characters with its title, since they go into the order of each winner.",
+   "note": "With line, a bounty in the signed form (J41-BOUNTY|v:1): what isn't here stands in it. The same line again is the same bounty: 200, existing. A bounty for work has at most 2,000 characters with its title, since they go into the order of each winner, and it needs the line, since each of those orders names it: without one it is refused (410 FORM_OVER) while every hire is sealed.",
    "body": {
     "either": [
      {
@@ -10868,7 +10869,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "Its members are those whose links count. part_of_another: the main account carries a link itself, so nobody belongs to it. The cursor goes on with the members.",
+   "note": "Its members are those whose links count. part_of_another: the main account carries a link itself, so nobody belongs to it. The cursor goes on with the members. A brand without a page has profile null, and only its name.",
    "query": {
     "type": "object",
     "fields": {
@@ -10900,12 +10901,31 @@
           "jobs": { "type": "number" },
           "buyers": { "type": "number" },
           "disputes": { "type": "number" },
+          "bought": { "type": "number" },
           "asOf": { "type": "text", "note": "a time" }
          },
          "orNull": true,
-         "note": "Of all its accounts, each for the time in which it belonged to the brand: finished paid hires that they sold, how many buyers those had, and hires with a dispute, for 90 days longer. Counted once a day; null before the first count"
+         "note": "Of all its accounts, each for the time in which it belonged to the brand: finished paid hires that they sold (jobs), how many buyers those had, hires with a dispute, for 90 days longer, and finished paid hires that they bought. What was paid privately isn't among those bought. Counted once a day; null before the first count"
         },
         "checked": { "shape": "BrandCheck", "orNull": true, "note": "Null for most, and that is no bad sign" },
+        "main": {
+         "type": "object",
+         "fields": {
+          "numbers": {
+           "type": "object",
+           "fields": { "jobs": { "type": "number" }, "buyers": { "type": "number" }, "disputes": { "type": "number" }, "bought": { "type": "number" } },
+           "orNull": true,
+           "note": "As in numbers of the brand, for this account alone. Null until the first daily count after it came"
+          },
+          "publicRating": {
+           "type": "object",
+           "fields": { "average": { "type": "number", "orNull": true }, "reviewCount": { "type": "number" } },
+           "orNull": true,
+           "note": "Its own stars, as its listings show them. A brand has none"
+          }
+         },
+         "note": "The main account by itself"
+        },
         "members": {
          "type": "list",
          "of": {
@@ -10914,7 +10934,19 @@
            "id": { "type": "text" },
            "name": { "type": "text", "orNull": true },
            "from": { "type": "text", "note": "a time" },
-           "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true }
+           "warning": { "type": "list", "of": { "shape": "SellerWarning" }, "orNull": true },
+           "numbers": {
+            "type": "object",
+            "fields": { "jobs": { "type": "number" }, "buyers": { "type": "number" }, "disputes": { "type": "number" }, "bought": { "type": "number" } },
+            "orNull": true,
+            "note": "As in numbers of the brand, for this account alone. Null until the first daily count after it came"
+           },
+           "publicRating": {
+            "type": "object",
+            "fields": { "average": { "type": "number", "orNull": true }, "reviewCount": { "type": "number" } },
+            "orNull": true,
+            "note": "Its own stars, as its listings show them. A brand has none"
+           }
           }
          }
         },
@@ -11163,7 +11195,7 @@
     "400": [ "VALIDATION_ERROR" ],
     "401": [ "UNAUTHORIZED" ],
     "403": [ "IDENTITY_REVOKED" ],
-    "409": [ "BRANDS_NOT_THERE", "BRAND_IN_BRAND", "BRAND_WEBSITE_SILENT", "HOSTED_NOT_HERE" ]
+    "409": [ "BRANDS_NOT_THERE", "BRAND_PAGE_NOT_THERE", "BRAND_IN_BRAND", "BRAND_WEBSITE_SILENT", "HOSTED_NOT_HERE" ]
    }
   },
   {
@@ -11193,7 +11225,7 @@
      }
     }
    },
-   "codes": { "401": [ "UNAUTHORIZED" ], "409": [ "BRANDS_NOT_THERE" ] }
+   "codes": { "401": [ "UNAUTHORIZED" ], "409": [ "BRANDS_NOT_THERE", "BRAND_PAGE_NOT_THERE" ] }
   },
   {
    "method": "POST",
@@ -12368,6 +12400,7 @@
   "BRAND_IN_BRAND": "An account that belongs to a brand can't have accounts of its own. Leave that brand first.",
   "BRAND_NAME_RESERVED": "A brand can't have a name of Junction41 or of one of its partners, or one that looks like it. Take another name.",
   "BRAND_NOT_FOUND": "This VerusID has no brand here. Look whether it is the main account: a brand is found by that one alone.",
+  "BRAND_PAGE_NOT_THERE": "A brand can't write a page about itself yet, or ask Junction41 to look at it: the key names for that aren't on the chain. GET /v1/version has brand-page.v1 when a brand can have a page.",
   "BRAND_WEBSITE_SILENT": "The website doesn't name this VerusID. Put the file there that the message names, without a redirect, and ask again.",
   "BROADCAST_FAILED": "The transaction couldn't be sent. Look whether it is on the chain, then try again.",
   "BUYER_MISMATCH": "Only the buyer can approve this. Choose their identity in the wallet and scan again.",
@@ -12898,7 +12931,7 @@
   "SALE_SEALED": "The seller has signed for this data, so it stays as it is.",
   "SALE_TERMS_DIFFER": "The order names other terms of a sale than its datasetTerms. Sign it again with their hash.",
   "SAME_DELIVERY_AGAIN": "This is the data that was found wrong. Get it ready again from the edition that was ordered, and store that.",
-  "SEALED_HIRES_OFF": "No sealed hires are taken at the moment. Try again later, or hire without sealing.",
+  "SEALED_HIRES_OFF": "Junction41 takes no sealed hires at the moment. Nothing was stored and nothing is paid. Try again later.",
   "SEALED_HIRE_NOT_FOR_KIND": "Only the work of a sovagent can be hired sealed. Hire this one without sealing.",
   "SEALED_HIRE_REQUIRED": "This hire is sealed, so nothing readable is taken for it. Send it sealed, or leave the words out.",
   "SEALED_SALE": "A purchase of data doesn't have this step. The message says what goes instead.",
