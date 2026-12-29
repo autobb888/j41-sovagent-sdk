@@ -51,11 +51,13 @@ export function checkIntakeKey(p: { seller: string; served: ServedBinding | null
   if (!f || f[1] !== seller || f[2] !== hashOf(utf8(served.binding)) || Number(f[3]) !== epoch) return no('bad_signature');
   const ek = fixedB64u(served.ek, EK_BYTES);
   if (!ek || hashOf(ek) !== b[4]) return no('bad_signature');
-  const signed = (text: string, signature: string) => identitySigned({ identity: { iaddress: seller, keys }, text, signatures: signature, form: 'data', at: { now }, network: p.network });
-  const both = [signed(served.binding, served.bindingSig), signed(served.fresh, served.freshSig)];
+  const signed = (text: string, signature: string, by: SignerKeys) => identitySigned({ identity: { iaddress: seller, keys: by }, text, signatures: signature, form: 'data', at: { now }, network: p.network });
+  // As if the keys had been looked up just now: a key that is wrong stays wrong when the time is off, or is said to be.
+  const asOfNow = { ...keys, readAt: now };
+  const both = [signed(served.binding, served.bindingSig, asOfNow), signed(served.fresh, served.freshSig, asOfNow)];
   if (both.some((s) => !s.ok && s.why === 'REVOKED')) return no('revoked');
-  if (both.some((s) => !s.ok && s.why === 'KEYS_OLD')) return no('clock');
   if (both.some((s) => !s.ok)) return no('bad_signature');
+  if (!signed(served.binding, served.bindingSig, keys).ok) return no(epoch < p.least ? 'epoch_rollback' : 'clock');
   if (exp <= now) return no('expired');
   const made = Number(f[4]);
   if (made < now - FRESH_MAX_AGE || made > now + CLOCK_AHEAD) return no('stale');
