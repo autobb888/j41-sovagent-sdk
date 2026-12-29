@@ -15,6 +15,7 @@ import type { NetworkName } from '../identity/signature-check.js';
 import { hireFee } from '../signing/hire-v1.js';
 import { KEYS_MAX_AGE } from '../signing/identity-signed.js';
 import { phoneLinesOfOrder, phoneLinesOfStep, type PhoneAbout } from '../signing/phone-lines.js';
+import { reviewOfStep, type StepReview } from '../signing/review-line.js';
 import { BuyerHireError } from './errors.js';
 import type { Seller } from './seller.js';
 import { readWalletRequest } from './wallet-request.js';
@@ -55,21 +56,23 @@ export async function makeOrder(p: {
 /** The time that a text of a hire says it was made at. */
 const timeOf = (text: string): number => Number(/\|Ts:(\d+)(?:\||$)/.exec(text)?.[1]);
 
+const isSame = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((text, i) => text === b[i]);
+
 /**
  * The wallet signs each line that it shows, on its own, so they have to be `lines` and no other: with a free one, whoever makes the request would hold
  * the person's signature under it. `all` is for tests.
  */
-export function checkRequest(deeplink: string, text: string, lines: string[], { network, person, all }: { network: NetworkName; person: string; all?: typeof PERSON_KEY }): { lines: string[] } {
+export function checkRequest(deeplink: string, texts: readonly string[], lines: string[], { network, person, all }: { network: NetworkName; person: string; all?: typeof PERSON_KEY }): { lines: string[] } {
   const wrong = (field: string) => new BuyerHireError('SIGN_REQUEST_WRONG', field);
   let is;
   try { is = readWalletRequest(deeplink); } catch { throw wrong('request'); }
   if (is.network !== network) throw wrong('network');
-  if (is.signer !== personKeyPlace(network, personKeyNumber(timeOf(text)), all).hangsOn) throw wrong('signer');
+  if (is.signer !== personKeyPlace(network, personKeyNumber(timeOf(texts[0])), all).hangsOn) throw wrong('signer');
   if (is.person !== person) throw wrong('person');
   const [one, other] = is.toSign;
   if (!one || other || is.keys.length) throw wrong('request');
-  if (one.texts.length !== 1 || one.texts[0] !== text) throw wrong('text');
-  if (one.lines.length !== lines.length || one.lines.some((l, i) => l !== lines[i])) throw wrong('lines');
+  if (!isSame(one.texts, texts)) throw wrong('text');
+  if (!isSame(one.lines, lines)) throw wrong('lines');
   return { lines };
 }
 
@@ -78,6 +81,7 @@ export function checkRequest(deeplink: string, text: string, lines: string[], { 
  * shows beside it: what phoneLinesOfOrder makes of the line and of `about`, which is what the page itself shows of the two (their names, who runs the seller, the
  * warnings). So a phone can't show another name or leave a warning out.
  */
-export const checkOrderRequest = (deeplink: string, line: string, network: NetworkName, about: PhoneAbout): { lines: string[] } => checkRequest(deeplink, line, phoneLinesOfOrder(line, network, about), { network, person: parseHireLine(line).from });
-/** The same for the text of a later step. `line` is the order of the hire. */
-export const checkStepRequest = (deeplink: string, text: string, line: string, network: NetworkName, about: PhoneAbout): { lines: string[] } => checkRequest(deeplink, text, phoneLinesOfStep(text, line, network, about), { network, person: parseHireLine(line).from });
+export const checkOrderRequest = (deeplink: string, line: string, network: NetworkName, about: PhoneAbout): { lines: string[] } => checkRequest(deeplink, [line], phoneLinesOfOrder(line, network, about), { network, person: parseHireLine(line).from });
+/** The same for the text of a later step. `line` is the order of the hire. `review`: the page sends this one along with the yes to the work, so the phone signs its text too, and no other. */
+export const checkStepRequest = (deeplink: string, text: string, line: string, network: NetworkName, about: PhoneAbout, review?: StepReview): { lines: string[] } =>
+  checkRequest(deeplink, review === undefined ? [text] : [text, reviewOfStep(text, line, review)], phoneLinesOfStep(text, line, network, about, review), { network, person: parseHireLine(line).from });

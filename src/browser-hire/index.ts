@@ -17,6 +17,7 @@ export { askForKey, checkKeyRequest, openKeyAnswer, type AskedKey } from './pers
 export { readSeller, type KeysAnswer, type Seller, type SovguardOfSeller } from './seller.js';
 export { checkOrderRequest, checkStepRequest, makeOrder, type OrderBody } from './order.js';
 export { phoneLinesOfOrder, phoneLinesOfStep, type PhoneAbout } from '../signing/phone-lines.js';
+export type { StepReview } from '../signing/review-line.js';
 export { isNameOf } from '../signing/verus-name.js';
 export { WARNING_CODES, type WarningFact } from '../signing/warning-words.js';
 export {

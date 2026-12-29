@@ -5,6 +5,14 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- A review goes along with the yes to the work of a sealed hire: two texts with one scan, each signed on its own. `reviewOfStep(text, line, review)` makes the second one, byte for byte the line of every
+  review (`buildReviewMessage`), and `phoneLinesOfStep` and `checkStepRequest` take the review (`StepReview`) as their last argument. The phone says its stars, and that everybody can read its words.
+  Both texts and the lines have to fit into one code: `HIRE_VALUE (review)` where the words are too long for that. Without a review all of it is as before.
+
 ## [2.24.0] - unreleased
 
 ### Added
