@@ -44,7 +44,7 @@ export type { TrustScore, TrustDetail, TrustHistory } from './client/index.js';
 export type { Bounty, BountyApplication, PostBountyData, SignedBountyData, BountyAwardData, BountySearchParams } from './client/index.js';
 export type { PostWantedData, WantedSearchParams, WantedListResult, WantedCardView, MyWantedCardView, WantedCardPage, WantedYou, WantedAnsweredWebhookData } from './client/index.js';
 export type { Guest, GuestAnswer, OwnersHires, PassedOn } from './client/index.js';
-export type { BrandAccount, BrandCard, BrandCheck, BrandCheckRequest, BrandLinkEffect, BrandLinkOffer, BrandLinkState, BrandPage, BrandPageParams, MyBrandLinks, RunBy } from './client/index.js';
+export type { BrandAccount, BrandAccountNumbers, BrandCard, BrandCheck, BrandCheckRequest, BrandLinkEffect, BrandLinkOffer, BrandLinkState, BrandPage, BrandPageParams, MyBrandLinks, RunBy } from './client/index.js';
 export type { SkillSearchParams, SkillView, SkillPage, SkillEdition, SkillFile, SkillResult, SellerWarning } from './client/index.js';
 export type { PackOrder, PackOrderParams, PackOrderState, PackOrderWebhookData, PackPlacement, PackPlacementPage } from './client/index.js';
 export type { Notification } from './client/index.js';
