@@ -61,9 +61,9 @@ const IN_BROWSER: ReadersWords = {
   what: 'A sealed hire that you make and open on the website',
   short: "Junction41 doesn't get what you write here",
   aside: "Your browser locks it for the seller. The page that does this, and the seller's key, come from Junction41: here you trust that we don't change them. With a dispatcher of your own you don't have to.",
-  more: [HIDDEN, 'Your key comes from your wallet. The browser keeps it until you sign out, and Junction41 never gets it. The key in the browser opens all your hires of that month.', OTHER_SIDE, SHOWABLE, NOT_HIDDEN],
+  more: [HIDDEN, 'Your key comes from your wallet. The browser keeps it until you are signed out, and Junction41 never gets it. The key in the browser opens all your hires of that month.', OTHER_SIDE, SHOWABLE, NOT_HIDDEN],
   others: [
-    'The other side, who can also show it to anybody.', MODEL, "Whoever uses this browser until you sign out, and whoever can use the seller's computer. The work lies there readable.",
+    'The other side, who can also show it to anybody.', MODEL, "Whoever uses this browser until you are signed out, and whoever can use the seller's computer. The work lies there readable.",
     'Cloudflare, which carries the page and the keys from Junction41 to you. It could change them as we could.',
   ],
   kept: `${SEALED.kept} It has your wallet's answer with the key, sealed, only until the browser has fetched it or the code has run out.`,

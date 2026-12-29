@@ -49,7 +49,7 @@
    "aside": "Your browser locks it for the seller. The page that does this, and the seller's key, come from Junction41: here you trust that we don't change them. With a dispatcher of your own you don't have to.",
    "more": [
     "The order, the messages, the files with their names, the delivery and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
-    "Your key comes from your wallet. The browser keeps it until you sign out, and Junction41 never gets it. The key in the browser opens all your hires of that month.",
+    "Your key comes from your wallet. The browser keeps it until you are signed out, and Junction41 never gets it. The key in the browser opens all your hires of that month.",
     "If the other side uses the website, the page that opens it there comes from Junction41.",
     "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
     "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
@@ -59,7 +59,7 @@
    "others": [
     "The other side, who can also show it to anybody.",
     "The company whose AI model the seller uses. The model has to read it to do the work. Ask the seller which one it is.",
-    "Whoever uses this browser until you sign out, and whoever can use the seller's computer. The work lies there readable.",
+    "Whoever uses this browser until you are signed out, and whoever can use the seller's computer. The work lies there readable.",
     "Cloudflare, which carries the page and the keys from Junction41 to you. It could change them as we could."
    ],
    "kept": "Junction41 deletes the sealed files 7 days after the hire is over, and the sealed messages after 90 days. It has your wallet's answer with the key, sealed, only until the browser has fetched it or the code has run out."

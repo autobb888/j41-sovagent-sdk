@@ -25,6 +25,7 @@ export type IntakeFault =
   | 'no_binding'
   | 'bad_signature' // or something in it that doesn't fit together
   | 'revoked'
+  | 'clock' // the seller's keys were looked up too long ago or in the future, by the time of this computer: no word about the seller
   | 'expired'
   | 'stale' // the seller's program hasn't signed for more than seven days that it still counts
   | 'epoch_rollback'; // older than one that was seen before
@@ -53,6 +54,7 @@ export function checkIntakeKey(p: { seller: string; served: ServedBinding | null
   const signed = (text: string, signature: string) => identitySigned({ identity: { iaddress: seller, keys }, text, signatures: signature, form: 'data', at: { now }, network: p.network });
   const both = [signed(served.binding, served.bindingSig), signed(served.fresh, served.freshSig)];
   if (both.some((s) => !s.ok && s.why === 'REVOKED')) return no('revoked');
+  if (both.some((s) => !s.ok && s.why === 'KEYS_OLD')) return no('clock');
   if (both.some((s) => !s.ok)) return no('bad_signature');
   if (exp <= now) return no('expired');
   const made = Number(f[4]);

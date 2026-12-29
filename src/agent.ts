@@ -2570,7 +2570,7 @@ export class J41Agent extends EventEmitter {
    *   can hand you an older key. Left out, it holds as long as this J41Agent.
    * @returns The new job, its number (`ref`, the `jobHash`), the signed line, and the seller as they were read. `seller.owner`: somebody runs the seller for
    *   this VerusID, who is the one that is paid.
-   * @throws BuyerHireError, each `code` with a sentence for people: `SELLER_NOT_YET`, `SELLER_NOT_NOW`, `SELLER_KEY_WRONG`, `SELLER_PRICE`, `SELLER_LISTING`, `PAY_NOBODY` and so on.
+   * @throws BuyerHireError, each `code` with a sentence for people: `SELLER_NOT_YET`, `SELLER_NOT_NOW`, `SELLER_KEY_WRONG`, `CLOCK_WRONG`, `SELLER_PRICE`, `SELLER_LISTING`, `PAY_NOBODY` and so on.
    * @throws J41Error `OFFER_CHANGED`, with the hash of now in `detail`. `HIRE_KEY_MISSING`: no `derive`. Nothing is signed then.
    */
   async orderSealed(data: {

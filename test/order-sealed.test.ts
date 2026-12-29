@@ -108,6 +108,8 @@ test('nothing is signed or sent when something about the seller or the listing i
   await no('SELLER_NOT_YET', () => ({ '/v1/keys/bindings/': null }));
   await no('SELLER_NOT_NOW', (m) => ({ '/v1/keys/bindings/': m.binding({ exp: m.now - 1 }) }), {}, 'expired');
   await no('SELLER_KEY_WRONG', (m) => ({ '/v1/keys/bindings/': m.binding({ by: m.buyer }) }), {}, 'bad_signature');
+  // No word about the seller: only the time of this computer and that of the answer don't fit together.
+  await no('CLOCK_WRONG', (m) => ({ [`/v1/identity/${m.seller.id}/keys`]: { ...m.seller.keys, cachedAt: new Date((m.now + 360) * 1000).toISOString() } }));
   await no('SELLER_SOVGUARD', (m) => ({ '/v1/keys/bindings/': m.binding({ caps: 'seal-v2,hires-v2,sovguard-j41' }) }));
   await no('PAY_NOBODY', (m) => ({ '/v1/services/s-1/order': m.order({ payTo: m.owner.id }) }));
   await no('ORDER_FACTS_WRONG', (m) => ({ '/v1/services/s-1/order': m.order({ seller: m.owner.id }) }));

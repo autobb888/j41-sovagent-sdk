@@ -59,6 +59,7 @@ export function readSeller(p: {
   const key = checkIntakeKey({ seller, served: p.binding, keys, least: p.seen?.epoch ?? 0, network, now });
   if (!key.ok) {
     if (key.reason === 'revoked') throw new BuyerHireError('SELLER_REVOKED');
+    if (key.reason === 'clock') throw new BuyerHireError('CLOCK_WRONG');
     // Not signed by them, or older than one that was seen before: somebody may have put another key in its place.
     if (key.reason === 'bad_signature' || key.reason === 'epoch_rollback') throw new BuyerHireError('SELLER_KEY_WRONG', key.reason);
     throw key.reason === 'no_binding' && !p.isMarked && !p.seen ? new BuyerHireError('SELLER_NOT_YET') : new BuyerHireError('SELLER_NOT_NOW', key.reason);

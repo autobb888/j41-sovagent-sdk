@@ -106,8 +106,8 @@ test('an award says that its order is public and that the rest is sealed, for a 
 
 test('a hire in a browser says how long the key stays, what it opens, and who carries it', () => {
   const { more, others, kept } = whoCanRead('browser-hire');
-  assert.ok(more.includes('Your key comes from your wallet. The browser keeps it until you sign out, and Junction41 never gets it. The key in the browser opens all your hires of that month.'));
-  assert.ok(others.includes("Whoever uses this browser until you sign out, and whoever can use the seller's computer. The work lies there readable."));
+  assert.ok(more.includes('Your key comes from your wallet. The browser keeps it until you are signed out, and Junction41 never gets it. The key in the browser opens all your hires of that month.'));
+  assert.ok(others.includes("Whoever uses this browser until you are signed out, and whoever can use the seller's computer. The work lies there readable."));
   assert.ok(others.includes('Cloudflare, which carries the page and the keys from Junction41 to you. It could change them as we could.'));
   assert.ok(kept.startsWith(whoCanRead('sealed-hire').kept));
   assert.match(kept, /your wallet's answer with the key, sealed, .* until the browser has fetched it/);

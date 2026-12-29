@@ -15,6 +15,7 @@ const SENTENCES = {
   // Also what a page says where Junction41 answers `410 IDENTITY_REVOKED` when it is asked for the seller's keys: then there are none to check
   SELLER_REVOKED: 'This seller\'s VerusID is revoked, so nothing was ordered',
   SELLER_UNREAD: 'The seller\'s keys can\'t be read just now, so nothing was ordered. Try again in a minute',
+  CLOCK_WRONG: 'The time of this computer and the time that Junction41 gives for the seller\'s keys are too far apart, so the keys can\'t be checked. Set the clock of this computer right, then try again. Nothing was ordered',
   SELLER_LISTING: 'This listing can\'t be hired: it is off, isn\'t a sovagent\'s work, or has no clear price in this currency. Nothing was ordered',
   ORDER_FACTS_WRONG: 'What Junction41 says about this listing doesn\'t fit together, so nothing was ordered. Try again in a minute, and then tell support',
   SELLER_PRICE: 'The listing costs more than you offer, or it is in another currency. Nothing was ordered',
