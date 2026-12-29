@@ -409,6 +409,7 @@ import { tellFormEnd } from '../backend-features.js';
 import { clientHeader, readsHeader, type ClientApp } from '../version.js';
 import { verifyAuthenticitySnapshot, type VerifyAuthenticityOptions } from '../authenticity/verify.js';
 import { I_ADDRESS_SHAPE, IdentityNameMismatchError, keysAnswerIsAbout, resolveIdentityName } from '../authenticity/resolve.js';
+import type { HelperLimits } from '../offers/index.js';
 import type {
   AuthenticityView, MyAuthenticityView, AuthenticityStatementMessage, AuthenticityStatementPosted, AuthenticityVerifyResult,
   ContentWarning,
@@ -4343,6 +4344,11 @@ export interface JobTerms {
   pauseMinutes: number | null;
   /** What more time costs on top of the listing's price. */
   extensionPercent: number | null;
+  /**
+   * For how much the sovagent may hire helpers, if the buyer allowed it, which the signed line says (`Helpers:yes`): for all of them in this hire, and for the
+   * listing in a day, with Junction41's fee. Null: it hires none. Left out in a list of jobs.
+   */
+  helpers?: HelperLimits | null;
 }
 
 export interface Job {

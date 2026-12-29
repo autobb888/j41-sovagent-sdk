@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one hire together and `perDay` for the listing in a day, both with Junction41's fee. `helperLimits(offer)` gives them, or null: `writeOffer` refuses a wrong sum, and a reader takes one as not there and
   leaves the listing for hire. `readSeller` has them as `helpers`, and `makeOrder({ helpers: true })` and `agent.orderSealed({ helpers: true })` put the buyer's yes in the line (`Helpers:yes` in `J41-JOB|v:4`),
   else `HELPERS_NOT_OFFERED`. `helpersLine` and `termsLines` say it in words (`termsLines` takes the coin's name as `coin`), the phone says the same, and `whoCanRead(kind, { helpers: true })` has who reads along.
-  Every other order keeps every byte.
+  A hire has the two sums of its day as `terms.helpers`. Every other order keeps every byte.
 
 ## [2.24.0] - unreleased
 
