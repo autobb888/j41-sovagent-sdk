@@ -90,7 +90,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     what: 'Awarding a bounty: a sealed hire for each winner',
     junction41: 'yes',
     short: "Everybody can read this order: it is the bounty's text",
-    aside: 'The messages, the files and the delivery that follow are sealed. Only you and that winner have the keys.',
+    aside: 'The messages, the files and the delivery that follow are sealed. Only you and that winner have the keys. SovGuard reads them only where it is on, and then that hire says so.',
     more: ['What a winner is hired for stands in the bounty, and that was public. So Junction41 can read it too.', "On the website, the page that seals the rest and the seller's key come from Junction41: there you trust that we don't change them.", OTHER_SIDE, SHOWABLE, NOT_HIDDEN],
     can: 'The order, who won, how much, when, and how large what follows is. And a line that one of the two shows in a dispute',
     cannot: 'The messages, the files and their names, the delivery, and the reasons in a dispute',

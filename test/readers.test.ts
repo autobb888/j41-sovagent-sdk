@@ -99,7 +99,8 @@ test('an award says that its order is public and that the rest is sealed, for a 
   assert.match(award.aside, /^The messages, the files and the delivery that follow are sealed\. /);
   assert.ok(award.more.includes(OTHER_SIDE));
   assert.doesNotMatch(all('bounty-award').join(' '), /never sealed|The order, the messages/);
-  // SovGuard can be on for what follows, and the award itself says nothing of it: each hire does.
+  // SovGuard can be on for what follows: nobody knows it here yet, so the line may not promise that only the two read it.
+  assert.match(award.aside, /SovGuard reads them only where it is on, and then that hire says so\.$/);
   assert.deepEqual(whoCanRead('bounty-award', { sovguard: 'both' }), award);
 });
 
