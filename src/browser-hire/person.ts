@@ -10,11 +10,10 @@ import { PERSON_KEY, personKeyPlace } from '../sealed-hire/format/person-key.js'
 import { fresh, type RandomBytes } from '../sealed-hire/given.js';
 import { deriveWith, rootKey, type Derive } from '../sealed-hire/person-key.js';
 import { SealedHireError } from '../sealed-hire/format/errors.js';
-import { CHAIN_OF } from '../sealed-hire/sovguard/identity-signature.js';
 import { equalBytes, fromHex, toHex } from '../sovdata/bytes.js';
 import { openWalletAnswer } from '../sovdata/wallet-answer.js';
 import { decodeBase58check } from '../crypto/base58check.js';
-import type { NetworkName } from '../identity/signature-check.js';
+import { CHAIN_ID, type NetworkName } from '../identity/signature-check.js';
 import { BuyerHireError } from './errors.js';
 import { readWalletRequest } from './wallet-request.js';
 
@@ -56,7 +55,7 @@ export function checkKeyRequest(deeplink: string, keep: AskedKey, all: typeof PE
   const { hangsOn, derivationId } = personKeyPlace(keep.network, keep.number, all);
   if (is.network !== keep.network) throw wrong('network');
   if (is.signer !== hangsOn) throw wrong('signer');
-  if (is.person !== keep.person || (keep.person === null && is.chain !== CHAIN_OF[keep.network])) throw wrong('person');
+  if (is.person !== keep.person || (keep.person === null && is.chain !== CHAIN_ID[keep.network])) throw wrong('person');
   const [key, other] = is.keys;
   if (!key || other || is.toSign.length) throw wrong('request');
   if (key.isSpending) throw wrong('spending key');
