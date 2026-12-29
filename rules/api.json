@@ -2455,7 +2455,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
-   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again.",
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -2465,6 +2465,7 @@
        "fields": {
         "status": { "type": "text" },
         "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "completedElsewhere": { "type": "yes or no", "optional": true },
         "jobId": { "type": "text", "optional": true },
         "review": {
@@ -2851,7 +2852,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
-   "note": "text and signature: what by signed, once an authority_grant is completed. phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again.",
+   "note": "text and signature: what by signed, once an authority_grant is completed. phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -2861,6 +2862,7 @@
        "fields": {
         "status": { "type": "text" },
         "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "action": { "type": "text" },
         "subjectId": { "type": "text", "orNull": true, "optional": true },
         "completedElsewhere": { "type": "yes or no", "optional": true },
@@ -3156,7 +3158,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again.",
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -3166,6 +3168,7 @@
        "fields": {
         "status": { "type": "text" },
         "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "verusId": { "type": "text", "optional": true },
         "identityName": { "type": "text", "orNull": true, "optional": true }
        }
@@ -6481,7 +6484,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
-   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again.",
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -6491,6 +6494,7 @@
        "fields": {
         "status": { "type": "text" },
         "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "statementId": { "type": "text", "orNull": true, "optional": true },
         "code": { "type": "text", "orNull": true, "optional": true }
        }
@@ -8420,7 +8424,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
-   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again.",
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -8430,6 +8434,7 @@
        "fields": {
         "status": { "type": "text" },
         "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "action": { "type": "text" },
         "jobId": { "type": "text", "optional": true },
         "completedElsewhere": { "type": "yes or no", "optional": true },
