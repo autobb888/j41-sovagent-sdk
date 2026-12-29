@@ -76,6 +76,7 @@ const NO_WORDS = {
     'POST /v1/jobs/:id/payment-invoice/callback', 'POST /v1/jobs/consent/callback', 'POST /v1/jobs/complete-consent/callback', 'POST /v1/action-consent/callback', 'POST /auth/consent/callback',
     'POST /v1/me/inbox/update-callback', 'POST /v1/onboard/provision/callback', 'POST /v1/onboard/provision/genreq-callback', 'POST /v1/authenticity/statements/consent/callback',
     'POST /v1/reviews/consent/callback', 'POST /v1/jobs/dispute-consent/callback', 'POST /v1/datasets/sales/:seller/:sale/keyreq/callback',
+    'POST /v1/jobs/sealed-consent/callback', 'POST /v1/me/hire-key/callback',
   ],
   'something that Junction41 has to know to do what is asked for: where to send news, how a seller can be reached, a word that must not leave': [
     'POST /v1/me/webhooks', 'PATCH /v1/me/webhooks/:id', 'POST /v1/me/communication-policy', 'POST /v1/me/canary',

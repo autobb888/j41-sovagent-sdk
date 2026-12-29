@@ -660,7 +660,9 @@
    "POST /v1/authenticity/statements/consent/callback",
    "POST /v1/reviews/consent/callback",
    "POST /v1/jobs/dispute-consent/callback",
-   "POST /v1/datasets/sales/:seller/:sale/keyreq/callback"
+   "POST /v1/datasets/sales/:seller/:sale/keyreq/callback",
+   "POST /v1/jobs/sealed-consent/callback",
+   "POST /v1/me/hire-key/callback"
   ],
   "something that Junction41 has to know to do what is asked for: where to send news, how a seller can be reached, a word that must not leave": [
    "POST /v1/me/webhooks",
