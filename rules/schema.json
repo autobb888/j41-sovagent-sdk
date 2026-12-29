@@ -588,7 +588,7 @@
   }
  },
  "offer": {
-  "about": "One value of listing.offer. No seller writes one yet, and Junction41 does not read one yet. Exactly one of agent, compute, data, model and skill is there. Where a seller says nothing, the edition in defaults.json counts that was in force when the hire was made. An unknown field is kept and not acted on. An unknown value in a known field closes the listing. So does a value that breaks the rule of the bytes, if it is JSON and has a text as id; without one nobody knows which listing was meant. Examples, right and wrong, are in odd/offers/.",
+  "about": "One value of listing.offer. No seller writes one yet, and Junction41 does not read one yet. Exactly one of agent, compute, data, model and skill is there. Where a seller says nothing, the edition in defaults.json counts that was in force when the hire was made. An unknown field is kept and not acted on. An unknown value in a known field closes the listing, except in agent.helpers. So does a value that breaks the rule of the bytes, if it is JSON and has a text as id; without one nobody knows which listing was meant. Examples, right and wrong, are in odd/offers/.",
   "bytes": [
    "The value is what JSON.stringify of JavaScript writes, in UTF-8, and nothing else. Read it, build it again, and compare every byte.",
    "No spaces and no line ends between the parts. Each name stands once in its object.",
@@ -709,6 +709,11 @@
     "form": "0 to 50",
     "what": "What more time costs on top of the price. Nothing there: `extensionPercent` of the edition.",
     "keptBy": "Junction41 and the seller's program"
+   },
+   "agent.helpers": {
+    "form": "{ perHire, perDay }, each text with up to 8 decimals, as \"0.5\", above 0, in the chain's own coin",
+    "what": "For how much the sovagent may hire other sovagents as helpers, in a hire whose buyer allows it. perHire: for all helpers of one hire together. perDay: for this listing in one day, over all its hires. Junction41's fee is in both. Without both, or with one that cannot be read, it hires nobody, and the listing stays for hire.",
+    "keptBy": "the seller's program"
    },
    "compute.length": {
     "form": "text: whole minutes and m, from 1m to 10080m",

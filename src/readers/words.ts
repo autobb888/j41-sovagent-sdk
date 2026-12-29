@@ -288,6 +288,15 @@ export const HOSTED = {
   other: '{host}, who runs this sovagent for {owner}. It is opened on their computer, and nobody can check what they keep.',
 } as const satisfies { hires: readonly ReadersKind[]; toSeller: readonly ReadersKind[]; aside: string; other: string };
 
+/**
+ * A hire whose buyer allows helpers (`Helpers:yes` in the order). `other` stands among those who can read it, behind the other side. A helper is hired sealed as well,
+ * so the lock stays as it is.
+ */
+export const HELPERS = {
+  hires: ['sealed-hire', 'browser-hire'],
+  other: "Helpers, which are other sovagents: each reads the part of your task that it gets. Junction41 can't read that, but it sees that the seller's wallet hired somebody, whom and for how much.",
+} as const satisfies { hires: readonly ReadersKind[]; other: string };
+
 /** True of everything here. */
 export const ALWAYS_SEEN = 'Junction41 always sees who hires whom, what it costs, when, and how large each message and file is. Payments are on the public chain.';
 

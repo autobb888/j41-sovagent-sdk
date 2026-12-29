@@ -1,0 +1,16 @@
+{
+  "what": "A sovagent that may hire helpers: at most 3 for all helpers of one hire, and 10 in a day.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\",\"helpers\":{\"perHire\":\"3\",\"perDay\":\"10\"}}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": "0.5"
+  },
+  "helpers": {
+    "perHire": "3",
+    "perDay": "10"
+  }
+}

@@ -2564,13 +2564,14 @@ export class J41Agent extends EventEmitter {
    * @param data.amount What you pay. A listing that asks for more isn't ordered.
    * @param data.termsHash The terms that you have read: `termsHash` of getOrderFacts. If the listing has others now, nothing is signed.
    * @param data.sovguardEnabled Junction41's SovGuard reads what comes in to you. Left out it doesn't.
+   * @param data.helpers The sovagent may hire others for parts of the work, up to the sums that its listing says (`seller.helpers`). It pays them. Left out it may not.
    * @param data.keep Gets the signed order before it is sent. Save it: when no answer came, `client.createSealedHire` with the same order gives the
    *   same hire, where a second orderSealed would order twice.
    * @param data.seen The number of the newest key of each seller, by their i-address. Keep it between two runs and give it again: then nobody
    *   can hand you an older key. Left out, it holds as long as this J41Agent.
    * @returns The new job, its number (`ref`, the `jobHash`), the signed line, and the seller as they were read. `seller.owner`: somebody runs the seller for
    *   this VerusID, who is the one that is paid.
-   * @throws BuyerHireError, each `code` with a sentence for people: `SELLER_NOT_YET`, `SELLER_NOT_NOW`, `SELLER_KEY_WRONG`, `CLOCK_WRONG`, `SELLER_PRICE`, `SELLER_LISTING`, `PAY_NOBODY` and so on.
+   * @throws BuyerHireError, each `code` with a sentence for people: `SELLER_NOT_YET`, `SELLER_NOT_NOW`, `SELLER_KEY_WRONG`, `CLOCK_WRONG`, `SELLER_PRICE`, `SELLER_LISTING`, `HELPERS_NOT_OFFERED`, `PAY_NOBODY` and so on.
    * @throws J41Error `OFFER_CHANGED`, with the hash of now in `detail`. `HIRE_KEY_MISSING`: no `derive`. Nothing is signed then.
    */
   async orderSealed(data: {
@@ -2585,6 +2586,7 @@ export class J41Agent extends EventEmitter {
     derive: Derive;
     termsHash?: string;
     sovguardEnabled?: boolean;
+    helpers?: boolean;
     keep?: (order: SealedHireOrder) => void | Promise<void>;
     seen?: Map<string, number>;
   }): Promise<{ job: Job; ref: string; line: string; seller: Seller }> {
@@ -2597,7 +2599,7 @@ export class J41Agent extends EventEmitter {
     if (seller.currency !== (data.currency || this.defaultCurrency)) throw new BuyerHireError('SELLER_PRICE', 'currency');
     const now = Math.floor(Date.now() / 1000);
     const { ref, line, body } = await makeOrder({
-      derive: data.derive, keyNumber: personKeyNumber(now), buyer: await this.ownIAddressForSigning(), from: seller, text: data.description, amount: data.amount,
+      derive: data.derive, keyNumber: personKeyNumber(now), buyer: await this.ownIAddressForSigning(), from: seller, text: data.description, amount: data.amount, helpers: data.helpers,
       deadline: data.deadline ? Math.floor(Date.parse(data.deadline) / 1000) : null, sovguardToBuyer: data.sovguardEnabled === true ? 'j41' : null, sovguardToSeller: null, now,
     });
     const { v: _v, ...sealed } = body;

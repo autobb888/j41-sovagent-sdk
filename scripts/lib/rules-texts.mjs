@@ -321,17 +321,18 @@ export function textsOf(sdk, more, made) {
       examples: [[{ ...line, form: 'entry' }], [{ ...line, form: 'offer', service: 'one-page', sovguardToBuyer: null }]],
     },
     {
-      id: 'J41-JOB|v:4', state: 'used', signedBy: 'buyer', what: 'The order of a sealed hire that is the award of a bounty: `v:3` with three more fields, and at least one of them says something. At most 2,500 characters.', builder: 'buildHireLine', read: (text) => sdk.buildHireLine(sdk.parseHireLine(text)),
+      id: 'J41-JOB|v:4', state: 'used', signedBy: 'buyer', what: 'The order of a sealed hire that is the award of a bounty, or in which the buyer allows helpers: `v:3` with three more fields, and at least one of them says something. At most 2,500 characters.', builder: 'buildHireLine', read: (text) => sdk.buildHireLine(sdk.parseHireLine(text)),
       notes: [
         'It is used only where one of the three fields says something. Every other sealed order stays `v:3`. The number of the hire, the fee and all later texts are as in `v:2`.',
         'Only a program that says `job-4` in the header X-J41-Reads gets a hire with this order.',
+        '`Helpers:yes` is the buyer\'s yes to helpers: the sovagent may give parts of the work to other sovagents that it hires and pays. `3rdParty:no` stays beside it, and the two together mean that nobody gets anything of the buyer\'s but those helpers. It is taken only for a listing whose offer has `agent.helpers`, and only where `Bounty` and `Ask` are `-`.',
         'At an award `From`, `Amt` and the coin are those of the bounty\'s line, `To` is somebody who applied for it, and `Svc` is the listing that they applied with. What is ordered is "[Bounty] ", the title, two line breaks and the description.',
       ],
-      pieces: [fixed('J41-JOB'), fixed('v:4'), field('From', 'address', 'The buyer, who posted the bounty.'), field('To', 'address', 'The seller.'), field('Svc', 'encodedName', "The listing's name, exactly as on chain. For an offer: its `id`."), field('Form', 'termsForm'),
+      pieces: [fixed('J41-JOB'), fixed('v:4'), field('From', 'address', 'The buyer. At an award: who posted the bounty.'), field('To', 'address', 'The seller.'), field('Svc', 'encodedName', "The listing's name, exactly as on chain. For an offer: its `id`."), field('Form', 'termsForm'),
         field('Terms', 'sha256', 'As in `J41-HIRE|v:1`.', { nothing: '-' }), ...sealedRest('ownAmount8', [
           field('Bounty', 'sha256', 'SHA-256 of the whole line of the bounty (`J41-BOUNTY|v:1`).', { nothing: '-' }), field('Ask', 'sha256', 'A place for the hash of a sealed question for data. Nothing uses it yet.', { nothing: '-' }),
-          field('Helpers', 'yesNo', 'A place for whether the sovagent may hire others for parts of the work. Nothing uses it yet.')])],
-      examples: [[{ ...line, form: 'entry', bountyHash: HASH }], [{ ...line, form: 'offer', service: 'one-page', sovguardToBuyer: null, bountyHash: null, askHash: HASH, helpers: true }]],
+          field('Helpers', 'yesNo', 'yes: the sovagent may hire others for parts of the work, for at most the two sums of `agent.helpers` in its offer. At an award it is no.')])],
+      examples: [[{ ...line, form: 'entry', bountyHash: HASH }], [{ ...line, form: 'offer', service: 'one-page', sovguardToBuyer: null, bountyHash: null, askHash: HASH, helpers: true }], [{ ...line, form: 'offer', service: 'one-page', sovguardToBuyer: null, helpers: true }]],
     },
     {
       id: 'J41-ACCEPT|v:2', state: 'used', signedBy: 'seller', what: 'The seller takes a sealed hire. It may come late, as the same bytes are sent again after a restart, but its time is not before the order.', builder: 'buildAccept', read: (text) => sdk.buildAccept(sdk.parseAccept(text)),

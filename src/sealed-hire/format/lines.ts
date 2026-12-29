@@ -6,8 +6,9 @@
  *   J41-JOB|v:3|From:|To:|Svc:|Form:|Terms:|HireNonce: and on as in v:2    `Form:` says what the terms are made of; a listing that has
  *                                                                          become an offer can be hired only with this one
  *   J41-JOB|v:4|… as in v:3 to |Data:|Bounty:|Ask:|Helpers:|Deadline:      `Bounty:` is the hash of the line of the bounty that this hire is
- *                                                                          the award of. `Ask:` (a sealed question for data) and `Helpers:`
- *                                                                          (may the sovagent hire others?) are places that nothing uses yet
+ *                                                                          the award of. `Helpers:yes`: the sovagent may hire others for parts
+ *                                                                          of the work, also where `Data:` says `3rdParty:no`. `Ask:` (a sealed
+ *                                                                          question for data) is a place that nothing uses yet
  *                                                                          One of the three says something, otherwise it is a `v:3`
  *   J41-ACCEPT|v:2|<jobRef>|SellerJobSig:|SWrap:|Ts:                       signed by the seller's VerusID
  *   J41-DELIVER|v:2|<jobRef>|Delivery:|Ts:
@@ -51,7 +52,7 @@ export interface HireLineFacts {
   bountyHash?: string | null;
   /** The hash of a sealed question for data. */
   askHash?: string | null;
-  /** Whether the sovagent may hire others for parts of the work. */
+  /** Whether the sovagent may hire others for parts of the work. Nobody else gets anything where `allowThirdParty` is false. */
   helpers?: boolean;
   /** listingTermsHash of the listing's entry as the buyer read it, or offerHash of the offer. Null only with the form `none`. */
   termsHash: string | null;

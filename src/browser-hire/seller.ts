@@ -8,6 +8,7 @@ import { askedForWork } from '../hires/price.js';
 import type { SealPublicKey } from '../crypto/seal-v2/keys.js';
 import type { NetworkName } from '../identity/signature-check.js';
 import type { HireForm } from '../sealed-hire/format/fields.js';
+import { helperLimits, readOffer, type HelperLimits } from '../offers/index.js';
 import { hireFee } from '../signing/hire-v1.js';
 import { keysOfAnswer } from '../signing/identity-signed.js';
 import { BuyerHireError } from './errors.js';
@@ -35,8 +36,10 @@ export interface Seller {
   owner: string | null;
   /** Their program reads a line that says what its terms are made of. */
   readsForm: boolean;
-  /** And one that names a bounty (`v:4`). */
+  /** And one that names a bounty or allows helpers (`v:4`). */
   readsMore: boolean;
+  /** For how much it may hire helpers, where the buyer allows it. Null: it hires none, so there is nothing to allow. */
+  helpers: HelperLimits | null;
   intakeKey: SealPublicKey;
   /** For the next look at this seller: keep it. */
   seen: { epoch: number };
@@ -74,6 +77,7 @@ export function readSeller(p: {
   const amount = askedForWork(order, order.currency);
   if (order.form === 'none' || amount === null) throw new BuyerHireError('SELLER_LISTING');
 
+  const offer = order.form === 'offer' ? readOffer(order.value) : null;
   const reads = (word: string): boolean => Array.isArray(order.reads) && order.reads.includes(word);
 
   // Junction41 alone names the address. It counts only when it is the seller's own, or that of an owner whom the person is shown.
@@ -82,6 +86,6 @@ export function readSeller(p: {
   if (order.runBy ? !owner : order.payTo !== seller && !isKey) throw new BuyerHireError('PAY_NOBODY');
   return {
     seller, service: order.service, form: order.form, termsHash: order.termsHash, amount, fee: hireFee(amount), currency: order.currency, payTo: order.payTo, owner,
-    readsForm: order.form === 'offer' || reads(READS_HIRE), readsMore: reads(READS_JOB_4), intakeKey: key.pub, seen: { epoch: key.epoch }, sovguard, network, readAt: now,
+    readsForm: order.form === 'offer' || reads(READS_HIRE), readsMore: reads(READS_JOB_4), helpers: offer?.ok && reads(READS_JOB_4) ? helperLimits(offer.offer) : null, intakeKey: key.pub, seen: { epoch: key.epoch }, sovguard, network, readAt: now,
   };
 }

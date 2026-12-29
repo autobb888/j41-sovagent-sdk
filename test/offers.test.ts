@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as sdk from '../src/index.js';
 import {
-  OFFER_KINDS, OFFER_MAX_BYTES, OfferError, TERMS_FORMS, addUp, lengthWords, newWord, offerHash, offerMinutes, priceNow, readOffer, readSince, sinceNow, termsLines, termsOf, writeOffer,
+  OFFER_KINDS, OFFER_MAX_BYTES, OfferError, TERMS_FORMS, addUp, helperLimits, helpersLine, lengthWords, newWord, offerHash, offerMinutes, priceNow, readOffer, readSince, sinceNow, termsLines, termsOf, writeOffer,
   type Offer, type TermsDefaults,
 } from '../src/offers/index.js';
 
@@ -35,6 +35,7 @@ for (const one of odd.filter((o) => o.read)) {
     assert.deepEqual(read.ok ? { ok: true, unknown: read.unknown } : { refused: read.refused, field: read.field }, one.read);
     if (read.ok) assert.deepEqual(read.offer, JSON.parse(one.text));
     if (one.hire) assert.deepEqual(read.ok && priceNow(read.offer, COIN), one.hire);
+    if (one.helpers !== undefined) assert.deepEqual(read.ok && helperLimits(read.offer), one.helpers);
   });
 }
 
@@ -205,6 +206,53 @@ test("each term is the seller's or Junction41's rule", () => {
   assert.deepEqual(termsOf('agent', RULE), termsOf(PAGE, RULE), 'a listing in the old form says none of it');
   assert.equal(termsOf(PAGE, RULE).givesNothingBack, false, 'nothing written is no "nothing back"');
   assert.equal(termsOf({ ...PAGE, terms: { refundPercent: 0 } }, RULE).givesNothingBack, true);
+});
+
+const HELPERS = { perHire: '3', perDay: '10' };
+const withHelpers = (helpers: unknown): Offer => ({ ...PAGE, agent: { length: '240m', helpers } as Offer['agent'] });
+
+test('what a sovagent may spend on helpers: both sums or none, and what nobody can read is none', () => {
+  const limits = (helpers: unknown) => {
+    const read = readOffer(hex(JSON.stringify(withHelpers(helpers))));
+    assert.ok(read.ok, `the listing stays for hire: ${JSON.stringify(helpers)}`);
+    return [helperLimits(read.offer), read.unknown];
+  };
+  assert.deepEqual(limits(HELPERS), [HELPERS, []]);
+  assert.deepEqual(limits({ perHire: '3', perDay: '2.5' }), [{ perHire: '3', perDay: '2.5' }, []], 'less in a day than in one hire is the seller\'s to say');
+  assert.deepEqual(limits({ ...HELPERS, perWeek: '20' }), [HELPERS, ['agent.helpers.perWeek']], 'more than this version knows');
+  assert.equal(helperLimits(PAGE), null);
+  assert.equal(helperLimits(DATA), null);
+  for (const wrong of [
+    {}, { perHire: '3' }, { perDay: '10' }, { ...HELPERS, perHire: 3 }, { ...HELPERS, perHire: '0' }, { ...HELPERS, perDay: '0.00' }, { ...HELPERS, perHire: '-3' }, { ...HELPERS, perHire: '3 VRSCTEST' }, { ...HELPERS, perHire: '3.123456789' },
+    { ...HELPERS, perDay: '1000001' }, { ...HELPERS, perDay: '' }, { ...HELPERS, perDay: null }, null, 'yes', true, 3, [], ['3', '10'],
+  ]) assert.deepEqual(limits(wrong), [null, ['agent.helpers']], JSON.stringify(wrong));
+});
+
+test('writeOffer writes no wrong sums for helpers, though a reader would let the listing be', () => {
+  assert.match(text(writeOffer(withHelpers({ perDay: '10', perHire: '3' }))), /"agent":\{"length":"240m","helpers":\{"perHire":"3","perDay":"10"\}\}/);
+  const refused = (helpers: unknown, field: string) => assert.throws(() => writeOffer(withHelpers(helpers)), (e: unknown) => e instanceof OfferError && e.field === field, field);
+  refused({ perHire: '3' }, 'agent.helpers.perDay');
+  refused({ ...HELPERS, perHire: '0' }, 'agent.helpers.perHire');
+  refused({ ...HELPERS, perDay: 10 }, 'agent.helpers.perDay');
+  refused(null, 'agent.helpers');
+  refused('yes', 'agent.helpers');
+});
+
+test('the terms say for how much a sovagent may hire helpers, and that the sum is for all of them together', () => {
+  const line = 'The seller may give parts of your task to other sovagents as helpers, and pays them: at most 3 VRSCTEST for all helpers of one hire, and 10 in a day.';
+  assert.equal(helpersLine(HELPERS, 'VRSCTEST'), line);
+  const terms = termsOf(withHelpers(HELPERS), RULE);
+  assert.deepEqual(terms.helpers, { value: HELPERS, by: 'seller' });
+  const said = `If you allow it: ${line[0].toLowerCase()}${line.slice(1)}`;
+  assert.ok(termsLines(terms, { coin: 'VRSCTEST' }).includes(said));
+  assert.deepEqual(termsLines(terms, { coin: 'VRSCTEST', short: true }), [said, "Everything else: Junction41's rules."]);
+  // A program that doesn't say which coin still says no false sum.
+  assert.match(termsLines(terms, { short: true })[0], /at most 3 of the chain's own coin for all helpers of one hire, and 10 in a day\.$/);
+  for (const none of [PAGE, withHelpers({ perHire: '3' }), withHelpers('yes')]) {
+    assert.equal(termsOf(none, RULE).helpers, undefined);
+    assert.ok(!termsLines(termsOf(none, RULE), { coin: 'VRSCTEST' }).some((l) => l.includes('helper')));
+  }
+  assert.equal(termsOf('agent', RULE).helpers, undefined, 'a listing in the old form has no helpers');
 });
 
 test('a default never promises money', () => {

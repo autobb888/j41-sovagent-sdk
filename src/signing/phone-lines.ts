@@ -39,6 +39,9 @@ const nameOf = (text: string): string => text.replace(UNSEEN, ' ').trim();
 /** `2026-12-28 20:15 UTC` */
 const timeOf = (ts: number): string => `${new Date(ts * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 const price = (amount: string, fee: string, currency: string): string => `${amount} ${currency}, and ${fee} ${currency} fee`;
+/** The words of helpersLine in src/offers/terms.ts, which the page shows with the two sums. This file is copied without that folder, so a test holds the two together. */
+const HELPERS_LINE = 'The seller may give parts of your task to other sovagents as helpers, and pays them.';
+const helpers = (p: HireLine): string[] => (p.helpers ? [HELPERS_LINE] : []);
 const guard = ({ sovguardToBuyer: you, sovguardToSeller: them }: HireLine): string[] => (
   you || them ? [`Junction41's SovGuard reads what comes in to ${you && them ? 'both of you' : you ? 'you' : 'them'}.`] : []
 );
@@ -73,12 +76,13 @@ export function phoneLinesOfOrder(line: string, network: NameNetwork, about: Pho
   const { seller, runBy, owner, buyer, noted } = ofHire(() => saidOf(p, about, network));
   const who = [`You hire: ${seller}`, ...runBy];
   const cost = [`Price: ${price(p.amount, p.fee, p.currency)}`, ...(p.payTo === p.to ? [] : [`Paid to: ${owner ?? p.payTo}`])];
-  const short = (isWhole: boolean): string[] => [...who, ...noted(isWhole), ...cost, ...guard(p), 'The page shows the rest.'];
+  const short = (isWhole: boolean): string[] => [...who, ...noted(isWhole), ...cost, ...guard(p), ...helpers(p), 'The page shows the rest.'];
   return fitting(line, [
     ...who, ...noted(true), `Listing: ${nameOf(p.service)}`, ...cost,
     ...(p.deadline === null ? [] : [`Deadline: ${timeOf(p.deadline)}`]),
     ...guard(p),
     p.bountyHash ? 'This awards your bounty to them. Its words go with it, sealed.' : 'What you wrote goes to them sealed. The page shows it.',
+    ...helpers(p),
     ...buyer,
   ], short(true), short(false));
 }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { J41Agent } from '../src/agent.js';
 import { clearBackendFeatureCache } from '../src/backend-features.js';
 import { J41Client, J41Error } from '../src/client/index.js';
-import { deriveFromIvk, jobRef, openBuyerHire, parseHireLine, signMessage } from '../src/index';
+import { deriveFromIvk, jobRef, offerHash, openBuyerHire, parseHireLine, signMessage } from '../src/index';
 import { fixedRandom } from './sealed-hire/helper';
 import { all, words } from './browser-hire/hires';
 import { Market, memoryLock, memoryStore } from './browser-hire/market';
@@ -90,6 +90,18 @@ test('what the caller says stands in the line: more money, an end, SovGuard', as
   hosted.m.isOwned = true;
   const { seller } = await hosted.agent.orderSealed({ ...ORDER, sellerVerusId: hosted.m.seller.id });
   assert.deepEqual([seller.owner, parseHireLine(hosted.posted[0].body.line).payTo], [hosted.m.owner.id, hosted.m.owner.id]);
+});
+
+test('the program allows helpers with one word, where the listing says for how much', async () => {
+  const given: Record<string, any> = {};
+  const { m, agent, posted } = await world({ answers: given });
+  await assert.rejects(agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, helpers: true }), refused('HELPERS_NOT_OFFERED'));
+  assert.equal(posted.length, 0);
+  const value = Buffer.from(JSON.stringify({ v: 1, id: 'one-page', name: 'Translation', status: 'active', price: [{ currency: 'VRSCTEST', amount: '3.5' }], agent: { helpers: { perHire: '3', perDay: '10' } } })).toString('hex');
+  given['/v1/services/s-1/order'] = m.order({ service: 'one-page', form: 'offer', value, termsHash: offerHash(value), reads: ['hire-1', 'job-4'] });
+  const { line, seller } = await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, helpers: true });
+  assert.deepEqual([parseHireLine(line).helpers, seller.helpers], [true, { perHire: '3', perDay: '10' }]);
+  assert.equal(parseHireLine((await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id })).line).helpers, undefined, 'without the word nobody else is hired');
 });
 
 test('nothing is signed or sent when something about the seller or the listing isn\'t right', async () => {

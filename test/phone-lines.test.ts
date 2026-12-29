@@ -5,6 +5,7 @@ import { toIAddress } from 'verus-typescript-primitives';
 import { PHONE_ROOM, phoneLinesOfOrder as linesOfOrder, phoneLinesOfStep as linesOfStep, type PhoneAbout } from '../src/signing/phone-lines';
 import { addressOfName, isNameOf } from '../src/signing/verus-name';
 import { WARNING_CODES } from '../src/signing/warning-words';
+import { helpersLine } from '../src/offers/index';
 import { buildAccept, buildDispute, buildHireLine, buildKeysLost, jobRef } from '../src/sealed-hire/format/lines';
 import { buildCompleteMessage, buildDisputeWithdrawMessage, buildReworkAcceptMessage } from '../src/signing/step-messages';
 import { buildDisputeAnswerV1, buildMoreV1, buildMoreYesV1, buildReworkYesV1 } from '../src/signing/steps-v1';
@@ -35,9 +36,18 @@ test('beside the order: who, which listing, the price with its fee, and that the
   assert.equal(guard({}), undefined);
 });
 
+test('beside an order that allows helpers it says so, also where there is little room, and beside every other order nothing changes', () => {
+  const allowed = 'The seller may give parts of your task to other sovagents as helpers, and pays them.';
+  assert.deepEqual(phoneLinesOfOrder(orderOf({ helpers: true })), [`You hire: ${TO}`, 'Listing: Translation', 'Price: 3.5 VRSCTEST, and 0.175 VRSCTEST fee', SEALED, allowed]);
+  assert.deepEqual(phoneLinesOfOrder(orderOf({ helpers: true, service: '語'.repeat(80), payTo: OWNER })), [`You hire: ${TO}`, 'Price: 3.5 VRSCTEST, and 0.175 VRSCTEST fee', `Paid to: ${OWNER}`, allowed, 'The page shows the rest.']);
+  for (const none of [orderOf({ helpers: false }), LINE, orderOf({ bountyHash: h64('b0') }), orderOf({ askHash: h64('b0') })]) assert.ok(!phoneLinesOfOrder(none).join().includes('helper'), none);
+  // The page says the same words at its switch and on the seller's page, with the two sums.
+  assert.ok(helpersLine({ perHire: '3', perDay: '10' }, 'VRSCTEST').startsWith(`${allowed.slice(0, -1)}: at most `));
+});
+
 test('every value of the order that a person can be cheated with changes the lines', () => {
   const usual = phoneLinesOfOrder(LINE).join('\n');
-  for (const part of [{ to: OWNER, payTo: OWNER }, { service: 'Another' }, { amount: '35' }, { fee: '0.2' }, { currency: 'VRSC' }, { payTo: 'RPqgXqVnGnc2qHb5dV2FJv3nbvkvBtDN1g' }, { deadline: TS + 60 }, { sovguardToSeller: 'j41' as const }]) {
+  for (const part of [{ to: OWNER, payTo: OWNER }, { service: 'Another' }, { amount: '35' }, { fee: '0.2' }, { currency: 'VRSC' }, { payTo: 'RPqgXqVnGnc2qHb5dV2FJv3nbvkvBtDN1g' }, { deadline: TS + 60 }, { sovguardToSeller: 'j41' as const }, { helpers: true }]) {
     assert.notEqual(phoneLinesOfOrder(orderOf(part)).join('\n'), usual, JSON.stringify(part));
   }
 });

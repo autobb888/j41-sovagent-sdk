@@ -27,14 +27,18 @@ export type OrderBody = HireParts & { v: 2; line: string };
  * `deadline` and `now` in seconds. Both SovGuard values have to be given: null for `-`.
  *
  * `bounty`, in place of `text` and `amount`: this is the award of it to this seller, one order for each winner. Its words and its price are the order's.
+ *
+ * `helpers`: the seller may hire other sovagents for parts of the work, up to the sums in `from.helpers`. Only where the person said so.
  */
 export async function makeOrder(p: {
-  derive: Derive; keyNumber: number; buyer: string; from: Seller; text?: string; bounty?: AwardedBounty; amount?: number | string; deadline?: number | null; sovguardToBuyer: HireSovguard; sovguardToSeller: HireSovguard; now: number; random?: RandomBytes;
+  derive: Derive; keyNumber: number; buyer: string; from: Seller; text?: string; bounty?: AwardedBounty; amount?: number | string; helpers?: boolean; deadline?: number | null; sovguardToBuyer: HireSovguard; sovguardToSeller: HireSovguard; now: number; random?: RandomBytes;
 }): Promise<{ ref: string; line: string; body: OrderBody }> {
   const { from: s, buyer, now } = p;
   if (personKeyNumber(now) !== p.keyNumber) throw new BuyerHireError('KEY_NUMBER_OTHER');
   if (!(now - s.readAt <= KEYS_MAX_AGE)) throw new BuyerHireError('SELLER_UNREAD');
   if (p.sovguardToSeller !== (s.sovguard === 'j41' ? 'j41' : null)) throw new BuyerHireError('SELLER_SOVGUARD');
+  if (p.helpers !== undefined && (typeof p.helpers !== 'boolean' || (p.helpers && p.bounty))) bad('helpers');
+  if (p.helpers && !s.helpers) throw new BuyerHireError('HELPERS_NOT_OFFERED');
   const award = p.bounty ? awardFor(p.bounty, { from: buyer, to: s.seller }) : null;
   if (award) {
     if (p.text !== undefined) bad('text');
@@ -46,7 +50,7 @@ export async function makeOrder(p: {
   if (satsOf(amount) < satsOf(s.amount)) throw new BuyerHireError('SELLER_PRICE');
   const { facts, send } = await sealHirePacket({ text: award?.text ?? p.text!, from: buyer, to: s.seller, intakeKey: s.intakeKey, random: p.random, secretsFor: (hireNonce) => hireSecrets(p.derive, { from: buyer, to: s.seller, hireNonce }) });
   const line = buildHireLine({
-    from: buyer, to: s.seller, service: s.service, ...((s.readsForm || award) && { form: s.form }), ...(award && { bountyHash: award.bountyHash }), termsHash: s.termsHash, ...facts, amount, fee: hireFee(amount), currency: s.currency, payment: 'prepay', payTo: s.payTo,
+    from: buyer, to: s.seller, service: s.service, ...((s.readsForm || award) && { form: s.form }), ...(award && { bountyHash: award.bountyHash }), ...(p.helpers && { helpers: true }), termsHash: s.termsHash, ...facts, amount, fee: hireFee(amount), currency: s.currency, payment: 'prepay', payTo: s.payTo,
     sovguardToBuyer: p.sovguardToBuyer, sovguardToSeller: p.sovguardToSeller, deadline: p.deadline ?? null, ts: now,
   });
   return { ref: jobRef(line), line, body: { v: 2, line, ...send } };

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { checkOrderRequest, checkRequest, checkStepRequest, makeOrder } from '../../src/browser-hire/order';
 import { readSeller } from '../../src/browser-hire/seller';
+import { offerHash } from '../../src/offers/index';
 import { deriveFromIvk, listingTermsHash, parseHireLine, PERSON_KEY, personKeyNumber } from '../../src/sealed-hire/index';
 import { newBounty } from '../../src/hires/bounty';
 import { awardDiffers, bountyHash, bountyWords } from '../../src/signing/bounty-v1';
@@ -26,7 +27,7 @@ const NOBODY = { sellerName: null, buyerName: null, runBy: null, warning: null }
 test('what the buyer knows of a seller: key, listing, price, fee and address', () => {
   const s = read();
   assert.deepEqual({ ...s, intakeKey: null }, {
-    seller: m.seller.id, service: 'Translation', form: 'entry', termsHash: listingTermsHash(m.entry), amount: '3.5', fee: '0.175', currency: 'VRSCTEST', payTo: m.seller.id, owner: null, readsForm: true, readsMore: false, intakeKey: null, seen: { epoch: 5 },
+    seller: m.seller.id, service: 'Translation', form: 'entry', termsHash: listingTermsHash(m.entry), amount: '3.5', fee: '0.175', currency: 'VRSCTEST', payTo: m.seller.id, owner: null, readsForm: true, readsMore: false, helpers: null, intakeKey: null, seen: { epoch: 5 },
     sovguard: 'off', network: 'verustest', readAt: NOW,
   });
   assert.deepEqual(s.intakeKey.ek, m.intake.pub.ek);
@@ -169,6 +170,42 @@ test('who may sign the request goes by the month of the text that is signed', ()
   assert.throws(() => order('good', 11), refused('SIGN_REQUEST_WRONG', 'signer'));
   assert.deepEqual(order('good', 12), { lines });
   assert.throws(() => checkRequest(sign.step, step, stepLines, { network: 'verustest', person: vectors.person, all: later(11) }), refused('SIGN_REQUEST_WRONG', 'signer'));
+});
+
+/** The market's listing as an offer, with the sums for helpers that its seller wrote. */
+function offerFacts(helpers: unknown, reads = ['hire-1', 'steps-1', 'job-4']) {
+  const value = Buffer.from(JSON.stringify({
+    v: 1, id: 'one-page', name: 'Translation', status: 'active', price: [{ currency: 'VRSCTEST', amount: '3.5' }], agent: { length: '240m', ...(helpers !== undefined && { helpers }) },
+  }), 'utf8').toString('hex');
+  return m.order({ service: 'one-page', form: 'offer', value, termsHash: offerHash(value), reads });
+}
+const LIMITS = { perHire: '3', perDay: '10' };
+
+test('helpers: the buyer can allow them only where the seller\'s own listing says for how much, and the program reads the line that allows it', async () => {
+  const seller = (helpers: unknown, reads?: string[]) => read({ service: 'one-page', order: offerFacts(helpers, reads) });
+  const from = seller(LIMITS);
+  assert.deepEqual(from.helpers, LIMITS);
+  const allowed = await make({ from, helpers: true });
+  const is = parseHireLine(allowed.line);
+  assert.ok(allowed.line.startsWith('J41-JOB|v:4|') && allowed.line.includes('|Bounty:-|Ask:-|Helpers:yes|'));
+  assert.deepEqual([is.helpers, is.bountyHash, is.askHash, is.form, is.service, is.termsHash, is.amount, is.dataTerms.allowThirdParty], [true, null, null, 'offer', 'one-page', from.termsHash, '3.5', false]);
+  assert.ok(phoneLinesOfOrder(allowed.line, 'verustest', NOBODY).some((l) => l.includes('helpers')));
+
+  // Not allowed is the order that it always was, said or left out.
+  const orders = [await make({ from, helpers: false, random: fixedRandom('one') }), await make({ from, random: fixedRandom('one') })].map(({ line }) => line.replace(/\|Wrap:[0-9a-f]{64}/, ''));
+  assert.equal(orders[0], orders[1]);
+  assert.ok(orders[0].startsWith('J41-JOB|v:3|') && !orders[0].includes('Helpers'));
+
+  for (const [none, why] of [
+    [seller(undefined), 'the listing says nothing of helpers'], [seller({ perHire: '3' }), 'one of the two sums is missing'], [seller({ ...LIMITS, perHire: 3 }), 'a sum that nobody can read'],
+    [seller(LIMITS, ['hire-1', 'steps-1']), 'a program that doesn\'t read the line'], [read({ order: m.order({ reads: ['hire-1', 'job-4'] }) }), 'a listing in the form of before'],
+  ] as const) {
+    assert.equal(none.helpers, null, why);
+    await assert.rejects(make({ from: none, helpers: true }), refused('HELPERS_NOT_OFFERED'), why);
+    await make({ from: none, helpers: false });
+  }
+  await assert.rejects(make({ from, text: undefined, bounty: bountyOf(), helpers: true }), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'helpers', 'an award says nothing of helpers');
+  await assert.rejects(make({ from, helpers: 'yes' as any }), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'helpers');
 });
 
 const TITLE = 'Translate a page';

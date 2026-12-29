@@ -2,7 +2,7 @@
  * What holds for a hire of an offer: what its seller wrote, and Junction41's rule for what they didn't. And the words for it, once,
  * so that a page, a phone, a dispatcher and an MCP server say the same.
  */
-import { OFFER_KINDS, isCatalogKind, type Offer, type OfferKind } from './form.js';
+import { OFFER_KINDS, helperLimits, isCatalogKind, type HelperLimits, type Offer, type OfferKind } from './form.js';
 
 /** The rules for what a seller doesn't say, as in an edition of rules/defaults.json (`terms`). */
 export interface TermsDefaults {
@@ -38,6 +38,8 @@ export interface Terms {
   redoHours?: Term<number>;
   /** Only for a sovagent: what more time costs on top of its price. */
   extensionPercent?: Term<number>;
+  /** Only where the seller says for how much a sovagent may hire helpers. It does so only in a hire whose buyer allows it (`Helpers:yes`). */
+  helpers?: Term<HelperLimits>;
   judge: Term<string | null>;
 }
 
@@ -64,6 +66,7 @@ export function termsOf(offer: Offer | OfferKind, defaults: TermsDefaults): Term
     stopped: said.packs?.length ? term<'nothing' | 'unused'>(terms.stopped, defaults.stopped) : written(terms.stopped),
     redoHours: isCatalogKind(kind) ? term(said.data?.redo?.hours, defaults.redoHours) : undefined,
     extensionPercent: kind === 'agent' ? term(said.agent?.extensionPercent, defaults.extensionPercent) : undefined,
+    helpers: written((typeof offer === 'string' ? null : helperLimits(offer)) ?? undefined),
     judge: term<string | null>(terms.judge, null),
   };
   return Object.fromEntries(Object.entries(all).filter(([, one]) => one !== undefined)) as unknown as Terms;
@@ -78,8 +81,15 @@ export function lengthWords(minutes: number): string {
   return [...(hours ? [time(hours)] : []), `${rest} minute${rest === 1 ? '' : 's'}`].join(' ');
 }
 
+/**
+ * What a buyer says yes to where helpers are allowed: beside the switch, and in the terms. A phone shows the first half of it, in the same words (HELPERS_LINE in
+ * src/signing/phone-lines.ts). `coin`: the name of the chain's own coin.
+ */
+export const helpersLine = ({ perHire, perDay }: HelperLimits, coin = "of the chain's own coin"): string =>
+  `The seller may give parts of your task to other sovagents as helpers, and pays them: at most ${perHire} ${coin} for all helpers of one hire, and ${perDay} in a day.`;
+
 /** Each term in words, one line each, in the order in which a buyer needs them. */
-const WORDS: { [K in keyof Terms]?: (value: any, kind: OfferKind) => string | null } = {
+const WORDS: { [K in keyof Terms]?: (value: any, kind: OfferKind, coin?: string) => string | null } = {
   refundPercent: (n: number | null) => {
     if (n === null) return 'Money back: the seller promises none. You get what you both agree on.';
     if (n === 0) return 'No money back, even if nothing is delivered.';
@@ -92,16 +102,17 @@ const WORDS: { [K in keyof Terms]?: (value: any, kind: OfferKind) => string | nu
   away: (word: string) => (word === 'time' ? "Time that the seller was away is added at the end. The seller does it by hand: Junction41 doesn't measure it." : "Time that the seller was away isn't added."),
   stopped: (word: string) => (word === 'unused' ? "If a pack ends halfway, the share for what you didn't use comes back." : 'If a pack ends halfway, nothing comes back.'),
   extensionPercent: (n: number) => (n === 0 ? null : `More time costs ${n}% on top.`),
+  helpers: (limits: HelperLimits, _kind, coin) => `If you allow it: ${helpersLine(limits, coin).replace(/^The/, 'the')}`,
   judge: (address: string | null) => `If you can't agree, nobody decides.${address ? ' The seller names a judge, but Junction41 has no judges yet.' : ''}`,
 };
 
-/** `short`, for a small place such as a phone: only what the seller wrote, and one line for the rest. */
-export function termsLines(terms: Terms, { short = false }: { short?: boolean } = {}): string[] {
+/** `short`, for a small place such as a phone: only what the seller wrote, and one line for the rest. `coin`: the name of the chain's own coin, for the terms with a sum. */
+export function termsLines(terms: Terms, { short = false, coin }: { short?: boolean; coin?: string } = {}): string[] {
   const lines: string[] = [];
   for (const name of Object.keys(WORDS) as Array<keyof Terms>) {
     const one = terms[name] as Term<unknown> | undefined;
     if (!one || (short && one.by === 'rule')) continue;
-    const words = WORDS[name]!(one.value, terms.kind);
+    const words = WORDS[name]!(one.value, terms.kind, coin);
     if (words) lines.push(one.by === 'rule' ? `${words} (Junction41's rule)` : words);
   }
   return short ? [...lines, lines.length > 0 ? "Everything else: Junction41's rules." : "Junction41's rules."] : lines;

@@ -1,0 +1,15 @@
+{
+  "what": "One of the two sums for helpers is missing. The listing stays for hire, and the sovagent hires nobody.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\",\"helpers\":{\"perHire\":\"3\"}}}",
+  "read": {
+    "ok": true,
+    "unknown": [
+      "agent.helpers"
+    ]
+  },
+  "hire": {
+    "isForHire": true,
+    "least": "0.5"
+  },
+  "helpers": null
+}

@@ -162,3 +162,17 @@ test('the website gets the folder as it is, and --check finds one changed byte',
   fs.appendFileSync(path.join(to, 'words.ts'), ' ');
   assert.deepEqual(run('--check', to), [1, 'words.ts differs\n']);
 });
+
+test('where the buyer allows helpers, they are among those who can read, and what Junction41 sees of it is said', () => {
+  for (const kind of READERS_KINDS) {
+    const [plain, theirs] = [whoCanRead(kind), whoCanRead(kind, { helpers: true })];
+    assert.deepEqual(whoCanRead(kind, { helpers: false }), plain, kind);
+    if (kind !== 'sealed-hire' && kind !== 'browser-hire') { assert.deepEqual(theirs, plain, kind); continue; }
+    const line = theirs.others.find((l) => l.startsWith('Helpers'))!;
+    for (const said of ['the part of your task that it gets', "can't read", 'whom', 'for how much']) assert.ok(line.includes(said), said);
+    assert.deepEqual({ ...theirs, others: theirs.others.filter((l) => l !== line) }, plain, `nothing else changes: ${kind}`);
+  }
+  assert.equal(whoCanRead('sealed-hire', { helpers: true }).lock, 'closed', 'a helper is hired sealed too');
+  const all = whoCanRead('browser-hire', { helpers: true, runBy: { host: 'hosty@', owner: 'olive@' }, sovguard: 'both' });
+  assert.ok(all.others[0].startsWith('hosty@') && all.others.some((l) => l.startsWith('Helpers')));
+});

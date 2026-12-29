@@ -7,6 +7,7 @@
 const SHOWN = 'nobody: it is only shown';
 const J41 = 'Junction41';
 const BOTH = "Junction41 and the seller's program";
+const PROGRAM = "the seller's program";
 const NOBODY = 'nobody';
 const LATER = 'nobody yet';
 
@@ -115,6 +116,7 @@ const OFFER = {
   'agent.type': f('autonomous, assisted, hybrid or tool', '', SHOWN),
   'agent.models, agent.can, agent.speaks': f('lists of texts', 'The models it works with, what it can do, its languages.', SHOWN),
   'agent.extensionPercent': f('0 to 50', 'What more time costs on top of the price. Nothing there: `extensionPercent` of the edition.', BOTH),
+  'agent.helpers': f(`{ perHire, perDay }, each ${AMOUNT}, above 0, in the chain's own coin`, 'For how much the sovagent may hire other sovagents as helpers, in a hire whose buyer allows it. perHire: for all helpers of one hire together. perDay: for this listing in one day, over all its hires. Junction41\'s fee is in both. Without both, or with one that cannot be read, it hires nobody, and the listing stays for hire.', PROGRAM),
   'compute.length': f('text: whole minutes and m, from 1m to 10080m', 'How long one hire is. People see hours. It has to be there.', BOTH),
   'compute.machine': f('{ gpu, count, vramGb, cpu, ramGb, diskGb, region }', 'What the seller says about the computer. Nobody checks it.'),
   'data.catalog': f('64 hex digits', "SHA-256 of the catalog that the seller's program serves. It has to be there.", BOTH),
@@ -206,7 +208,7 @@ export function schemaOf(sdk) {
     },
     offer: {
       about: 'One value of listing.offer. No seller writes one yet, and Junction41 does not read one yet. Exactly one of agent, compute, data, model and skill is there. '
-        + 'Where a seller says nothing, the edition in defaults.json counts that was in force when the hire was made. An unknown field is kept and not acted on. An unknown value in a known field closes the listing. So does a value that breaks the rule of the bytes, if it is JSON and has a text as id; without one nobody knows which listing was meant. Examples, right and wrong, are in odd/offers/.',
+        + 'Where a seller says nothing, the edition in defaults.json counts that was in force when the hire was made. An unknown field is kept and not acted on. An unknown value in a known field closes the listing, except in agent.helpers. So does a value that breaks the rule of the bytes, if it is JSON and has a text as id; without one nobody knows which listing was meant. Examples, right and wrong, are in odd/offers/.',
       bytes: [
         'The value is what JSON.stringify of JavaScript writes, in UTF-8, and nothing else. Read it, build it again, and compare every byte.',
         'No spaces and no line ends between the parts. Each name stands once in its object.',

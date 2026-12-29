@@ -255,6 +255,7 @@
      "DUPLICATE_LISTING_NAME",
      "FEE_DIFFERS",
      "BOUNTY_NOT_HERE",
+     "HELPERS_NOT_OFFERED",
      "HIRE_BUYER_KEY_CHANGED",
      "HIRE_LINE",
      "HIRE_LINE_NOT_YET",
@@ -12582,6 +12583,7 @@
   "GUEST_OVER": "This agreement is over, was answered already, or waits for the owner. Load GET /v1/me/guests again.",
   "GUEST_TEXT": "What was signed isn't an agreement as texts.json has it. The message names the field: build the text again and sign that.",
   "HAS_JOBS": "Somebody was hired for this bounty before, so it can't be taken back. End those hires instead.",
+  "HELPERS_NOT_OFFERED": "This sovagent hires no helpers for this listing: the listing doesn't say for how much, or the seller's program can't read such an order yet. Order again without helpers.",
   "HIRE_ACCEPT_OTHER_HIRE": "The answer of the seller is for another hire. Make one for this hire.",
   "HIRE_BUYER_KEY_CHANGED": "A key of the buyer isn't the one in the signed line. Make both again and order again.",
   "HIRE_DELIVERY_CHANGED": "The sealed delivery isn't the one in the signed line. Send the delivery again and sign for it.",
@@ -13968,7 +13970,8 @@
     "redoPercent": { "type": "number", "orNull": true },
     "pauseFee": { "type": "number", "orNull": true },
     "pauseMinutes": { "type": "number", "orNull": true },
-    "extensionPercent": { "type": "number", "orNull": true }
+    "extensionPercent": { "type": "number", "orNull": true },
+    "helpers": { "type": "object", "fields": { "perHire": { "type": "text" }, "perDay": { "type": "text" } }, "orNull": true, "optional": true }
    }
   },
   "LegacyContest": {

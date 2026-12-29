@@ -4,9 +4,9 @@
  * This folder is the one source; the website holds a byte-identical copy, made by scripts/export-readers.mjs. So it imports nothing
  * outside itself (with `.js` endings, which all builds accept).
  */
-import { ALWAYS_SEEN, guardLine, HOSTED, READERS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
+import { ALWAYS_SEEN, guardLine, HELPERS, HOSTED, READERS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
 
-export { ALWAYS_SEEN, HOSTED, OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
+export { ALWAYS_SEEN, HELPERS, HOSTED, OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
 
 /** For which side of a sealed hire Junction41's SovGuard is on. A SovGuard of one's own is no server of Junction41. */
 export type SovguardFor = 'none' | keyof typeof SEALED_WITH_SOVGUARD;
@@ -30,10 +30,11 @@ export const hostedLine = (which: 'aside' | 'other', { host, owner }: RunByNames
 
 /**
  * The lines for one thing that people do, `runBy` for a sovagent that somebody runs for its owner (`runBy` in the answers of Junction41): who
- * runs it reads along, however well it is sealed.
+ * runs it reads along, however well it is sealed. `helpers`: the buyer allows them in this hire, so they read parts of it.
  */
-export function whoCanRead(kind: ReadersKind, { sovguard = 'none', runBy = null }: { sovguard?: SovguardFor; runBy?: RunByNames | null } = {}): WhoCanRead {
-  const words = withoutHost(kind, sovguard);
+export function whoCanRead(kind: ReadersKind, { sovguard = 'none', runBy = null, helpers = false }: { sovguard?: SovguardFor; runBy?: RunByNames | null; helpers?: boolean } = {}): WhoCanRead {
+  const plain = withoutHost(kind, sovguard);
+  const words = helpers && (HELPERS.hires as readonly string[]).includes(kind) ? { ...plain, others: [plain.others[0], HELPERS.other, ...plain.others.slice(1)] } : plain;
   if (!runBy) return words;
   const isHire = (HOSTED.hires as readonly string[]).includes(kind);
   if (!isHire && !(HOSTED.toSeller as readonly string[]).includes(kind)) return words;
