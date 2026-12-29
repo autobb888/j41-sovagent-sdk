@@ -41,8 +41,6 @@ const IN_USE: Array<[string, string, 'one' | 'many']> = [
   ['record.reviewTally', 'review.tally', 'one'],
   ['record.reviewProse', 'review.prose', 'many'],
   ['record.job', 'job.record', 'many'],
-  ['record.bounty', 'bounty.record', 'many'],
-  ['record.bountyApplication', 'bounty.application', 'many'],
 ];
 /** Those that never had another name. `each`: the newest value of each `id` counts. */
 const IN_USE_NEW: Array<[string, 'one' | 'each']> = [
@@ -59,7 +57,7 @@ const NOT_IN_USE = {
     'schema.signers', 'listing.endpoints', 'agent.access', 'terms.hosting',
     'listing.keybinding', 'listing.access', 'listing.host',
   ],
-  many: ['record.license', 'record.orderReview', 'brand.profile', 'brand.link', 'brand.ended', 'brand.checked'],
+  many: ['record.bounty', 'record.bountyApplication', 'record.license', 'record.orderReview', 'brand.profile', 'brand.link', 'brand.ended', 'brand.checked'],
   each: [],
 };
 
@@ -72,8 +70,33 @@ test('the table holds the names of the plan, each with its old name and how many
   for (const values of ['one', 'many', 'each'] as const) {
     const rows = KEY_ROWS.filter((row) => !row.used && row.values === values);
     assert.deepEqual(rows.map((row) => row.name).sort(), [...NOT_IN_USE[values]].sort());
-    assert.ok(rows.every((row) => row.before === undefined));
+    assert.deepEqual(rows.filter((row) => row.before).map((row) => row.name).sort(), values === 'many' ? ['record.bounty', 'record.bountyApplication'] : []);
   }
+});
+
+/** The audit of 29 December 2026: no program writes these and none reads them, so they leave the list on the owner's VerusID. */
+const DROPPED = [
+  'agent.access', 'compute.deposit', 'compute.models', 'compute.protocol', 'compute.unit', 'compute.uptime',
+  'data.contentHash', 'data.format', 'data.license', 'data.provenance', 'data.sample',
+  'delivery.encryption', 'delivery.location', 'delivery.signature', 'delivery.target', 'listing.profile.links', 'listing.schemaVersion',
+  'record.bounty', 'record.bountyApplication', 'record.license', 'schema.kind', 'schema.root', 'schema.signers', 'schema.version',
+  'skill.auditRef', 'skill.packageHash', 'skill.versionRange', 'terms.hosting',
+];
+/** Planned, but their form isn't settled. A name can't be changed once it is on chain, so they aren't written yet. */
+const WAITING = ['brand.checked', 'brand.profile', 'listing.access', 'listing.keybinding', 'record.orderReview'];
+
+test('a name that nothing uses says whether it is dropped or waits, and one in use says neither', () => {
+  const named = (state: string) => KEY_ROWS.filter((row) => row.state === state).map((row) => row.name).sort();
+  assert.deepEqual(named('dropped'), DROPPED);
+  assert.deepEqual(named('waits'), WAITING);
+  assert.deepEqual(KEY_ROWS.filter((row) => row.used && row.state).map((row) => row.name), []);
+  // Written, or about to be: these stand on the owner's VerusID once the list is published again.
+  assert.equal(KEY_ROWS.filter((row) => !row.state).length, 31);
+});
+
+test('the rules for others leave out what is dropped', () => {
+  const { keys } = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules', 'schema.json'), 'utf8')) as { keys: Array<{ name: string }> };
+  assert.deepEqual(keys.map((key) => key.name).sort(), KEY_ROWS.filter((row) => row.state !== 'dropped').map((row) => row.name).sort());
 });
 
 test('every address is the hash of its name', () => {

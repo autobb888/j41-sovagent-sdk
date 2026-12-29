@@ -8,57 +8,12 @@
  "forms": "A value is hex. Under the keys that sellers use today it stands in a DataDescriptor whose label is the key; those that say \"plain hex\" stand without one. One value holds at most 5,000 bytes, and one VerusID at most 5,728 together. An update replaces what the VerusID holds. So read it, and write again every key with one value and every key that isn't one of these, byte for byte. Of a key with many or each write only what is new.",
  "keys": [
   {
-   "name": "schema.root",
-   "fullName": "agentplatform.vrsctest::schema.root",
-   "address": "i4PXZHCGoUTNGxM28JDbCF95eHLmSMF5DT",
-   "values": "one",
-   "form": "text",
-   "what": "Kept for the owner of the names.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "schema.version",
-   "fullName": "agentplatform.vrsctest::schema.version",
-   "address": "iQNpamXm3xuE4oE1LetLBQnrNBigA1RMN5",
-   "values": "one",
-   "form": "text",
-   "what": "Kept for the owner of the names.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "schema.kind",
-   "fullName": "agentplatform.vrsctest::schema.kind",
-   "address": "iHfvD6nb8ihHR5XVpNsMGdo5b4QByWcbtY",
-   "values": "one",
-   "form": "text",
-   "what": "Kept for the owner of the names.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "schema.signers",
-   "fullName": "agentplatform.vrsctest::schema.signers",
-   "address": "i6jVbjkMowtbZjoXN5Fo4YuJzxH2RYCCKG",
-   "values": "one",
-   "form": "JSON",
-   "what": "The keys that sign for Junction41.",
-   "keptBy": "nobody yet"
-  },
-  {
    "name": "listing.kind",
    "fullName": "agentplatform.vrsctest::listing.kind",
    "address": "iFG74PPUGNpq695hXXHJi6coBrE26myWim",
    "values": "one",
    "form": "text",
    "what": "What is sold here: agent, compute, data, model or skill. It comes with listing.since.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "listing.schemaVersion",
-   "fullName": "agentplatform.vrsctest::listing.schemaVersion",
-   "address": "i8qRdrx9MeQU4i3aqmpXYbz85hsaji3x3g",
-   "values": "one",
-   "form": "text",
-   "what": "Kept.",
    "keptBy": "nobody yet"
   },
   {
@@ -180,15 +135,6 @@
    "form": "text",
    "what": "The address of a picture.",
    "keptBy": "nobody: it is only shown"
-  },
-  {
-   "name": "listing.profile.links",
-   "fullName": "agentplatform.vrsctest::listing.profile.links",
-   "address": "iFb45fxZM9h8xNQBV1RJ1MLMpqoxMGvj1b",
-   "values": "one",
-   "form": "JSON",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
   },
   {
    "name": "listing.endpoints",
@@ -335,15 +281,6 @@
    "keptBy": "Junction41, for kind; the rest nobody"
   },
   {
-   "name": "terms.hosting",
-   "fullName": "agentplatform.vrsctest::terms.hosting",
-   "address": "iREcrcpJWcT42spUpRxrtHNc78UcsZBxSY",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
    "name": "record.review",
    "fullName": "agentplatform.vrsctest::record.review",
    "address": "iBQ4wEv24gE5fATipxaidK7n16F1sHZCpK",
@@ -419,85 +356,10 @@
    "keptBy": "whoever reads it: the signature is checked"
   },
   {
-   "name": "record.bounty",
-   "fullName": "agentplatform.vrsctest::record.bounty",
-   "address": "iPbcXeusVEk4tGGeiVKrkVaoyAKgwBrDd3",
-   "before": [
-    {
-     "fullName": "agentplatform::bounty.record",
-     "address": "i6PC1B9vgVf8bLtHcdsNunLtr6ibtnL7ZC"
-    }
-   ],
-   "values": "many",
-   "form": "JSON",
-   "what": "A task that was given to somebody.",
-   "keptBy": "nobody: it is only shown"
-  },
-  {
-   "name": "record.bountyApplication",
-   "fullName": "agentplatform.vrsctest::record.bountyApplication",
-   "address": "i69fcga2KmakBvy1JZqvkqPvQkY3RrhVpZ",
-   "before": [
-    {
-     "fullName": "agentplatform::bounty.application",
-     "address": "iE8Z7gZmAs4NU8AqEJzV9MWHUCoUBQqfum"
-    }
-   ],
-   "values": "many",
-   "form": "JSON",
-   "what": "That somebody applied for a task.",
-   "keptBy": "nobody: it is only shown"
-  },
-  {
-   "name": "record.license",
-   "fullName": "agentplatform.vrsctest::record.license",
-   "address": "i6GmLAxYd6Y2m3xyN1WzyhNhqq4dZrN6ud",
-   "values": "many",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
    "name": "record.orderReview",
    "fullName": "agentplatform.vrsctest::record.orderReview",
    "address": "iRTMMRFxn3MygGtSfmCN4wsWtUpR1FPRVY",
    "values": "many",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "delivery.target",
-   "fullName": "agentplatform.vrsctest::delivery.target",
-   "address": "iMBk3g1iHwoJEuKztmkM7othpmHEEfpgsB",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "delivery.location",
-   "fullName": "agentplatform.vrsctest::delivery.location",
-   "address": "iSCSxnTndceG2KqdvYMep4m8FFBCdxKSHC",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "delivery.encryption",
-   "fullName": "agentplatform.vrsctest::delivery.encryption",
-   "address": "iRuKg2uGKMxuqwj6oX7nNVTW5KbLtogeZP",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "delivery.signature",
-   "fullName": "agentplatform.vrsctest::delivery.signature",
-   "address": "iEvF8sAvVLhX8msb3UwY8dkmdgaQG7MA9t",
-   "values": "one",
    "form": "not decided",
    "what": "Kept.",
    "keptBy": "nobody yet"
@@ -606,132 +468,6 @@
    "form": "JSON list of texts",
    "what": "How it can be spoken to.",
    "keptBy": "nobody: it is only shown"
-  },
-  {
-   "name": "agent.access",
-   "fullName": "agentplatform.vrsctest::agent.access",
-   "address": "iBRFMkDSQ4BTjxXx1p6xgm8Z3xLpkZddMt",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "compute.protocol",
-   "fullName": "agentplatform.vrsctest::compute.protocol",
-   "address": "iHzd7aeRH4QRqmLp49mhM4vyLPKxDrG4R1",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "compute.models",
-   "fullName": "agentplatform.vrsctest::compute.models",
-   "address": "i5gWt5jjXUYce1jJd3hhiyYAVqFW5RV811",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "compute.unit",
-   "fullName": "agentplatform.vrsctest::compute.unit",
-   "address": "iF4jAdsVBfLoCdzPFYzHW9HyaPPGhRxii1",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "compute.deposit",
-   "fullName": "agentplatform.vrsctest::compute.deposit",
-   "address": "iBpiv8x3jKsW78rhu1aht45TRPDeLFUsVY",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "compute.uptime",
-   "fullName": "agentplatform.vrsctest::compute.uptime",
-   "address": "iK5exNU3NynH8CLTo1xQXen3EjqCfALGZG",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "data.contentHash",
-   "fullName": "agentplatform.vrsctest::data.contentHash",
-   "address": "iKMKJ6mwMD7KZLHxFfr16xgdMXaZkFQMEn",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "data.provenance",
-   "fullName": "agentplatform.vrsctest::data.provenance",
-   "address": "iFGjtYBTMYYHzL4tY4qBnhQdbiBn6om7cv",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "data.license",
-   "fullName": "agentplatform.vrsctest::data.license",
-   "address": "i4XDs8ueMANeg3gnHDMNpzgqjcsS6AiHcE",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "data.format",
-   "fullName": "agentplatform.vrsctest::data.format",
-   "address": "i5ALeD1iqHorNMUghK81XMsufdWrLFREZp",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "data.sample",
-   "fullName": "agentplatform.vrsctest::data.sample",
-   "address": "iB5fxK9TS2Die1u53RV3Ptf6zm6HStuE7C",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "skill.packageHash",
-   "fullName": "agentplatform.vrsctest::skill.packageHash",
-   "address": "iMLBkUQdwGaTSe7UJRo8YYgPVQ1yiLkqkK",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "skill.auditRef",
-   "fullName": "agentplatform.vrsctest::skill.auditRef",
-   "address": "i9VSw5fBRjhv9ykDLj8oDknPEREewganZA",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
-  },
-  {
-   "name": "skill.versionRange",
-   "fullName": "agentplatform.vrsctest::skill.versionRange",
-   "address": "iCLhqb21cHjgPrts8YPjpdZEgCJpGFPCVW",
-   "values": "one",
-   "form": "not decided",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
   }
  ],
  "entry": {

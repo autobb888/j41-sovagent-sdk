@@ -181,12 +181,13 @@ export function schemaOf(sdk) {
     const [form, what, keptBy] = KEYS[row.name] ?? (KEPT.some((k) => row.name.startsWith(k)) ? ['not decided', 'Kept.', LATER] : []);
     if (!form) throw new Error(`rules/schema.json: scripts/lib/rules-schema.mjs has no words for ${row.name}`);
     used.add(row.name);
+    if (row.state === 'dropped') return null;
     return {
       name: row.name, fullName: sdk.fullKeyName(row.verustest, 'verustest'), address: row.verustest,
       ...(row.before ? { before: row.before.map((old) => ({ fullName: old.name, address: old.address })) } : {}),
       values: row.values, form, what, keptBy,
     };
-  });
+  }).filter(Boolean);
   const without = Object.keys(KEYS).filter((name) => !used.has(name));
   if (without.length > 0) throw new Error(`scripts/lib/rules-schema.mjs has words for keys that don't exist: ${without.join(', ')}`);
   return {
