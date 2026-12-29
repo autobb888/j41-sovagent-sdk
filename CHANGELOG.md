@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   review (`buildReviewMessage`), and `phoneLinesOfStep` and `checkStepRequest` take the review (`StepReview`) as their last argument. The phone says its stars, and that everybody can read it (`isPublic`: always but for
   a hire that was paid in private, whose review has no words).
   Both texts and the lines have to fit into one code: `HIRE_VALUE (review)` where the words are too long for that. Without a review all of it is as before.
+- `askForKey` and `checkKeyRequest` of `browser-hire` take `person: null`: the key of whoever signs in with the same scan. The request has to be a sign-in for that chain with the one key that was asked
+  for, and nothing else.
 
 ## [2.24.0] - unreleased
 

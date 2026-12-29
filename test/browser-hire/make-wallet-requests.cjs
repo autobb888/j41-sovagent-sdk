@@ -100,6 +100,10 @@ process.stdout.write(`${JSON.stringify({
     person: keyRequest({ person: OTHER }), anyPerson: request([signIn(CHAIN.verustest, 2), key('verustest')]), innerRequest: keyRequest({ inner: OTHER }),
     noSignIn: request([key('verustest')]), twoKeys: request([signIn(PERSON), key('verustest'), key('verustest', { number: 10 })]), alsoToSign: request([signIn(PERSON), key('verustest'), sign([LINE], [])]),
   },
+  signIn: {
+    otherChain: request([signIn(CHAIN.verus, 2), key('verustest')]), alone: request([signIn(CHAIN.verustest, 2)]), twoKeys: request([signIn(CHAIN.verustest, 2), key('verustest'), key('verustest', { number: 10 })]),
+    alsoToSign: request([signIn(CHAIN.verustest, 2), key('verustest'), sign([LINE], [])]),
+  },
   sign: {
     good: request([signIn(PERSON), sign([LINE], LINES)]), noAnswerTo: request([signIn(PERSON), sign([LINE], LINES)], { uri: false }), mainnet: request([signIn(PERSON), sign([LINE], LINES)], { network: 'verus' }),
     otherText: request([signIn(PERSON), sign([`${LINE} `], LINES)]), twoTexts: request([signIn(PERSON), sign([LINE, 'and this'], LINES)]), noText: request([signIn(PERSON), sign([], LINES)]),
