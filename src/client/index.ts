@@ -5674,6 +5674,14 @@ export interface BrandAccount {
   name: string | null;
 }
 
+/** What one account of a brand has of its own, beside the numbers of all together. */
+export interface BrandAccountNumbers {
+  /** As in the numbers of the brand, for this account alone and the time in which it belonged to it. null until the first daily count after it came. */
+  numbers: { jobs: number; buyers: number; disputes: number; bought: number } | null;
+  /** Its own stars, of all its hires. A brand has none. */
+  publicRating: { average: number | null; reviewCount: number } | null;
+}
+
 /** "Part of ..." on a listing or a seller. Anybody can write any name on the page of a brand, so show `name` or `id` beside `displayName`. */
 export interface BrandCard extends BrandAccount {
   /** What the brand calls itself. null without a page, or where it is a name of Junction41 or of a partner: then show the VerusID alone. */
@@ -5773,12 +5781,15 @@ export interface BrandPage {
     memberCount: number;
     /**
      * Of all its accounts, each for the time in which it belonged to the brand: finished paid hires that they sold, how many buyers those
-     * had, and hires with a dispute, for 90 days longer. Once a day, as of `asOf`; null before the first count. Absent from an older J41.
+     * had, hires with a dispute, for 90 days longer, and finished paid hires that they bought, without those paid privately. Once a day, as
+     * of `asOf`; null before the first count. Absent from an older J41, and so is `bought`.
      */
-    numbers?: { jobs: number; buyers: number; disputes: number; asOf: string } | null;
+    numbers?: { jobs: number; buyers: number; disputes: number; bought?: number; asOf: string } | null;
+    /** The main account by itself. Absent from an older J41. */
+    main?: BrandAccountNumbers;
     /** Junction41 looked at who holds this VerusID. null for most, and that is no bad sign. */
     checked?: BrandCheck | null;
-    members: Array<BrandAccount & { from: string; warning?: SellerWarning[] | null }>;
+    members: Array<BrandAccount & { from: string; warning?: SellerWarning[] | null } & Partial<BrandAccountNumbers>>;
     /** Who left in the last 90 days: 50 at most, on the first page alone. */
     formerMembers: Array<BrandAccount & { from: string; until: string }>;
   };
