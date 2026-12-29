@@ -2332,7 +2332,7 @@
    "notes": [
     "It is used only where one of the three fields says something. Every other sealed order stays `v:3`. The number of the hire, the fee and all later texts are as in `v:2`.",
     "Only a program that says `job-4` in the header X-J41-Reads gets a hire with this order.",
-    "`Helpers:yes` is the buyer's yes to helpers: the sovagent may give parts of the work to other sovagents that it hires and pays. `3rdParty:no` stays beside it, and the two together mean that nobody gets anything of the buyer's but those helpers. It is taken only for a listing whose offer has `agent.helpers`, and only where `Bounty` and `Ask` are `-`.",
+    "`Helpers:yes` is the buyer's yes to helpers: the sovagent may give parts of the work to other sovagents that it hires and pays. `3rdParty:no` stays beside it, and the two together mean that nobody gets anything of the buyer's but those helpers. It is taken only for a listing whose offer has `agent.helpers`, only from a seller whose program says `helpers-1` too, and only where `Bounty` and `Ask` are `-`.",
     "At an award `From`, `Amt` and the coin are those of the bounty's line, `To` is somebody who applied for it, and `Svc` is the listing that they applied with. What is ordered is \"[Bounty] \", the title, two line breaks and the description."
    ],
    "examples": [

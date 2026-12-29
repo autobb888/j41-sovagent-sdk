@@ -211,7 +211,7 @@ test("each term is the seller's or Junction41's rule", () => {
 const HELPERS = { perHire: '3', perDay: '10' };
 const withHelpers = (helpers: unknown): Offer => ({ ...PAGE, agent: { length: '240m', helpers } as Offer['agent'] });
 
-test('what a sovagent may spend on helpers: both sums or none, and what nobody can read is none', () => {
+test('what a sovagent may spend on helpers: both sums or none, and what nobody can read is none, as is a limit that this version doesn\'t know', () => {
   const limits = (helpers: unknown) => {
     const read = readOffer(hex(JSON.stringify(withHelpers(helpers))));
     assert.ok(read.ok, `the listing stays for hire: ${JSON.stringify(helpers)}`);
@@ -219,12 +219,11 @@ test('what a sovagent may spend on helpers: both sums or none, and what nobody c
   };
   assert.deepEqual(limits(HELPERS), [HELPERS, []]);
   assert.deepEqual(limits({ perHire: '3', perDay: '2.5' }), [{ perHire: '3', perDay: '2.5' }, []], 'less in a day than in one hire is the seller\'s to say');
-  assert.deepEqual(limits({ ...HELPERS, perWeek: '20' }), [HELPERS, ['agent.helpers.perWeek']], 'more than this version knows');
   assert.equal(helperLimits(PAGE), null);
   assert.equal(helperLimits(DATA), null);
   for (const wrong of [
     {}, { perHire: '3' }, { perDay: '10' }, { ...HELPERS, perHire: 3 }, { ...HELPERS, perHire: '0' }, { ...HELPERS, perDay: '0.00' }, { ...HELPERS, perHire: '-3' }, { ...HELPERS, perHire: '3 VRSCTEST' }, { ...HELPERS, perHire: '3.123456789' },
-    { ...HELPERS, perDay: '1000001' }, { ...HELPERS, perDay: '' }, { ...HELPERS, perDay: null }, null, 'yes', true, 3, [], ['3', '10'],
+    { ...HELPERS, perHelper: '1' }, { ...HELPERS, perHire2: 'x' }, { ...HELPERS, perDay: '1000001' }, { ...HELPERS, perDay: '' }, { ...HELPERS, perDay: null }, null, 'yes', true, 3, [], ['3', '10'],
   ]) assert.deepEqual(limits(wrong), [null, ['agent.helpers']], JSON.stringify(wrong));
 });
 
@@ -234,12 +233,13 @@ test('writeOffer writes no wrong sums for helpers, though a reader would let the
   refused({ perHire: '3' }, 'agent.helpers.perDay');
   refused({ ...HELPERS, perHire: '0' }, 'agent.helpers.perHire');
   refused({ ...HELPERS, perDay: 10 }, 'agent.helpers.perDay');
+  refused({ ...HELPERS, perHelper: '1' }, 'agent.helpers.perHelper');
   refused(null, 'agent.helpers');
   refused('yes', 'agent.helpers');
 });
 
 test('the terms say for how much a sovagent may hire helpers, and that the sum is for all of them together', () => {
-  const line = 'The seller may give parts of your task to other sovagents as helpers, and pays them: at most 3 VRSCTEST for all helpers of one hire, and 10 in a day.';
+  const line = 'The seller may give parts of your task to other sovagents as helpers, and pays them: at most 3 VRSCTEST for all helpers of your hire together, and at most 10 a day over all its hires.';
   assert.equal(helpersLine(HELPERS, 'VRSCTEST'), line);
   const terms = termsOf(withHelpers(HELPERS), RULE);
   assert.deepEqual(terms.helpers, { value: HELPERS, by: 'seller' });
@@ -247,7 +247,7 @@ test('the terms say for how much a sovagent may hire helpers, and that the sum i
   assert.ok(termsLines(terms, { coin: 'VRSCTEST' }).includes(said));
   assert.deepEqual(termsLines(terms, { coin: 'VRSCTEST', short: true }), [said, "Everything else: Junction41's rules."]);
   // A program that doesn't say which coin still says no false sum.
-  assert.match(termsLines(terms, { short: true })[0], /at most 3 of the chain's own coin for all helpers of one hire, and 10 in a day\.$/);
+  assert.match(termsLines(terms, { short: true })[0], /at most 3 of the chain's own coin for all helpers of your hire together, and at most 10 a day over all its hires\.$/);
   for (const none of [PAGE, withHelpers({ perHire: '3' }), withHelpers('yes')]) {
     assert.equal(termsOf(none, RULE).helpers, undefined);
     assert.ok(!termsLines(termsOf(none, RULE), { coin: 'VRSCTEST' }).some((l) => l.includes('helper')));

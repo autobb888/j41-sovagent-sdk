@@ -4345,8 +4345,8 @@ export interface JobTerms {
   /** What more time costs on top of the listing's price. */
   extensionPercent: number | null;
   /**
-   * For how much the sovagent may hire helpers, if the buyer allowed it, which the signed line says (`Helpers:yes`): for all of them in this hire, and for the
-   * listing in a day, with Junction41's fee. Null: it hires none. Left out in a list of jobs.
+   * For how much the sovagent may hire helpers in this hire: for all of them together, and for the listing in a day, with Junction41's fee. Null: it hires none,
+   * because its buyer didn't allow it (`Helpers:yes` in the signed line) or its listing didn't say for how much. Left out in a list of jobs.
    */
   helpers?: HelperLimits | null;
 }

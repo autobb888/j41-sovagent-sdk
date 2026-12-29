@@ -423,7 +423,7 @@ export { readSeller, type Seller } from './browser-hire/seller.js';
 export { BUYER_HIRE_ERROR_CODES, BuyerHireError, type BuyerHireErrorCode } from './browser-hire/errors.js';
 export { awardFor, bountyDiffers, hashOfSigned } from './hires/bounty-line.js';
 export type { Award, AwardedBounty, AwardResult, BountyOrders, BountyWinner, RefusedWinner } from './hires/bounty.js';
-export { READS_HIRE, READS_JOB_4, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
+export { READS_HELPERS, READS_HIRE, READS_JOB_4, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
 // The rules of a sealed hire that a buyer's or a seller's program holds Junction41's answers against. They need nothing of Node.
 export type { ListingFacts } from './hires/facts.js';
 export { askedForWork, chainPriceIn, listingPriceIn, sameCurrency, type ListedPrices, type PriceIn } from './hires/price.js';

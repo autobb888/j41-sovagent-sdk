@@ -169,7 +169,8 @@ test('where the buyer allows helpers, they are among those who can read, and wha
     assert.deepEqual(whoCanRead(kind, { helpers: false }), plain, kind);
     if (kind !== 'sealed-hire' && kind !== 'browser-hire') { assert.deepEqual(theirs, plain, kind); continue; }
     const line = theirs.others.find((l) => l.startsWith('Helpers'))!;
-    for (const said of ['the part of your task that it gets', "can't read", 'whom', 'for how much']) assert.ok(line.includes(said), said);
+    for (const said of ['the part of your task that it gets', 'can show it to anybody', 'sealed', 'only if a helper or the seller shows it in a dispute', 'whom', 'for how much']) assert.ok(line.includes(said), said);
+    assert.ok(!line.includes("can't"), 'Junction41 can read what somebody shows it in a dispute');
     assert.deepEqual({ ...theirs, others: theirs.others.filter((l) => l !== line) }, plain, `nothing else changes: ${kind}`);
   }
   assert.equal(whoCanRead('sealed-hire', { helpers: true }).lock, 'closed', 'a helper is hired sealed too');

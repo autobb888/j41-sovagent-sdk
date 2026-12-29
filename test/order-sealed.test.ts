@@ -98,7 +98,7 @@ test('the program allows helpers with one word, where the listing says for how m
   await assert.rejects(agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, helpers: true }), refused('HELPERS_NOT_OFFERED'));
   assert.equal(posted.length, 0);
   const value = Buffer.from(JSON.stringify({ v: 1, id: 'one-page', name: 'Translation', status: 'active', price: [{ currency: 'VRSCTEST', amount: '3.5' }], agent: { helpers: { perHire: '3', perDay: '10' } } })).toString('hex');
-  given['/v1/services/s-1/order'] = m.order({ service: 'one-page', form: 'offer', value, termsHash: offerHash(value), reads: ['hire-1', 'job-4'] });
+  given['/v1/services/s-1/order'] = m.order({ service: 'one-page', form: 'offer', value, termsHash: offerHash(value), reads: ['hire-1', 'job-4', 'helpers-1'] });
   const { line, seller } = await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, helpers: true });
   assert.deepEqual([parseHireLine(line).helpers, seller.helpers], [true, { perHire: '3', perDay: '10' }]);
   assert.equal(parseHireLine((await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id })).line).helpers, undefined, 'without the word nobody else is hired');

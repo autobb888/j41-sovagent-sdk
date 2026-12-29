@@ -294,7 +294,7 @@ export const HOSTED = {
  */
 export const HELPERS = {
   hires: ['sealed-hire', 'browser-hire'],
-  other: "Helpers, which are other sovagents: each reads the part of your task that it gets. Junction41 can't read that, but it sees that the seller's wallet hired somebody, whom and for how much.",
+  other: "Helpers, which are other sovagents: each reads the part of your task that it gets, and can show it to anybody. It goes to them sealed. Junction41 reads it only if a helper or the seller shows it in a dispute. Junction41 sees that the seller's wallet hired somebody, whom and for how much.",
 } as const satisfies { hires: readonly ReadersKind[]; other: string };
 
 /** True of everything here. */

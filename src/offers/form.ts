@@ -4,7 +4,7 @@
  * front. A writer keeps to one order of the fields, a reader takes any. The newest value of an `id` counts (add-up.ts).
  *
  * What isn't understood is refused, never guessed: an unknown value in a known field, or an unknown `status`, closes the offer.
- * An unknown field is kept and named, and nobody acts on it. So is `agent.helpers` with a wrong value: the listing stays for hire, and the sovagent hires nobody.
+ * An unknown field is kept and named, and nobody acts on it. So is `agent.helpers` with a wrong value, or with a limit that isn't known: the listing stays for hire, and the sovagent hires nobody.
  *
  * This folder is the one source; the backend and the website hold byte-identical copies, made by scripts/export-offers.mjs. So it
  * imports only its own files and @noble (with `.js` endings, which all builds accept), and uses nothing that only Node has.
@@ -34,7 +34,7 @@ export interface OfferPromises {
 export interface HelperLimits {
   /** For all helpers of one hire together. */
   perHire: string;
-  /** For this listing in one day, over all its hires. */
+  /** For this listing in one day, over all its hires. A day goes from midnight to midnight by the clock of the computer that the seller's program runs on. */
   perDay: string;
 }
 
@@ -146,7 +146,9 @@ const TERMS = shaped({
   away: may(oneOf('nothing', 'time')), stopped: may(oneOf('nothing', 'unused')), judge: may(matching(I_ADDRESS)),
 });
 const MODEL = shaped({ model: need(text(1, 200)), in: need(amount(12)), out: need(amount(12)) });
-const HELPERS = shaped({ perHire: need(amount(8, true)), perDay: need(amount(8, true)) });
+const LIMITS = shaped({ perHire: need(amount(8, true)), perDay: need(amount(8, true)) });
+/** A name that this version doesn't know is a limit that it can't keep to, so there is none here at all. Everywhere else such a field is kept and named. */
+const HELPERS: Check = Object.assign((v: any, at: string) => LIMITS(v, at) ?? unknownIn(v, LIMITS, at)[0] ?? null, { shape: (LIMITS as WithShape).shape });
 const size = when((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
 
 /** The fields in the order in which they are written. rules/schema.json says the same in words. */
@@ -274,7 +276,7 @@ export function offerMinutes(offer: Offer): number | null {
   return minutesIn(offer.compute?.length ?? offer.agent?.length);
 }
 
-/** For how much this sovagent may hire helpers, or null: its seller doesn't say it, or not both sums, or not so that they can be read. Then it hires nobody. */
+/** For how much this sovagent may hire helpers, or null: its seller doesn't say it, or not both sums, or something that this version can't read. Then it hires nobody. */
 export function helperLimits(offer: Offer): HelperLimits | null {
   const its = offer.agent?.helpers;
   return its !== undefined && HELPERS(its, 'agent.helpers') === null ? { perHire: its.perHire, perDay: its.perDay } : null;

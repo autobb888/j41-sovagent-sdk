@@ -173,7 +173,7 @@ test('who may sign the request goes by the month of the text that is signed', ()
 });
 
 /** The market's listing as an offer, with the sums for helpers that its seller wrote. */
-function offerFacts(helpers: unknown, reads = ['hire-1', 'steps-1', 'job-4']) {
+function offerFacts(helpers: unknown, reads = ['hire-1', 'steps-1', 'job-4', 'helpers-1']) {
   const value = Buffer.from(JSON.stringify({
     v: 1, id: 'one-page', name: 'Translation', status: 'active', price: [{ currency: 'VRSCTEST', amount: '3.5' }], agent: { length: '240m', ...(helpers !== undefined && { helpers }) },
   }), 'utf8').toString('hex');
@@ -181,7 +181,7 @@ function offerFacts(helpers: unknown, reads = ['hire-1', 'steps-1', 'job-4']) {
 }
 const LIMITS = { perHire: '3', perDay: '10' };
 
-test('helpers: the buyer can allow them only where the seller\'s own listing says for how much, and the program reads the line that allows it', async () => {
+test('helpers: the buyer can allow them only where the seller\'s own listing says for how much, and the program says that this sovagent can hire some', async () => {
   const seller = (helpers: unknown, reads?: string[]) => read({ service: 'one-page', order: offerFacts(helpers, reads) });
   const from = seller(LIMITS);
   assert.deepEqual(from.helpers, LIMITS);
@@ -198,7 +198,8 @@ test('helpers: the buyer can allow them only where the seller\'s own listing say
 
   for (const [none, why] of [
     [seller(undefined), 'the listing says nothing of helpers'], [seller({ perHire: '3' }), 'one of the two sums is missing'], [seller({ ...LIMITS, perHire: 3 }), 'a sum that nobody can read'],
-    [seller(LIMITS, ['hire-1', 'steps-1']), 'a program that doesn\'t read the line'], [read({ order: m.order({ reads: ['hire-1', 'job-4'] }) }), 'a listing in the form of before'],
+    [seller(LIMITS, ['hire-1', 'steps-1', 'job-4']), 'a program that takes awards and knows nothing of helpers'], [seller(LIMITS, ['hire-1', 'steps-1', 'helpers-1']), 'a program that doesn\'t read the line'],
+    [read({ order: m.order({ reads: ['hire-1', 'job-4', 'helpers-1'] }) }), 'a listing in the form of before'], [seller({ ...LIMITS, perHelper: '1' }), 'a limit that nobody here knows'],
   ] as const) {
     assert.equal(none.helpers, null, why);
     await assert.rejects(make({ from: none, helpers: true }), refused('HELPERS_NOT_OFFERED'), why);
