@@ -21,18 +21,25 @@ const LINE = orderOf();
 const NOBODY: PhoneAbout = { sellerName: null, buyerName: null, runBy: null, warning: null };
 const phoneLinesOfOrder = (line: string, about = NOBODY): string[] => linesOfOrder(line, 'verustest', about);
 const phoneLinesOfStep = (text: string, line: string, about = NOBODY): string[] => linesOfStep(text, line, 'verustest', about);
-const SEALED = 'What you wrote goes to them sealed. The page shows it.';
+const SEALED = "Your message is encrypted. Junction41 can't read it. Check it on the page before you sign.";
+const SEALED_BUT_READ = 'Your message is encrypted. Check it on the page before you sign.';
+const REASON = "Your reason is encrypted. Junction41 can't read it unless one of you shows it. Check it on the page before you sign.";
 
 test('beside the order: who, which listing, the price with its fee, and that the words are sealed', () => {
-  assert.deepEqual(phoneLinesOfOrder(LINE), [`You hire: ${TO}`, 'Listing: Translation', 'Price: 3.5 VRSCTEST, and 0.175 VRSCTEST fee', SEALED]);
+  assert.deepEqual(phoneLinesOfOrder(LINE), [`You hire: ${TO}`, 'Listing: Translation', 'Price: 3.5 VRSCTEST, plus 0.175 VRSCTEST fee', SEALED]);
   assert.deepEqual(phoneLinesOfOrder(orderOf({ payTo: OWNER, deadline: TS + 90_000, sovguardToBuyer: 'j41', bountyHash: h64('b0') })), [
-    `You hire: ${TO}`, 'Listing: Translation', 'Price: 3.5 VRSCTEST, and 0.175 VRSCTEST fee', `Paid to: ${OWNER}`, 'Deadline: 2026-12-29 13:00 UTC', "Junction41's SovGuard reads what comes in to you.",
-    'This awards your bounty to them. Its words go with it, sealed.',
+    `You hire: ${TO}`, 'Listing: Translation', 'Price: 3.5 VRSCTEST, plus 0.175 VRSCTEST fee', `Paid to: ${OWNER}`, 'Deadline: 2026-12-29 13:00 UTC', "Junction41's SovGuard reads what they send you.",
+    'This awards your bounty to them. Its words go with it, encrypted.',
   ]);
   const guard = (part: object): string | undefined => phoneLinesOfOrder(orderOf(part)).find((l) => l.includes('SovGuard'));
-  assert.equal(guard({ sovguardToSeller: 'j41' }), "Junction41's SovGuard reads what comes in to them.");
-  assert.equal(guard({ sovguardToSeller: 'j41', sovguardToBuyer: 'j41' }), "Junction41's SovGuard reads what comes in to both of you.");
+  assert.equal(guard({ sovguardToSeller: 'j41' }), "Junction41's SovGuard reads what you send them.");
+  assert.equal(guard({ sovguardToSeller: 'j41', sovguardToBuyer: 'j41' }), "Junction41's SovGuard reads what you send each other.");
   assert.equal(guard({}), undefined);
+  // Nobody is told that Junction41 can't read it where its SovGuard does.
+  const words = (part: object): string[] => phoneLinesOfOrder(orderOf(part)).filter((l) => l.startsWith('Your message'));
+  assert.deepEqual([words({}), words({ sovguardToBuyer: 'j41' })], [[SEALED], [SEALED]], 'what they send is something else than what you wrote');
+  assert.deepEqual([words({ sovguardToSeller: 'j41' }), words({ sovguardToSeller: 'j41', sovguardToBuyer: 'j41' })], [[SEALED_BUT_READ], [SEALED_BUT_READ]]);
+  assert.deepEqual(words({ bountyHash: h64('b0') }), [], 'the words of a bounty are everybody\'s');
 });
 
 test('every value of the order that a person can be cheated with changes the lines', () => {
@@ -51,16 +58,26 @@ test('a name can\'t break a line, hide in it or turn it round', () => {
   assert.equal(listing('Übersetzung 😀'), 'Listing: Übersetzung 😀');
 });
 
-test('where all of it would be too much for a code, the money and who gets it stay', () => {
+test('where all of it would be too much for a code, the money and who gets it stay, and the words too as long as they have room', () => {
   const room = (line: string): number => [line, ...phoneLinesOfOrder(line)].reduce((sum, t) => sum + Buffer.byteLength(t) + 2, 0);
+  const REST = 'Check the rest on the page before you sign.';
   const long = orderOf({ service: '語'.repeat(80), payTo: OWNER, sovguardToSeller: 'j41', deadline: TS + 60 });
-  assert.deepEqual(phoneLinesOfOrder(long), [`You hire: ${TO}`, 'Price: 3.5 VRSCTEST, and 0.175 VRSCTEST fee', `Paid to: ${OWNER}`, "Junction41's SovGuard reads what comes in to them.", 'The page shows the rest.']);
-  let last = 0;
+  assert.deepEqual(phoneLinesOfOrder(long), [`You hire: ${TO}`, 'Price: 3.5 VRSCTEST, plus 0.175 VRSCTEST fee', `Paid to: ${OWNER}`, "Junction41's SovGuard reads what you send them.", REST]);
+  const UNREAD = "Your message is encrypted. Junction41 can't read it.";
+  const less = orderOf({ service: '語'.repeat(34), deadline: TS + 60 });
+  assert.deepEqual(phoneLinesOfOrder(less), [`You hire: ${TO}`, 'Price: 3.5 VRSCTEST, plus 0.175 VRSCTEST fee', UNREAD, REST]);
   for (let n = 1; n <= 100; n += 1) {
     const line = orderOf({ service: 'x'.repeat(n) });
-    if (phoneLinesOfOrder(line).at(-1) === SEALED) { assert.ok(room(line) <= PHONE_ROOM, String(n)); last = n; }
+    assert.equal(phoneLinesOfOrder(line).at(-1), SEALED, `every name in Latin letters has room: ${n}`);
+    assert.ok(room(line) <= PHONE_ROOM, String(n));
   }
-  assert.ok(last >= 60, `an ordinary name has room: ${last}`);
+  // The longest order that there can be: a name of 100 letters, of four bytes each, all that an order can say, and as many warnings as you like.
+  const longest = orderOf({ service: '\u{1f600}'.repeat(50), payTo: OWNER, sovguardToSeller: 'j41', sovguardToBuyer: 'j41', deadline: TS + 60, bountyHash: h64('b0'), amount: '12345678.12345678', fee: '617283.90617284' });
+  assert.equal(phoneLinesOfOrder(longest).at(-1), REST);
+  // The largest that one can get. It was 2,435 bytes before the words of 29 December 2026, so nobody's code got harder to read.
+  const most = orderOf({ from: CAROL, to: SELLER, service: '語'.repeat(100), payTo: OLIVE, sovguardToSeller: 'j41', sovguardToBuyer: 'j41', deadline: TS + 60, bountyHash: h64('b0'), amount: '12345678.12345678', fee: '617283.90617284' });
+  const warned = { ...ABOUT, warning: [LATE, LATE, LATE], runBy: { ...ABOUT.runBy!, warning: [LATE] } };
+  assert.ok([most, ...phoneLinesOfOrder(most, warned)].reduce((sum, t) => sum + Buffer.byteLength(t) + 2, 0) <= 2435);
 });
 
 const ref = jobRef(LINE);
@@ -72,16 +89,27 @@ test('beside each step: what it does, what can\'t be taken back, what it costs, 
   for (const [text, says] of [
     [buildCompleteMessage(ref, ts), ['You accept the work.', "You can't take this back."]],
     [buildDisputeWithdrawMessage(ref, ts), ['You take your dispute back.', "You can't dispute this hire again."]],
-    [buildReworkAcceptMessage({ jobHash: ref, timestamp: ts, isSealed: true }), ['You accept that they do the work again.', 'The page shows what it costs.']],
-    [buildDispute({ ref, reason: h64('d1'), ts }), ['You open a dispute.', SEALED]],
+    [buildReworkAcceptMessage({ jobHash: ref, timestamp: ts, isSealed: true }), ['You accept that they do the work again.', 'Check on the page what it costs.']],
+    [buildDispute({ ref, reason: h64('d1'), ts }), ['You open a dispute.', REASON]],
     [buildDispute({ ref, reason: null, ts }), ['You open a dispute.', 'You give no reason.']],
     [buildKeysLost({ ref, ts }), ["You say that you can't read or write in this hire any more.", "You can't take this back."]],
-    [more(), ['You ask for more time.', 'Price: 1.5 VRSCTEST, and 0.075 VRSCTEST fee', 'More time: 30 minutes']],
-    [more({ what: 'budget', minutes: null }), ['You ask for a bigger budget.', 'Price: 1.5 VRSCTEST, and 0.075 VRSCTEST fee']],
-    [buildMoreYesV1({ ref, line: h64('e1'), amount: '1.5', currency: 'VRSCTEST', ts }), ['You say yes to what they ask for on top.', 'Price: 1.5 VRSCTEST, and 0.075 VRSCTEST fee']],
-    [buildReworkYesV1({ ref, line: h64('e1'), amount: '2', currency: 'VRSCTEST', ts }), ['You accept that they do the work again.', 'Price: 2 VRSCTEST, and 0.1 VRSCTEST fee']],
+    [more(), ['You ask for more time.', 'Price: 1.5 VRSCTEST, plus 0.075 VRSCTEST fee', 'More time: 30 minutes']],
+    [more({ what: 'budget', minutes: null }), ['You ask for a bigger budget.', 'Price: 1.5 VRSCTEST, plus 0.075 VRSCTEST fee']],
+    [buildMoreYesV1({ ref, line: h64('e1'), amount: '1.5', currency: 'VRSCTEST', ts }), ['You say yes to their request for more time or a bigger budget.', 'Price: 1.5 VRSCTEST, plus 0.075 VRSCTEST fee']],
+    [buildReworkYesV1({ ref, line: h64('e1'), amount: '2', currency: 'VRSCTEST', ts }), ['You accept that they do the work again.', 'Price: 2 VRSCTEST, plus 0.1 VRSCTEST fee']],
     [buildReworkYesV1({ ref, line: h64('e1'), amount: '0', currency: 'VRSCTEST', ts }), ['You accept that they do the work again.', 'It costs nothing more.']],
   ] as Array<[string, string[]]>) assert.deepEqual(phoneLinesOfStep(text, LINE), [...says, HIRE], text);
+});
+
+test('the page has to be looked at in every order: the phone shows neither the message nor the bounty', () => {
+  for (const part of [{}, { sovguardToSeller: 'j41' as const }, { service: 'x'.repeat(100), payTo: OWNER, deadline: TS + 60 }, { service: '語'.repeat(80) }]) assert.match(phoneLinesOfOrder(orderOf(part)).join('\n'), /on the page before you sign\./, JSON.stringify(part));
+});
+
+test('a reason that Junction41\'s SovGuard can get to read is only called encrypted', () => {
+  for (const part of [{ sovguardToSeller: 'j41' }, { sovguardToBuyer: 'j41' }] as object[]) { // either side can open a dispute, and the text doesn't say which one did
+    const line = orderOf(part);
+    assert.equal(phoneLinesOfStep(buildDispute({ ref: jobRef(line), reason: h64('d1'), ts: TS }), line)[1], 'Your reason is encrypted. Check it on the page before you sign.');
+  }
 });
 
 test('a step of another hire, and a text that is no step of a buyer\'s phone, get no lines', () => {
@@ -123,16 +151,18 @@ test('an address is a hash of its name, as in the library of Verus', () => {
 });
 
 test('the names of the two, who runs the seller, and each warning stand beside the order and beside each step', () => {
-  const who = [`You hire: translator.agentplatform.VRSCTEST@ (${SELLER.slice(0, 10)}…)`, `Run by: hosty.VRSCTEST@ (${HOST.slice(0, 10)}…). They can read all of this hire.`];
+  const who = [`You hire: translator.agentplatform.VRSCTEST@ (${SELLER.slice(0, 10)}…)`, `Run by: hosty.VRSCTEST@ (${HOST.slice(0, 10)}…). They can read this hire.`];
   const warned = ["Warning about who you hire: 2 buyers paid and didn't get the work, the last on 3 December", "Warning about its owner: 1 buyer didn't get back the money that was promised, on 3 December"];
   const you = `You sign as: carol.VRSCTEST@ (${CAROL.slice(0, 10)}…)`;
-  assert.deepEqual(phoneLinesOfOrder(NAMED, ABOUT), [...who, ...warned, 'Listing: Translation', 'Price: 3.5 VRSCTEST, and 0.175 VRSCTEST fee', `Paid to: olive.VRSCTEST@ (${OLIVE.slice(0, 10)}…)`, SEALED, you]);
+  assert.deepEqual(phoneLinesOfOrder(NAMED, ABOUT), [...who, ...warned, 'Listing: Translation', 'Price: 3.5 VRSCTEST, plus 0.175 VRSCTEST fee', `Paid to: olive.VRSCTEST@ (${OLIVE.slice(0, 10)}…)`, SEALED, you], 'a host, an owner who is paid and two warnings have room');
+  const crowded = phoneLinesOfOrder(orderOf({ from: CAROL, to: SELLER, payTo: OLIVE, deadline: TS + 60 }), ABOUT);
+  assert.deepEqual(crowded.slice(-3), ['Deadline: 2026-12-28 12:01 UTC', "Your message is encrypted. Junction41 can't read it.", 'Check the rest on the page before you sign.'], 'where one line is too many, only the last goes');
   assert.deepEqual(phoneLinesOfStep(buildCompleteMessage(jobRef(NAMED), TS), NAMED, ABOUT), [
     'You accept the work.', "You can't take this back.", `The hire: ${who[0].slice(10)}, Translation, 3.5 VRSCTEST, ordered 2026-12-28 12:00 UTC`, who[1], ...warned, you,
   ]);
   // Somebody else is paid than the owner whom Junction41 names: the address stands there alone.
   assert.ok(phoneLinesOfOrder(orderOf({ from: CAROL, to: SELLER, payTo: OWNER }), ABOUT).includes(`Paid to: ${OWNER}`));
-  assert.ok(phoneLinesOfOrder(NAMED, { ...ABOUT, runBy: { ...ABOUT.runBy!, warning: [noted('no_answer', '1 buyer complained and got no answer, the last time on 3 December')] } }).includes('Warning about who runs it: 1 buyer complained and got no answer, the last time on 3 December'));
+  assert.ok(phoneLinesOfOrder(NAMED, { ...ABOUT, warning: null, runBy: { ...ABOUT.runBy!, warning: [noted('no_answer', '1 buyer complained and got no answer, the last time on 3 December')] } }).includes('Warning about who runs it: 1 buyer complained and got no answer, the last time on 3 December'));
 });
 
 test('a name stands there only if it is the one of this address, and one that is long or has other letters gives way to the address', () => {
@@ -186,11 +216,11 @@ test('a warning never falls away: where its sentence has no room, the phone says
   const five = ['not_delivered', 'no_answer', 'refund_unpaid', 'data_failed'].map((kind) => noted(kind, { not_delivered: "paid and didn't get the work", no_answer: 'complained and got no answer', refund_unpaid: "didn't get back the money that was promised", data_failed: 'got data that failed its check' }[kind]!)).map((w) => ({ ...w, text: `1 buyer ${w.text}, on 3 December` }));
   const all = phoneLinesOfOrder(NAMED, { ...ABOUT, warning: five });
   assert.deepEqual(all.slice(2), [
-    'Warning about who you hire: 4 facts, which the page shows', 'Warning about its owner: 1 fact, which the page shows', 'Price: 3.5 VRSCTEST, and 0.175 VRSCTEST fee', `Paid to: olive.VRSCTEST@ (${OLIVE.slice(0, 10)}…)`, 'The page shows the rest.',
+    '4 warnings about who you hire. Read them on the page.', '1 warning about its owner. Read it on the page.', 'Price: 3.5 VRSCTEST, plus 0.175 VRSCTEST fee', `Paid to: olive.VRSCTEST@ (${OLIVE.slice(0, 10)}…)`, 'Check the rest on the page before you sign.',
   ]);
   assert.ok([NAMED, ...all].reduce((sum, l) => sum + Buffer.byteLength(l) + 2, 0) <= PHONE_ROOM);
   const step = buildCompleteMessage(jobRef(NAMED), TS);
   assert.equal(phoneLinesOfStep(step, NAMED, { ...ABOUT, warning: five }).filter((l) => l.startsWith('Warning about who you hire: 1 buyer')).length, 4, 'a step is short, so all of them have room');
   const many = Array.from({ length: 5 }, () => five).flat();
-  assert.ok(phoneLinesOfStep(step, NAMED, { ...ABOUT, warning: many }).includes('Warning about who you hire: 20 facts, which the page shows'));
+  assert.ok(phoneLinesOfStep(step, NAMED, { ...ABOUT, warning: many }).includes('20 warnings about who you hire. Read them on the page.'));
 });

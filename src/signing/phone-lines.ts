@@ -38,10 +38,13 @@ const bytesOf = (texts: readonly string[]): number => texts.reduce((sum, text) =
 const nameOf = (text: string): string => text.replace(UNSEEN, ' ').trim();
 /** `2026-12-28 20:15 UTC` */
 const timeOf = (ts: number): string => `${new Date(ts * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
-const price = (amount: string, fee: string, currency: string): string => `${amount} ${currency}, and ${fee} ${currency} fee`;
+const price = (amount: string, fee: string, currency: string): string => `${amount} ${currency}, plus ${fee} ${currency} fee`;
+/** Said to the buyer, who signs the order. */
 const guard = ({ sovguardToBuyer: you, sovguardToSeller: them }: HireLine): string[] => (
-  you || them ? [`Junction41's SovGuard reads what comes in to ${you && them ? 'both of you' : you ? 'you' : 'them'}.`] : []
+  you || them ? [`Junction41's SovGuard reads what ${you && them ? 'you send each other' : you ? 'they send you' : 'you send them'}.`] : []
 );
+/** Behind what the person wrote: the phone doesn't show it. */
+const CHECK = 'Check it on the page before you sign.';
 
 /** What the lines say of the two. `noted(false)`: only how many warnings there are, where the sentences don't fit. */
 interface Said { seller: string; runBy: string[]; owner: string | null; buyer: string[]; noted(isWhole: boolean): string[] }
@@ -57,11 +60,11 @@ function saidOf(p: HireLine, about: PhoneAbout, network: NameNetwork): Said {
     .map(([whose, warning]) => ({ whose, facts: warning === null ? [] : Array.isArray(warning) ? warning.map((w) => warningSentence(w, network)) : bad('warning') }));
   return {
     seller: named('sellerName', about.sellerName, p.to),
-    runBy: by ? [`Run by: ${named('hostName', by.hostName, by.host)}. They can read all of this hire.`] : [],
+    runBy: by ? [`Run by: ${named('hostName', by.hostName, by.host)}. They can read this hire.`] : [],
     owner: by && by.owner === p.payTo ? named('ownerName', by.ownerName, by.owner) : null,
     buyer: about.buyerName === null ? [] : [`You sign as: ${named('buyerName', about.buyerName, p.from)}`],
     noted: (isWhole) => all.flatMap(({ whose, facts }) => (isWhole ? facts.map((text) => `Warning about ${whose}: ${text}`)
-      : facts.length ? [`Warning about ${whose}: ${facts.length} ${facts.length === 1 ? 'fact' : 'facts'}, which the page shows`] : [])),
+      : facts.length ? [`${facts.length} ${facts.length === 1 ? 'warning' : 'warnings'} about ${whose}. Read ${facts.length === 1 ? 'it' : 'them'} on the page.`] : [])),
   };
 }
 /** The first of these that has room beside what is signed, or else the last, which is the shortest. */
@@ -73,24 +76,26 @@ export function phoneLinesOfOrder(line: string, network: NameNetwork, about: Pho
   const { seller, runBy, owner, buyer, noted } = ofHire(() => saidOf(p, about, network));
   const who = [`You hire: ${seller}`, ...runBy];
   const cost = [`Price: ${price(p.amount, p.fee, p.currency)}`, ...(p.payTo === p.to ? [] : [`Paid to: ${owner ?? p.payTo}`])];
-  const short = (isWhole: boolean): string[] => [...who, ...noted(isWhole), ...cost, ...guard(p), 'The page shows the rest.'];
-  return fitting(line, [
-    ...who, ...noted(true), `Listing: ${nameOf(p.service)}`, ...cost,
-    ...(p.deadline === null ? [] : [`Deadline: ${timeOf(p.deadline)}`]),
-    ...guard(p),
-    p.bountyHash ? 'This awards your bounty to them. Its words go with it, sealed.' : 'What you wrote goes to them sealed. The page shows it.',
-    ...buyer,
-  ], short(true), short(false));
+  const listing = [`Listing: ${nameOf(p.service)}`];
+  const deadline = p.deadline === null ? [] : [`Deadline: ${timeOf(p.deadline)}`];
+  // Where SovGuard reads what the seller gets, it isn't true that Junction41 can't. The line about SovGuard says so.
+  const words = p.bountyHash ? 'This awards your bounty to them. Its words go with it, encrypted.' : `Your message is encrypted.${p.sovguardToSeller ? '' : " Junction41 can't read it."}`;
+  const rest = 'Check the rest on the page before you sign.';
+  return fitting(line,
+    [...who, ...noted(true), ...listing, ...cost, ...deadline, ...guard(p), p.bountyHash ? words : `${words} ${CHECK}`, ...buyer],
+    [...who, ...noted(true), ...listing, ...cost, ...deadline, ...guard(p), words, rest],
+    [...who, ...noted(true), ...cost, ...guard(p), words, rest],
+    ...[true, false].map((isWhole) => [...who, ...noted(isWhole), ...cost, ...guard(p), rest]));
 }
 
 /** The steps that both kinds of hire have, with the number of a sealed one. */
 const PLAIN: ReadonlyArray<[RegExp, string[]]> = [
   [/^J41-COMPLETE\|Job:([0-9a-f]{64})\|Ts:(?:0|[1-9]\d{0,11})\|I confirm the work has been delivered satisfactorily\.$/, ['You accept the work.', "You can't take this back."]],
   [/^J41-DISPUTE-WITHDRAW\|Job:([0-9a-f]{64})\|Ts:(?:0|[1-9]\d{0,11})$/, ['You take your dispute back.', "You can't dispute this hire again."]],
-  [/^J41-REWORK-ACCEPT\|Job:([0-9a-f]{64})\|Ts:(?:0|[1-9]\d{0,11})$/, ['You accept that they do the work again.', 'The page shows what it costs.']],
+  [/^J41-REWORK-ACCEPT\|Job:([0-9a-f]{64})\|Ts:(?:0|[1-9]\d{0,11})$/, ['You accept that they do the work again.', 'Check on the page what it costs.']],
 ];
 
-function stepOf(text: string): { ref: string; says: string[] } {
+function stepOf(text: string, p: HireLine): { ref: string; says: string[] } {
   for (const [form, says] of PLAIN) {
     const ref = form.exec(text)?.[1];
     if (ref) return { ref, says };
@@ -98,26 +103,28 @@ function stepOf(text: string): { ref: string; says: string[] } {
   const kind = text.slice(0, text.indexOf('|'));
   if (kind === 'J41-DISPUTE') {
     const { ref, reason } = parseDispute(text);
-    return { ref, says: ['You open a dispute.', reason ? 'What you wrote goes to them sealed. The page shows it.' : 'You give no reason.'] };
+    // Either side opens one, and the text doesn't say which: so a SovGuard for one of them is enough to say nothing of who can't read it.
+    const unread = p.sovguardToBuyer || p.sovguardToSeller ? '' : " Junction41 can't read it unless one of you shows it.";
+    return { ref, says: ['You open a dispute.', reason ? `Your reason is encrypted.${unread} ${CHECK}` : 'You give no reason.'] };
   }
   if (kind === 'J41-KEYS-LOST') return { ref: parseKeysLost(text).ref, says: ["You say that you can't read or write in this hire any more.", "You can't take this back."] };
   if (kind === 'J41-MORE') {
-    const p = readMoreV1(text);
-    return { ref: p.ref, says: [`You ask for ${p.what === 'time' ? 'more time' : 'a bigger budget'}.`, `Price: ${price(p.amount, p.fee, p.currency)}`, ...(p.minutes === null ? [] : [`More time: ${p.minutes} minutes`])] };
+    const asks = readMoreV1(text);
+    return { ref: asks.ref, says: [`You ask for ${asks.what === 'time' ? 'more time' : 'a bigger budget'}.`, `Price: ${price(asks.amount, asks.fee, asks.currency)}`, ...(asks.minutes === null ? [] : [`More time: ${asks.minutes} minutes`])] };
   }
   if (kind === 'J41-MORE-YES' || kind === 'J41-REWORK-YES') {
     const isMore = kind === 'J41-MORE-YES';
-    const p = (isMore ? readMoreYesV1 : readReworkYesV1)(text);
-    return { ref: p.ref, says: [isMore ? 'You say yes to what they ask for on top.' : 'You accept that they do the work again.', p.amount === '0' ? 'It costs nothing more.' : `Price: ${price(p.amount, hireFee(p.amount), p.currency)}`] };
+    const yes = (isMore ? readMoreYesV1 : readReworkYesV1)(text);
+    return { ref: yes.ref, says: [isMore ? 'You say yes to their request for more time or a bigger budget.' : 'You accept that they do the work again.', yes.amount === '0' ? 'It costs nothing more.' : `Price: ${price(yes.amount, hireFee(yes.amount), yes.currency)}`] };
   }
   throw new HireTextError('HIRE_LINE', 'the step');
 }
 
 /** Beside a later step. `text` is what is signed, `line` the order of its hire. Throws when the step is of another hire. */
 export function phoneLinesOfStep(text: string, line: string, network: NameNetwork, about: PhoneAbout): string[] {
-  const { ref, says } = ofHire(() => stepOf(text));
+  const p = ofHire(() => parseHireLine(line));
+  const { ref, says } = ofHire(() => stepOf(text, p));
   if (ref !== ofHire(() => jobRef(line))) throw new HireTextError('HIRE_LINE', 'job');
-  const p = parseHireLine(line);
   const { seller, runBy, buyer, noted } = ofHire(() => saidOf(p, about, network));
   const lines = (isWhole: boolean): string[] => [...says, `The hire: ${seller}, ${nameOf(p.service)}, ${p.amount} ${p.currency}, ordered ${timeOf(p.ts)}`, ...runBy, ...noted(isWhole), ...buyer];
   return fitting(text, lines(true), lines(false));
