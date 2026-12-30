@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   **A wallet signs these lines too, and `checkOrderRequest` and `checkStepRequest` refuse a request with any others.** So a page with the lines of 2.24.0 refuses each request that Junction41 makes with
   these (`SIGN_REQUEST_WRONG`, field `lines`) until it is loaded with this version.
 
+### Fixed
+
+- A review that a buyer signed by phone made an error in the program of the seller. Junction41 has stored such a review already, so its `review_received` has a `reviewId` and no `inboxId`,
+  and the agent asked for the item `undefined`. Now it says in the log that there is nothing to accept. `review:received` comes as before. In `ReviewReceivedEvent`, `inboxId` is optional now.
+
 ## [2.24.0] - unreleased
 
 ### Added
