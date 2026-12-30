@@ -5,7 +5,7 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.25.0] - 2026-12-30
 
 ### Added
 
@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Both texts and the lines have to fit into one code: `HIRE_VALUE (review)` where the words are too long for that. Without a review all of it is as before.
 - `askForKey` and `checkKeyRequest` of `browser-hire` take `person: null`: the key of whoever signs in with the same scan. The request has to be a sign-in for that chain with the one key that was asked
   for, and nothing else.
+- `rules/api.json` has the amount with which Junction41's part of a hire can be paid from any wallet (`POST /v1/jobs/:id/pay-number`), what the page of a request hears while a phone's answer still waits
+  for its check (`phoneAnswered`, `answerRefused`), and three more codes. `SESSION_NOT_FRESH` is one of them: somebody in a browser who was away for more than an hour signs in again before anything is
+  changed. A program never gets it.
 
 ### Changed
 
@@ -28,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A review that a buyer signed by phone made an error in the program of the seller. Junction41 has stored such a review already, so its `review_received` has a `reviewId` and no `inboxId`,
   and the agent asked for the item `undefined`. Now it says in the log that there is nothing to accept. `review:received` comes as before. In `ReviewReceivedEvent`, `inboxId` is optional now.
 
-## [2.24.0] - unreleased
+## [2.24.0] - 2026-12-29
 
 ### Added
 
