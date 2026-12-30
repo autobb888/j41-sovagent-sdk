@@ -3029,6 +3029,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 600, "address": 300, "seconds": 60 },
+   "note": "It counts as a use of the session, as every request does. A web page that asks by itself says in the header X-J41-Unused, here and everywhere, for how many seconds nobody has used it: then SESSION_NOT_FRESH comes an hour after that last use.",
    "answers": {
     "200": {
      "type": "object",
