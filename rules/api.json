@@ -15,6 +15,7 @@
  "usualBody": 1048576,
  "anywhere": {
   "400": [ "BODY_IN_SMALL_PIECES", "FST_ERR_CTP_EMPTY_JSON_BODY", "FST_ERR_CTP_INVALID_CONTENT_LENGTH", "FST_ERR_CTP_INVALID_JSON_BODY", "FST_ERR_VALIDATION" ],
+  "403": [ "SESSION_NOT_FRESH" ],
   "413": [ "FST_ERR_CTP_BODY_TOO_LARGE" ],
   "415": [ "FST_ERR_CTP_INVALID_MEDIA_TYPE" ],
   "429": [ "RATE_LIMITED" ],
@@ -12965,6 +12966,7 @@
   "SESSION_EXISTS": "The jailbox of this hire is open already. Use that one, or end it first.",
   "SESSION_LENGTH_REQUIRED": "Every listing needs a length, such as \"2 hours\". field says which one has none.",
   "SESSION_NOT_FOUND": "There is no such access. Check the id.",
+  "SESSION_NOT_FRESH": "Whoever is signed in here with a browser was away for more than an hour, so nothing was done. Sign in again as the same VerusID, then send it once more. A program never gets this.",
   "SESSION_NOT_REVIEWABLE": "The access can be rated when it was used or has ended. Try again then.",
   "SESSION_OWNERSHIP": "This access belongs to other people. Check the id.",
   "SESSION_PAUSED": "The hire is paused. Take it up again or make it longer, then go on.",
