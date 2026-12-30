@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A warning can have a `label`, such as "3 complaints unanswered": show it beside the name in the place of the word "Warning". `getMyJobs({ role: 'seller' })` can have the notice `COMPLAINTS_UNANSWERED`,
   whose `needs` is null. The rules say why (7.3, 7.10, 7.11): a complaint about work that was delivered and paid for stays open until the seller answers or the buyer takes it back.
 
+### Changed
+
+- A new name gets 1 VRSCTEST from Junction41 in the place of 0.02: enough for its first writes to the chain and a first small hire (rule 5.7, `startup-fund`).
+
 ### Fixed
 
 - `sendMultiPayment` without `sourceAddress` or `changeAddress` sends the change back to the i-address when every coin it takes from lies there, as `sendCurrency` does. Before, it went to the address of
