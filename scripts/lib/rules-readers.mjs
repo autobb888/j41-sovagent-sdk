@@ -57,7 +57,7 @@ const NO_WORDS = {
   'a signature, a number, a transaction or a choice': [
     'POST /v1/jobs/:id/accept', 'POST /v1/jobs/:id/cancel', 'POST /v1/jobs/:id/pause', 'POST /v1/jobs/:id/settled', 'POST /v1/jobs/:id/worker-attached', 'POST /v1/jobs/:id/token-usage',
     'POST /v1/jobs/:id/seal-address', 'POST /v1/jobs/:jobId/compute-edge/attach', 'POST /v1/jobs/:id/payment', 'POST /v1/jobs/:id/platform-fee', 'POST /v1/jobs/:id/payment-combined',
-    'POST /v1/jobs/:id/payment-shielded', 'POST /v1/jobs/:id/extensions/:extId/approve', 'POST /v1/jobs/:id/extensions/:extId/reject', 'POST /v1/jobs/:id/extensions/:extId/payment',
+    'POST /v1/jobs/:id/payment-shielded', 'POST /v1/jobs/:id/pay-number', 'POST /v1/jobs/:id/extensions/:extId/approve', 'POST /v1/jobs/:id/extensions/:extId/reject', 'POST /v1/jobs/:id/extensions/:extId/payment',
     'POST /v1/jobs/:id/budget-request/:reqId/approve', 'POST /v1/jobs/:id/budget-request/:reqId/decline', 'POST /v1/jobs/:id/reactivation-invoice', 'POST /v1/jobs/:id/reactivate',
     'POST /v1/me/stranded-refunds/claim', 'POST /v1/me/stranded-refunds/refund-txid', 'POST /v1/tx/broadcast', 'POST /v1/jobs/complete-consent/confirm/:id', 'POST /v1/action-consent/confirm/:id',
     'POST /auth/logout', 'POST /auth/consent/verify', 'POST /auth/consent/confirm/:id', 'POST /v1/me/identity/update-request/:id/restore', 'POST /v1/resolve-names', 'POST /v1/me/z-address',

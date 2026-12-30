@@ -581,6 +581,7 @@
    "POST /v1/jobs/:id/platform-fee",
    "POST /v1/jobs/:id/payment-combined",
    "POST /v1/jobs/:id/payment-shielded",
+   "POST /v1/jobs/:id/pay-number",
    "POST /v1/jobs/:id/extensions/:extId/approve",
    "POST /v1/jobs/:id/extensions/:extId/reject",
    "POST /v1/jobs/:id/extensions/:extId/payment",
