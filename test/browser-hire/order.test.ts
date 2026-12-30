@@ -9,6 +9,7 @@ import { deriveFromIvk, listingTermsHash, parseHireLine, PERSON_KEY, personKeyNu
 import { newBounty } from '../../src/hires/bounty';
 import { awardDiffers, bountyHash, bountyWords } from '../../src/signing/bounty-v1';
 import { phoneLinesOfOrder, phoneLinesOfStep } from '../../src/signing/phone-lines';
+import type { StepReview } from '../../src/signing/review-line';
 import { fixedRandom, h64 } from '../sealed-hire/helper';
 import { refused } from './hires';
 import { Market, STRANGER } from './market';
@@ -138,6 +139,23 @@ test('the phone is only asked to sign the text that stands on the page', () => {
   assert.throws(() => checkStepRequest(sign.step, step, other, 'verustest', NOBODY), (e: any) => e.code === 'HIRE_LINE' && e.field === 'job', 'a step of another hire');
 });
 
+test('a review beside the yes to the work is a second text, and both are the ones of the page', () => {
+  const { step, line } = vectors;
+  const { stars, words, noWords, wrong } = vectors.review;
+  const check = (deeplink: string, review?: StepReview) => checkStepRequest(deeplink, step, line, 'verustest', NOBODY, review);
+  const review = { rating: stars, words, isPublic: true };
+  assert.deepEqual(check(vectors.review.good, review), { lines: phoneLinesOfStep(step, line, 'verustest', NOBODY, review) });
+  assert.deepEqual(check(noWords, { rating: stars, words: '', isPublic: true }), { lines: phoneLinesOfStep(step, line, 'verustest', NOBODY, { rating: stars, words: '', isPublic: true }) });
+  const fields: Record<string, string> = { none: 'text', fewerStars: 'text', otherWords: 'text', ofAnother: 'text', turned: 'text', twice: 'text', oneMore: 'text', alone: 'text', linesOfNone: 'lines', linesOfMore: 'lines', secretly: 'lines' };
+  assert.deepEqual(Object.keys(wrong).sort(), Object.keys(fields).sort(), 'every one of them is looked at');
+  for (const [name, field] of Object.entries(fields)) assert.throws(() => check(wrong[name], review), refused('SIGN_REQUEST_WRONG', field), name);
+  // Where the page shows no review, or another one.
+  assert.throws(() => check(vectors.review.good), refused('SIGN_REQUEST_WRONG', 'text'));
+  assert.throws(() => check(vectors.sign.step, review), refused('SIGN_REQUEST_WRONG', 'text'));
+  assert.throws(() => check(vectors.review.good, { rating: stars, words: '', isPublic: true }), refused('SIGN_REQUEST_WRONG', 'text'));
+  assert.throws(() => check(vectors.review.good, { rating: 0, words, isPublic: true }), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'review');
+});
+
 test('the phone shows the names and the warnings that the page shows, and no other', () => {
   const { line, about, lines, step, stepLines, good, stepGood, wrong } = vectors.about;
   assert.deepEqual(checkOrderRequest(good, line, 'verustest', about), { lines });
@@ -164,11 +182,11 @@ test('who may sign the request goes by the month of the text that is signed', ()
   const { sign, line, lines, step, stepLines } = vectors;
   const [first] = PERSON_KEY.verustest;
   const later = (from: number) => ({ ...PERSON_KEY, verustest: [first, { ...first, from, hangsOn: 'iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x' }] });
-  const order = (name: string, from: number) => checkRequest(sign[name], line, lines, { network: 'verustest', person: vectors.person, all: later(from) });
+  const order = (name: string, from: number) => checkRequest(sign[name], [line], lines, { network: 'verustest', person: vectors.person, all: later(from) });
   assert.deepEqual(order('signer', 11), { lines });
   assert.throws(() => order('good', 11), refused('SIGN_REQUEST_WRONG', 'signer'));
   assert.deepEqual(order('good', 12), { lines });
-  assert.throws(() => checkRequest(sign.step, step, stepLines, { network: 'verustest', person: vectors.person, all: later(11) }), refused('SIGN_REQUEST_WRONG', 'signer'));
+  assert.throws(() => checkRequest(sign.step, [step], stepLines, { network: 'verustest', person: vectors.person, all: later(11) }), refused('SIGN_REQUEST_WRONG', 'signer'));
 });
 
 const TITLE = 'Translate a page';

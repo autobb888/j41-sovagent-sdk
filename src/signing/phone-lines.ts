@@ -12,6 +12,7 @@ import { HireTextError, hireFee, ofHire } from './hire-v1.js';
 import { readMoreV1, readMoreYesV1, readReworkYesV1 } from './steps-v1.js';
 import { bad } from '../sealed-hire/format/fields.js';
 import { jobRef, parseDispute, parseHireLine, parseKeysLost, type HireLine } from '../sealed-hire/format/lines.js';
+import { reviewOfStep, type StepReview } from './review-line.js';
 import { isNameOf, nameBeside, type NameNetwork } from './verus-name.js';
 import { warningSentence, type WarningFact } from './warning-words.js';
 
@@ -68,7 +69,7 @@ function saidOf(p: HireLine, about: PhoneAbout, network: NameNetwork): Said {
   };
 }
 /** The first of these that has room beside what is signed, or else the last, which is the shortest. */
-const fitting = (signed: string, ...all: string[][]): string[] => all.find((lines) => bytesOf([signed, ...lines]) <= PHONE_ROOM) ?? all.at(-1)!;
+const fitting = (signed: string | readonly string[], ...all: string[][]): string[] => all.find((lines) => bytesOf([signed, lines].flat()) <= PHONE_ROOM) ?? all.at(-1)!;
 
 /** Beside the order. `line` is what the buyer signs. Both of these throw HireTextError for what isn't such a text, and for something about the two that can't be said. */
 export function phoneLinesOfOrder(line: string, network: NameNetwork, about: PhoneAbout): string[] {
@@ -120,12 +121,19 @@ function stepOf(text: string, p: HireLine): { ref: string; says: string[] } {
   throw new HireTextError('HIRE_LINE', 'the step');
 }
 
-/** Beside a later step. `text` is what is signed, `line` the order of its hire. Throws when the step is of another hire. */
-export function phoneLinesOfStep(text: string, line: string, network: NameNetwork, about: PhoneAbout): string[] {
+/**
+ * Beside a later step. `text` is what is signed, `line` the order of its hire. Throws when the step is of another hire.
+ * `review`: it goes with the yes to the work, as a text of its own (reviewOfStep). HIRE_VALUE (review) where both together are too much for one code.
+ */
+export function phoneLinesOfStep(text: string, line: string, network: NameNetwork, about: PhoneAbout, review?: StepReview): string[] {
   const p = ofHire(() => parseHireLine(line));
   const { ref, says } = ofHire(() => stepOf(text, p));
   if (ref !== ofHire(() => jobRef(line))) throw new HireTextError('HIRE_LINE', 'job');
+  const signed = review === undefined ? [text] : [text, reviewOfStep(text, line, review)];
   const { seller, runBy, buyer, noted } = ofHire(() => saidOf(p, about, network));
-  const lines = (isWhole: boolean): string[] => [...says, `The hire: ${seller}, ${nameOf(p.service)}, ${p.amount} ${p.currency}, ordered ${timeOf(p.ts)}`, ...runBy, ...noted(isWhole), ...buyer];
-  return fitting(text, lines(true), lines(false));
+  const reviewed = review === undefined ? [] : [`Your review: ${review.rating} of 5 stars.${review.isPublic ? ' Everybody can read it.' : ''}`];
+  const lines = (isWhole: boolean): string[] => [...says, ...reviewed, `The hire: ${seller}, ${nameOf(p.service)}, ${p.amount} ${p.currency}, ordered ${timeOf(p.ts)}`, ...runBy, ...noted(isWhole), ...buyer];
+  const made = fitting(signed, lines(true), lines(false));
+  if (review !== undefined && bytesOf([...signed, ...made]) > PHONE_ROOM) throw new HireTextError('HIRE_VALUE', 'review');
+  return made;
 }

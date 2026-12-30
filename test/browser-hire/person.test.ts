@@ -28,7 +28,7 @@ before(async () => { lib = await sharedVerusLib(); });
 test('a request that Junction41 makes is read whole, and only its own form', () => {
   const is = readWalletRequest(vectors.key.good);
   assert.deepEqual(is, {
-    network: 'verustest', signer: 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW', requestId: REQUEST, person: PERSON, toSign: [],
+    network: 'verustest', signer: 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW', requestId: REQUEST, person: PERSON, chain: null, toSign: [],
     keys: [{ address: ADDRESS, number: 11, derivationId: 'i9ABvNLjUMtQEH3cnAXiTq1xXaPkccJEkz', second: 0, requestId: REQUEST, isSpending: false }],
   });
   assert.equal(readWalletRequest(vectors.key.numberOfLater).keys[0].number, 300);
@@ -50,6 +50,7 @@ test('a request that Junction41 makes is read whole, and only its own form', () 
   const key = bytes.subarray(bytes.indexOf(Buffer.from(`07015a07${ADDRESS}`, 'hex')) + 3).subarray(0, 0x5a).toString('hex');
   assert.throws(() => readWalletRequest(changed(`5a${key}`, `5b${key}00`)), Error, 'a part with something behind it');
   assert.equal(readWalletRequest(changed('0201010102', '0201020102')).person, null, 'not who, but on which chain');
+  assert.equal(readWalletRequest(vectors.key.anyPerson).chain, 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq');
   for (const bad of ['', 'verus://2/AAAA', `${vectors.key.good}/`, vectors.key.good.replace('verus:', 'https:'), `${vectors.key.good}?x=1`, `${vectors.key.good}=`, null]) assert.throws(() => readWalletRequest(bad as any), Error, String(bad).slice(0, 30));
 });
 
@@ -64,6 +65,20 @@ test('the page shows only a request for the key that it asked for', () => {
   assert.deepEqual(Object.keys(vectors.key).filter((k) => k !== 'good' && k !== 'numberOfLater').sort(), Object.keys(wrong).sort(), 'every one of them is looked at');
   for (const [name, field] of Object.entries(wrong)) assert.throws(() => checkKeyRequest(vectors.key[name], keep()), refused('KEY_REQUEST_WRONG', field), name);
   assert.throws(() => checkKeyRequest(vectors.sign.good, keep()), refused('KEY_REQUEST_WRONG', 'request'));
+});
+
+test('a sign-in with the key: whoever is on the chain may answer, because nobody is signed in yet, and nothing else is less strict', async () => {
+  const nobody = keep({ person: null });
+  const { anyPerson } = vectors.key;
+  assert.deepEqual(checkKeyRequest(anyPerson, nobody), { requestId: REQUEST });
+  const wrong: Array<[string, Partial<AskedKey>, string]> = [
+    [vectors.key.good, {}, 'person'], [vectors.key.noSignIn, {}, 'person'], [vectors.signIn.otherChain, {}, 'person'], [vectors.signIn.alone, {}, 'request'], [vectors.signIn.twoKeys, {}, 'request'], [vectors.signIn.alsoToSign, {}, 'request'],
+    [anyPerson, { address: '0c'.repeat(43) }, 'address'], [anyPerson, { number: 10 }, 'number'], [anyPerson, { network: 'verus' }, 'network'],
+  ];
+  for (const [link, part, field] of wrong) assert.throws(() => checkKeyRequest(link, { ...nobody, ...part }), refused('KEY_REQUEST_WRONG', field), field);
+  const { body, keep: kept } = await askForKey({ network: 'verustest', person: null, number: 11 });
+  assert.deepEqual([kept.person, body], [null, { encryptToAddressHex: kept.address, number: 11 }]);
+  await assert.rejects(askForKey({ network: 'verustest', person: undefined as any, number: 11 }), (e: any) => e.field === 'person', 'only somebody who says so asks for nobody');
 });
 
 test('the request for a month has to be signed by the identity of that month, not by the one of today', () => {

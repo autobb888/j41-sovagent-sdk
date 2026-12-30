@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A review goes along with the yes to the work of a sealed hire: two texts with one scan, each signed on its own. `reviewOfStep(text, line, review)` makes the second one, byte for byte the line of every
+  review (`buildReviewMessage`), and `phoneLinesOfStep` and `checkStepRequest` take the review (`StepReview`) as their last argument. The phone says its stars, and that everybody can read it (`isPublic`: always but for
+  a hire that was paid in private, whose review has no words).
+  Both texts and the lines have to fit into one code: `HIRE_VALUE (review)` where the words are too long for that. Without a review all of it is as before.
+- `askForKey` and `checkKeyRequest` of `browser-hire` take `person: null`: the key of whoever signs in with the same scan. The request has to be a sign-in for that chain with the one key that was asked
+  for, and nothing else.
+
 ### Changed
 
 - The lines that a phone shows beside the text of a sealed hire (`phoneLinesOfOrder`, `phoneLinesOfStep`) say it in plainer words. Beside an order: "Your message is encrypted. Junction41 can't read it.

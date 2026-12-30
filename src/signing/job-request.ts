@@ -4,6 +4,10 @@
  * test/fixtures/hire-line-vectors.json is made with the function that builds them there.
  */
 
+import type { ReviewParams } from './review-line.js';
+
+export { buildReviewMessage } from './review-line.js';
+
 export type PaymentTerms = 'prepay' | 'postpay' | 'split';
 
 export interface HireDataTerms {
@@ -130,14 +134,6 @@ export function jobRequestDifference(ours: string, theirs: unknown): string | nu
     if (typeof theirs !== 'string' || !theirs.startsWith(ours.slice(0, at))) return field;
   }
   return mine ? 'sentence on paying' : 'kind of text';
-}
-
-/** Without words in `message` the line has none. */
-interface ReviewParams { agentVerusId: string; rating: number; message?: string; timestamp: number }
-
-/** The line that a buyer signs for the review of a job. */
-export function buildReviewMessage(p: ReviewParams & { jobHash: string }): string {
-  return `J41-REVIEW|Agent:${p.agentVerusId}|Job:${p.jobHash}|Rating:${p.rating}|Msg:${p.message || ''}|Ts:${p.timestamp}|I submit this review for a completed job.`;
 }
 
 /** The line that a buyer signs for the review of an API session. */
