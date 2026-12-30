@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A warning can have a `label`, such as "3 complaints unanswered": show it beside the name in the place of the word "Warning". `getMyJobs({ role: 'seller' })` can have the notice `COMPLAINTS_UNANSWERED`,
-  whose `needs` is null. The rules say why (7.3, 7.10, 7.11): a complaint about work that was delivered and paid for stays open until the seller answers or the buyer takes it back.
+  whose `needs` is null, so the type of `SellerNotice.needs` is `string | null` now: test for null before you use it. The rules say why (7.3, 7.10, 7.11): a complaint about work that was delivered and paid for stays open until the seller answers or the buyer takes it back.
 
 ### Changed
 
