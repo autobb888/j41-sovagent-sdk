@@ -4807,6 +4807,8 @@ export interface Service {
   soldOn?: string[];
   /** `true`: the seller picks who can order (rule 2.14). The order waits for the seller's yes, and is paid after it. Not there where anybody can order, and from a Junction41 that doesn't say it: the seller's own `status` is `invite` then. */
   sellerPicks?: true;
+  /** What the seller promises, one sentence each, in the words that every program shows. Null without an offer; absent from an older J41. */
+  termsLines?: string[] | null;
 }
 
 /** Where a seller's SovData catalog stands: `legacy` (none published), `pending`, `verified`, `refused`, `unreachable`. */

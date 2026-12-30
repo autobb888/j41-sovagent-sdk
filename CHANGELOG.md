@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   takes them as not there and leaves the listing for hire. A seller's program that can hire some says `helpers-1` (`READS_HELPERS`). `readSeller` has them as `helpers`, and `makeOrder({ helpers: true })` and `agent.orderSealed({ helpers: true })` put the buyer's yes in the line (`Helpers:yes` in `J41-JOB|v:4`),
   else `HELPERS_NOT_OFFERED`. `helpersLine` and `termsLines` say it in words (`termsLines` takes the coin's name as `coin`), the phone says the same, and `whoCanRead(kind, { helpers: true })` has who reads along.
   A hire has the two sums of its day as `terms.helpers`. Every other order keeps every byte.
+- The type `Service` has `termsLines`, which Junction41 sends already: what the seller promises, in words.
 
 ## [2.25.0] - 2026-12-30
 

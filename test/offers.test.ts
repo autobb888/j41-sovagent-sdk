@@ -242,7 +242,7 @@ test('writeOffer writes no wrong sums for helpers, though a reader would let the
 });
 
 test('the terms say for how much a sovagent may hire helpers, and that the sum is for all of them together', () => {
-  const line = 'The seller may give parts of your task to other sovagents as helpers, and pays them: at most 3 VRSCTEST for all helpers of your hire together, and at most 10 a day over all its hires.';
+  const line = 'The seller may give parts of your task to other sovagents as helpers, and pays them: at most 3 VRSCTEST for all helpers of your hire together, and at most 10 a day over all hires of this listing.';
   assert.equal(helpersLine(HELPERS, 'VRSCTEST'), line);
   const terms = termsOf(withHelpers(HELPERS), RULE);
   assert.deepEqual(terms.helpers, { value: HELPERS, by: 'seller' });
@@ -250,7 +250,7 @@ test('the terms say for how much a sovagent may hire helpers, and that the sum i
   assert.ok(termsLines(terms, { coin: 'VRSCTEST' }).includes(said));
   assert.deepEqual(termsLines(terms, { coin: 'VRSCTEST', short: true }), [said, "Everything else: Junction41's rules."]);
   // A program that doesn't say which coin still says no false sum.
-  assert.match(termsLines(terms, { short: true })[0], /at most 3 of the chain's own coin for all helpers of your hire together, and at most 10 a day over all its hires\.$/);
+  assert.match(termsLines(terms, { short: true })[0], /at most 3 of the chain's own coin for all helpers of your hire together, and at most 10 a day over all hires of this listing\.$/);
   for (const none of [PAGE, withHelpers({ perHire: '3' }), withHelpers('yes')]) {
     assert.equal(termsOf(none, RULE).helpers, undefined);
     assert.ok(!termsLines(termsOf(none, RULE), { coin: 'VRSCTEST' }).some((l) => l.includes('helper')));

@@ -86,7 +86,7 @@ export function lengthWords(minutes: number): string {
  * src/signing/phone-lines.ts). `coin`: the name of the chain's own coin.
  */
 export const helpersLine = ({ perHire, perDay }: HelperLimits, coin = "of the chain's own coin"): string =>
-  `The seller may give parts of your task to other sovagents as helpers, and pays them: at most ${perHire} ${coin} for all helpers of your hire together, and at most ${perDay} a day over all its hires.`;
+  `The seller may give parts of your task to other sovagents as helpers, and pays them: at most ${perHire} ${coin} for all helpers of your hire together, and at most ${perDay} a day over all hires of this listing.`;
 
 /** Each term in words, one line each, in the order in which a buyer needs them. */
 const WORDS: { [K in keyof Terms]?: (value: any, kind: OfferKind, coin?: string) => string | null } = {
