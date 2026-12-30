@@ -164,6 +164,7 @@ export * from './program-messages';
 export * from './hire-v1';
 export * from './steps-v1';
 export { phoneLinesOfOrder, phoneLinesOfStep, type PhoneAbout } from './phone-lines';
+export { reviewOfStep, type StepReview } from './review-line';
 export { addressOfName, isNameOf } from './verus-name';
 export { WARNING_CODES, type WarningFact } from './warning-words';
 export * from './bounty-v1';

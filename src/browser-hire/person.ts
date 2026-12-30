@@ -1,6 +1,6 @@
 /**
- * The key of the person who is signed in, from their wallet to this browser: what is asked for, whether the request on the page asks for just
- * that, and the answer. All of it runs in the page's worker, which gives the key to nobody. What it keeps is a key that can derive and that no
+ * The key of the person who is signed in, or who signs in with the same scan, from their wallet to this browser: what is asked for, whether the
+ * request on the page asks for just that, and the answer. All of it runs in the page's worker, which gives the key to nobody. What it keeps is a key that can derive and that no
  * script can read out.
  */
 import { sharedVerusLib } from '../crypto/seal-v2/verus-lib.js';
@@ -13,7 +13,7 @@ import { SealedHireError } from '../sealed-hire/format/errors.js';
 import { equalBytes, fromHex, toHex } from '../sovdata/bytes.js';
 import { openWalletAnswer } from '../sovdata/wallet-answer.js';
 import { decodeBase58check } from '../crypto/base58check.js';
-import type { NetworkName } from '../identity/signature-check.js';
+import { CHAIN_ID, type NetworkName } from '../identity/signature-check.js';
 import { BuyerHireError } from './errors.js';
 import { readWalletRequest } from './wallet-request.js';
 
@@ -25,18 +25,19 @@ const MARK_BYTES = 8;
 /** What the worker keeps until the answer is open. `ivk` opens it: it goes nowhere else, and is deleted after that. */
 export interface AskedKey {
   network: NetworkName;
-  person: string;
+  /** Null: whoever signs in with it. The caller learns who that is from the sign-in, and keeps the key as theirs. */
+  person: string | null;
   number: number;
   address: string;
   ivk: string;
 }
 
 /** A new one-time key, and what goes to Junction41 for it. `number` is personKeyNumber of the time of the hire. */
-export async function askForKey(p: { network: NetworkName; person: string; number: number; random?: RandomBytes }): Promise<{ body: { encryptToAddressHex: string; number: number }; keep: AskedKey }> {
+export async function askForKey(p: { network: NetworkName; person: string | null; number: number; random?: RandomBytes }): Promise<{ body: { encryptToAddressHex: string; number: number }; keep: AskedKey }> {
   const { network, number } = p;
   personKeyPlace(network, number);
   if (number > NUMBER_MAX) throw new SealedHireError('HIRE_VALUE', 'number');
-  const person = address('person', p.person);
+  const person = p.person === null ? null : address('person', p.person);
   const none = new Uint8Array(20);
   const seed = fresh(p.random, 32);
   const { address: to, ivk } = (await sharedVerusLib()).zGetEncryptionAddress(seed, none, none, 0);
@@ -54,7 +55,7 @@ export function checkKeyRequest(deeplink: string, keep: AskedKey, all: typeof PE
   const { hangsOn, derivationId } = personKeyPlace(keep.network, keep.number, all);
   if (is.network !== keep.network) throw wrong('network');
   if (is.signer !== hangsOn) throw wrong('signer');
-  if (is.person !== keep.person) throw wrong('person');
+  if (is.person !== keep.person || (keep.person === null && is.chain !== CHAIN_ID[keep.network])) throw wrong('person');
   const [key, other] = is.keys;
   if (!key || other || is.toSign.length) throw wrong('request');
   if (key.isSpending) throw wrong('spending key');

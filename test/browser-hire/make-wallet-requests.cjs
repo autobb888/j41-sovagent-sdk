@@ -3,7 +3,7 @@
 // the reader of src/browser-hire is held to that and not to itself. The signatures in them are 65 bytes of nothing: the wallet checks them.
 const path = require('node:path');
 const P = require(path.resolve(process.argv[2]));
-const { addressOfName, buildCompleteMessage, buildHireLine, jobRef, phoneLinesOfOrder, phoneLinesOfStep } = require('../../dist/index.js');
+const { addressOfName, buildCompleteMessage, buildHireLine, jobRef, phoneLinesOfOrder, phoneLinesOfStep, reviewOfStep } = require('../../dist/index.js');
 
 const SIGNER = { verustest: 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW', verus: 'iF5msyTRyby76q3cAjnYELD3n3FzXFRdCR' };
 const CHAIN = { verustest: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', verus: 'i5w5MuNik5NtLcYmNzcvaoixooEebB6MGV' };
@@ -52,6 +52,12 @@ const LINES = phoneLinesOfOrder(LINE, 'verustest', NOBODY);
 const CHEAPER = LINES.map((l) => l.replace('3.5', '0.35'));
 const STEP = buildCompleteMessage(jobRef(LINE), 1798459800);
 const STEP_LINES = phoneLinesOfStep(STEP, LINE, 'verustest', NOBODY);
+/** The yes to the work with a review beside it. */
+const REVIEW = { rating: 4, words: "Good work, and quick.\nI'd hire them again.", isPublic: true };
+const reviewText = (part = {}, step = STEP, line = LINE) => reviewOfStep(step, line, { ...REVIEW, ...part });
+const reviewLines = (part = {}) => phoneLinesOfStep(STEP, LINE, 'verustest', NOBODY, { ...REVIEW, ...part });
+const OTHER_LINE = orderOf({ hireNonce: hash('5b') });
+const reviewed = (texts, lines = reviewLines()) => request([signIn(PERSON), sign(texts, lines)]);
 /** The same with names, somebody who runs the seller, and warnings. */
 const [SELLER, BUYER, HOST, OWNER] = ['translator.agentplatform@', 'carol@', 'hosty@', 'olive@'].map((name) => addressOfName(name, 'verustest'));
 const NOTED = [{ kind: 'not_delivered', times: 2, last: '2026-12-03', text: "2 buyers paid and didn't get the work, the last on 3 December" }];
@@ -68,6 +74,14 @@ const put = (from, to) => NAMED_LINES.map((l) => l.replace(from, to));
 const keyRequest = (o = {}) => request([signIn(o.person ?? PERSON), key(o.network ?? 'verustest', o)], o);
 process.stdout.write(`${JSON.stringify({
   madeBy: 'Made by make-wallet-requests.cjs with verus-typescript-primitives d5e3068.',
+  review: {
+    stars: REVIEW.rating, words: REVIEW.words, good: reviewed([STEP, reviewText()]), noWords: reviewed([STEP, reviewText({ words: '' })], reviewLines({ words: '' })),
+    wrong: {
+      none: reviewed([STEP]), fewerStars: reviewed([STEP, reviewText({ rating: 1 })]), otherWords: reviewed([STEP, reviewText({ words: `${REVIEW.words} ` })]), ofAnother: reviewed([STEP, reviewText({}, buildCompleteMessage(jobRef(OTHER_LINE), 1798459800), OTHER_LINE)]),
+      turned: reviewed([reviewText(), STEP]), twice: reviewed([STEP, reviewText(), reviewText()]), oneMore: reviewed([STEP, reviewText(), 'and this']), alone: reviewed([reviewText()]),
+      linesOfNone: reviewed([STEP, reviewText()], STEP_LINES), linesOfMore: reviewed([STEP, reviewText()], reviewLines({ rating: 5 })), secretly: reviewed([STEP, reviewText()], reviewLines({ words: '', isPublic: false })),
+    },
+  },
   person: PERSON, request: REQUEST, address: ADDRESS, number: 11, line: LINE, lines: LINES, step: STEP, stepLines: STEP_LINES,
   about: {
     line: NAMED, about: ABOUT, lines: NAMED_LINES, step: NAMED_STEP, stepLines: NAMED_STEP_LINES, good: named(NAMED_LINES), stepGood: request([signIn(BUYER), sign([NAMED_STEP], NAMED_STEP_LINES)]),
@@ -85,6 +99,10 @@ process.stdout.write(`${JSON.stringify({
     derivationID: keyRequest({ derivation: SIGNER.verustest }), noDerivationID: keyRequest({ derivation: null }), second: keyRequest({ second: 1 }), spendingKey: keyRequest({ flags: 8 }),
     person: keyRequest({ person: OTHER }), anyPerson: request([signIn(CHAIN.verustest, 2), key('verustest')]), innerRequest: keyRequest({ inner: OTHER }),
     noSignIn: request([key('verustest')]), twoKeys: request([signIn(PERSON), key('verustest'), key('verustest', { number: 10 })]), alsoToSign: request([signIn(PERSON), key('verustest'), sign([LINE], [])]),
+  },
+  signIn: {
+    otherChain: request([signIn(CHAIN.verus, 2), key('verustest')]), alone: request([signIn(CHAIN.verustest, 2)]), twoKeys: request([signIn(CHAIN.verustest, 2), key('verustest'), key('verustest', { number: 10 })]),
+    alsoToSign: request([signIn(CHAIN.verustest, 2), key('verustest'), sign([LINE], [])]),
   },
   sign: {
     good: request([signIn(PERSON), sign([LINE], LINES)]), noAnswerTo: request([signIn(PERSON), sign([LINE], LINES)], { uri: false }), mainnet: request([signIn(PERSON), sign([LINE], LINES)], { network: 'verus' }),

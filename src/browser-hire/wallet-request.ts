@@ -34,6 +34,8 @@ export interface WalletRequest {
   requestId: string;
   /** The one VerusID that may answer. */
   person: string | null;
+  /** Where nobody is named: every VerusID of this chain may. */
+  chain: string | null;
   keys: KeyWanted[];
   toSign: Array<{ texts: string[]; lines: string[] }>;
 }
@@ -61,13 +63,13 @@ function signerOf(r: ByteReader): string {
   return signer;
 }
 
-function signInOf(r: ByteReader): string | null {
+function signInOf(r: ByteReader): Pick<WalletRequest, 'person' | 'chain'> {
   const HAS_CONSTRAINTS = 2;
-  const THIS_ID = 1;
+  const [THIS_ID, THIS_CHAIN] = [1, 2];
   if (r.compactSize() !== HAS_CONSTRAINTS || r.compactSize() !== 1) refuse('the form of the sign-in');
   const kind = r.compactSize();
   const id = idOf(r);
-  return kind === THIS_ID ? id : null;
+  return { person: kind === THIS_ID ? id : null, chain: kind === THIS_CHAIN ? id : null };
 }
 
 function keyOf(r: ByteReader): KeyWanted {
@@ -103,13 +105,13 @@ export function readWalletRequest(deeplink: string): WalletRequest {
   const requestId = idOf(r);
   if (flags & HAS_TIME) r.compactSize();
   if (flags & HAS_SALT) r.slice();
-  const is: WalletRequest = { network: flags & IS_TESTNET ? 'verustest' : 'verus', signer, requestId, person: null, keys: [], toSign: [] };
+  const is: WalletRequest = { network: flags & IS_TESTNET ? 'verustest' : 'verus', signer, requestId, person: null, chain: null, keys: [], toSign: [] };
   let signIns = 0;
   times(flags & HAS_DETAILS ? r.compactSize() : 1, () => {
     const kind = r.compactSize();
     if (r.varint() !== 1) refuse('the version of a part');
     const part = new ByteReader(r.slice());
-    if (kind === SIGN_IN) { is.person = signInOf(part); signIns += 1; }
+    if (kind === SIGN_IN) { Object.assign(is, signInOf(part)); signIns += 1; }
     else if (kind === KEY) is.keys.push(keyOf(part));
     else if (kind === TO_SIGN) is.toSign.push(toSignOf(part));
     else refuse('a part that nobody asked for');

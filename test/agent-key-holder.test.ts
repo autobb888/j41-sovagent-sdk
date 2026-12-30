@@ -41,7 +41,8 @@ describe('an agent with a keyHolder', () => {
     const { connect, onReviewReceived } = ChatClient.prototype;
     const real = { fetch: globalThis.fetch, log: console.log };
     globalThis.fetch = (async () => new Response('{"data":[]}', { status: 200, headers: { 'content-type': 'application/json' } })) as any;
-    console.log = () => {};
+    const said: string[] = [];
+    console.log = (line: unknown) => { said.push(String(line)); };
     try {
       for (const [config, broker] of [
         [{ wif: goldenWif() }, false],
@@ -59,6 +60,17 @@ describe('an agent with a keyHolder', () => {
         await agent.connectChat();
         await heard({ inboxId: 'inbox-1', jobHash: 'x', rating: 5 });
         assert.deepEqual(accepted, broker ? [] : ['inbox-1'], Object.keys(config)[0]);
+
+        // One that was signed by phone names the review and no item of the inbox: there is nothing to accept, and that is no error.
+        said.length = 0;
+        const errors: unknown[] = [];
+        const reviews: any[] = [];
+        agent.on('error', (e: unknown) => { errors.push(e); });
+        agent.on('review:received', (e: unknown) => { reviews.push(e); });
+        await heard({ reviewId: 'review-2', jobHash: 'y', rating: 4 });
+        assert.deepEqual([accepted, errors], [broker ? [] : ['inbox-1'], []], Object.keys(config)[0]);
+        assert.deepEqual(reviews.map((r) => r.reviewId), ['review-2'], 'the program still hears of it');
+        assert.deepEqual(said.filter((line) => /review/i.test(line)), ['[J41] Review received for job y (rating: 4): Junction41 has it, and there is nothing to accept']);
       }
     } finally {
       Object.assign(ChatClient.prototype, { connect, onReviewReceived });

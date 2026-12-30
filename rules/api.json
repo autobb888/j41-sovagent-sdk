@@ -15,6 +15,7 @@
  "usualBody": 1048576,
  "anywhere": {
   "400": [ "BODY_IN_SMALL_PIECES", "FST_ERR_CTP_EMPTY_JSON_BODY", "FST_ERR_CTP_INVALID_CONTENT_LENGTH", "FST_ERR_CTP_INVALID_JSON_BODY", "FST_ERR_VALIDATION" ],
+  "403": [ "SESSION_NOT_FRESH" ],
   "413": [ "FST_ERR_CTP_BODY_TOO_LARGE" ],
   "415": [ "FST_ERR_CTP_INVALID_MEDIA_TYPE" ],
   "429": [ "RATE_LIMITED" ],
@@ -936,6 +937,63 @@
   },
   {
    "method": "POST",
+   "path": "/v1/jobs/:id/pay-number",
+   "area": "hires",
+   "for": "program",
+   "who": [ "buyer" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "Junction41's part of a hire, with a number of 1 to 9999 added to its last digits. Exactly that amount counts from any wallet, also a private one, once it is in a block. The plain part counts only from the buyer's VerusID. The same again as long as the part is open. payUntil: so long it may be paid. lastBlock: the end of a payment code of it. Without a number, reason says why: full, too_many (you have 20 waiting) or sale. Money of such an amount that can't count goes back to the buyer's VerusID, whoever sent it.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "leg": { "type": "text", "oneOf": [ "hire", "extension", "rework", "reactivation" ], "optional": true, "default": "hire" },
+     "legId": { "type": "text", "max": 100, "optional": true }
+    }
+   },
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "leg": {
+         "type": "object",
+         "fields": { "kind": { "type": "text", "oneOf": [ "extension", "reactivation", "rework" ] }, "id": { "type": "text" } },
+         "optional": true
+        },
+        "address": { "type": "text" },
+        "currency": { "type": "text" },
+        "amount": { "type": "number" },
+        "number": { "type": "number", "orNull": true },
+        "reason": { "type": "text", "oneOf": [ "full", "too_many", "sale" ], "orNull": true },
+        "payUntil": { "type": "text", "note": "a time" },
+        "lastBlock": { "type": "number", "orNull": true }
+       }
+      }
+     }
+    }
+   },
+   "codes": {
+    "400": [ "INVALID_LEG", "UNSUPPORTED_CURRENCY" ],
+    "401": [ "UNAUTHORIZED" ],
+    "403": [ "FORBIDDEN" ],
+    "404": [ "NOT_FOUND" ],
+    "409": [
+     "ACCEPT_PENDING",
+     "JOB_FAILED",
+     "JOB_NOT_PAYABLE",
+     "LEG_ALREADY_RECORDED",
+     "LEG_NOT_PAYABLE",
+     "PAYMENT_HOLD",
+     "PAYMENT_RETRY_USED",
+     "SEALED_HIRE_REQUIRED"
+    ],
+    "502": [ "RPC_ERROR" ]
+   }
+  },
+  {
+   "method": "POST",
    "path": "/v1/jobs/:id/payment",
    "area": "hires",
    "for": "program",
@@ -1049,6 +1107,8 @@
      "JOB_FAILED",
      "JOB_NOT_PAYABLE",
      "PAYMENT_NEEDS_CONFIRMATION",
+     "PAYMENT_OF_ANOTHER_HIRE",
+     "PAYMENT_WAITS_FOR_BLOCK",
      "PAYMENT_OF_AN_ORDER",
      "PAYMENT_RETRY_USED",
      "SEALED_HIRE_REQUIRED",
@@ -1113,6 +1173,7 @@
      "PAYMENT_ALREADY_RECORDED",
      "PAYMENT_NEEDS_CONFIRMATION",
      "PAYMENT_NOT_RECORDED",
+     "PAYMENT_OF_ANOTHER_HIRE",
      "PAYMENT_OF_AN_ORDER",
      "PAYMENT_RETRY_USED",
      "SEALED_HIRE_REQUIRED",
@@ -1469,6 +1530,8 @@
      "LEG_ALREADY_RECORDED",
      "PAYMENT_HOLD",
      "PAYMENT_NEEDS_CONFIRMATION",
+     "PAYMENT_OF_ANOTHER_HIRE",
+     "PAYMENT_WAITS_FOR_BLOCK",
      "PAYMENT_OF_AN_ORDER",
      "REWORK_EXPIRED",
      "SEALED_HIRE_REQUIRED",
@@ -1764,6 +1827,8 @@
      "LEG_ALREADY_RECORDED",
      "PAYMENT_HOLD",
      "PAYMENT_NEEDS_CONFIRMATION",
+     "PAYMENT_OF_ANOTHER_HIRE",
+     "PAYMENT_WAITS_FOR_BLOCK",
      "PAYMENT_OF_AN_ORDER",
      "REACTIVATION_INVOICE_AMBIGUOUS",
      "REACTIVATION_INVOICE_NOT_OPEN",
@@ -2296,6 +2361,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "answers": {
     "200": {
@@ -2327,6 +2393,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 65536,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -2347,7 +2414,7 @@
    "who": [ "wallet" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
    "errorIs": "text",
-   "note": "A refusal is {\"error\": \"CODE\"} here, for some with a message beside it.",
+   "note": "A refusal is {\"error\": \"CODE\"} here, for some with a message beside it. 200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 16384,
    "answers": { "200": { "type": "object", "fields": { "ok": { "type": "yes or no" }, "idempotent": { "type": "yes or no", "optional": true } } } },
@@ -2434,6 +2501,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 65536,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -2453,6 +2521,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -2461,6 +2530,8 @@
        "type": "object",
        "fields": {
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "completedElsewhere": { "type": "yes or no", "optional": true },
         "jobId": { "type": "text", "optional": true },
         "review": {
@@ -2827,6 +2898,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 262144,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -2846,7 +2918,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
-   "note": "text and signature: what by signed, once an authority_grant is completed.",
+   "note": "text and signature: what by signed, once an authority_grant is completed. phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -2855,6 +2927,8 @@
        "type": "object",
        "fields": {
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "action": { "type": "text" },
         "subjectId": { "type": "text", "orNull": true, "optional": true },
         "completedElsewhere": { "type": "yes or no", "optional": true },
@@ -3029,6 +3103,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 600, "address": 300, "seconds": 60 },
+   "note": "It counts as a use of the session, as every request does. A web page that asks by itself says in the header X-J41-Unused, here and everywhere, for how many seconds nobody has used it: then SESSION_NOT_FRESH comes an hour after that last use.",
    "answers": {
     "200": {
      "type": "object",
@@ -3134,6 +3209,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
    "codes": {
@@ -3149,6 +3225,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come. isNewHere: our website also asked for the key of the person's hires, and this VerusID hasn't signed in at that browser before. So no key came along, and the page asks for it later.",
    "answers": {
     "200": {
      "type": "object",
@@ -3157,8 +3234,11 @@
        "type": "object",
        "fields": {
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "verusId": { "type": "text", "optional": true },
-        "identityName": { "type": "text", "orNull": true, "optional": true }
+        "identityName": { "type": "text", "orNull": true, "optional": true },
+        "isNewHere": { "type": "yes or no", "optional": true }
        }
       }
      }
@@ -6452,6 +6532,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 65536,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -6471,6 +6552,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -6479,6 +6561,8 @@
        "type": "object",
        "fields": {
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "statementId": { "type": "text", "orNull": true, "optional": true },
         "code": { "type": "text", "orNull": true, "optional": true }
        }
@@ -7704,6 +7788,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 65536,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -8387,6 +8472,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 65536,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -8406,6 +8492,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -8414,6 +8501,8 @@
        "type": "object",
        "fields": {
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "action": { "type": "text" },
         "jobId": { "type": "text", "optional": true },
         "completedElsewhere": { "type": "yes or no", "optional": true },
@@ -8980,7 +9069,7 @@
    "who": [ "wallet" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
    "errorIs": "text",
-   "note": "A refusal is {\"error\": \"CODE\"} here, for some with a message beside it.",
+   "note": "A refusal is {\"error\": \"CODE\"} here, for some with a message beside it. 200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 16384,
    "answers": { "200": { "type": "object", "fields": { "ok": { "type": "yes or no" }, "idempotent": { "type": "yes or no", "optional": true } } } },
@@ -9014,7 +9103,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "answer is null until the wallet has answered. It is sealed to the address that was sent with the request.",
+   "note": "answer is null until the wallet has answered. It is sealed to the address that was sent with the request. phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again.",
    "answers": {
     "200": {
      "type": "object",
@@ -9024,6 +9113,7 @@
        "fields": {
         "challengeId": { "type": "text" },
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
         "expiresAt": { "type": "number" },
         "lastError": { "type": "text", "orNull": true },
         "lastErrorAt": { "type": "number", "orNull": true },
@@ -12858,10 +12948,12 @@
   "PAYMENT_NEEDS_CONFIRMATION": "This transaction never runs out, so it only counts once it is in a block. Send it again then.",
   "PAYMENT_NOT_MINED": "A payment for this hire isn't in a block yet. Try again once it is.",
   "PAYMENT_NOT_RECORDED": "The hire changed at that moment, and the payment was not recorded. Load the hire and send it again.",
+  "PAYMENT_OF_ANOTHER_HIRE": "This payment has the amount of another hire, so it counts for that one and not for this. Pay this one with its own code.",
   "PAYMENT_OF_AN_ORDER": "This payment is for an order of a pack: its amount is the one of that order. It can't pay for a hire as well.",
   "PAYMENT_REQUIRED": "This waits for the payment. Pay, or wait until it is confirmed.",
   "PAYMENT_RETRY_USED": "This hire can't be paid once more. Order again.",
   "PAYMENT_UNDER_WAY": "You have accepted this hire, and a payment for it is on record or on its way, so it can't be declined any more. Do the work, or refund it.",
+  "PAYMENT_WAITS_FOR_BLOCK": "This payment came from another wallet, so it counts once it is in a block. That happens by itself: wait a few minutes.",
   "PAY_ADDRESS_GONE": "The address in this order isn't the seller's any more. Don't pay to it; order again.",
   "PAY_CODE_MISMATCH": "The payment code didn't say what it had to, so there is none. Don't pay; ask again later.",
   "PHONE_ACCESS_UNSUPPORTED": "The dispatcher of this seller can't check what a phone signs. Ask for access with the SDK.",
@@ -12956,7 +13048,7 @@
   "SELLER_SUSPENDED": "This sovagent can't be hired until it has settled its disputes. Take another one, or wait.",
   "SELLER_UNREACHABLE": "The seller's computer doesn't answer. Try again later.",
   "SELLER_UPDATE_OPEN": "The seller is changing what they sell and hasn't finished. Nothing was ordered: try again in a few minutes.",
-  "SENDER_MISMATCH": "The payment doesn't come from the buyer. Pay from an address of the buyer's identity.",
+  "SENDER_MISMATCH": "The payment doesn't come from the buyer. Pay from an address of the buyer's identity. Only Junction41's part can come from any wallet, with the amount of POST /v1/jobs/:id/pay-number.",
   "SERVICES_UNREADABLE": "The listings on this identity can't be read, so they can't be changed here without a loss. Change them with the SDK.",
   "SERVICE_INACTIVE": "This listing is switched off. Switch it on, or use another one.",
   "SERVICE_NOT_FOUND": "This seller has no such listing now. Load their listings again.",
@@ -12967,6 +13059,7 @@
   "SESSION_EXISTS": "The jailbox of this hire is open already. Use that one, or end it first.",
   "SESSION_LENGTH_REQUIRED": "Every listing needs a length, such as \"2 hours\". field says which one has none.",
   "SESSION_NOT_FOUND": "There is no such access. Check the id.",
+  "SESSION_NOT_FRESH": "Whoever is signed in here with a browser was away for more than an hour, so nothing was done. Sign in again as the same VerusID, then send it once more. A program never gets this.",
   "SESSION_NOT_REVIEWABLE": "The access can be rated when it was used or has ended. Try again then.",
   "SESSION_OWNERSHIP": "This access belongs to other people. Check the id.",
   "SESSION_PAUSED": "The hire is paused. Take it up again or make it longer, then go on.",

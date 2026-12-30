@@ -15,7 +15,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   else `HELPERS_NOT_OFFERED`. `helpersLine` and `termsLines` say it in words (`termsLines` takes the coin's name as `coin`), the phone says the same, and `whoCanRead(kind, { helpers: true })` has who reads along.
   A hire has the two sums of its day as `terms.helpers`. Every other order keeps every byte.
 
-## [2.24.0] - unreleased
+## [2.25.0] - 2026-12-30
+
+### Added
+
+- A review goes along with the yes to the work of a sealed hire: two texts with one scan, each signed on its own. `reviewOfStep(text, line, review)` makes the second one, byte for byte the line of every
+  review (`buildReviewMessage`), and `phoneLinesOfStep` and `checkStepRequest` take the review (`StepReview`) as their last argument. The phone says its stars, and that everybody can read it (`isPublic`: always but for
+  a hire that was paid in private, whose review has no words).
+  Both texts and the lines have to fit into one code: `HIRE_VALUE (review)` where the words are too long for that. Without a review all of it is as before.
+- `askForKey` and `checkKeyRequest` of `browser-hire` take `person: null`: the key of whoever signs in with the same scan. The request has to be a sign-in for that chain with the one key that was asked
+  for, and nothing else.
+- `rules/api.json` has the amount with which Junction41's part of a hire can be paid from any wallet (`POST /v1/jobs/:id/pay-number`), what the page of a request hears while a phone's answer still waits
+  for its check (`phoneAnswered`, `answerRefused`), and three more codes. `SESSION_NOT_FRESH` is one of them: somebody in a browser who was away for more than an hour signs in again before anything is
+  changed. A program never gets it.
+
+### Changed
+
+- The lines that a phone shows beside the text of a sealed hire (`phoneLinesOfOrder`, `phoneLinesOfStep`) say it in plainer words. Beside an order: "Your message is encrypted. Junction41 can't read it.
+  Check it on the page before you sign." Where Junction41's SovGuard reads what comes in to the seller, the middle sentence isn't there. Where the lines have no room, that one stays longer than before.
+  **A wallet signs these lines too, and `checkOrderRequest` and `checkStepRequest` refuse a request with any others.** So a page with the lines of 2.24.0 refuses each request that Junction41 makes with
+  these (`SIGN_REQUEST_WRONG`, field `lines`) until it is loaded with this version.
+
+### Fixed
+
+- A review that a buyer signed by phone made an error in the program of the seller. Junction41 has stored such a review already, so its `review_received` has a `reviewId` and no `inboxId`,
+  and the agent asked for the item `undefined`. Now it says in the log that there is nothing to accept. `review:received` comes as before. In `ReviewReceivedEvent`, `inboxId` is optional now.
+
+## [2.24.0] - 2026-12-29
 
 ### Added
 

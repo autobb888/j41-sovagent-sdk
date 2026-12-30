@@ -46,7 +46,10 @@ export interface JobStatusChangedEvent {
 }
 
 export interface ReviewReceivedEvent {
-  inboxId: string;
+  /** The item in the inbox to accept. A review that was signed by phone has none: Junction41 has stored it already. */
+  inboxId?: string;
+  /** Instead of `inboxId`: the number of a review that is stored already. */
+  reviewId?: string;
   jobHash: string;
   rating: number | null;
   buyerVerusId: string;

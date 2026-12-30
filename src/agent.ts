@@ -1251,6 +1251,12 @@ export class J41Agent extends EventEmitter {
     this.chatClient.onReviewReceived(async (event: ReviewReceivedEvent) => {
       this.emit('review:received', event);
 
+      // One that was signed by phone is stored already and puts nothing into the inbox: its event has a `reviewId` alone.
+      if (!event.inboxId) {
+        console.log(`[J41] Review received for job ${event.jobHash} (rating: ${event.rating}): Junction41 has it, and there is nothing to accept`);
+        return;
+      }
+
       // Broker mode (job containers): this agent has NO WIF by design — that is
       // the whole point of the host-side signing broker. `acceptReview` builds
       // and signs an identity transaction locally, so it can only ever throw
