@@ -15,6 +15,7 @@
  "usualBody": 1048576,
  "anywhere": {
   "400": [ "BODY_IN_SMALL_PIECES", "FST_ERR_CTP_EMPTY_JSON_BODY", "FST_ERR_CTP_INVALID_CONTENT_LENGTH", "FST_ERR_CTP_INVALID_JSON_BODY", "FST_ERR_VALIDATION" ],
+  "403": [ "SESSION_NOT_FRESH" ],
   "413": [ "FST_ERR_CTP_BODY_TOO_LARGE" ],
   "415": [ "FST_ERR_CTP_INVALID_MEDIA_TYPE" ],
   "429": [ "RATE_LIMITED" ],
@@ -3101,6 +3102,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 600, "address": 300, "seconds": 60 },
+   "note": "It counts as a use of the session, as every request does. A web page that asks by itself says in the header X-J41-Unused, here and everywhere, for how many seconds nobody has used it: then SESSION_NOT_FRESH comes an hour after that last use.",
    "answers": {
     "200": {
      "type": "object",
@@ -3222,7 +3224,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come. isNewHere: our website also asked for the key of the person's hires, and this VerusID hasn't signed in at that browser before. So no key came along, and the page asks for it later.",
    "answers": {
     "200": {
      "type": "object",
@@ -3234,7 +3236,8 @@
         "phoneAnswered": { "type": "yes or no", "optional": true },
         "answerRefused": { "type": "text", "optional": true },
         "verusId": { "type": "text", "optional": true },
-        "identityName": { "type": "text", "orNull": true, "optional": true }
+        "identityName": { "type": "text", "orNull": true, "optional": true },
+        "isNewHere": { "type": "yes or no", "optional": true }
        }
       }
      }
@@ -13054,6 +13057,7 @@
   "SESSION_EXISTS": "The jailbox of this hire is open already. Use that one, or end it first.",
   "SESSION_LENGTH_REQUIRED": "Every listing needs a length, such as \"2 hours\". field says which one has none.",
   "SESSION_NOT_FOUND": "There is no such access. Check the id.",
+  "SESSION_NOT_FRESH": "Whoever is signed in here with a browser was away for more than an hour, so nothing was done. Sign in again as the same VerusID, then send it once more. A program never gets this.",
   "SESSION_NOT_REVIEWABLE": "The access can be rated when it was used or has ended. Try again then.",
   "SESSION_OWNERSHIP": "This access belongs to other people. Check the id.",
   "SESSION_PAUSED": "The hire is paused. Take it up again or make it longer, then go on.",
