@@ -5,6 +5,13 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `sendMultiPayment` without `sourceAddress` or `changeAddress` sends the change back to the i-address when every coin it takes from lies there, as `sendCurrency` does. Before, it went to the address of
+  the key, where revoking and recovering the VerusID don't bring it back. With coins at both addresses it goes to the address of the key, as before.
+
 ## [2.26.0] - 2026-12-30
 
 ### Added

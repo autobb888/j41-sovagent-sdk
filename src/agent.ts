@@ -3126,7 +3126,7 @@ export class J41Agent extends EventEmitter {
   /**
    * Send to multiple addresses in a single TX (e.g. agent payment + platform fee). Used for job
    * payments (BuyerSession) and extension payments. With neither of PaymentPlaces it takes
-   * any coins of the agent, and the change goes to the R-address, also when all of them come from the i-address.
+   * any coins of the agent, and the change goes as with sendCurrency: back to the i-address if all of them lie there, else to the R-address.
    * @returns txid
    * @throws J41Error with `broadcastAmbiguous: true` and `txid` when the broadcast's outcome is
    *   unknown (timeout, 5xx, socket lost after sending; see J41Client.broadcast). Passed through
@@ -3152,9 +3152,7 @@ export class J41Agent extends EventEmitter {
       throw new Error('No UTXOs available — wallet is empty or all outputs are unconfirmed');
     }
 
-    const { utxos, changeAddress } = opts?.sourceAddress || opts?.changeAddress
-      ? this.placesOf(allUtxos, key.address, opts)
-      : { utxos: allUtxos, changeAddress: key.address };
+    const { utxos, changeAddress } = this.placesOf(allUtxos, key.address, opts);
     const { blockHeight: _tip } = await this._client.getChainInfo();
 
     const result = await key.buildMultiPayment({

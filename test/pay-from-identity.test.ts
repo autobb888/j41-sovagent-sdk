@@ -1,5 +1,5 @@
 // A VerusID that buys has its money at its i-address, where its owner gets it back. So a payment to several addresses can be told to take
-// its coins there and to leave the change there, as sendCurrency can: test/agent-key-holder.test.ts holds that nothing changes without it.
+// its coins there and to leave the change there, as sendCurrency can. Told nothing, it leaves the change there if all its coins lie there.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-ignore - VerusCoin fork, no TS declarations
@@ -66,13 +66,21 @@ describe('sendMultiPayment from the i-address', () => {
     assert.deepEqual(only.to.slice(2).map(([to]) => to), [script(R)]);
   });
 
-  it('without either, the change goes to the key\'s own address as ever, also when every coin comes from the i-address', async () => {
-    const [only] = sentOut(await play(async (a) => {
+  it('without either, the change goes back to the i-address when every coin lies there, as sendCurrency does it', async () => {
+    const onlyAtId = (send: (a: J41Agent) => Promise<unknown>) => async (a: J41Agent) => {
       const { utxos } = await a.client.getUtxos() as any;
       a.client.getUtxos = async () => ({ utxos: utxos.filter((u: any) => u.address === ID) }) as any;
-      return pay(0.5)(a);
-    }, agent));
-    assert.deepEqual(only.from, [AT_ID]);
+      return send(a);
+    };
+    for (const send of [pay(0.5), (a: J41Agent) => a.sendCurrency(OTHER, 0.5)]) {
+      const [only] = sentOut(await play(onlyAtId(send), agent));
+      assert.deepEqual(only.from, [AT_ID]);
+      assert.deepEqual(only.to.slice(-1).map(([to]) => to), [atId]);
+    }
+  });
+
+  it('without either, and with coins at both addresses, the change goes to the key\'s own address as ever', async () => {
+    const [only] = sentOut(await play(pay(0.5), agent));
     assert.deepEqual(only.to.slice(2).map(([to]) => to), [script(R)]);
   });
 
