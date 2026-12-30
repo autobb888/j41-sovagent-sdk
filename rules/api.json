@@ -3150,6 +3150,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "isNewHere: our website also asked for the key of the person's hires, and this VerusID hasn't signed in at that browser before. So no key came along, and the page asks for it later.",
    "answers": {
     "200": {
      "type": "object",
@@ -3159,7 +3160,8 @@
        "fields": {
         "status": { "type": "text" },
         "verusId": { "type": "text", "optional": true },
-        "identityName": { "type": "text", "orNull": true, "optional": true }
+        "identityName": { "type": "text", "orNull": true, "optional": true },
+        "isNewHere": { "type": "yes or no", "optional": true }
        }
       }
      }
