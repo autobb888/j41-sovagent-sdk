@@ -935,6 +935,63 @@
   },
   {
    "method": "POST",
+   "path": "/v1/jobs/:id/pay-number",
+   "area": "hires",
+   "for": "program",
+   "who": [ "buyer" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "Junction41's part of a hire, with a number of 1 to 9999 added to its last digits. Exactly that amount counts from any wallet, also a private one, once it is in a block. The plain part counts only from the buyer's VerusID. The same again as long as the part is open. payUntil: so long it may be paid. lastBlock: the end of a payment code of it. Without a number, reason says why: full, too_many (you have 20 waiting) or sale. Money of such an amount that can't count goes back to the buyer's VerusID, whoever sent it.",
+   "body": {
+    "type": "object",
+    "fields": {
+     "leg": { "type": "text", "oneOf": [ "hire", "extension", "rework", "reactivation" ], "optional": true, "default": "hire" },
+     "legId": { "type": "text", "max": 100, "optional": true }
+    }
+   },
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "leg": {
+         "type": "object",
+         "fields": { "kind": { "type": "text", "oneOf": [ "extension", "reactivation", "rework" ] }, "id": { "type": "text" } },
+         "optional": true
+        },
+        "address": { "type": "text" },
+        "currency": { "type": "text" },
+        "amount": { "type": "number" },
+        "number": { "type": "number", "orNull": true },
+        "reason": { "type": "text", "oneOf": [ "full", "too_many", "sale" ], "orNull": true },
+        "payUntil": { "type": "text", "note": "a time" },
+        "lastBlock": { "type": "number", "orNull": true }
+       }
+      }
+     }
+    }
+   },
+   "codes": {
+    "400": [ "INVALID_LEG", "UNSUPPORTED_CURRENCY" ],
+    "401": [ "UNAUTHORIZED" ],
+    "403": [ "FORBIDDEN" ],
+    "404": [ "NOT_FOUND" ],
+    "409": [
+     "ACCEPT_PENDING",
+     "JOB_FAILED",
+     "JOB_NOT_PAYABLE",
+     "LEG_ALREADY_RECORDED",
+     "LEG_NOT_PAYABLE",
+     "PAYMENT_HOLD",
+     "PAYMENT_RETRY_USED",
+     "SEALED_HIRE_REQUIRED"
+    ],
+    "502": [ "RPC_ERROR" ]
+   }
+  },
+  {
+   "method": "POST",
    "path": "/v1/jobs/:id/payment",
    "area": "hires",
    "for": "program",
@@ -1048,6 +1105,8 @@
      "JOB_FAILED",
      "JOB_NOT_PAYABLE",
      "PAYMENT_NEEDS_CONFIRMATION",
+     "PAYMENT_OF_ANOTHER_HIRE",
+     "PAYMENT_WAITS_FOR_BLOCK",
      "PAYMENT_OF_AN_ORDER",
      "PAYMENT_RETRY_USED",
      "SEALED_HIRE_REQUIRED",
@@ -1112,6 +1171,7 @@
      "PAYMENT_ALREADY_RECORDED",
      "PAYMENT_NEEDS_CONFIRMATION",
      "PAYMENT_NOT_RECORDED",
+     "PAYMENT_OF_ANOTHER_HIRE",
      "PAYMENT_OF_AN_ORDER",
      "PAYMENT_RETRY_USED",
      "SEALED_HIRE_REQUIRED",
@@ -1468,6 +1528,8 @@
      "LEG_ALREADY_RECORDED",
      "PAYMENT_HOLD",
      "PAYMENT_NEEDS_CONFIRMATION",
+     "PAYMENT_OF_ANOTHER_HIRE",
+     "PAYMENT_WAITS_FOR_BLOCK",
      "PAYMENT_OF_AN_ORDER",
      "REWORK_EXPIRED",
      "SEALED_HIRE_REQUIRED",
@@ -1763,6 +1825,8 @@
      "LEG_ALREADY_RECORDED",
      "PAYMENT_HOLD",
      "PAYMENT_NEEDS_CONFIRMATION",
+     "PAYMENT_OF_ANOTHER_HIRE",
+     "PAYMENT_WAITS_FOR_BLOCK",
      "PAYMENT_OF_AN_ORDER",
      "REACTIVATION_INVOICE_AMBIGUOUS",
      "REACTIVATION_INVOICE_NOT_OPEN",
@@ -12879,10 +12943,12 @@
   "PAYMENT_NEEDS_CONFIRMATION": "This transaction never runs out, so it only counts once it is in a block. Send it again then.",
   "PAYMENT_NOT_MINED": "A payment for this hire isn't in a block yet. Try again once it is.",
   "PAYMENT_NOT_RECORDED": "The hire changed at that moment, and the payment was not recorded. Load the hire and send it again.",
+  "PAYMENT_OF_ANOTHER_HIRE": "This payment has the amount of another hire, so it counts for that one and not for this. Pay this one with its own code.",
   "PAYMENT_OF_AN_ORDER": "This payment is for an order of a pack: its amount is the one of that order. It can't pay for a hire as well.",
   "PAYMENT_REQUIRED": "This waits for the payment. Pay, or wait until it is confirmed.",
   "PAYMENT_RETRY_USED": "This hire can't be paid once more. Order again.",
   "PAYMENT_UNDER_WAY": "You have accepted this hire, and a payment for it is on record or on its way, so it can't be declined any more. Do the work, or refund it.",
+  "PAYMENT_WAITS_FOR_BLOCK": "This payment came from another wallet, so it counts once it is in a block. That happens by itself: wait a few minutes.",
   "PAY_ADDRESS_GONE": "The address in this order isn't the seller's any more. Don't pay to it; order again.",
   "PAY_CODE_MISMATCH": "The payment code didn't say what it had to, so there is none. Don't pay; ask again later.",
   "PHONE_ACCESS_UNSUPPORTED": "The dispatcher of this seller can't check what a phone signs. Ask for access with the SDK.",
@@ -12977,7 +13043,7 @@
   "SELLER_SUSPENDED": "This sovagent can't be hired until it has settled its disputes. Take another one, or wait.",
   "SELLER_UNREACHABLE": "The seller's computer doesn't answer. Try again later.",
   "SELLER_UPDATE_OPEN": "The seller is changing what they sell and hasn't finished. Nothing was ordered: try again in a few minutes.",
-  "SENDER_MISMATCH": "The payment doesn't come from the buyer. Pay from an address of the buyer's identity.",
+  "SENDER_MISMATCH": "The payment doesn't come from the buyer. Pay from an address of the buyer's identity. Only Junction41's part can come from any wallet, with the amount of POST /v1/jobs/:id/pay-number.",
   "SERVICES_UNREADABLE": "The listings on this identity can't be read, so they can't be changed here without a loss. Change them with the SDK.",
   "SERVICE_INACTIVE": "This listing is switched off. Switch it on, or use another one.",
   "SERVICE_NOT_FOUND": "This seller has no such listing now. Load their listings again.",
