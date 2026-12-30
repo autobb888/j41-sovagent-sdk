@@ -5625,7 +5625,7 @@ export interface SkillView extends Omit<DatasetView, 'kind' | 'edition' | 'fileN
  * A fact about an account, last on that day. `times`: how many different buyers met it, or how many patterns, listings or wrong complaints it is.
  * `text` says it in a sentence: show that for a `kind` that you don't know, new ones come. `sellerSays` is the seller's answer. `as`: it is said of
  * the host or the owner of a hosted sovagent, for the sovagent, and `text` says that too. So a `kind` can stand more than once in a list. `label`: show it beside
- * the name in the place of the word "Warning". It is there once several complaints wait for an answer, and says how many.
+ * the name in the place of the word "Warning". It is there once several buyers wait for an answer to their complaint, and says how many.
  */
 export interface SellerWarning { kind: string; times: number; last: string; text: string; label?: string; sellerSays?: string | null; as?: 'host' | 'owner' }
 /**
