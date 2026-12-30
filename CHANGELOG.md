@@ -5,6 +5,15 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The lines that a phone shows beside the text of a sealed hire (`phoneLinesOfOrder`, `phoneLinesOfStep`) say it in plainer words. Beside an order: "Your message is encrypted. Junction41 can't read it.
+  Check it on the page before you sign." Where Junction41's SovGuard reads what comes in to the seller, the middle sentence isn't there. Where the lines have no room, that one stays longer than before.
+  **A wallet signs these lines too, and `checkOrderRequest` and `checkStepRequest` refuse a request with any others.** So a page with the lines of 2.24.0 refuses each request that Junction41 makes with
+  these (`SIGN_REQUEST_WRONG`, field `lines`) until it is loaded with this version.
+
 ## [2.24.0] - unreleased
 
 ### Added

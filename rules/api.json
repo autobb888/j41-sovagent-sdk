@@ -2295,6 +2295,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "answers": {
     "200": {
@@ -2326,6 +2327,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 65536,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -2346,7 +2348,7 @@
    "who": [ "wallet" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
    "errorIs": "text",
-   "note": "A refusal is {\"error\": \"CODE\"} here, for some with a message beside it.",
+   "note": "A refusal is {\"error\": \"CODE\"} here, for some with a message beside it. 200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 16384,
    "answers": { "200": { "type": "object", "fields": { "ok": { "type": "yes or no" }, "idempotent": { "type": "yes or no", "optional": true } } } },
@@ -2433,6 +2435,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 65536,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -2452,6 +2455,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -2460,6 +2464,8 @@
        "type": "object",
        "fields": {
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "completedElsewhere": { "type": "yes or no", "optional": true },
         "jobId": { "type": "text", "optional": true },
         "review": {
@@ -2826,6 +2832,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 262144,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -2845,7 +2852,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
-   "note": "text and signature: what by signed, once an authority_grant is completed.",
+   "note": "text and signature: what by signed, once an authority_grant is completed. phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -2854,6 +2861,8 @@
        "type": "object",
        "fields": {
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "action": { "type": "text" },
         "subjectId": { "type": "text", "orNull": true, "optional": true },
         "completedElsewhere": { "type": "yes or no", "optional": true },
@@ -3133,6 +3142,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
    "codes": {
@@ -3148,6 +3158,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -3156,6 +3167,8 @@
        "type": "object",
        "fields": {
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "verusId": { "type": "text", "optional": true },
         "identityName": { "type": "text", "orNull": true, "optional": true }
        }
@@ -6451,6 +6464,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 65536,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -6470,6 +6484,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -6478,6 +6493,8 @@
        "type": "object",
        "fields": {
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "statementId": { "type": "text", "orNull": true, "optional": true },
         "code": { "type": "text", "orNull": true, "optional": true }
        }
@@ -7703,6 +7720,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 65536,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -8386,6 +8404,7 @@
    "for": "phone",
    "who": [ "wallet" ],
    "calls": { "session": 20, "address": 20, "seconds": 60 },
+   "note": "200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 65536,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
@@ -8405,6 +8424,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "note": "phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again. answerRefused: such an answer didn't count, and this code says why. The right one can still come.",
    "answers": {
     "200": {
      "type": "object",
@@ -8413,6 +8433,8 @@
        "type": "object",
        "fields": {
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
+        "answerRefused": { "type": "text", "optional": true },
         "action": { "type": "text" },
         "jobId": { "type": "text", "optional": true },
         "completedElsewhere": { "type": "yes or no", "optional": true },
@@ -8979,7 +9001,7 @@
    "who": [ "wallet" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
    "errorIs": "text",
-   "note": "A refusal is {\"error\": \"CODE\"} here, for some with a message beside it.",
+   "note": "A refusal is {\"error\": \"CODE\"} here, for some with a message beside it. 200 also while Junction41's node can't check the answer: it is kept and checked later, and the status says what becomes of it.",
    "body": { "raw": "the wallet's answer" },
    "largestBody": 16384,
    "answers": { "200": { "type": "object", "fields": { "ok": { "type": "yes or no" }, "idempotent": { "type": "yes or no", "optional": true } } } },
@@ -9013,7 +9035,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "answer is null until the wallet has answered. It is sealed to the address that was sent with the request.",
+   "note": "answer is null until the wallet has answered. It is sealed to the address that was sent with the request. phoneAnswered: a phone has answered, and Junction41 can't check it yet. Ask again.",
    "answers": {
     "200": {
      "type": "object",
@@ -9023,6 +9045,7 @@
        "fields": {
         "challengeId": { "type": "text" },
         "status": { "type": "text" },
+        "phoneAnswered": { "type": "yes or no", "optional": true },
         "expiresAt": { "type": "number" },
         "lastError": { "type": "text", "orNull": true },
         "lastErrorAt": { "type": "number", "orNull": true },
