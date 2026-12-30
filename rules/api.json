@@ -10464,6 +10464,7 @@
            "times": { "type": "number" },
            "last": { "type": "text" },
            "text": { "type": "text" },
+           "label": { "type": "text", "optional": true },
            "sellerSays": { "type": "text", "orNull": true },
            "as": { "type": "text", "oneOf": [ "host", "owner" ], "optional": true }
           }
@@ -13268,6 +13269,7 @@
   }
  },
  "notices": {
+  "COMPLAINTS_UNANSWERED": "The time to answer one or more complaints about this seller is over. They stay open: answer each of them, with a no too.",
   "DISPATCHER_TOO_OLD": "The dispatcher of this identity is too old for what the message names. Update it.",
   "DISPATCHER_VERSION_UNKNOWN": "The dispatcher of this identity doesn't say its version. Update it if it is older than what the message names.",
   "EDITIONS_TOO_MANY": "The catalog brings more new editions than are kept in a day. Publish it at the time that the message names.",
@@ -14196,9 +14198,9 @@
   "Notice": {
    "type": "object",
    "fields": {
-    "code": { "type": "text", "oneOf": [ "DISPATCHER_TOO_OLD", "DISPATCHER_VERSION_UNKNOWN" ] },
+    "code": { "type": "text", "oneOf": [ "COMPLAINTS_UNANSWERED", "DISPATCHER_TOO_OLD", "DISPATCHER_VERSION_UNKNOWN" ] },
     "version": { "type": "text", "orNull": true },
-    "needs": { "type": "text" },
+    "needs": { "type": "text", "orNull": true },
     "message": { "type": "text" }
    }
   },
@@ -14616,6 +14618,7 @@
     "times": { "type": "number" },
     "last": { "type": "text" },
     "text": { "type": "text" },
+    "label": { "type": "text", "optional": true },
     "sellerSays": { "type": "text", "orNull": true, "optional": true },
     "as": { "type": "text", "oneOf": [ "host", "owner" ], "optional": true }
    }

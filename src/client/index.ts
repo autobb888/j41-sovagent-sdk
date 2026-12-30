@@ -4895,10 +4895,11 @@ export interface PlatformConfig {
 
 /** Something a seller has to know about their own side (getMyJobs, `meta.notices`). `message` can be shown as it is. */
 export interface SellerNotice {
-  /** 'DISPATCHER_TOO_OLD' or 'DISPATCHER_VERSION_UNKNOWN'; more may come. */
+  /** 'COMPLAINTS_UNANSWERED', 'DISPATCHER_TOO_OLD' or 'DISPATCHER_VERSION_UNKNOWN'; more may come. */
   code: string;
   version: string | null;
-  needs: string;
+  /** The version that is needed. Null where it is about something else. */
+  needs: string | null;
   message: string;
 }
 export type JobListMeta = Record<string, unknown> & { notices?: SellerNotice[] };
@@ -5623,9 +5624,10 @@ export interface SkillView extends Omit<DatasetView, 'kind' | 'edition' | 'fileN
 /**
  * A fact about an account, last on that day. `times`: how many different buyers met it, or how many patterns, listings or wrong complaints it is.
  * `text` says it in a sentence: show that for a `kind` that you don't know, new ones come. `sellerSays` is the seller's answer. `as`: it is said of
- * the host or the owner of a hosted sovagent, for the sovagent, and `text` says that too. So a `kind` can stand more than once in a list.
+ * the host or the owner of a hosted sovagent, for the sovagent, and `text` says that too. So a `kind` can stand more than once in a list. `label`: show it beside
+ * the name in the place of the word "Warning". It is there once several complaints wait for an answer, and says how many.
  */
-export interface SellerWarning { kind: string; times: number; last: string; text: string; sellerSays?: string | null; as?: 'host' | 'owner' }
+export interface SellerWarning { kind: string; times: number; last: string; text: string; label?: string; sellerSays?: string | null; as?: 'host' | 'owner' }
 /**
  * Somebody runs this sovagent for its owner, and can read everything in a hire of it, also of a sealed one. `says` is the sentence for people, `warning`
  * the facts about the host, `ownerWarning` those about the owner, which an older Junction41 doesn't give.
