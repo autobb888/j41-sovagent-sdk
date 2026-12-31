@@ -5,7 +5,7 @@
 import { generateSealKeys, type SealKeyPair } from '../../src/crypto/seal-v2/keys';
 import { encodeBase58check } from '../../src/crypto/base58check';
 import {
-  buildDeliver, HireFrames, hireFrameHash, listingTermsHash, openHirePacket, parseHireFrame, parseHireLine, sealAccept, sealFile, type FrameNotes, type FrameStore, type HireAbout, type HireFile, type HireKind, type OpenedFrame,
+  buildDeliver, HireFrames, hireFrameHash, listingTermsHash, openHirePacket, orderKindOf, parseHireFrame, parseHireLine, sealAccept, sealFile, type FrameNotes, type FrameStore, type HireAbout, type HireFile, type HireKind, type OpenedFrame,
 } from '../../src/sealed-hire/index';
 import { hireFee } from '../../src/signing/hire-v1';
 import { buildDisputeAnswerV1, buildMoreV1 } from '../../src/signing/steps-v1';
@@ -48,7 +48,7 @@ export class Market {
   readonly buyer: Person;
   readonly owner: Person;
   intake!: SealKeyPair;
-  entry = { name: 'Translation', description: 'One page', pricing: [{ currency: 'VRSCTEST', price: 3.5 }], status: 'active' };
+  entry: Record<string, any> & { name: string } = { name: 'Translation', description: 'One page', pricing: [{ currency: 'VRSCTEST', price: 3.5 }], status: 'active' };
   body: OrderBody | null = null;
   signature = '';
   accept: any = null;
@@ -132,7 +132,7 @@ export class Market {
   /** Opens the order and takes it. Gives its text. */
   async taken(): Promise<string> {
     const { line, packet, wrap, buyerJobKey, buyerSigKey } = this.body!;
-    const opened = await openHirePacket({ line, packet, wrap, buyerJobKey, buyerSigKey }, [this.intake]);
+    const opened = await openHirePacket({ line, packet, wrap, buyerJobKey, buyerSigKey }, [this.intake], orderKindOf(this.entry.serviceType));
     const { send, keep, keys } = await sealAccept({ line, buyerJobKey, kHire: opened.kHire, ts: this.now, random: this.random });
     this.accept = { ...send, signature: this.seller.program(send.text) };
     this.frames = new HireFrames({ keys, role: 'seller', signSecret: keep.signSecret, otherSigKey: buyerSigKey, store: memoryStore(), now: () => this.now, random: this.random });

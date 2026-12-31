@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { generateSealKeys } from '../src/crypto/seal-v2/index';
-import { askedForWork, chainPriceIn, listingPriceIn } from '../src/hires/price';
+import { askedFor, askedForWork, chainPriceIn, listingPriceIn } from '../src/hires/price';
 import { checkIntakeKey, type ServedBinding } from '../src/hires/intake';
 import { isPaid, paymentDiffers, satsOf, viewDiffers, type HireView } from '../src/hires/view';
 import { writeOffer } from '../src/offers/index';
@@ -54,6 +54,41 @@ test('what is asked for one hire of a sovagent\'s work, and what nobody can hire
   assert.equal(askedForWork(offer({ agent: undefined, compute: { length: '60m' } }), 'VRSCTEST'), null);
   assert.equal(askedForWork({ form: 'offer', value: 'ff' }, 'VRSCTEST'), null);
   assert.equal(askedForWork({ ...offer(), form: 'entry' }, 'VRSCTEST'), null, 'an offer isn\'t read as an entry');
+});
+
+test('what is asked for one hire of the other kinds, by the listing alone', () => {
+  const entry = (serviceType: string, part = {}) => ({ form: 'entry' as const, value: JSON.stringify({ name: 'It', serviceType, pricing: [{ currency: 'VRSCTEST', amount: '3.50' }], ...part }) });
+  const offer = (part: object) => ({ form: 'offer' as const, value: writeOffer({ v: 1, id: 'it', name: 'The thing', status: 'active', ...part } as any) });
+  const price = [{ currency: 'VRSCTEST', amount: '3.50' }];
+  const model = { models: [{ model: 'm', in: '0.1', out: '0.2' }], currency: 'VRSCTEST' };
+  const asked = (listing: Parameters<typeof askedFor>[0], currency = 'VRSCTEST') => askedFor(listing, currency);
+
+  assert.deepEqual(asked(entry('agent')), { kind: 'work', amount: '3.5' });
+  assert.deepEqual(asked(entry('a word of tomorrow')), { kind: 'work', amount: '3.5' });
+  assert.deepEqual(asked(entry('gpu-rental')), { kind: 'computer', amount: '3.5' });
+  assert.deepEqual(asked(entry('api-endpoint')), { kind: 'model', amount: '3.5' });
+  assert.deepEqual(asked(offer({ price, agent: {} })), { kind: 'work', amount: '3.5' });
+  assert.deepEqual(asked(offer({ price, compute: { length: '60m' } })), { kind: 'computer', amount: '3.5' });
+  assert.deepEqual(asked(offer({ price, model })), { kind: 'model', amount: '3.5' });
+
+  // A model without a price of its own costs the least that any hire costs. Nobody rents a computer for nothing.
+  const { value: least } = JSON.parse(readFileSync(path.join(__dirname, '../rules/defaults.json'), 'utf8')).junction41['hire-least'];
+  assert.equal(typeof least, 'number');
+  for (const listing of [offer({ model }), entry('api-endpoint', { pricing: [] }), entry('api-endpoint', { pricing: [{ currency: 'VRSCTEST', amount: '0' }] })]) assert.deepEqual(asked(listing), { kind: 'model', amount: String(least) });
+  assert.equal(asked(entry('gpu-rental', { pricing: [{ currency: 'VRSCTEST', amount: '0' }] })), null);
+  assert.equal(asked(entry('api-endpoint', { pricing: [{ currency: 'VRSCTEST', amount: '0' }, { currency: 'USDT', amount: '5' }] })), null, 'nobody filled that in');
+  assert.equal(asked(offer({ model: { ...model, currency: 'USDT' } })), null, 'its calls are paid in another currency');
+  assert.equal(asked(offer({ price, model: { ...model, currency: 'USDT' } })), null);
+  assert.equal(asked(offer({ model }), 'USDT'), null);
+  assert.equal(asked(offer({ price: [{ currency: 'USDT', amount: '5' }], model })), null, 'it has a price, and not in this currency');
+
+  // Data and skills have their prices in the catalog.
+  for (const listing of [entry('dataset'), offer({ data: { catalog: h64('ab') } }), offer({ skill: { catalog: h64('ab') } })]) assert.equal(asked(listing), null);
+  for (const kind of ['gpu-rental', 'api-endpoint']) for (const part of [{ status: 'inactive' }, { pricing: [{ currency: 'VRSCTEST', amount: 'five' }] }]) assert.equal(asked(entry(kind, part)), null, JSON.stringify(part));
+  for (const part of [{ price, compute: { length: '60m' } }, { model }]) assert.equal(asked(offer({ ...part, status: 'inactive' })), null);
+  assert.equal(asked({ form: 'none', value: null }), null);
+  // A program that asks only for work gets no price of another kind.
+  assert.equal(askedForWork(offer({ price, model }), 'VRSCTEST'), null);
 });
 
 const seller = person('seller');

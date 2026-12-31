@@ -25,6 +25,7 @@ import { BuyerHireError } from './browser-hire/errors.js';
 import { makeOrder } from './browser-hire/order.js';
 import { readSeller, type Seller } from './browser-hire/seller.js';
 import type { ServedBinding } from './hires/intake.js';
+import { orderKindOf } from './sealed-hire/format/order.js';
 import { personKeyNumber } from './sealed-hire/format/person-key.js';
 import type { Derive } from './sealed-hire/person-key.js';
 import { checkedAnswer, checkedMore, stepWords } from './hires/steps.js';
@@ -2613,13 +2614,16 @@ export class J41Agent extends EventEmitter {
   // ------------------------------------------
 
   /**
-   * Orders the work of a sovagent. The order is sealed here: Junction41 passes it on and can't read it. There is no other order for a sovagent's work.
+   * Orders the work of a sovagent, a computer or a model. The order is sealed here: Junction41 passes it on and can't read it. There is no other order for them.
    * The seller's key, their listing, its price and the address to pay are checked before anything is signed. Nothing is paid here.
    *
    * `derive` is your key for your sealed hires: `deriveFromIvk(secret)` with 32 random bytes that you made once and keep. With it you open the hire again
    * at any time (openBuyerHire, with the job of `client.getJob`), and without it nobody can. It isn't your VerusID's key.
    *
-   * @param data.amount What you pay. A listing that asks for more isn't ordered.
+   * For a computer it holds the public half of a key that is made out of `derive`, and nobody else gets the other half. The way in comes with the delivery:
+   * `openBuyerHire({ …, kind: seller.kind })`, then `access()` and `sshFiles()`. The answer has what is hired in `seller.kind`.
+   *
+   * @param data.amount What you pay. A listing that asks for more isn't ordered. For a model it is also what the calls of this hire are paid from.
    * @param data.termsHash The terms that you have read: `termsHash` of getOrderFacts. If the listing has others now, nothing is signed.
    * @param data.sovguardEnabled Junction41's SovGuard reads what comes in to you. Left out it does so if your account asks for it (`account.sovguard` on your
    *   VerusID). `false` is refused then: `ACCOUNT_ASKS_FOR_SOVGUARD`.
@@ -2637,7 +2641,7 @@ export class J41Agent extends EventEmitter {
     sellerVerusId: string;
     /** The listing. */
     serviceId: string;
-    /** What you order. Only the seller can read it. */
+    /** What you order, in your words. Only the seller can read it. For a computer or a model it can be `''`. */
     description: string;
     amount: number | string;
     currency?: string;
@@ -2731,8 +2735,8 @@ export class J41Agent extends EventEmitter {
   }
 
   /**
-   * Orders data, a rented computer or a model. **Not the work of a sovagent**: Junction41 can read this order, and that work is hired sealed only. Use
-   * orderSealed for it. For such a listing this throws `FORM_OVER` before anything is signed, and nothing of the order leaves this computer.
+   * Orders data or a skill. **Not the work of a sovagent, a computer or a model**: Junction41 can read this order, and those are hired sealed only. Use
+   * orderSealed for them. For such a listing this throws `FORM_OVER` before anything is signed, and nothing of the order leaves this computer.
    *
    * The line that is signed is built here from `data`. Junction41's own is only held against it.
    *
@@ -2741,7 +2745,7 @@ export class J41Agent extends EventEmitter {
    *
    * @param data - Job details (sellerVerusId, description, amount, etc.)
    * @returns The created Job object
-   * @throws J41Error `FORM_OVER`: the listing is a sovagent's work. Use orderSealed.
+   * @throws J41Error `FORM_OVER`: the listing is a sovagent's work, a computer or a model. Use orderSealed.
    * @throws J41Error `ORDER_FACTS_WRONG`: what Junction41 says about the listing doesn't fit together. `OFFER_CHANGED`: the listing isn't the
    *   one of `termsHash` any more, and `detail` has the hash of now. Nothing is signed then.
    * @throws J41Error `HIRE_LINE_DIFFERS`: Junction41's line says something else, and the message names it. `HIRE_LINE_UNCLEAR`: the line could be
@@ -2784,8 +2788,8 @@ export class J41Agent extends EventEmitter {
     if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
     await this.login();
     const listing = await this._client.getService(data.serviceId);
-    if ((listing.serviceType ?? 'agent') === 'agent') {
-      throw Object.assign(new J41Error('A sovagent\'s work is hired sealed only, and Junction41 could read this order. Nothing was signed or sent. Use agent.orderSealed in place of createJob: it takes the same and `derive`, your key for the hire.', 'FORM_OVER', 410), { details: { use: 'J41-JOB|v:3' } });
+    if (orderKindOf(listing.serviceType) !== 'data') {
+      throw Object.assign(new J41Error('Every hire is sealed, and Junction41 could read this order. Nothing was signed or sent. Use agent.orderSealed in place of createJob: it takes the same and `derive`, your key for the hire.', 'FORM_OVER', 410), { details: { use: 'J41-JOB|v:3' } });
     }
     const newJob = await this.hireWithNewOrder(data, listing);
     if (newJob) return newJob;

@@ -2,12 +2,13 @@
  * What the browser knows of a seller before anybody orders: their key for sealed orders, the listing with its price, and whom the money goes to.
  * Whatever of it isn't right is refused here, so there is nothing to order with. An order that Junction41 can read is never the way out.
  */
-import { checkedOrderFacts, READS_HELPERS, READS_HIRE, READS_JOB_4, type ListingFacts } from '../hires/facts.js';
+import { checkedOrderFacts, READS_HELPERS, READS_HIRE, READS_JOB_4, READS_ORDERS, type ListingFacts } from '../hires/facts.js';
 import { checkIntakeKey, TAKES_SEALED_HIRES, type ServedBinding } from '../hires/intake.js';
-import { askedForWork } from '../hires/price.js';
+import { askedFor } from '../hires/price.js';
 import type { SealPublicKey } from '../crypto/seal-v2/keys.js';
 import type { NetworkName } from '../identity/signature-check.js';
 import type { HireForm } from '../sealed-hire/format/fields.js';
+import type { OrderKind } from '../sealed-hire/format/order.js';
 import { helperLimits, readOffer, type HelperLimits } from '../offers/index.js';
 import { hireFee } from '../signing/hire-v1.js';
 import { keysOfAnswer } from '../signing/identity-signed.js';
@@ -24,6 +25,8 @@ export interface Seller {
   seller: string;
   /** The listing's name, or the `id` of an offer. */
   service: string;
+  /** What is hired, as the listing itself says it. */
+  kind: OrderKind;
   form: HireForm;
   termsHash: string | null;
   /** What the listing asks for one hire, and the fee on top. */
@@ -36,7 +39,7 @@ export interface Seller {
   owner: string | null;
   /** Their program reads a line that says what its terms are made of. */
   readsForm: boolean;
-  /** And one that names a bounty or allows helpers (`v:4`). */
+  /** And one that names a bounty or allows helpers (`v:4`). Only for a sovagent's work. */
   readsMore: boolean;
   /** For how much it may hire helpers, where the buyer allows it. Null: its listing doesn't say it, or its program doesn't say that it can (`helpers-1`), so there is nothing to allow. */
   helpers: HelperLimits | null;
@@ -74,18 +77,21 @@ export function readSeller(p: {
 
   if (order?.service !== p.service) throw new BuyerHireError('ORDER_FACTS_WRONG');
   try { checkedOrderFacts(order, seller); } catch { throw new BuyerHireError('ORDER_FACTS_WRONG'); }
-  const amount = askedForWork(order, order.currency);
-  if (order.form === 'none' || amount === null) throw new BuyerHireError('SELLER_LISTING');
+  const asked = askedFor(order, order.currency);
+  if (order.form === 'none' || !asked) throw new BuyerHireError('SELLER_LISTING');
+  const { kind, amount } = asked;
 
   const offer = order.form === 'offer' ? readOffer(order.value) : null;
   const reads = (word: string): boolean => Array.isArray(order.reads) && order.reads.includes(word);
+  if (kind !== 'work' && !reads(READS_ORDERS[kind])) throw new BuyerHireError('SELLER_NOT_YET', READS_ORDERS[kind]);
+  const readsMore = kind === 'work' && reads(READS_JOB_4);
 
   // Junction41 alone names the address. It counts only when it is the seller's own, or that of an owner whom the person is shown.
   const isKey = keys.minimumSignatures === 1 && keys.primaryAddresses.includes(order.payTo);
   const owner = order.runBy?.owner === order.payTo && order.payTo.startsWith('i') && order.payTo !== seller ? order.payTo : null;
   if (order.runBy ? !owner : order.payTo !== seller && !isKey) throw new BuyerHireError('PAY_NOBODY');
   return {
-    seller, service: order.service, form: order.form, termsHash: order.termsHash, amount, fee: hireFee(amount), currency: order.currency, payTo: order.payTo, owner,
-    readsForm: order.form === 'offer' || reads(READS_HIRE), readsMore: reads(READS_JOB_4), helpers: offer?.ok && reads(READS_JOB_4) && reads(READS_HELPERS) ? helperLimits(offer.offer) : null, intakeKey: key.pub, seen: { epoch: key.epoch }, sovguard, network, readAt: now,
+    seller, service: order.service, kind, form: order.form, termsHash: order.termsHash, amount, fee: hireFee(amount), currency: order.currency, payTo: order.payTo, owner,
+    readsForm: order.form === 'offer' || reads(READS_HIRE), readsMore, helpers: offer?.ok && readsMore && reads(READS_HELPERS) ? helperLimits(offer.offer) : null, intakeKey: key.pub, seen: { epoch: key.epoch }, sovguard, network, readAt: now,
   };
 }

@@ -439,10 +439,10 @@ export { readSeller, type Seller } from './browser-hire/seller.js';
 export { BUYER_HIRE_ERROR_CODES, BuyerHireError, type BuyerHireErrorCode } from './browser-hire/errors.js';
 export { awardFor, bountyDiffers, hashOfSigned } from './hires/bounty-line.js';
 export type { Award, AwardedBounty, AwardResult, BountyOrders, BountyWinner, RefusedWinner } from './hires/bounty.js';
-export { READS_HELPERS, READS_HIRE, READS_JOB_4, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
+export { READS_HELPERS, READS_HIRE, READS_JOB_4, READS_ORDERS, checkedOrder, checkedOrderFacts, newOrder, type OrderedJob, type OrderFacts } from './hires/order.js';
 // The rules of a sealed hire that a buyer's or a seller's program holds Junction41's answers against. They need nothing of Node.
 export type { ListingFacts } from './hires/facts.js';
-export { askedForWork, chainPriceIn, listingPriceIn, sameCurrency, type ListedPrices, type PriceIn } from './hires/price.js';
+export { askedFor, askedForWork, chainPriceIn, listingPriceIn, sameCurrency, type ListedPrices, type PriceIn } from './hires/price.js';
 export { TAKES_SEALED_HIRES, checkIntakeKey, type IntakeFault, type IntakeKey, type ServedBinding } from './hires/intake.js';
 export { isPaid, paymentDiffers, satsOf, viewDiffers, type HireView } from './hires/view.js';
 export { STEP_AT, canStep, reworkUntil, type BuyerStep, type DisputeView } from './hires/places.js';
@@ -456,12 +456,12 @@ export {
   buildAccept, buildDeliver, buildDispute, buildHireLine, buildKeysLost, canShow, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
   jobRef, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, parseKeysLost, SealedHireError, verifyShown, verifyShownOrder,
   deriveFromIvk, deriveWith, hireSecrets, PERSON_KEY, personKeyNumber, personKeyPlace, confirmTag, jobKeys, packetKey, openPacketWithKey, listingTermsHash, openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,
-  HireFrames, openFrameWithKey, HIRE_FILE_MAX, HIRE_FILES_MAX, HIRE_ORDER_BYTES, ORDER_KINDS, orderKindOf, orderText, readOrderText, EXTRA_KEYS, extraKey, saleKeyPair, sshKeyBytes, sshLine, sshPublicKey, listingOnChain, openFile, openFileInto, sealedFileSize, sealFile, SOVGUARD_IDENTITY, sovguardIdentity,
+  HireFrames, openFrameWithKey, HIRE_FILE_MAX, HIRE_FILES_MAX, HIRE_ORDER_BYTES, ORDER_KINDS, orderKindOf, orderText, readOrderText, EXTRA_KEYS, extraKey, computerOrder, saleKeyPair, sshKeyBytes, sshLine, sshPublicKey, accessText, readAccess, sshFiles, listingOnChain, openFile, openFileInto, sealedFileSize, sealFile, SOVGUARD_IDENTITY, sovguardIdentity,
   askSovguard, isPassedFile, junction41Sovguard, ownSovguard, SOVGUARD_ANSWER_CODES, SOVGUARD_FILE_MAX, SOVGUARD_MODES, SOVGUARD_PROGRAM_CODES,
 } from './sealed-hire/index.js';
 export type {
   AcceptLine, DeliverLine, DisputeLine, HireAbout, HireAnswer, HireDataUse, HireErrorCode, HiredListing, HireForm, HireFrame, HireFrameHeader, HireKind, HireLine, HireLineFacts, HireParts, HirePayment, HireSigKeys, HireSovguard, KeysLostLine,
   Derive, PersonKeyPlace, ShownFrame, ShownLine, ShownOrder, HireKeys, HireRole, RandomBytes, BuyerSecrets, OpenedHire, SealedFacts, SellerSecrets, FrameNotes, FrameStore, HireFramesOptions, OldCopy, OpenedFrame, ReadFrame,
-  SealedFrame, HireFile, HireFileKey, ByteSource, FilePlace, OrderKind, OrderSays, ExtraKey,
+  SealedFrame, HireFile, HireFileKey, ByteSource, FilePlace, OrderKind, OrderSays, ExtraKey, Access, SshFiles, SshPlace,
   ChainSource, IdentityState, Sovguard, SovguardAnswerCode, SovguardAsk, SovguardMode, SovguardOptions, SovguardProgramCode, SovguardResult, SovguardSeen, SovguardVerdict,
 } from './sealed-hire/index.js';

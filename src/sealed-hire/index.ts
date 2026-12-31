@@ -14,7 +14,8 @@ export {
 } from './format/index.js';
 export { confirmTag, jobKeys, packetKey, type HireKeys, type HireRole, type RandomBytes } from './keys.js';
 export { openPacketWithKey } from './open.js';
-export { EXTRA_KEYS, extraKey, saleKeyPair, sshPublicKey, type ExtraKey } from './extra-keys.js';
+export { computerOrder, EXTRA_KEYS, extraKey, saleKeyPair, sshPublicKey, type ExtraKey } from './extra-keys.js';
+export { accessText, readAccess, sshFiles, type Access, type SshFiles, type SshPlace } from './access.js';
 export { deriveFromIvk, deriveWith, hireSecrets, type Derive } from './person-key.js';
 export {
   openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,

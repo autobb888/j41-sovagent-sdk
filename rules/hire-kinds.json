@@ -72,27 +72,32 @@
      {
       "what": "another line for ssh",
       "text": "{\"note\":\"\",\"ssh\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGTBHw0w9Nxin0OhiwFOgYgiKwJnvvZ0pOeOK7qVC8u me@home\",\"v\":1}",
-      "code": "HIRE_ORDER_FORM"
+      "code": "HIRE_ORDER_FORM",
+      "field": "ssh"
      },
      {
       "what": "another line for ssh",
       "text": "{\"note\":\"\",\"ssh\":\"command=\\\"true\\\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGTBHw0w9Nxin0OhiwFOgYgiKwJnvvZ0pOeOK7qVC8u\",\"v\":1}",
-      "code": "HIRE_ORDER_FORM"
+      "code": "HIRE_ORDER_FORM",
+      "field": "ssh"
      },
      {
       "what": "another line for ssh",
       "text": "{\"note\":\"\",\"ssh\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGTBHw0w9Nxin0OhiwFOgYgiKwJnvvZ0pOeOK7qVC8u\\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGTBHw0w9Nxin0OhiwFOgYgiKwJnvvZ0pOeOK7qVC8u\",\"v\":1}",
-      "code": "HIRE_ORDER_FORM"
+      "code": "HIRE_ORDER_FORM",
+      "field": "ssh"
      },
      {
       "what": "another line for ssh",
       "text": "{\"note\":\"\",\"ssh\":\"ssh-rsa AAAAC3NzaC1lZDI1NTE5AAAAIDGTBHw0w9Nxin0OhiwFOgYgiKwJnvvZ0pOeOK7qVC8u\",\"v\":1}",
-      "code": "HIRE_ORDER_FORM"
+      "code": "HIRE_ORDER_FORM",
+      "field": "ssh"
      },
      {
       "what": "another line for ssh",
       "text": "{\"note\":\"\",\"ssh\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGTBHw0w9Nxin0OhiwFOgYgiKwJnvvZ0pOeOK7qVC8\",\"v\":1}",
-      "code": "HIRE_ORDER_FORM"
+      "code": "HIRE_ORDER_FORM",
+      "field": "ssh"
      }
     ]
    },
@@ -197,6 +202,219 @@
      "key": "13ebe06efc63803b6c5ee8b36169e45123a9b802b5f4b488f169be280d7c34b1",
      "sealTo": "ec47a8ca9d2f531b0d147978a079e755e702ccdc5f981b18415821cefc15b66689cf7d1e0a62faacb91817",
      "viewingKey": "1f82fe87542aa6e8f27527b2a9608bdb61aaa050b602c817230e406aee28f303"
+    }
+   }
+  ]
+ },
+ "access": {
+  "what": "How the buyer gets into a rented computer: the words of the message of the kind `delivery`, with no list of files. Canonical JSON with exactly these four. `at` is the address, or `relay` where the way goes through Junction41, which then says the port of now (POST /v1/jobs/{jobId}/compute-edge/attach). `hostKey` is the key that the computer itself answers with, made new for each hire. `host` is a name or an address, never with `-` in front and never with `%`; `port` is 1 to 65535; `user` is [a-z_][a-z0-9_-]{0,31}. If something changes, the seller sends one more such message, and the last one counts. The words of a seller end up in a command that the buyer runs, so a program refuses every other form and makes nothing of it.",
+  "examples": [
+   {
+    "says": {
+     "at": {
+      "host": "gpu.example.org",
+      "port": 2222
+     },
+     "hostKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt",
+     "user": "renter"
+    },
+    "text": "{\"at\":{\"host\":\"gpu.example.org\",\"port\":2222},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}"
+   },
+   {
+    "says": {
+     "at": "relay",
+     "hostKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt",
+     "user": "renter"
+    },
+    "text": "{\"at\":\"relay\",\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}"
+   },
+   {
+    "says": {
+     "at": {
+      "host": "2001:db8::1",
+      "port": 22
+     },
+     "hostKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt",
+     "user": "root"
+    },
+    "text": "{\"at\":{\"host\":\"2001:db8::1\",\"port\":22},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"root\",\"v\":1}"
+   }
+  ],
+  "refused": [
+   {
+    "what": "words",
+    "text": "ssh renter@gpu.example.org",
+    "code": "HIRE_ACCESS_FORM"
+   },
+   {
+    "what": "no version",
+    "text": "{\"at\":{\"host\":\"gpu.example.org\",\"port\":2222},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\"}",
+    "code": "HIRE_ACCESS_FORM"
+   },
+   {
+    "what": "another version",
+    "text": "{\"at\":{\"host\":\"gpu.example.org\",\"port\":2222},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":2}",
+    "code": "HIRE_ACCESS_FORM"
+   },
+   {
+    "what": "a field that nobody knows",
+    "text": "{\"at\":{\"host\":\"gpu.example.org\",\"port\":2222},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1,\"until\":1798761600}",
+    "code": "HIRE_ACCESS_FORM"
+   },
+   {
+    "what": "fields in another order",
+    "text": "{\"v\":1,\"at\":{\"host\":\"gpu.example.org\",\"port\":2222},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\"}",
+    "code": "HIRE_ACCESS_FORM"
+   },
+   {
+    "what": "a line break behind",
+    "text": "{\"at\":{\"host\":\"gpu.example.org\",\"port\":2222},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}\n",
+    "code": "HIRE_ACCESS_FORM"
+   },
+   {
+    "what": "an option for a host",
+    "text": "{\"at\":{\"host\":\"-oProxyCommand=touch\",\"port\":22},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "host"
+   },
+   {
+    "what": "a part of the own computer",
+    "text": "{\"at\":{\"host\":\"fe80::1%eth0\",\"port\":22},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "host"
+   },
+   {
+    "what": "a second command",
+    "text": "{\"at\":{\"host\":\"a.org;id\",\"port\":22},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "host"
+   },
+   {
+    "what": "a user in the host",
+    "text": "{\"at\":{\"host\":\"root@a.org\",\"port\":22},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "host"
+   },
+   {
+    "what": "an address written in another way",
+    "text": "{\"at\":{\"host\":\"127.1\",\"port\":22},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "host"
+   },
+   {
+    "what": "a line break in the host",
+    "text": "{\"at\":{\"host\":\"a.org\\n\",\"port\":22},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "host"
+   },
+   {
+    "what": "port 0",
+    "text": "{\"at\":{\"host\":\"a.org\",\"port\":0},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "port"
+   },
+   {
+    "what": "a port above 65535",
+    "text": "{\"at\":{\"host\":\"a.org\",\"port\":65536},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "port"
+   },
+   {
+    "what": "a port as text",
+    "text": "{\"at\":{\"host\":\"a.org\",\"port\":\"22\"},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "port"
+   },
+   {
+    "what": "an option for a user",
+    "text": "{\"at\":{\"host\":\"gpu.example.org\",\"port\":2222},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"-l\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "user"
+   },
+   {
+    "what": "a user in capitals",
+    "text": "{\"at\":{\"host\":\"gpu.example.org\",\"port\":2222},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"Root\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "user"
+   },
+   {
+    "what": "two lines for a key",
+    "text": "{\"at\":{\"host\":\"gpu.example.org\",\"port\":2222},\"hostKey\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\\n* ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "hostKey"
+   },
+   {
+    "what": "an RSA key",
+    "text": "{\"at\":{\"host\":\"gpu.example.org\",\"port\":2222},\"hostKey\":\"ssh-rsa AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "hostKey"
+   },
+   {
+    "what": "no key",
+    "text": "{\"at\":{\"host\":\"gpu.example.org\",\"port\":2222},\"hostKey\":\"\",\"user\":\"renter\",\"v\":1}",
+    "code": "HIRE_ACCESS_FORM",
+    "field": "hostKey"
+   }
+  ]
+ },
+ "sshFiles": {
+  "what": "What the program of the buyer makes of it. `secret` is the key `ssh` of extraKeys, `ref` the number of the hire (jobRef of its line), and `relay` what Junction41 says where `at` is `relay`. `keyFile` is the private key as ssh-keygen writes one without a passphrase; its two check numbers are the first 4 bytes of the SHA-256 of the public key, so the same hire gives the same file everywhere. `hostFile` has the key of the computer under the name that the command looks for, so a new port needs no new file, and another computer in its place is refused. `protect` comes before the first use, on Linux and macOS. `fingerprint` is for an app that takes no command: a person compares it at the first contact.",
+  "examples": [
+   {
+    "access": {
+     "at": {
+      "host": "gpu.example.org",
+      "port": 2222
+     },
+     "hostKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt",
+     "user": "renter"
+    },
+    "secret": "cf0189f9f8180ee01170f402f0547383e2ae0d38f1acef1e86919372d44ea3ac",
+    "ref": "89f1f781c7cf1c7806d1f161272bdad3454eeca28b5d145a2fee99838878a01a",
+    "gives": {
+     "keyFile": {
+      "name": "j41-89f1f781.key",
+      "text": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nQyNTUxOQAAACAxkwR8NMPTcYp9DoYsBToGIIisCZ772dKTnjiu6lQvLgAAAJBxvV8+cb1f\nPgAAAAtzc2gtZWQyNTUxOQAAACAxkwR8NMPTcYp9DoYsBToGIIisCZ772dKTnjiu6lQvLg\nAAAEDPAYn5+BgO4BFw9ALwVHOD4q4NOPGs7x6GkZNy1E6jrDGTBHw0w9Nxin0OhiwFOgYg\niKwJnvvZ0pOeOK7qVC8uAAAADGo0MS04OWYxZjc4MQE=\n-----END OPENSSH PRIVATE KEY-----\n"
+     },
+     "hostFile": {
+      "name": "j41-89f1f781.known_hosts",
+      "text": "j41-89f1f781 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\n"
+     },
+     "protect": "chmod 600 j41-89f1f781.key",
+     "command": "ssh -i j41-89f1f781.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-89f1f781.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-89f1f781 -p 2222 renter@gpu.example.org",
+     "host": "gpu.example.org",
+     "port": 2222,
+     "user": "renter",
+     "fingerprint": "SHA256:KbmtSqAbRA7hZbwpgvWESY4eYgKSvbY7wdSte6SM5sM"
+    }
+   },
+   {
+    "access": {
+     "at": "relay",
+     "hostKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt",
+     "user": "renter"
+    },
+    "relay": {
+     "host": "relay.example.org",
+     "port": 40001
+    },
+    "secret": "cf0189f9f8180ee01170f402f0547383e2ae0d38f1acef1e86919372d44ea3ac",
+    "ref": "89f1f781c7cf1c7806d1f161272bdad3454eeca28b5d145a2fee99838878a01a",
+    "gives": {
+     "keyFile": {
+      "name": "j41-89f1f781.key",
+      "text": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nQyNTUxOQAAACAxkwR8NMPTcYp9DoYsBToGIIisCZ772dKTnjiu6lQvLgAAAJBxvV8+cb1f\nPgAAAAtzc2gtZWQyNTUxOQAAACAxkwR8NMPTcYp9DoYsBToGIIisCZ772dKTnjiu6lQvLg\nAAAEDPAYn5+BgO4BFw9ALwVHOD4q4NOPGs7x6GkZNy1E6jrDGTBHw0w9Nxin0OhiwFOgYg\niKwJnvvZ0pOeOK7qVC8uAAAADGo0MS04OWYxZjc4MQE=\n-----END OPENSSH PRIVATE KEY-----\n"
+     },
+     "hostFile": {
+      "name": "j41-89f1f781.known_hosts",
+      "text": "j41-89f1f781 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\n"
+     },
+     "protect": "chmod 600 j41-89f1f781.key",
+     "command": "ssh -i j41-89f1f781.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-89f1f781.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-89f1f781 -p 40001 renter@relay.example.org",
+     "host": "relay.example.org",
+     "port": 40001,
+     "user": "renter",
+     "fingerprint": "SHA256:KbmtSqAbRA7hZbwpgvWESY4eYgKSvbY7wdSte6SM5sM"
     }
    }
   ]

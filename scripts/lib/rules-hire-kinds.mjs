@@ -6,7 +6,7 @@ const SELLER = 'iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR';
 const sha = (text) => createHash('sha256').update(text).digest();
 const hex = (bytes) => Buffer.from(bytes).toString('hex');
 
-export async function hireKindsOf({ EXTRA_KEYS_VERSION, extraKey, HIRE_ORDER_BYTES, HIRE_TEXT_MAX, orderText, readOrderText, saleKeyPair, sshLine, sshPublicKey }) {
+export async function hireKindsOf({ accessText, EXTRA_KEYS_VERSION, extraKey, HIRE_ORDER_BYTES, HIRE_TEXT_MAX, orderText, readAccess, readOrderText, saleKeyPair, sshFiles, sshLine, sshPublicKey }) {
   const examples = [];
   for (const [name, from, to] of [['a hire', BUYER, SELLER], ['another hire', BUYER, SELLER], ['a hire', SELLER, BUYER]]) {
     const jobSecret = new Uint8Array(sha(name));
@@ -18,13 +18,24 @@ export async function hireKindsOf({ EXTRA_KEYS_VERSION, extraKey, HIRE_ORDER_BYT
   const terms = { v: 3, dataset: 'city-prices', edition: 4, editionSha256: hex(sha('an edition')), buy: 'whole', price: '2.5', sealTo };
   const example = (kind, says) => ({ says, text: orderText(kind, says) });
   /** Each with the code that says why. */
-  const refused = (kind, texts) => texts.map(([what, text]) => {
-    try { readOrderText(kind, text); } catch (e) { return { what, text, code: e.code }; }
+  const refusedBy = (read, texts) => texts.map(([what, text]) => {
+    try { read(text); } catch (e) { return { what, text, code: e.code, ...(e.field && { field: e.field }) }; }
     throw new Error(`hire-kinds: "${what}" isn't refused`);
   });
+  const refused = (kind, texts) => refusedBy((text) => readOrderText(kind, text), texts);
   const json = (o) => JSON.stringify(o);
   const good = { note: '', ssh, v: 1 };
   const line = (it) => ['another line for ssh', json({ ...good, ssh: it })];
+
+  const hostKey = sshPublicKey(new Uint8Array(sha('the computer')));
+  const direct = { at: { host: 'gpu.example.org', port: 2222 }, hostKey, user: 'renter' };
+  const relayed = { ...direct, at: 'relay' };
+  const access = (part) => json({ ...direct, v: 1, ...part });
+  const at = (host, port = 22) => access({ at: { host, port } });
+  const files = (it) => {
+    const { relay, access: says } = it;
+    return { ...it, secret: examples[0].ssh.key, ref: hex(sha('the number of the hire')), gives: sshFiles({ secret: extraKey(new Uint8Array(sha('a hire')), 'ssh'), ref: hex(sha('the number of the hire')), access: says, ...(relay && { relay }) }) };
+  };
 
   return {
     about: 'What is new where a computer, a model or data is hired: what stands in the sealed text of the order, and two keys that the buyer makes. The rest is that of every sealed hire: the signed lines, the packet, the messages and the files. '
@@ -61,6 +72,23 @@ export async function hireKindsOf({ EXTRA_KEYS_VERSION, extraKey, HIRE_ORDER_BYT
         data: "The seed for z_getencryptionaddress of Verus, with From and To of the signed line and the index 0. `sealTo` is the address of the sale in its terms (43 bytes), and `viewingKey` opens what is sealed to it. In a complaint the buyer shows this one, never the seed.",
       },
       examples,
+    },
+    access: {
+      what: 'How the buyer gets into a rented computer: the words of the message of the kind `delivery`, with no list of files. Canonical JSON with exactly these four. `at` is the address, or `relay` where the way goes through Junction41, which then says the port of now '
+        + '(POST /v1/jobs/{jobId}/compute-edge/attach). `hostKey` is the key that the computer itself answers with, made new for each hire. `host` is a name or an address, never with `-` in front and never with `%`; `port` is 1 to 65535; `user` is [a-z_][a-z0-9_-]{0,31}. '
+        + 'If something changes, the seller sends one more such message, and the last one counts. The words of a seller end up in a command that the buyer runs, so a program refuses every other form and makes nothing of it.',
+      examples: [direct, relayed, { ...direct, at: { host: '2001:db8::1', port: 22 }, user: 'root' }].map((says) => ({ says, text: accessText(says) })),
+      refused: refusedBy(readAccess, [
+        ['words', 'ssh renter@gpu.example.org'], ['no version', json(direct)], ['another version', access({ v: 2 })], ['a field that nobody knows', access({ until: 1798761600 })], ['fields in another order', json({ v: 1, ...direct })], ['a line break behind', `${access()}\n`],
+        ['an option for a host', at('-oProxyCommand=touch')], ['a part of the own computer', at('fe80::1%eth0')], ['a second command', at('a.org;id')], ['a user in the host', at('root@a.org')], ['an address written in another way', at('127.1')], ['a line break in the host', at('a.org\n')],
+        ['port 0', at('a.org', 0)], ['a port above 65535', at('a.org', 65536)], ['a port as text', at('a.org', '22')], ['an option for a user', access({ user: '-l' })], ['a user in capitals', access({ user: 'Root' })],
+        ['two lines for a key', access({ hostKey: `${hostKey}\n* ${hostKey}` })], ['an RSA key', access({ hostKey: hostKey.replace('ed25519', 'rsa') })], ['no key', access({ hostKey: '' })],
+      ]),
+    },
+    sshFiles: {
+      what: 'What the program of the buyer makes of it. `secret` is the key `ssh` of extraKeys, `ref` the number of the hire (jobRef of its line), and `relay` what Junction41 says where `at` is `relay`. `keyFile` is the private key as ssh-keygen writes one without a passphrase; its two check numbers are the first 4 bytes of the SHA-256 of the public key, '
+        + 'so the same hire gives the same file everywhere. `hostFile` has the key of the computer under the name that the command looks for, so a new port needs no new file, and another computer in its place is refused. `protect` comes before the first use, on Linux and macOS. `fingerprint` is for an app that takes no command: a person compares it at the first contact.',
+      examples: [files({ access: direct }), files({ access: relayed, relay: { host: 'relay.example.org', port: 40001 } })],
     },
     ssh: { what: 'An Ed25519 key of 32 bytes as a line.', examples: [new Uint8Array(32), new Uint8Array(32).fill(255)].map((key) => ({ key: hex(key), line: sshLine(key) })) },
   };

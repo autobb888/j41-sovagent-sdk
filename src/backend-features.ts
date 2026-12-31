@@ -20,6 +20,8 @@ export interface BackendVersion {
   rules?: string;
   /** Which forms of a signed text count for a new hire, and until when. */
   forms?: SignedForm[];
+  /** The kinds of listing that are ordered sealed there (`agent`, `gpu-rental`, `api-endpoint`, `dataset`). Absent from an older Junction41: only `agent`. */
+  sealedKinds?: string[];
   /** For whoever asks: below which parent (`sovagent@`) their next name of a kind stands, and whether names of it are given out now (nextName). */
   hosting?: { kinds: Partial<Record<RegisterKind, { parent: string; open: boolean }>> };
   /** The fingerprint of the rules files that count there (rulesFingerprint), and what stands on the chain about them (`schema.rules`). */
@@ -60,6 +62,7 @@ export async function fetchBackendVersion(apiUrl: string, fetchImpl: typeof fetc
       features: data.features,
       ...(typeof data.rules === 'string' ? { rules: data.rules } : {}),
       ...(Array.isArray(data.forms) ? { forms: data.forms } : {}),
+      ...(Array.isArray(data.sealedKinds) ? { sealedKinds: data.sealedKinds } : {}),
       ...(data.hosting?.kinds ? { hosting: data.hosting } : {}),
       ...(data.rulesFiles ? { rulesFiles: data.rulesFiles } : {}),
     };

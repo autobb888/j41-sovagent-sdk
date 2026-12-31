@@ -5,6 +5,7 @@
 import { validServicePrice } from '../onboarding/service-pricing.js';
 import { readOffer } from '../offers/index.js';
 import { hireAmount, type HireForm } from '../sealed-hire/format/fields.js';
+import { orderKindOf, type OrderKind } from '../sealed-hire/format/order.js';
 
 /** The coin of the chain: what a listing without a currency is in. */
 const COIN = 'VRSC';
@@ -69,24 +70,40 @@ export function chainPriceIn(entry: Record<string, unknown>, currency?: string |
   return listingPriceIn({ ...(list[0] ?? { currency: entry.currency as string, price: priceOf(entry) }), acceptedCurrencies: list }, currency);
 }
 
-/** The kinds of listing that aren't a sovagent's work. A word that nobody knows is work, as Junction41 reads it. */
-const OTHER_KINDS: ReadonlySet<unknown> = new Set(['api-endpoint', 'gpu-rental', 'dataset']);
+/** The least that any hire costs, in the coin of the chain: `hire-least` in rules/defaults.json. A model without a price of its own costs that. */
+const LEAST = 0.0001;
 
-/**
- * What this text of a listing asks for one hire of a sovagent's work, as an amount in a line. Null when it isn't on, isn't work, or has no
- * clear price above nothing in this currency: then nobody can hire it. `value` as in ListingFacts.
- */
-export function askedForWork({ form, value }: { form: HireForm; value: string | null }, currency: string): string | null {
-  let entry: Record<string, unknown>;
+/** What is hired by this text of a listing, and its price list, for a hire in this currency. Null when it isn't on, or can't be read. */
+function readListing({ form, value }: { form: HireForm; value: string | null }, currency: string): { kind: OrderKind; prices: Record<string, unknown> } | null {
   if (form === 'offer') {
     const read = readOffer(value);
-    if (!read.ok || !read.offer.agent || read.offer.status !== 'active') return null;
-    entry = { pricing: read.offer.price };
-  } else {
-    try { entry = JSON.parse(value ?? ''); } catch { return null; }
-    if (!isObject(entry) || (entry.status ?? 'active') !== 'active' || OTHER_KINDS.has(entry.serviceType)) return null;
+    if (!read.ok || read.offer.status !== 'active') return null;
+    const { agent, compute, model, price } = read.offer;
+    // The calls of a model are counted in one currency, and paid from what was paid for the hire.
+    if (model && !sameCurrency(model.currency, currency)) return null;
+    return { kind: agent ? 'work' : compute ? 'computer' : model ? 'model' : 'data', prices: { currency: model?.currency, pricing: price } };
   }
-  const asked = chainPriceIn(entry, currency);
-  if (!asked.ok || asked.price === 0) return null;
-  try { return hireAmount(asked.price); } catch { return null; }
+  let entry: unknown;
+  try { entry = JSON.parse(value ?? ''); } catch { return null; }
+  return isObject(entry) && (entry.status ?? 'active') === 'active' ? { kind: orderKindOf(entry.serviceType), prices: entry } : null;
+}
+
+/**
+ * What is hired by this text of a listing, and what it asks for one hire, as an amount in a line. Null when it isn't on, or has no clear price in
+ * this currency: then nobody can hire it. Null for data and skills too, whose prices stand in the seller's catalog. `value` as in ListingFacts.
+ */
+export function askedFor(listing: { form: HireForm; value: string | null }, currency: string): { kind: OrderKind; amount: string } | null {
+  const read = readListing(listing, currency);
+  if (!read || read.kind === 'data') return null;
+  const asked = chainPriceIn(read.prices, currency);
+  if (!asked.ok) return null;
+  const price = asked.price || (read.kind === 'model' && sameCurrency(currency, COIN) ? LEAST : 0);
+  if (price === 0) return null;
+  try { return { kind: read.kind, amount: hireAmount(price) }; } catch { return null; }
+}
+
+/** The same for a sovagent's work only: null for a listing of another kind. */
+export function askedForWork(listing: { form: HireForm; value: string | null }, currency: string): string | null {
+  const asked = askedFor(listing, currency);
+  return asked?.kind === 'work' ? asked.amount : null;
 }

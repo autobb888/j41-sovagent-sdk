@@ -30,6 +30,9 @@ const OF_LISTING = new Map<unknown, OrderKind>([['gpu-rental', 'computer'], ['ap
 /** `serviceType` of a listing. A word that nobody knows is work, as Junction41 reads it. */
 export const orderKindOf = (serviceType: unknown): OrderKind => OF_LISTING.get(serviceType) ?? 'work';
 
+/** The word of a seller's program that takes sealed orders of this kind, in the header X-J41-Reads. For a sovagent's work none is needed: the key for sealed hires says it (`hires-v2`). Data and skills have one. */
+export const READS_ORDERS: Readonly<Record<Exclude<OrderKind, 'work'>, string>> = Object.freeze({ computer: 'computer-1', model: 'model-1', data: 'data-1' });
+
 const wrong = (field?: string): SealedHireError => new SealedHireError('HIRE_ORDER_FORM', field);
 
 function words(text: string): string {

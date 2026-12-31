@@ -61,6 +61,35 @@ test('beside an order that allows helpers it says so, also where there is little
   assert.ok(helpersLine({ perHire: '3', perDay: '10' }, 'VRSCTEST').startsWith(`${allowed.slice(0, -1)}: at most `));
 });
 
+test('a computer, a model and data: the phone says what is hired, and what comes of it isn\'t called work', () => {
+  const of = (kind: PhoneAbout['kind'], part: object = {}) => phoneLinesOfOrder(orderOf(part), { ...NOBODY, kind });
+  assert.deepEqual(of('work'), phoneLinesOfOrder(LINE), 'left out it is work');
+  const rest = ['Listing: Translation', 'Price: 3.5 VRSCTEST, plus 0.175 VRSCTEST fee'];
+  assert.deepEqual(of('computer'), [`You rent a computer from: ${TO}`, ...rest, SEALED]);
+  assert.deepEqual(of('model'), [`You buy the use of a model from: ${TO}`, ...rest, SEALED]);
+  // Price and size tell a lot about what was bought, so nobody is told that Junction41 can't know it.
+  assert.deepEqual(of('data'), [`You buy data or a skill from: ${TO}`, ...rest, 'What you ask for is encrypted. Check it on the page before you sign.']);
+  assert.deepEqual(of('computer', { sovguardToSeller: 'j41' }).at(-1), SEALED_BUT_READ);
+  assert.equal(of('data', { service: '語'.repeat(34), deadline: TS + 60 }).at(-2), 'What you ask for is encrypted.');
+
+  const warned = { ...ABOUT, warning: [LATE], runBy: { ...ABOUT.runBy!, warning: [LATE], ownerWarning: null } };
+  const about = (kind: PhoneAbout['kind']) => linesOfOrder(orderOf({ from: CAROL, to: SELLER, payTo: OLIVE }), 'verustest', { ...warned, kind }).filter((l) => l.startsWith('Warning about')).map((l) => l.split(':')[0]);
+  assert.deepEqual([about('work'), about('computer'), about('model'), about('data')].map((all) => all[0]), ['Warning about who you hire', 'Warning about who you rent from', 'Warning about who you buy from', 'Warning about who you buy from']);
+  assert.deepEqual(new Set([about('work'), about('computer')].map((all) => all[1])), new Set(['Warning about who runs it']));
+
+  const step = (text: string, kind: PhoneAbout['kind']) => phoneLinesOfStep(text, LINE, { ...NOBODY, kind })[0];
+  for (const kind of ['computer', 'model', 'data'] as const) {
+    assert.equal(step(buildCompleteMessage(jobRef(LINE), TS), kind), 'You accept what you got.');
+    for (const text of [buildReworkAcceptMessage({ jobHash: jobRef(LINE), timestamp: TS, isSealed: true }), buildReworkYesV1({ ref: jobRef(LINE), line: h64('e1'), amount: '0', currency: 'VRSCTEST', ts: TS })]) assert.equal(step(text, kind), 'You accept that they try again.');
+    assert.equal(step(buildDispute({ ref: jobRef(LINE), reason: null, ts: TS }), kind), 'You open a dispute.');
+    for (const part of [{ bountyHash: h64('b0') }, { helpers: true }]) assert.throws(() => of(kind, part), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'kind', 'only a sovagent\'s work is awarded or given to helpers');
+  }
+  for (const kind of ['skill', 'agent', '', null, 'constructor']) {
+    assert.throws(() => of(kind as any), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'kind', String(kind));
+    assert.throws(() => step(buildCompleteMessage(jobRef(LINE), TS), kind as any), (e: any) => e.code === 'HIRE_VALUE' && e.field === 'kind', String(kind));
+  }
+});
+
 test('every value of the order that a person can be cheated with changes the lines', () => {
   const usual = phoneLinesOfOrder(LINE).join('\n');
   for (const part of [{ to: OWNER, payTo: OWNER }, { service: 'Another' }, { amount: '35' }, { fee: '0.2' }, { currency: 'VRSC' }, { payTo: 'RPqgXqVnGnc2qHb5dV2FJv3nbvkvBtDN1g' }, { deadline: TS + 60 }, { sovguardToSeller: 'j41' as const }, { helpers: true }]) {

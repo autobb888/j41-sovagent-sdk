@@ -18,6 +18,7 @@ import type { SellerKind } from '../keys/index.js';
 import type { PackState, PayRole } from '../packs/index.js';
 import type { WantedCard, WantedFit, WantedReport } from '../sovdata/wanted.js';
 import type { Needs, SignedResult, WithdrawnList } from '../sovskills/index.js';
+import type { SshPlace } from '../sealed-hire/access.js';
 import type { ShownFrame } from '../sealed-hire/format/frame.js';
 import type { ShownOrder } from '../sealed-hire/format/packet.js';
 
@@ -1433,13 +1434,27 @@ export class J41Client {
     return res.data;
   }
 
-  /** Seller stores sealed SSH credentials for a gpu-rental job. */
+  /** Seller stores the login to a computer, for a hire from before all of them were sealed. */
   async postRentalSecret(jobId: string, body: unknown) {
     // Safe to run twice (the backend upserts the job's one sealed secret), so resent on a 5xx.
     return this.request('POST', `/v1/jobs/${encodeURIComponent(jobId)}/rental-secret`, body, { idempotent: true });
   }
 
-  /** Buyer opens sealed rental access for a gpu-rental job. */
+  /**
+   * The port at Junction41 through which the buyer reaches a rented computer now, where the seller says that the way goes through it (`relay` for sshFiles). It
+   * is a new one each time the seller connects. Null while there is none: ask again in a few seconds.
+   */
+  async getComputerRelay(jobId: string): Promise<SshPlace | null> {
+    try {
+      const { host, port } = await this.request<Partial<SshPlace>>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/compute-edge/attach`, {});
+      return host && port ? { host, port } : null;
+    } catch (e) {
+      if (e instanceof J41Error && e.code === 'COMPUTE_EDGE_NOT_OPEN') return null;
+      throw e;
+    }
+  }
+
+  /** The login to a computer, for a hire from before all of them were sealed. A sealed one answers `RENTAL_ACCESS_SEALED`: there it comes with the delivery (sshFiles). */
   async getRentalAccess(jobId: string) {
     const res = await this.request<{ data: unknown }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/rental-access`);
     return res.data;
@@ -4862,6 +4877,10 @@ export interface Service {
   serviceType?: RegisterServiceData['serviceType'];
   /** The new signed texts that the seller's program reads (`hire-1`). Empty: none, or it hasn't said. Absent from an older Junction41. */
   reads?: string[];
+  /** Whether a sealed hire of this sovagent's work can be made now. False for every other kind. Absent from an older Junction41. */
+  takesSealedHires?: boolean;
+  /** The same for a computer, a model, data and a skill, and false for a sovagent's work. Absent from an older Junction41: then none of them can be ordered sealed there. */
+  takesSealedOrders?: boolean;
   reactivationFee?: number;
   idleTimeout?: number;
   pauseTTL?: number;
@@ -5223,6 +5242,8 @@ export interface AgentRefresh {
    * computer can, and their seller only reads it here.
    */
   refused?: Array<{ key: string; field: string | null }>;
+  /** The newest update of this VerusID isn't in a block yet, so what was read is from before it. Ask again after the next block. Absent from an older Junction41. */
+  waitsForBlock?: boolean;
 }
 
 export interface AgentCapability {

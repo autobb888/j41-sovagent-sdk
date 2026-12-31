@@ -10,6 +10,7 @@ export const READS_HIRE = 'hire-1';
 export const READS_JOB_4 = 'job-4';
 /** The word of a seller's program for a sovagent that can hire helpers: it knows the two sums of `agent.helpers`, and there is a wallet that pays. */
 export const READS_HELPERS = 'helpers-1';
+export { READS_ORDERS } from '../sealed-hire/format/order.js';
 
 /** `value`: what `termsHash` is made of, the entry as text or the offer as hex; null for `none`. */
 export interface ListingFacts extends HiredListing {

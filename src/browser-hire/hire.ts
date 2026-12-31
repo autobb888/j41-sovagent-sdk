@@ -20,6 +20,9 @@ import { checkHireParts, type HireAnswer, type HireParts } from '../sealed-hire/
 import { personKeyNumber } from '../sealed-hire/format/person-key.js';
 import { openFileInto, sealFile, type ByteSource, type FilePlace } from '../sealed-hire/files.js';
 import { HireFrames, type FrameStore, type SealedFrame } from '../sealed-hire/frames.js';
+import { readAccess, sshFiles, type Access, type SshFiles, type SshPlace } from '../sealed-hire/access.js';
+import { extraKey } from '../sealed-hire/extra-keys.js';
+import { readOrderText, type OrderKind } from '../sealed-hire/format/order.js';
 import { packetKey } from '../sealed-hire/keys.js';
 import type { RandomBytes } from '../sealed-hire/given.js';
 import type { HireFile, HireFileKey } from '../sealed-hire/manifest.js';
@@ -94,6 +97,7 @@ export type Keys = KeysAnswer | readonly KeysAnswer[];
 export type Lock = <T>(name: string, work: () => Promise<T>) => Promise<T>;
 
 export interface Delivery { hash: string; commit: string; no: number; signedAt: number; text: string; files: HireFile[] }
+export interface AccessShown extends Access { no: number; isChanged: boolean }
 export interface ToPay { payTo: string; amount: string; fee: string; currency: string }
 export interface AskShown { id: string; what: AskWhat; amount: string; currency: string; tokens: number | null; text: string | null; code: AskFound['code'] }
 
@@ -123,6 +127,8 @@ export interface OpenHire {
   lock: Lock;
   /** Unix time in seconds. */
   now: () => number;
+  /** What is hired: `kind` of readSeller, or orderKindOf of the listing. Left out: a sovagent's work. */
+  kind?: OrderKind;
   /** The number of the order (`ref` of makeOrder), where this browser still knows it: then no other order is taken for it. */
   ref?: string;
   random?: RandomBytes;
@@ -165,7 +171,8 @@ export class BuyerHire {
   readonly ref: string;
   /** The number of the person's key that opens it. */
   readonly keyNumber: number;
-  /** What was ordered. Null once Junction41 has removed the texts. */
+  readonly kind: OrderKind;
+  /** The words of the order. Null once Junction41 has removed the texts. */
   readonly order: string | null;
   /** Whom somebody runs the seller for, by the line: that one is paid. */
   readonly owner: string | null;
@@ -194,7 +201,17 @@ export class BuyerHire {
     this.owner = line.payTo.startsWith('i') && line.payTo !== line.to ? line.payTo : null;
     const parts = o.job.sealed?.order;
     if (parts) checkHireParts({ ...parts, line: text });
-    this.order = parts ? openPacketWithKey(line, parts.packet, packetKey(secrets.kHire, line.hireNonce)).text : null;
+    this.kind = o.kind ?? 'work';
+    this.order = parts ? this.#wordsOf(openPacketWithKey(line, parts.packet, packetKey(secrets.kHire, line.hireNonce)).text) : null;
+  }
+
+  /** The text of the order was signed, and says itself which kind it can be. */
+  #wordsOf(text: string): string {
+    try {
+      return this.kind === 'computer' ? readOrderText('computer', text).note : (readOrderText(this.kind, text), text);
+    } catch (e) {
+      throw e instanceof SealedHireError && e.code === 'HIRE_ORDER_FORM' ? new BuyerHireError('HIRE_VIEW_DIFFERS', 'the kind') : e;
+    }
   }
 
   /** The hire behind this view, or a refusal. */
@@ -467,6 +484,29 @@ export class BuyerHire {
     const m = named(line.delivery, 'delivery', 'its message');
     const list = m.about?.manifest ?? null;
     return { hash: line.delivery, commit: m.commit, no: m.no, signedAt: line.ts, text: m.text, files: list ? named(list, 'file', 'its files').files ?? [] : [] };
+  }
+
+  /**
+   * The way into the computer that was rented, by the seller's last message about it, or null while there is none. `isChanged`: an earlier one said something
+   * else, and the person has to be told. Throws HIRE_ACCESS_FORM where the last one can't be read: then no older one is used.
+   */
+  access(): AccessShown | null {
+    this.#open();
+    if (this.kind !== 'computer') throw new SealedHireError('HIRE_VALUE', 'kind');
+    const all = this.#messages('seller', 'delivery');
+    const last = all.at(-1);
+    return last ? { ...readAccess(last.text), no: last.no, isChanged: all.some((m) => m.text !== last.text) } : null;
+  }
+
+  /**
+   * The files and the command for `ssh`. `relay`: what POST …/compute-edge/attach says now, where `access().at` is `relay`. `keyFile` is the key itself: a worker
+   * hands it to the page only when the person asks for the file. The rest can stand there.
+   */
+  sshFiles(relay?: SshPlace): SshFiles {
+    const is = this.access();
+    if (!is) throw new BuyerHireError('DELIVERY_NONE');
+    const secret = extraKey(this.#secrets.jobSecret, 'ssh');
+    try { return sshFiles({ secret, ref: this.ref, access: is, relay }); } finally { secret.fill(0); }
   }
 
   /** How the dispute was answered: null while it waits. With a `code` nothing may be agreed to. `dispute` is the one of GET …/dispute. */
