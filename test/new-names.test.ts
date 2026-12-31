@@ -12,7 +12,7 @@ import { localKeyHolder } from '../src/identity/key-holder.js';
 import { buildIdentityUpdateTx } from '../src/identity/update.js';
 import { PARENTS, fullKeyName, keyAddress, valueText } from '../src/keys/index.js';
 import {
-  VDXF_KEYS as OLD, buildAgentContentMultimap, buildCanonicalAgentUpdate, buildJobCompletionAdditions, buildUpdateIdentityCommand, buildUpdateIdentityPayload, decodeContentMultimap, makeSubDD, namesToWrite, removeAndRewriteVdxfFields,
+  VDXF_KEYS as OLD, buildAgentContentMultimap, buildCanonicalAgentUpdate, buildContentMultimapRemove, buildJobCompletionAdditions, buildUpdateIdentityCommand, buildUpdateIdentityPayload, decodeContentMultimap, makeSubDD, namesToWrite, removeAndRewriteVdxfFields,
 } from '../src/onboarding/vdxf.js';
 const require = createRequire(import.meta.url);
 const utxolib = require('@bitgo/utxo-lib');
@@ -145,6 +145,16 @@ test('what goes to a node has the new names there as well, and nothing of before
   assert.deepEqual(buildUpdateIdentityPayload('alice.sovagent@', status).contentmultimap, { [NEW('listing.status')]: [hex('active')], iForeign: ['00'] });
   assert.deepEqual(run({ name: 'alice', parent: 'sovagent', contentmultimap: status }), { [NEW('listing.status')]: [hex('active')], iForeign: ['00'] });
   assert.deepEqual(buildUpdateIdentityPayload('alice.sovagent@', status, 'verus').contentmultimap, status);
+  // What isn't ours goes along exactly as it was given, a removal without a list for one.
+  const removal = buildContentMultimapRemove('alice.sovagent@', [NEW('listing.offer')]) as { contentmultimap: Record<string, unknown> };
+  assert.deepEqual(buildUpdateIdentityPayload('alice.sovagent@', removal.contentmultimap as any).contentmultimap, removal.contentmultimap);
+  assert.deepEqual(run(removal), removal.contentmultimap);
+  const bare = Object.fromEntries(Object.keys(removal.contentmultimap).map((key) => [key, { version: 1, action: 3, entrykey: NEW('listing.offer') }]));
+  assert.deepEqual(run({ ...removal, contentmultimap: bare }), bare);
+  // Under both names: where many values stand none is lost, and where only one does it is the one under the new name.
+  const both = { [OLD.job.record]: '01', [NEW('record.job')]: '02', [OLD.agent.status]: hex('active'), [NEW('listing.status')]: hex('inactive') };
+  assert.deepEqual(run({ name: 'alice', parent: 'sovagent', contentmultimap: both }), { [NEW('record.job')]: ['01', '02'], [NEW('listing.status')]: hex('inactive') });
+  assert.deepEqual(run({ name: 'alice', parent: 'sovagent', contentmultimap: { iForeign: '00', [NEW('listing.status')]: hex('active') } }), { iForeign: '00', [NEW('listing.status')]: hex('active') });
   assert.deepEqual(run({ name: 'alice', parent: 'sovagent', contentmultimap: status }, 'verus'), status);
 });
 

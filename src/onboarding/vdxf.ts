@@ -1137,14 +1137,17 @@ export function verifyPublishedIdentity(params: {
 
 /**
  * What a node gets for this name: below one of the five parents each key under its new name, as `buildIdentityUpdateTx` writes it, and
- * nothing that nobody writes there (`NOT_ON_THIS_NAME`). `parent`: as kindOfParent takes it.
+ * nothing that nobody writes there (`NOT_ON_THIS_NAME`). `parent`: as kindOfParent takes it. A value given without a list,
+ * as a removal can be, stays without one.
  */
 function contentForNode<T extends Record<string, unknown>>(contentmultimap: T, parent: string, network: KeyNetwork): T {
   assertRemovalAlone(contentmultimap);
   const sells = kindOfParent(parent, network);
   if (!sells) return contentmultimap;
   assertForNewName(contentmultimap, network);
-  return renameKeys(contentmultimap as Record<string, unknown[]>, { network, form: 'new', sells }) as unknown as T;
+  const renamed = Object.entries(renameKeys(contentmultimap as Record<string, unknown[]>, { network, form: 'new', sells }));
+  const isBare = (key: string) => Object.hasOwn(contentmultimap, key) && !Array.isArray(contentmultimap[key]);
+  return Object.fromEntries(renamed.map(([key, values]) => [key, values.length === 1 && isBare(key) ? values[0] : values])) as unknown as T;
 }
 
 export function buildUpdateIdentityPayload(
