@@ -14,8 +14,10 @@ import { b64u, equalText, fixedB64u, fromB64u, hashOf, isHash, lp, sha256, toHex
 import { jobRef, parseAccept, parseHireLine, type AcceptLine, type HireLine } from './lines.js';
 
 export const HIRE_SUITE = 'j41-seal-v2';
-/** An order's text has at most this many characters, counted as Junction41 counts them. */
+/** Words of an order have at most this many characters, counted as `length` counts them (order.ts). */
 export const HIRE_TEXT_MAX = 2000;
+/** The whole text of an order of any kind has at most this many bytes. */
+export const HIRE_ORDER_BYTES = 8192;
 /** A sealed text is filled up to one of these sizes, so that its length doesn't show. The tag comes on top. */
 export const SEALED_SIZES: readonly number[] = Object.freeze([256, 1024, 4096, 16384]);
 export const TAG_BYTES = 16;

@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `RawIdentityData` has `content`: which offers of a seller count now, as Junction41 adds them up.
 - An agent that was started with its i-address learns from the chain what it sells (`registerWithJ41`). `writeContent` and `registerWithJ41` take what the caller has just read of the VerusID, and then don't ask for it again.
 - `hiddenIn` finds a character in a text that nobody can see.
+- **A sealed order can be one for a computer, a model or data**, and not only for a sovagent's work. `orderText` and `readOrderText` make and read what stands in it, by its kind (`orderKindOf` of a listing). `sealHirePacket` and
+  `openHirePacket` take the `kind`, and `text` can be made from the secrets of the hire. `extraKey`, `saleKeyPair` and `sshPublicKey` make the buyer's key for a computer and for a sale out of them, so nobody scans a second time.
+  `rules/hire-kinds.json` has examples of all of it for other programs. Junction41 doesn't take these orders yet: `SEALED_HIRE_NOT_FOR_KIND`.
 - `readJobReceipt` reads the receipt of a hire from a bounty before 7 August 2026, whose `jobHash` has 16 signs.
 - `registerWithJ41` below the five needs only a name: `type` and `description` can be left out there. `rules/api.json` has what Junction41 takes and answers now.
 - `assertRemovalAlone`: a removal (`vrsc::identity.multimapremove`) goes alone in its update, and new values in a later one, because a value beside it can vanish without a word. `buildIdentityUpdateTx`, `buildUpdateIdentityPayload` and

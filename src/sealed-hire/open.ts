@@ -4,7 +4,7 @@ import { equalText, fromUtf8 } from './format/bytes.js';
 import { SealedHireError, type HireErrorCode } from './format/errors.js';
 import { canSend, frameCommit, frameHeaderBytes, readContent, type HireAbout, type HireFrame } from './format/frame.js';
 import type { HireLine } from './format/lines.js';
-import { checkPacket, HIRE_TEXT_MAX, packetHeaderBytes, textCommit } from './format/packet.js';
+import { checkPacket, HIRE_ORDER_BYTES, packetHeaderBytes, textCommit } from './format/packet.js';
 import { key32 } from './given';
 
 const COMMIT_KEY_BYTES = 32;
@@ -21,14 +21,14 @@ function openSealed(key: Uint8Array, nonce: Uint8Array, ct: Uint8Array, header: 
   return { k: body.slice(0, COMMIT_KEY_BYTES), content: body.slice(COMMIT_KEY_BYTES) };
 }
 
-/** The order that a line names, opened with packetKey(kHire, line.hireNonce). `kd` is the key of DescCommit. */
+/** The order that a line names, opened with packetKey(kHire, line.hireNonce). `kd` is the key of DescCommit. What the text has to be for its kind, readOrderText says. */
 export function openPacketWithKey(line: HireLine, packet: string, key: Uint8Array): { text: string; kd: Uint8Array } {
   const p = checkPacket(line, packet);
   const { k: kd, content } = openSealed(key32('key', key), p.nonce, p.ct, packetHeaderBytes(p.header), 'HIRE_NOT_OPENED');
   if (!equalText(textCommit(kd, content), line.descCommit)) throw new SealedHireError('HIRE_TEXT_CHANGED');
+  if (content.length > HIRE_ORDER_BYTES) throw new SealedHireError('HIRE_ORDER_TOO_LARGE');
   const text = fromUtf8(content);
   if (text === null) throw new SealedHireError('HIRE_PACKET_FORM');
-  if (text.length > HIRE_TEXT_MAX) throw new SealedHireError('HIRE_TEXT_TOO_LONG');
   return { text, kd };
 }
 

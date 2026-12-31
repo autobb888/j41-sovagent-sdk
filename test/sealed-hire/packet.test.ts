@@ -280,5 +280,6 @@ test('a buyer with a program of their own: a longer text, or bytes that aren\'t 
   };
   assert.equal((await made(Buffer.from('x'.repeat(2000)))).text.length, 2000);
   await assert.rejects(made(Buffer.from('x'.repeat(2001))), refused('HIRE_TEXT_TOO_LONG'));
+  await assert.rejects(made(Buffer.from('x'.repeat(8193))), refused('HIRE_ORDER_TOO_LARGE'), 'whatever its kind is, and for whoever only shows it');
   await assert.rejects(made(Uint8Array.of(0xc3, 0x28)), refused('HIRE_PACKET_FORM'));
 });

@@ -11,5 +11,7 @@ export { HIRE_FORMS, hireFee, isOfferId, type HiredListing, type HireForm } from
 export * from './lines.js';
 export * from './listing.js';
 export * from './packet.js';
+export * from './order.js';
+export * from './ssh.js';
 export * from './frame.js';
 export * from './person-key.js';

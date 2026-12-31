@@ -11,6 +11,8 @@ const SENTENCES = {
   HIRE_LINE_READABLE: 'This is the line of a hire that Junction41 can read, not of a sealed one. Order again with a program that seals hires',
   // The order
   HIRE_TEXT_TOO_LONG: 'The text of an order has at most 2,000 characters. Shorten it, or send the rest as a file once the hire runs',
+  HIRE_ORDER_FORM: 'What stands in the sealed order isn\'t an order for this kind of listing. Don\'t take this hire; the buyer can order again once their program is up to date',
+  HIRE_ORDER_TOO_LARGE: 'The sealed order is larger than the 8,192 bytes that one may have. Ask for less at once, or shorten the note',
   HIRE_PACKET_FORM: 'The sealed order isn\'t in a form that this program knows. Update both programs, then let the buyer order again',
   HIRE_PACKET_CHANGED: 'The sealed order isn\'t the one that the buyer signed. Don\'t take this hire; the buyer can order again',
   HIRE_WRAP_CHANGED: 'The key to the order isn\'t the one that the buyer signed. Don\'t take this hire; the buyer can order again',

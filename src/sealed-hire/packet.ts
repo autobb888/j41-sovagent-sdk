@@ -15,8 +15,9 @@ import { b64u, concat, equalText, hashOf, isHash, toHex, utf8 } from './format/b
 import { SealedHireError } from './format/errors.js';
 import { buildAccept, jobRef, parseHireLine, type HireLine, type HireLineFacts } from './format/lines.js';
 import {
-  checkAcceptParts, checkHireParts, encodePacket, HIRE_TEXT_MAX, NONCE_BYTES, packetHeaderBytes, parsePacket, textCommit, wireHash, type HireAnswer, type HireParts, type ShownOrder,
+  checkAcceptParts, checkHireParts, encodePacket, NONCE_BYTES, packetHeaderBytes, parsePacket, textCommit, wireHash, type HireAnswer, type HireParts, type ShownOrder,
 } from './format/packet.js';
+import { readOrderText, type OrderKind, type OrderSays } from './format/order.js';
 import { confirmTag, fresh, isSigKey, jobKeys, key32, packetKey, type HireKeys, type RandomBytes } from './keys';
 import { openPacketWithKey } from './open';
 
@@ -63,14 +64,18 @@ const acceptContext = (ref: string, line: HireLine, keyId: Uint8Array): WrapCont
  * Seals an order for the seller. `intakeKey` comes from the seller's key binding, checked against the chain. Afterwards:
  * buildHireLine({ …, ...facts }), save `keep`, sign the line with the buyer's VerusID, send line, signature and `send`.
  *
+ * `kind` is what is ordered, and `text` is what orderText makes for it. It can be a function of the hire's secrets, for a text that names a key which comes out
+ * of them (extraKey).
+ *
  * `secretsFor`: for a buyer who can make the secrets again from the hire's number (hireSecrets), and so doesn't save them. Else
  * they are random.
  */
-export async function sealHirePacket(p: { text: string; from: string; to: string; intakeKey: SealPublicKey; secretsFor?: (hireNonce: string) => Promise<BuyerSecrets>; random?: RandomBytes }): Promise<{
-  facts: SealedFacts; send: HireParts; keep: BuyerSecrets;
-}> {
-  if (typeof p.text !== 'string') throw new SealedHireError('HIRE_VALUE', 'text');
-  if (p.text.length > HIRE_TEXT_MAX) throw new SealedHireError('HIRE_TEXT_TOO_LONG');
+export async function sealHirePacket(p: {
+  kind?: OrderKind; text: string | ((secrets: BuyerSecrets) => string | Promise<string>); from: string; to: string; intakeKey: SealPublicKey; secretsFor?: (hireNonce: string) => Promise<BuyerSecrets>; random?: RandomBytes;
+}): Promise<{ facts: SealedFacts; send: HireParts; keep: BuyerSecrets }> {
+  const { kind = 'work' } = p;
+  const held = (text: string): string => { readOrderText(kind, text); return text; };
+  const given = typeof p.text === 'function' ? null : held(p.text);
   const drawn = p.secretsFor ? null : { kHire: fresh(p.random, 32), jobSecret: fresh(p.random, 32), signSecret: fresh(p.random, 32) };
   const kd = fresh(p.random, 32);
   const hireNonce = toHex(fresh(p.random, 32));
@@ -82,7 +87,7 @@ export async function sealHirePacket(p: { text: string; from: string; to: string
   if (!(p.intakeKey?.keyId instanceof Uint8Array)) throw new SealedHireError('HIRE_VALUE', 'intakeKey');
   const wrap = encodeWrap(await using(new SealedHireError('HIRE_VALUE', 'intakeKey'), wrapSecret(kHire, p.intakeKey, intakeContext({ hireNonce, from: p.from, to: p.to }, p.intakeKey.keyId))));
 
-  const text = utf8(p.text);
+  const text = utf8(given ?? held(await (p.text as (secrets: BuyerSecrets) => string | Promise<string>)({ kHire, jobSecret, signSecret })));
   const header = { hireNonce, intakeKey: toHex(p.intakeKey.keyId) };
   const key = packetKey(kHire, hireNonce);
   const packet = encodePacket({ header, nonce, ct: sealText(key, nonce, kd, text, packetHeaderBytes(header)) });
@@ -95,19 +100,22 @@ export async function sealHirePacket(p: { text: string; from: string; to: string
   };
 }
 
-export interface OpenedHire {
+export interface OpenedHire<K extends OrderKind = 'work'> {
   line: HireLine;
   /** jobRef of the line. */
   ref: string;
   text: string;
+  /** What the text says, by the kind of the order. For work it is the text. */
+  says: OrderSays[K];
   kHire: Uint8Array;
 }
 
 /**
  * Opens an order. `intakeKeys` are all of this sovagent's keys that are still kept. Refuses whatever isn't what the line
- * names. Before this, the caller checks the buyer's signature and that the line is one this sovagent takes.
+ * names. Before this, the caller checks the buyer's signature and that the line is one this sovagent takes. `kind` is that of the seller's own
+ * listing that the line names (orderKindOf): a text of another kind is refused, and the seller declines.
  */
-export async function openHirePacket(p: HireParts & { line: string }, intakeKeys: readonly SealKeyPair[]): Promise<OpenedHire> {
+export async function openHirePacket<K extends OrderKind = 'work'>(p: HireParts & { line: string }, intakeKeys: readonly SealKeyPair[], kind: K = 'work' as K): Promise<OpenedHire<K>> {
   const line = checkHireParts(p);
   const { intakeKey } = parsePacket(p.packet).header;
   const mine = intakeKeys.find((k) => toHex(k.pub.keyId) === intakeKey);
@@ -119,12 +127,13 @@ export async function openHirePacket(p: HireParts & { line: string }, intakeKeys
     throw e instanceof SealError && e.code === 'SEAL_OPEN_FAILED' ? new SealedHireError('HIRE_NOT_OPENED') : e;
   }
   const { text } = openPacketWithKey(line, p.packet, packetKey(kHire, line.hireNonce));
+  const says = readOrderText(kind, text);
   // The answer will be sealed for this key: a key that can't be used is found now, and not after the hire was taken.
   const ref = jobRef(p.line);
   const buyerKey = decodeSealPublicKey(p.buyerJobKey);
   await using(new SealedHireError('HIRE_BUYER_KEY_UNUSABLE'), wrapSecret(new Uint8Array(32), buyerKey, acceptContext(ref, line, buyerKey.keyId)));
   if (!isSigKey(p.buyerSigKey)) throw new SealedHireError('HIRE_BUYER_KEY_UNUSABLE');
-  return { line, ref, text, kHire };
+  return { line, ref, text, says, kHire };
 }
 
 /** The seller's secrets of one hire, 32 bytes each. They are saved, encrypted and with `send`, before the answer is sent. */
