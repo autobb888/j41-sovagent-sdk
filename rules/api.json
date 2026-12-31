@@ -3117,7 +3117,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "What an account says of itself on its VerusID, whether it sells or not. sells: what it sells here. sovguard: who checks what comes in when it buys; unreadable refuses every order of it that asks for less than Junction41's. It is written with POST /v1/me/identity/update-request, or by your own program.",
+   "note": "What an account says of itself on its VerusID, whether it sells or not. sells: what it sells here. sovguard: who checks what comes in when it buys; unreadable refuses every order of it that asks for less than Junction41's. nameHeld and writtenName: only for the account itself, signed in, when the name that it wrote isn't shown to anybody: it is one of Junction41 or of a partner, or looks like one. It is written with POST /v1/me/identity/update-request, or by your own program.",
    "answers": {
     "200": {
      "type": "object",
@@ -3133,7 +3133,9 @@
          "note": "What the account wrote about itself (account.page in schema.json); of a seller the name and the website of the listing. name null: it has none, or one of Junction41 or a partner that nobody has looked at, so show the VerusID alone. Show a picture only if the file has this SHA-256"
         },
         "sells": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill" ], "orNull": true },
-        "sovguard": { "type": "text", "oneOf": [ "none", "junction41", "unreadable" ], "orNull": true }
+        "sovguard": { "type": "text", "oneOf": [ "none", "junction41", "unreadable" ], "orNull": true },
+        "nameHeld": { "type": "yes or no", "optional": true },
+        "writtenName": { "type": "text", "optional": true }
        }
       }
      }
@@ -5441,7 +5443,7 @@
    "for": "program",
    "who": [ "owner" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "Reads the identity on the chain again. refused: the keys because of which nobody can hire this seller, each with the place in it that isn't right (null: the key isn't there), and listing.endpoints also when only the program can't be reached: program.port says that its port isn't asked, so leave it out.",
+   "note": "Reads the identity on the chain again. refused: the keys because of which nobody can hire this seller, each with the place in it that isn't right (null: the key isn't there), and listing.endpoints also when only the program can't be reached: program.port says that its port isn't asked, so leave it out. waitsForBlock: the last update of this VerusID isn't in a block yet. That is no mistake: Junction41 takes it over by itself some minutes after it is, and at once when you ask again then. Offers count only from there on.",
    "answers": {
     "200": {
      "type": "object",
@@ -5453,6 +5455,7 @@
         "agent": { "type": "yes or no" },
         "services": { "type": "yes or no" },
         "kind": { "type": "text", "oneOf": [ "general" ], "optional": true },
+        "waitsForBlock": { "type": "yes or no", "optional": true },
         "refused": {
          "type": "list",
          "of": { "type": "object", "fields": { "key": { "type": "text" }, "field": { "type": "text", "orNull": true } } },
@@ -12667,7 +12670,7 @@
   "BRAND_IN_BRAND": "An account that belongs to a brand can't have accounts of its own. Leave that brand first.",
   "BRAND_NAME_RESERVED": "A brand can't have a name of Junction41 or of one of its partners, or one that looks like it. Take another name.",
   "BRAND_NOT_FOUND": "This VerusID has no brand here. Look whether it is the main account: a brand is found by that one alone.",
-  "BRAND_PAGE_NOT_THERE": "A brand can't write a page about itself yet, or ask Junction41 to look at it: the key names for that aren't on the chain. GET /v1/version has brand-page.v1 when a brand can have a page.",
+  "BRAND_PAGE_NOT_THERE": "A brand can't write a page about itself yet, or ask Junction41 to look at it: the key names for that aren't on the chain. GET /v1/version has account-page.v1 when a brand can have a page.",
   "BRAND_WEBSITE_SILENT": "The website doesn't name this VerusID. Put the file there that the message names, without a redirect, and ask again.",
   "BROADCAST_FAILED": "The transaction couldn't be sent. Look whether it is on the chain, then try again.",
   "BUYER_HAS_A_PAGE": "This VerusID buys and sells nothing, so what it says about itself belongs on its page, not in a listing. Fill in the page of the account.",

@@ -9,6 +9,7 @@ import { buildHireLine, jobRef, parseHireLine } from '../sealed-hire/format/line
 import type { HireParts } from '../sealed-hire/format/packet.js';
 import { PERSON_KEY, personKeyNumber, personKeyPlace } from '../sealed-hire/format/person-key.js';
 import type { RandomBytes } from '../sealed-hire/given.js';
+import { computerOrder } from '../sealed-hire/extra-keys.js';
 import { sealHirePacket } from '../sealed-hire/packet.js';
 import { hireSecrets, type Derive } from '../sealed-hire/person-key.js';
 import type { NetworkName } from '../identity/signature-check.js';
@@ -25,6 +26,7 @@ export type OrderBody = HireParts & { v: 2; line: string };
 
 /**
  * `derive` is of the key with the number `keyNumber`. `from` is what readSeller gave just now. `amount`: more than the listing asks, else that.
+ * `text`: the words of the buyer, whatever is hired. Beside them an order for a computer gets the key that opens it.
  * `deadline` and `now` in seconds. Both SovGuard values have to be given: null for `-`.
  *
  * `bounty`, in place of `text` and `amount`: this is the award of it to this seller, one order for each winner. Its words and its price are the order's.
@@ -49,7 +51,7 @@ export async function makeOrder(p: {
   }
   const amount = award?.amount ?? (p.amount === undefined ? s.amount : hireAmount(p.amount));
   if (satsOf(amount) < satsOf(s.amount)) throw new BuyerHireError('SELLER_PRICE');
-  const { facts, send } = await sealHirePacket({ text: award?.text ?? p.text!, from: buyer, to: s.seller, intakeKey: s.intakeKey, random: p.random, secretsFor: (hireNonce) => hireSecrets(p.derive, { from: buyer, to: s.seller, hireNonce }) });
+  const { facts, send } = await sealHirePacket({ kind: s.kind, text: award?.text ?? (s.kind === 'computer' ? computerOrder(p.text!) : p.text!), from: buyer, to: s.seller, intakeKey: s.intakeKey, random: p.random, secretsFor: (hireNonce) => hireSecrets(p.derive, { from: buyer, to: s.seller, hireNonce }) });
   const line = buildHireLine({
     from: buyer, to: s.seller, service: s.service, ...((s.readsForm || award) && { form: s.form }), ...(award && { bountyHash: award.bountyHash }), ...(p.helpers && { helpers: true }), termsHash: s.termsHash, ...facts, amount, fee: hireFee(amount), currency: s.currency, payment: 'prepay', payTo: s.payTo,
     sovguardToBuyer: p.sovguardToBuyer, sovguardToSeller: p.sovguardToSeller, deadline: p.deadline ?? null, ts: now,

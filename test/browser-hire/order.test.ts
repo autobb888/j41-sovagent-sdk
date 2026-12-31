@@ -28,7 +28,7 @@ const NOBODY = { sellerName: null, buyerName: null, runBy: null, warning: null }
 test('what the buyer knows of a seller: key, listing, price, fee and address', () => {
   const s = read();
   assert.deepEqual({ ...s, intakeKey: null }, {
-    seller: m.seller.id, service: 'Translation', form: 'entry', termsHash: listingTermsHash(m.entry), amount: '3.5', fee: '0.175', currency: 'VRSCTEST', payTo: m.seller.id, owner: null, readsForm: true, readsMore: false, helpers: null, intakeKey: null, seen: { epoch: 5 },
+    seller: m.seller.id, service: 'Translation', kind: 'work', form: 'entry', termsHash: listingTermsHash(m.entry), amount: '3.5', fee: '0.175', currency: 'VRSCTEST', payTo: m.seller.id, owner: null, readsForm: true, readsMore: false, helpers: null, intakeKey: null, seen: { epoch: 5 },
     sovguard: 'off', network: 'verustest', readAt: NOW,
   });
   assert.deepEqual(s.intakeKey.ek, m.intake.pub.ek);

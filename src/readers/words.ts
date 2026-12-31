@@ -6,7 +6,7 @@
  */
 
 export const READERS_KINDS = [
-  'hire', 'sealed-hire', 'browser-hire', 'bounty-award', 'bounty-hire', 'bounty', 'application', 'wanted', 'data', 'skill', 'computer', 'model', 'site-chat', 'review', 'private-review', 'private-note',
+  'hire', 'sealed-hire', 'browser-hire', 'bounty-award', 'bounty-hire', 'bounty', 'application', 'wanted', 'data', 'skill', 'computer', 'sealed-computer', 'browser-computer', 'model', 'sealed-model', 'site-chat', 'review', 'private-review', 'private-note',
   'pack', 'public-words', 'report',
 ] as const;
 export type ReadersKind = (typeof READERS_KINDS)[number];
@@ -55,18 +55,35 @@ const SEALED: ReadersWords = {
   others: ['The other side, who can also show it to anybody.', MODEL, "Whoever can use your computer or the seller's. The work lies there readable."],
   kept: 'Junction41 deletes the sealed files 7 days after the hire is over, and the sealed messages after 90 days.',
 };
+const PAGE_KEY = 'Your key comes from your wallet. The browser keeps it until you are signed out, and Junction41 never gets it. The key in the browser opens all your hires of that month.';
+const PAGE_CARRIER = 'Cloudflare, which carries the page and the keys from Junction41 to you. It could change them as we could.';
 /** The same hire for somebody who opens it in a browser: sealed as well, but the page that does it comes from Junction41. The line and what stands under it belong together. */
 const IN_BROWSER: ReadersWords = {
   ...SEALED,
   what: 'A sealed hire that you make and open on the website',
   short: "Junction41 doesn't get what you write here",
   aside: "Your browser locks it for the seller. The page that does this, and the seller's key, come from Junction41: here you trust that we don't change them. With a dispatcher of your own you don't have to.",
-  more: [HIDDEN, 'Your key comes from your wallet. The browser keeps it until you are signed out, and Junction41 never gets it. The key in the browser opens all your hires of that month.', OTHER_SIDE, SHOWABLE, NOT_HIDDEN],
+  more: [HIDDEN, PAGE_KEY, OTHER_SIDE, SHOWABLE, NOT_HIDDEN],
   others: [
     'The other side, who can also show it to anybody.', MODEL, "Whoever uses this browser until you are signed out, and whoever can use the seller's computer. The work lies there readable.",
-    'Cloudflare, which carries the page and the keys from Junction41 to you. It could change them as we could.',
+    PAGE_CARRIER,
   ],
   kept: `${SEALED.kept} It has your wallet's answer with the key, sealed, only until the browser has fetched it or the code has run out.`,
+};
+
+const COMPUTER_HIDDEN = 'The order, the messages, the way into the computer and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.';
+const COMPUTER_OWNER = 'The owner of the computer, who can see what you do there and what lies on it.';
+const RELAYED = 'Where the way to the computer goes through Junction41, it sees both internet addresses and how much goes through, but not what.';
+const SEALED_COMPUTER: ReadersWords = {
+  what: 'Renting a computer with your own dispatcher',
+  junction41: 'no',
+  short: SEALED.short,
+  aside: OTHER_SIDE,
+  more: [COMPUTER_HIDDEN, 'You reach the computer over an encrypted connection (SSH). Your program makes the key for it, and only that one opens the computer. It stays with you.', SHOWABLE, NOT_HIDDEN, RELAYED],
+  can: 'Who rents which computer from whom, how much, when, and for how long. Where the way goes through Junction41, both internet addresses and how much goes through. And a line that one of the two shows in a dispute',
+  cannot: 'The order, the messages, the way into the computer, what you do on it, and the reasons in a dispute',
+  others: [COMPUTER_OWNER, 'The seller can show the messages to anybody, and so can you.', 'Whoever can use your computer. The key to the rented one lies there readable.'],
+  kept: SEALED.kept,
 };
 
 const READABLE: ReadersWords = {
@@ -164,7 +181,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     kept: 'Junction41 deletes the sealed skill 7 days after the payment, and the words 90 days after the order ends.',
   },
   computer: {
-    what: 'Renting a computer',
+    what: 'Renting a computer, in a hire from before all of them were sealed',
     junction41: 'yes',
     short: 'Junction41 can read this hire, and has the login to the computer',
     aside: '',
@@ -174,20 +191,45 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     others: ['The owner of the computer, who can see what you do there and what lies on it.', GUARD, CARRIER],
     kept: GONE,
   },
+  'sealed-computer': SEALED_COMPUTER,
+  'browser-computer': {
+    ...SEALED_COMPUTER,
+    what: 'Renting a computer on the website',
+    short: IN_BROWSER.short,
+    aside: IN_BROWSER.aside,
+    more: [
+      COMPUTER_HIDDEN, PAGE_KEY, 'You reach the computer over an encrypted connection (SSH). The key for it comes out of your key too, and only that one opens the computer. The browser gives it to you as a file when you ask for it.', OTHER_SIDE, SHOWABLE, NOT_HIDDEN, RELAYED,
+    ],
+    others: [COMPUTER_OWNER, 'The seller can show the messages to anybody, and so can you.', 'Whoever uses this browser until you are signed out, and whoever gets the file with the key.', PAGE_CARRIER],
+    kept: IN_BROWSER.kept,
+  },
   model: {
-    what: 'Using a model',
+    what: 'Using a model, in a hire from before all of them were sealed',
     junction41: 'yes',
-    short: "Junction41 can read what goes through it, but not your calls to the seller's own address",
+    short: 'Junction41 can read this hire, but not your calls',
     aside: '',
     more: [
-      "The key comes locked, so that only your program can open it, and with it the seller's own address. Your calls to that address don't go through Junction41.",
-      'Junction41 has an address for each seller too. What is sent there it passes on without storing the words, but it can read them on the way, and your key with them.',
-      `The order and the messages of a hire go through Junction41. ${HAS_KEY}`,
+      "Your calls go straight to the seller's own address, and not through Junction41. That address and the key come locked, so that only your program can open them.",
+      `The order and the messages of the hire go through Junction41. ${HAS_KEY}`,
     ],
-    can: 'The order and the messages of the hire, and each call that is sent to its own address',
-    cannot: "Calls to the seller's own address, and the key on its way to you",
+    can: 'The order and the messages of the hire',
+    cannot: 'Your calls, their answers, and the key on its way to you',
     others: ["The seller's program, and the company of the model if it doesn't run on the seller's own computer.", GUARD, CARRIER],
     kept: 'Of the calls Junction41 keeps only how much was used. It removes the words of a hire 90 days after it is over.',
+  },
+  'sealed-model': {
+    what: 'Using a model with your own dispatcher',
+    junction41: 'no',
+    short: SEALED.short,
+    aside: OTHER_SIDE,
+    more: [
+      'The order, the messages and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.',
+      "Your calls go straight to the seller's own address, and not through Junction41. That address and the key come locked, so that only your program can open them.", SHOWABLE, NOT_HIDDEN,
+    ],
+    can: 'Who hires which model from whom, how much, when, and how much was used, as the seller\'s program says it. And a line that one of the two shows in a dispute',
+    cannot: 'The order, the messages, the key, your calls and their answers, and the reasons in a dispute',
+    others: ["The seller, whose program reads your calls and sees your internet address. And the company of the model, if it doesn't run on the seller's own computer.", 'Whoever can use your computer. The key and your calls lie there readable.'],
+    kept: `Of the calls Junction41 keeps only how much was used. ${SEALED.kept}`,
   },
   'site-chat': {
     what: "The chat on a seller's own website",
@@ -275,6 +317,9 @@ export const SEALED_WITH_SOVGUARD = {
   both: { short: "Junction41's SovGuard reads what comes in to both", gets: 'what the buyer and the seller send each other' },
 } as const;
 
+/** What is sealed as a hire is, so that SovGuard is the one server that can read it, where it is on. */
+export const SEALED_KINDS: readonly ReadersKind[] = ['sealed-hire', 'browser-hire', 'sealed-computer', 'browser-computer', 'sealed-model'];
+
 export const guardLine = (gets: string): string => `SovGuard checks for attacks, so it gets and can read ${gets}. The other servers of Junction41 can't.`;
 
 /**
@@ -282,7 +327,7 @@ export const guardLine = (gets: string): string => `SovGuard checks for attacks,
  * and not for the host. `other` comes first among those who can read it, in `toSeller` too. {host} and {owner} are their names.
  */
 export const HOSTED = {
-  hires: ['hire', 'sealed-hire', 'browser-hire', 'bounty-award', 'data', 'skill', 'computer', 'model'],
+  hires: ['hire', 'sealed-hire', 'browser-hire', 'bounty-award', 'data', 'skill', 'computer', 'sealed-computer', 'browser-computer', 'model', 'sealed-model'],
   toSeller: ['site-chat', 'private-review', 'private-note'],
   aside: '{host} runs this sovagent for {owner} and can read everything in this hire. Your payment goes straight to {owner}.',
   other: '{host}, who runs this sovagent for {owner}. It is opened on their computer, and nobody can check what they keep.',

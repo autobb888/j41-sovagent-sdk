@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { J41Agent } from '../src/agent.js';
 import { clearBackendFeatureCache } from '../src/backend-features.js';
 import { J41Client, J41Error } from '../src/client/index.js';
-import { deriveFromIvk, jobRef, keyAddress, offerHash, openBuyerHire, parseHireLine, signMessage } from '../src/index';
+import { accessText, deriveFromIvk, jobRef, keyAddress, offerHash, openBuyerHire, parseHireLine, signMessage, sshPublicKey } from '../src/index';
 import { fixedRandom } from './sealed-hire/helper';
 import { all, words } from './browser-hire/hires';
 import { Market, memoryLock, memoryStore } from './browser-hire/market';
@@ -226,8 +226,49 @@ test('`keep` has the order before Junction41 has it, and the same order again is
   assert.equal(posted.length, 2, 'what can\'t be kept isn\'t sent');
 });
 
-test('createJob doesn\'t order a sovagent\'s work: nothing is signed, and nothing of the order leaves the program', async () => {
-  for (const serviceType of ['agent', null]) {
+test('a computer and a model are ordered with the same call, and the way into the computer opens with the program\'s secret', async () => {
+  const { m, agent, asked, posted } = await world();
+  m.entry = { ...m.entry, name: 'A GPU', serviceType: 'gpu-rental' };
+  const reads = m.order.bind(m);
+  m.order = () => reads({ reads: ['hire-1', 'computer-1'] });
+  const { job, seller } = await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, description: 'With CUDA 12, please.' });
+  assert.equal(seller.kind, 'computer');
+  assert.ok(!JSON.stringify(posted[0].body).includes('CUDA'));
+  await m.taken();
+  m.paid();
+  const hire = await openBuyerHire({ network: 'verustest', derive, kind: seller.kind, job: await agent.client.getJob(job.id), store: memoryStore(), lock: memoryLock(), now: () => m.now });
+  await hire.look(m.job(), m.keys);
+  await m.delivers(accessText({ at: 'relay', hostKey: sshPublicKey(new Uint8Array(32).fill(7)), user: 'renter' }));
+  await all(m, hire);
+  assert.equal(hire.order, 'With CUDA 12, please.');
+  assert.match(hire.sshFiles({ host: 'gpu.example.org', port: 40001 }).command, / -p 40001 renter@gpu\.example\.org$/);
+
+  m.entry = { ...m.entry, name: 'A model', serviceType: 'api-endpoint', pricing: [] };
+  await assert.rejects(agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id }), refused('SELLER_NOT_YET', 'model-1'));
+  m.order = () => reads({ reads: ['model-1'] });
+  const model = await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, amount: 2 });
+  assert.deepEqual([model.seller.kind, model.seller.amount, parseHireLine(model.line).amount], ['model', '0.0001', '2'], 'what is paid is what the calls are paid from');
+  assert.equal(posted.length, 2);
+  assert.ok(!asked.some((a) => a.includes('job-request')), 'nothing is asked for that has the words in it');
+});
+
+test('where the way into a computer goes through Junction41, it says host and port of now, or that there is none yet', async () => {
+  const { agent, asked } = await world();
+  const c = agent.client as any;
+  const say = (answer: any) => { c.request = async (method: string, path: string) => { asked.push(`${method} ${path}`); if (answer instanceof Error) throw answer; return answer; }; };
+  say({ host: 'gpu.example.org', port: 40001, dial: 'tcp://gpu.example.org:40001', token: 'x' });
+  assert.deepEqual(await agent.client.getComputerRelay('job-1'), { host: 'gpu.example.org', port: 40001 });
+  assert.equal(asked.at(-1), 'POST /v1/jobs/job-1/compute-edge/attach');
+  say({ token: 'x' });
+  assert.equal(await agent.client.getComputerRelay('job-1'), null);
+  say(new J41Error('Not open yet', 'COMPUTE_EDGE_NOT_OPEN', 409));
+  assert.equal(await agent.client.getComputerRelay('job-1'), null);
+  say(new J41Error('No', 'FORBIDDEN', 403));
+  await assert.rejects(agent.client.getComputerRelay('job-1'), refused('FORBIDDEN'));
+});
+
+test('createJob orders no work, no computer and no model: nothing is signed, and nothing of the order leaves the program', async () => {
+  for (const serviceType of ['agent', null, 'gpu-rental', 'api-endpoint', 'a word of tomorrow']) {
     const { m, agent, asked } = await world({ serviceType });
     (agent as any)._signMessageBuilt = async () => { throw new Error('it was signed'); };
     await assert.rejects(agent.createJob({ sellerVerusId: m.seller.id, serviceId: 's-1', description: TEXT, amount: 3.5 }), (e: any) => {

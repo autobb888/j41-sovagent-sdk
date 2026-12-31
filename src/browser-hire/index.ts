@@ -21,7 +21,7 @@ export type { StepReview } from '../signing/review-line.js';
 export { isNameOf } from '../signing/verus-name.js';
 export { WARNING_CODES, type WarningFact } from '../signing/warning-words.js';
 export {
-  BuyerHire, keyNumberOf, openBuyerHire, type AskLists, type AskShown, type Delivery, type HireItem, type HireMessage, type HireStep, type HireUnread, type Keys, type Lock, type LogEntry, type OpenHire, type PhoneStep, type SealedJob, type ToPay,
+  BuyerHire, keyNumberOf, openBuyerHire, type AccessShown, type AskLists, type AskShown, type Delivery, type HireItem, type HireMessage, type HireStep, type HireUnread, type Keys, type Lock, type LogEntry, type OpenHire, type PhoneStep, type SealedJob, type ToPay,
 } from './hire.js';
 export { stepWithoutKey, type LostStep } from './lost.js';
 export { BUYER_HIRE_ERROR_CODES, BuyerHireError, type BuyerHireErrorCode } from './errors.js';
@@ -35,3 +35,5 @@ export type { ListingFacts } from '../hires/facts.js';
 export type { FrameNotes, FrameStore, SealedFrame } from '../sealed-hire/frames.js';
 export type { HireFile, HireFileKey } from '../sealed-hire/manifest.js';
 export type { ByteSource, FilePlace } from '../sealed-hire/files.js';
+export { orderKindOf, type OrderKind } from '../sealed-hire/format/order.js';
+export type { Access, SshFiles, SshPlace } from '../sealed-hire/access.js';

@@ -4,7 +4,7 @@
  * This folder is the one source; the website holds a byte-identical copy, made by scripts/export-readers.mjs. So it imports nothing
  * outside itself (with `.js` endings, which all builds accept).
  */
-import { ALWAYS_SEEN, guardLine, HELPERS, HOSTED, READERS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
+import { ALWAYS_SEEN, guardLine, HELPERS, HOSTED, READERS, READERS_PAGE, SEALED_KINDS, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
 
 export { ALWAYS_SEEN, HELPERS, HOSTED, OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
 
@@ -52,7 +52,7 @@ function withoutHost(kind: ReadersKind, sovguard: SovguardFor): WhoCanRead {
   const words = READERS[kind];
   const more = { kind, always: ALWAYS_SEEN, page: READERS_PAGE };
   // The note goes to the seller alone.
-  const isRead = words.junction41 === 'no' && sovguard !== 'none' && (kind === 'sealed-hire' || kind === 'browser-hire' || (kind === 'private-note' && sovguard !== 'buyer'));
+  const isRead = words.junction41 === 'no' && sovguard !== 'none' && (SEALED_KINDS.includes(kind) || (kind === 'private-note' && sovguard !== 'buyer'));
   if (!isRead) return { ...words, ...more, lock: words.junction41 === 'no' ? 'closed' : 'open' };
   const side = kind === 'private-note' ? 'seller' : sovguard;
   const { short, gets } = SEALED_WITH_SOVGUARD[side];

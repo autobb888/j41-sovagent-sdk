@@ -34,7 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `hiddenIn` finds a character in a text that nobody can see.
 - **A sealed order can be one for a computer, a model or data**, and not only for a sovagent's work. `orderText` and `readOrderText` make and read what stands in it, by its kind (`orderKindOf` of a listing). `sealHirePacket` and
   `openHirePacket` take the `kind`, and `text` can be made from the secrets of the hire. `extraKey`, `saleKeyPair` and `sshPublicKey` make the buyer's key for a computer and for a sale out of them, so nobody scans a second time.
-  `rules/hire-kinds.json` has examples of all of it for other programs. Junction41 doesn't take these orders yet: `SEALED_HIRE_NOT_FOR_KIND`.
+  `rules/hire-kinds.json` has examples of all of it for other programs.
+- **Computers and models are hired sealed.** `agent.orderSealed`, `readSeller` and `makeOrder` take them, where the seller's program says `computer-1` or `model-1` (`READS_ORDERS`), and `seller.kind` says what is hired. `askedFor` has the price of a listing of any
+  of these kinds; a model without one costs the least of any hire. `openBuyerHire` takes `kind`.
+- The way into a rented computer comes with the sealed delivery: `accessText` for the seller, `readAccess`, `hire.access()` and `hire.sshFiles()` for the buyer. They make the two files and the command for `ssh`, with the key of this hire and that of the computer. `client.getComputerRelay` asks
+  for the port of now where the way goes through Junction41.
+- `PhoneAbout` has `kind`, so a phone says that somebody rents a computer, buys the use of a model or buys data. Left out it is a sovagent's work, as before.
+- `whoCanRead` knows `sealed-computer`, `browser-computer` and `sealed-model`. `computer` and `model` are for hires from before that.
+- `takesSealedOrders` of a listing, `sealedKinds` of `GET /v1/version`, and `waitsForBlock` of `client.refreshAgent`: the last update of a VerusID isn't in a block yet.
 - **What a sealed order for data or a skill needs.** Its text is the terms of the sale in a version 3, for `sealedSaleTerms`: without the number of the sale, and with the `bytes` where rows are bought. `saleSize` says how much a sale delivers.
   The words of the sealed delivery are the manifest: `manifestText` makes them, and `readManifest` holds them against the terms before anything is paid. `saleTerms` takes the terms from before as it did, and neither takes the other's.
 - **The price of some rows is asked sealed.** `sealPriceQuestion` and `openPriceAnswer` for the buyer, `openPriceQuestion` and `sealPriceAnswer` for the seller, `client.askSealedPrice` in between. Junction41 gets neither the question nor the answer. It sees
@@ -49,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`createJob` and `BuyerSession` don't rent computers or hire models any more** (`FORM_OVER`), as with a sovagent's work since 2.24: Junction41 could read that order. Use `agent.orderSealed`.
 - **A hire can be paused only where its listing says so** (rule 6.3). `rules/defaults.json` has a new edition for it. Hires from before keep theirs.
 - `registerWithJ41` writes only the new names on a name below one of the five, as plain bytes, and nothing that stands in the offers (`offers` has what it sells). A name below `agentplatform@` gets what it got before.
 - `orderSealed`, `awardBounty`, `createJob` and `BuyerSession` keep to `account.sovguard` on the buyer's own VerusID: where the caller says nothing it counts, and an order that asks for less is refused before anything is signed (`ACCOUNT_ASKS_FOR_SOVGUARD`). They read the VerusID for it, unless `sovguardEnabled` is true;

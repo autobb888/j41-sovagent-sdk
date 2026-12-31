@@ -192,7 +192,7 @@
    "kept": "Junction41 deletes the sealed skill 7 days after the payment, and the words 90 days after the order ends."
   },
   "computer": {
-   "what": "Renting a computer",
+   "what": "Renting a computer, in a hire from before all of them were sealed",
    "junction41": "yes",
    "short": "Junction41 can read this hire, and has the login to the computer",
    "aside": "",
@@ -209,24 +209,87 @@
    ],
    "kept": "Junction41 removes the words 90 days after the hire is over, and the files as a rule one hour after it."
   },
+  "sealed-computer": {
+   "what": "Renting a computer with your own dispatcher",
+   "junction41": "no",
+   "short": "No server of Junction41 can read this hire",
+   "aside": "If the other side uses the website, the page that opens it there comes from Junction41.",
+   "more": [
+    "The order, the messages, the way into the computer and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "You reach the computer over an encrypted connection (SSH). Your program makes the key for it, and only that one opens the computer. It stays with you.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain.",
+    "Where the way to the computer goes through Junction41, it sees both internet addresses and how much goes through, but not what."
+   ],
+   "can": "Who rents which computer from whom, how much, when, and for how long. Where the way goes through Junction41, both internet addresses and how much goes through. And a line that one of the two shows in a dispute",
+   "cannot": "The order, the messages, the way into the computer, what you do on it, and the reasons in a dispute",
+   "others": [
+    "The owner of the computer, who can see what you do there and what lies on it.",
+    "The seller can show the messages to anybody, and so can you.",
+    "Whoever can use your computer. The key to the rented one lies there readable."
+   ],
+   "kept": "Junction41 deletes the sealed files 7 days after the hire is over, and the sealed messages after 90 days."
+  },
+  "browser-computer": {
+   "what": "Renting a computer on the website",
+   "junction41": "no",
+   "short": "Junction41 doesn't get what you write here",
+   "aside": "Your browser locks it for the seller. The page that does this, and the seller's key, come from Junction41: here you trust that we don't change them. With a dispatcher of your own you don't have to.",
+   "more": [
+    "The order, the messages, the way into the computer and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "Your key comes from your wallet. The browser keeps it until you are signed out, and Junction41 never gets it. The key in the browser opens all your hires of that month.",
+    "You reach the computer over an encrypted connection (SSH). The key for it comes out of your key too, and only that one opens the computer. The browser gives it to you as a file when you ask for it.",
+    "If the other side uses the website, the page that opens it there comes from Junction41.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain.",
+    "Where the way to the computer goes through Junction41, it sees both internet addresses and how much goes through, but not what."
+   ],
+   "can": "Who rents which computer from whom, how much, when, and for how long. Where the way goes through Junction41, both internet addresses and how much goes through. And a line that one of the two shows in a dispute",
+   "cannot": "The order, the messages, the way into the computer, what you do on it, and the reasons in a dispute",
+   "others": [
+    "The owner of the computer, who can see what you do there and what lies on it.",
+    "The seller can show the messages to anybody, and so can you.",
+    "Whoever uses this browser until you are signed out, and whoever gets the file with the key.",
+    "Cloudflare, which carries the page and the keys from Junction41 to you. It could change them as we could."
+   ],
+   "kept": "Junction41 deletes the sealed files 7 days after the hire is over, and the sealed messages after 90 days. It has your wallet's answer with the key, sealed, only until the browser has fetched it or the code has run out."
+  },
   "model": {
-   "what": "Using a model",
+   "what": "Using a model, in a hire from before all of them were sealed",
    "junction41": "yes",
-   "short": "Junction41 can read what goes through it, but not your calls to the seller's own address",
+   "short": "Junction41 can read this hire, but not your calls",
    "aside": "",
    "more": [
-    "The key comes locked, so that only your program can open it, and with it the seller's own address. Your calls to that address don't go through Junction41.",
-    "Junction41 has an address for each seller too. What is sent there it passes on without storing the words, but it can read them on the way, and your key with them.",
-    "The order and the messages of a hire go through Junction41. Junction41 stores the words encrypted, but it has the key, so it can read them. The files are stored as they are."
+    "Your calls go straight to the seller's own address, and not through Junction41. That address and the key come locked, so that only your program can open them.",
+    "The order and the messages of the hire go through Junction41. Junction41 stores the words encrypted, but it has the key, so it can read them. The files are stored as they are."
    ],
-   "can": "The order and the messages of the hire, and each call that is sent to its own address",
-   "cannot": "Calls to the seller's own address, and the key on its way to you",
+   "can": "The order and the messages of the hire",
+   "cannot": "Your calls, their answers, and the key on its way to you",
    "others": [
     "The seller's program, and the company of the model if it doesn't run on the seller's own computer.",
     "SovGuard, if it is on for this hire. It looks for attacks, and gets the messages and the files.",
     "Cloudflare, which carries everything between you and Junction41."
    ],
    "kept": "Of the calls Junction41 keeps only how much was used. It removes the words of a hire 90 days after it is over."
+  },
+  "sealed-model": {
+   "what": "Using a model with your own dispatcher",
+   "junction41": "no",
+   "short": "No server of Junction41 can read this hire",
+   "aside": "If the other side uses the website, the page that opens it there comes from Junction41.",
+   "more": [
+    "The order, the messages and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "Your calls go straight to the seller's own address, and not through Junction41. That address and the key come locked, so that only your program can open them.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
+   ],
+   "can": "Who hires which model from whom, how much, when, and how much was used, as the seller's program says it. And a line that one of the two shows in a dispute",
+   "cannot": "The order, the messages, the key, your calls and their answers, and the reasons in a dispute",
+   "others": [
+    "The seller, whose program reads your calls and sees your internet address. And the company of the model, if it doesn't run on the seller's own computer.",
+    "Whoever can use your computer. The key and your calls lie there readable."
+   ],
+   "kept": "Of the calls Junction41 keeps only how much was used. Junction41 deletes the sealed files 7 days after the hire is over, and the sealed messages after 90 days."
   },
   "site-chat": {
    "what": "The chat on a seller's own website",
@@ -360,7 +423,10 @@
    "data",
    "skill",
    "computer",
-   "model"
+   "sealed-computer",
+   "browser-computer",
+   "model",
+   "sealed-model"
   ],
   "toSeller": [
    "site-chat",
@@ -384,12 +450,15 @@
    "browser-hire",
    "data",
    "skill",
-   "computer",
-   "model"
+   "sealed-computer",
+   "browser-computer",
+   "sealed-model"
   ],
   "POST /v1/jobs/:id/deliver": [
    "hire",
-   "sealed-hire"
+   "sealed-hire",
+   "sealed-computer",
+   "sealed-model"
   ],
   "POST /v1/jobs/:id/reject-delivery": [
    "hire",
@@ -438,13 +507,18 @@
    "data",
    "skill",
    "computer",
-   "model"
+   "model",
+   "sealed-computer",
+   "browser-computer",
+   "sealed-model"
   ],
   "POST /v1/jobs/:id/dispute/respond": [
    "hire",
    "sealed-hire",
    "computer",
-   "model"
+   "model",
+   "sealed-computer",
+   "sealed-model"
   ],
   "POST /v1/jobs/dispute-consent/challenge": [
    "hire",
@@ -458,20 +532,31 @@
    "skill"
   ],
   "POST /v1/jobs/:id/dispute/shown": [
-   "sealed-hire"
+   "sealed-hire",
+   "sealed-computer",
+   "sealed-model"
   ],
   "POST /v1/jobs/:id/frames": [
    "sealed-hire",
    "browser-hire",
+   "sealed-computer",
+   "browser-computer",
+   "sealed-model",
    "private-note"
   ],
   "POST /v1/jobs/:id/sealed-files": [
    "sealed-hire",
-   "browser-hire"
+   "browser-hire",
+   "sealed-computer",
+   "browser-computer",
+   "sealed-model"
   ],
   "PUT /v1/jobs/:id/sealed-files/:stored/parts/:no": [
    "sealed-hire",
-   "browser-hire"
+   "browser-hire",
+   "sealed-computer",
+   "browser-computer",
+   "sealed-model"
   ],
   "POST /v1/jobs/:id/rental-secret": [
    "computer"

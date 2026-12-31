@@ -32,7 +32,7 @@ function world({ reads = ['hire-1'] as string[] | null, own = ['hire-1'] as stri
     }
     if (path === '/v1/me/identity/raw') return { data: { identity: { contentmultimap: account ? { [keyAddress('account.sovguard', 'verustest')]: [Buffer.from(account).toString('hex')] } : {} } } };
     if (path === '/v1/services/s-1/order') return { data: { ...FACTS, ...facts } };
-    if (path === '/v1/services/s-1') return { data: { id: 's-1', serviceType: 'gpu-rental', ...(reads ? { reads } : {}) } };
+    if (path === '/v1/services/s-1') return { data: { id: 's-1', serviceType: 'dataset', ...(reads ? { reads } : {}) } };
     if (path.startsWith('/v1/identity/shop')) return keys(SELLER);
     if (path.startsWith('/v1/identity/')) return keys(decodeURIComponent(path.split('/')[3]));
     if (path.startsWith('/v1/jobs/message/request')) return { data: {} };

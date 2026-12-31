@@ -16,6 +16,7 @@ import { sharedVerusLib } from '../crypto/seal-v2/verus-lib';
 import { lp, sha256, utf8 } from './format/bytes.js';
 import { SealedHireError } from './format/errors.js';
 import { address } from './format/fields.js';
+import { orderText } from './format/order.js';
 import { sshLine } from './format/ssh.js';
 import { key32 } from './given';
 
@@ -30,6 +31,15 @@ export function extraKey(jobSecret: Uint8Array, name: ExtraKey): Uint8Array {
 
 /** `ssh` for the text of an order. `secret` is extraKey(jobSecret, 'ssh'). */
 export const sshPublicKey = (secret: Uint8Array): string => sshLine(ed25519.getPublicKey(key32('secret', secret)));
+
+/**
+ * `text` for sealHirePacket where a computer is ordered: the words of the buyer, and the public half of the key `ssh` of this very hire. The words are
+ * held to their length before anything is made.
+ */
+export function computerOrder(note: string): (secrets: { jobSecret: Uint8Array }) => string {
+  if (typeof note !== 'string') throw new SealedHireError('HIRE_VALUE', 'text');
+  return ({ jobSecret }) => orderText('computer', { note, ssh: sshPublicKey(extraKey(jobSecret, 'ssh')) });
+}
 
 /** The key of one sale. `address` is `sealTo` in its terms, 43 bytes; `ivk` opens what is sealed to it, and nothing else. `from` and `to` are those of the line. */
 export async function saleKeyPair(jobSecret: Uint8Array, { from, to }: { from: string; to: string }): Promise<{ address: Uint8Array; ivk: Uint8Array }> {
