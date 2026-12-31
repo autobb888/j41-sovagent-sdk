@@ -48,7 +48,7 @@ export interface BuyerSessionConfig {
   currency?: string;
   /** Service ID of the listing being hired (required: every job names a listing) */
   serviceId: string;
-  /** SovGuard reads this hire's chat and files. Left out: as the listing says, and it is off unless that says yes */
+  /** SovGuard reads this hire's chat and files. Left out: it does if the listing or your account says yes (`account.sovguard` on your VerusID) */
   sovguardEnabled?: boolean;
   /** Callback when seller sends a message */
   onMessage?: (message: string, meta: { senderVerusId: string; jobId: string }) => void | Promise<void>;

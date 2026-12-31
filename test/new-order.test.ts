@@ -5,7 +5,7 @@ import { J41Agent } from '../src/agent.js';
 import { J41Client } from '../src/client/index.js';
 import { keypairFromWIF } from '../src/identity/keypair';
 import { signMessage } from '../src/identity/signer';
-import { buildHireV1, checkedOrder, checkedOrderFacts, hireFee, hireRef, listingTermsHash, offerHash, readHireAcceptV1, readHireV1, wordsHash, writeOffer, type OrderFacts } from '../src/index';
+import { buildHireV1, checkedOrder, checkedOrderFacts, hireFee, hireRef, keyAddress, listingTermsHash, offerHash, readHireAcceptV1, readHireV1, wordsHash, writeOffer, type OrderFacts } from '../src/index';
 import { goldenWif } from './helpers/signing-goldens';
 
 const BUYER = 'iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x';
@@ -18,7 +18,7 @@ const HIRE = { sellerVerusId: SELLER, description: 'Look at this | please 🌍',
 const keys = (iaddress: string) => ({ data: { iaddress, name: iaddress === SELLER ? 'shop.agentplatform@' : 'buyer@', primaryAddresses: [keypairFromWIF(WIF).address], minimumSignatures: 1, cachedAt: new Date().toISOString() } });
 
 /** An agent, and a Junction41 whose listing's seller reads what `reads` says. */
-function world({ reads = ['hire-1'] as string[] | null, own = ['hire-1'] as string[] | null, facts = {} as Partial<OrderFacts>, iAddress = BUYER } = {}) {
+function world({ reads = ['hire-1'] as string[] | null, own = ['hire-1'] as string[] | null, facts = {} as Partial<OrderFacts>, iAddress = BUYER, account = '' } = {}) {
   const posted: Array<{ path: string; body: any }> = [];
   const agent = new J41Agent({ apiUrl: 'https://api.example.test', network: 'verustest', identityName: 'buyer@', iAddress, wif: WIF, reads: own ?? undefined });
   const a = agent as any;
@@ -30,6 +30,7 @@ function world({ reads = ['hire-1'] as string[] | null, own = ['hire-1'] as stri
       if (opts?.check && !opts.check(answer)) throw new Error('the answer is not about this hire');
       return { data: answer };
     }
+    if (path === '/v1/me/identity/raw') return { data: { identity: { contentmultimap: account ? { [keyAddress('account.sovguard', 'verustest')]: [Buffer.from(account).toString('hex')] } : {} } } };
     if (path === '/v1/services/s-1/order') return { data: { ...FACTS, ...facts } };
     if (path === '/v1/services/s-1') return { data: { id: 's-1', serviceType: 'gpu-rental', ...(reads ? { reads } : {}) } };
     if (path.startsWith('/v1/identity/shop')) return keys(SELLER);
@@ -68,13 +69,16 @@ test('where both read it, the new order is signed: the seller by address, all ei
   assert.notEqual(one, two);
 });
 
-test('SovGuard: the listing speaks for the seller, and the buyer only for themselves', async () => {
-  for (const [listing, buyer, toSeller, toBuyer] of [[null, undefined, null, null], ['j41', undefined, 'j41', null], [null, true, null, 'j41'], ['j41', false, 'j41', null]] as const) {
-    const { agent, posted } = world({ facts: { sovguardToSeller: listing } });
+test('SovGuard: the listing speaks for the seller, and the buyer only for themselves, in the order or on their VerusID', async () => {
+  for (const [listing, buyer, toSeller, toBuyer, account] of [[null, undefined, null, null], ['j41', undefined, 'j41', null], [null, true, null, 'j41'], ['j41', false, 'j41', null], [null, undefined, null, 'j41', 'junction41'], ['j41', undefined, 'j41', null, 'none']] as const) {
+    const { agent, posted } = world({ facts: { sovguardToSeller: listing }, account });
     await agent.createJob({ ...HIRE, sovguardEnabled: buyer });
     const line = readHireV1(posted[0].body.line);
     assert.deepEqual([line.sovguardToSeller, line.sovguardToBuyer], [toSeller, toBuyer]);
   }
+  const { agent, posted } = world({ account: 'junction41' });
+  await assert.rejects(agent.createJob({ ...HIRE, sovguardEnabled: false }), { code: 'ACCOUNT_ASKS_FOR_SOVGUARD' });
+  assert.deepEqual(posted, []);
 });
 
 test('where one of them doesn\'t read it, or the order has a deadline or data terms, everything stays in the old form', async () => {

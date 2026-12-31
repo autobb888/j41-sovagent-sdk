@@ -179,7 +179,7 @@ export function accountContent(p: { page?: AccountPage; sovguard?: AccountSovgua
 export function readAccountContent(cmm: Record<string, unknown>, network: KeyNetwork): { page: AccountPage | null; sovguard: AccountSovguard | null; wrong: KeyWrong[] } {
   const valuesOf = (key: string): unknown[] => { const values = cmm[keyAddress(key, network)]; return Array.isArray(values) ? values : values == null ? [] : [values]; };
   const { page, wrong } = accountPageNow(valuesOf('account.page') as string[]);
-  const word = valuesOf('account.sovguard').pop();
+  const word = valuesOf('account.sovguard').at(-1);
   const said = word === undefined ? null : readAccountSovguard(word);
   return {
     page, sovguard: said?.ok ? said.value : null,

@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A hire can be paused only where its listing says so** (rule 6.3). `rules/defaults.json` has a new edition for it. Hires from before keep theirs.
 - `registerWithJ41` writes only the new names on a name below one of the five, as plain bytes, and nothing that stands in the offers (`offers` has what it sells). A name below `agentplatform@` gets what it got before.
+- `orderSealed`, `awardBounty`, `createJob` and `BuyerSession` keep to `account.sovguard` on the buyer's own VerusID: where the caller says nothing it counts, and an order that asks for less is refused before anything is signed (`ACCOUNT_ASKS_FOR_SOVGUARD`). They read the VerusID for it, unless `sovguardEnabled` is true.
 - An update writes the new names below the five, whatever stands there, and refuses a key that isn't for such a name (`NOT_ON_THIS_NAME`).
 - `writeOffer` refuses four words that nobody keeps to: `hosting`, `contract`, `terms.judge` and `terms.away: time`. It writes `data.redo.hours` as `terms.redoHours`. All of them are read as before.
 - The rules say more: all that Junction41 adds to what stands on a VerusID (1.1), the parent (1.7), how a record is read that was taken out of service (1.8), who checks what comes in when an account buys (12.3 to 12.5), and what stands on an account (part 20).

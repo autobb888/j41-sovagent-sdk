@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { J41Agent } from '../src/agent.js';
 import { clearBackendFeatureCache } from '../src/backend-features.js';
 import { J41Client, J41Error } from '../src/client/index.js';
-import { deriveFromIvk, jobRef, offerHash, openBuyerHire, parseHireLine, signMessage } from '../src/index';
+import { deriveFromIvk, jobRef, keyAddress, offerHash, openBuyerHire, parseHireLine, signMessage } from '../src/index';
 import { fixedRandom } from './sealed-hire/helper';
 import { all, words } from './browser-hire/hires';
 import { Market, memoryLock, memoryStore } from './browser-hire/market';
@@ -38,6 +38,7 @@ async function world({ answers = {} as Record<string, any>, serviceType = 'agent
     if (path === '/v1/services/s-1') return { data: { id: 's-1', serviceType, reads: ['hire-1'] } };
     if (path.startsWith('/v1/keys/bindings/')) return { data: m.binding() };
     if (path.startsWith('/v1/identity/')) return { data: { ...m.seller.keys, cachedAt: new Date().toISOString() } };
+    if (path === '/v1/me/identity/raw') return { data: { identity: { contentmultimap: {} } } };
     if (path === '/v1/jobs/job-1') return { data: m.job() };
     throw new Error(`nobody serves ${path}`);
   };
@@ -90,6 +91,32 @@ test('what the caller says stands in the line: more money, an end, SovGuard', as
   hosted.m.isOwned = true;
   const { seller } = await hosted.agent.orderSealed({ ...ORDER, sellerVerusId: hosted.m.seller.id });
   assert.deepEqual([seller.owner, parseHireLine(hosted.posted[0].body.line).payTo], [hosted.m.owner.id, hosted.m.owner.id]);
+});
+
+test('who checks what comes in: the account says it where the order doesn\'t, and an order can ask for more and never for less', async () => {
+  const given: Record<string, any> = {};
+  const { m, agent, asked, posted } = await world({ answers: given });
+  const order = async (sovguardEnabled?: boolean) => parseHireLine((await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, sovguardEnabled })).line).sovguardToBuyer;
+  const says = (word?: string) => { given['/v1/me/identity/raw'] = { identity: { contentmultimap: word ? { [keyAddress('account.sovguard', 'verustest')]: [Buffer.from(word).toString('hex')] } : {} } }; };
+  for (const [word, left, no] of [[undefined, null, null], ['none', null, null], ['own', null, null], ['junction41', 'j41', 'refused']] as const) {
+    says(word);
+    assert.equal(await order(), left, `${word}: left out`);
+    if (no === 'refused') {
+      const before = posted.length;
+      await assert.rejects(order(false), (e: any) => e instanceof J41Error && e.code === 'ACCOUNT_ASKS_FOR_SOVGUARD' && /Nothing was signed/.test(e.message));
+      assert.equal(posted.length, before);
+    } else assert.equal(await order(false), no, `${word}: no`);
+    asked.length = 0;
+    assert.equal(await order(true), 'j41', `${word}: yes`);
+    assert.ok(!asked.includes('GET /v1/me/identity/raw'), 'a yes needs no question');
+  }
+  // Nobody can say what the account asks for: nothing is ordered.
+  given['/v1/me/identity/raw'] = () => { throw new J41Error('The node is away.', 'RPC_UNAVAILABLE', 503); };
+  const before = posted.length;
+  await assert.rejects(order(), { code: 'RPC_UNAVAILABLE' });
+  given['/v1/me/identity/raw'] = {};
+  await assert.rejects(order(), { code: 'IDENTITY_UNREAD' });
+  assert.equal(posted.length, before);
 });
 
 test('the program allows helpers with one word, where the listing says for how much', async () => {

@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { J41Agent } from '../src/agent.js';
+import { keyAddress } from '../src/keys/index.js';
 import { buildJobRequestMessage, buildReviewMessage, type JobRequestParams } from '../src/signing/messages.js';
 
 const SELLER = 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq';
@@ -11,7 +12,7 @@ const HIRE = { sellerVerusId: SELLER, description: 'Translate a page', amount: 2
  * An agent and the Junction41 of today: what GET /v1/jobs/message/request makes of its parameters, and what POST /v1/jobs
  * takes as the signed text, each with its own defaults (junction41 src/api/routes/jobs.ts). `lie` changes the line that GET gives.
  */
-function world({ network = 'verustest', listing = {} as object | null, lie = (line: string, _asked: JobRequestParams): unknown => line } = {}) {
+function world({ network = 'verustest', listing = {} as object | null, lie = (line: string, _asked: JobRequestParams): unknown => line, account = '' } = {}) {
   const signed: string[] = [];
   const posted: any[] = [];
   const paths: string[] = [];
@@ -40,6 +41,7 @@ function world({ network = 'verustest', listing = {} as object | null, lie = (li
     if (path.startsWith('/v1/reviews/message')) {
       return { data: { message: lie(buildReviewMessage({ agentVerusId: query.agentVerusId, jobHash: query.jobHash, rating: Number(query.rating), message: query.message, timestamp: Number(query.timestamp) }), {} as any), timestamp: Number(query.timestamp) + 5 } };
     }
+    if (path === '/v1/me/identity/raw') return { data: { identity: { contentmultimap: account ? { [keyAddress('account.sovguard', 'verustest')]: [Buffer.from(account).toString('hex')] } : {} } } };
     if (method === 'POST') { posted.push(JSON.parse(JSON.stringify(body))); return { data: { id: 'job-1' } }; }
     return { data: { address: 'RSeller' } };
   };
@@ -71,12 +73,13 @@ test('what is signed is what was asked for, and what Junction41 holds it against
 });
 
 test('SovGuard is off unless the listing says yes or the buyer does, and the hire says which', async () => {
-  const asked: Array<[string, object, { sovguardEnabled?: boolean }, boolean]> = [
+  const asked: Array<[string, object, { sovguardEnabled?: boolean }, boolean, string?]> = [
     ['nobody says anything', {}, {}, false], ['the listing says no', { sovguard: false }, {}, false], ['the listing says yes', { sovguard: true }, {}, true],
     ['the buyer says yes', { sovguard: false }, { sovguardEnabled: true }, true], ['the buyer says no, and Junction41 decides about that', { sovguard: true }, { sovguardEnabled: false }, false],
+    ['the buyer\'s account asks for it', { sovguard: false }, {}, true, 'junction41'], ['the account says no and the listing yes', { sovguard: true }, {}, true, 'none'],
   ];
-  for (const [what, listing, more, isOn] of asked) {
-    const w = world({ listing });
+  for (const [what, listing, more, isOn, account] of asked) {
+    const w = world({ listing, account });
     await w.agent.createJob({ ...HIRE, ...more });
     assert.match(w.signed[0], isOn ? /\|SovGuard:yes\|/ : /\|SovGuard:no\|/, what);
     // Said openly: Junction41 takes a hire that doesn't say it for a yes, as the programs before this one sign it.

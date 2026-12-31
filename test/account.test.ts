@@ -206,6 +206,13 @@ test('the plan of an account is only a name in the list: nothing here reads or w
   for (const name of fs.readdirSync(path.join(ROOT, 'src', 'account'))) assert.ok(!/account\.plan/.test(fs.readFileSync(path.join(ROOT, 'src', 'account', name), 'utf8')), name);
 });
 
+test('reading changes nothing in what it is given: the same content is read twice, and written again whole', () => {
+  const freeze = (cmm: Record<string, unknown>) => { for (const values of Object.values(cmm)) Object.freeze(values); return Object.freeze(cmm); };
+  const both = freeze({ ...sellerContent(SETUP, NET), ...accountContent({ page: { v: 1, about: 'a' }, sovguard: 'junction41', isSeller: false }, NET) });
+  for (const read of [() => readAccountContent(both, NET), () => readSellerContent(DATA, both, NET)]) assert.deepEqual(read(), read());
+  assert.equal(readAccountContent(both, NET).sovguard, 'junction41');
+});
+
 test('the package exports it, and export-account makes a copy that needs only its neighbours', (t) => {
   for (const one of [readSellerContent, sellerContent, readAccountContent, accountContent, writeAccountPage, writeEndpoints, writeRulesPointer]) assert.equal((sdk as any)[one.name], one);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'export-account-'));

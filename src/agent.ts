@@ -56,7 +56,7 @@ import { IDENTITY_EXPIRY_DELTA } from './identity/update.js';
 import { DEFAULT_TX_EXPIRY_DELTA, isIAddress, type Outpoint } from './tx/payment.js';
 import { isPlainCoin } from './tx/coins.js';
 import { assertContentmultimapValueSizes, keyValue, namesToWrite, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
-import { sellerContent } from './account/index.js';
+import { keepsAccountSovguard, readAccountContent, sellerContent } from './account/index.js';
 import { keyAddress, kindOfParent } from './keys/index.js';
 import type { Offer } from './offers/index.js';
 import { WorkspaceClient } from './workspace/index.js';
@@ -2517,8 +2517,7 @@ export class J41Agent extends EventEmitter {
    * Award a bounty that you posted: every winner gets a sealed hire of their own (`J41-JOB|v:4`) that names the bounty, for its words and its price, and all
    * of them are signed here in one go. `applicantIds` are the ids of the applications.
    *
-   * `derive` is your key for these hires, as in orderSealed: without it nobody could read them. `sovguardEnabled`: Junction41's SovGuard reads what
-   * comes in to you. Left out it doesn't. `seen`: as in orderSealed.
+   * `derive` is your key for these hires, as in orderSealed: without it nobody could read them. `sovguardEnabled` and `seen`: as in orderSealed.
    *
    * `look` gets what is known before anything is signed: with what each one is hired, and who can't be hired and why (`refused`), for example because
    * their program can't take a sealed award yet. Give false back and nothing is signed; the answer is null then. Without it the others go on.
@@ -2534,6 +2533,7 @@ export class J41Agent extends EventEmitter {
     const bounty = await this._client.getBounty(bountyId);
     let facts = checkedBountyOrders(await this._client.getBountyOrders(bountyId, applicantIds), applicantIds);
     const from = await this.ownIAddressForSigning();
+    const sovguardToBuyer = await this.isCheckedForMe(opts.sovguardEnabled) ? 'j41' : null;
     const sellers = new Map<string, Seller>();
     const sellerOf = async ({ applicantId, applicant, order }: BountyWinner): Promise<Seller> => {
       const seller = sellers.get(applicantId) ?? await this.sealedSeller(applicant, order, opts.seen);
@@ -2541,7 +2541,7 @@ export class J41Agent extends EventEmitter {
       return seller;
     };
     const make = () => newAward({
-      from, bounty: { ...bounty, applications: bounty.applications ?? [] }, facts, sellerOf, derive: opts.derive, sovguardToBuyer: opts.sovguardEnabled === true ? 'j41' : null, now: Math.floor(Date.now() / 1000),
+      from, bounty: { ...bounty, applications: bounty.applications ?? [] }, facts, sellerOf, derive: opts.derive, sovguardToBuyer, now: Math.floor(Date.now() / 1000),
     });
     let award = await make();
     const isHired = new Set(award.orders.map((one) => one.applicantId));
@@ -2582,7 +2582,8 @@ export class J41Agent extends EventEmitter {
    *
    * @param data.amount What you pay. A listing that asks for more isn't ordered.
    * @param data.termsHash The terms that you have read: `termsHash` of getOrderFacts. If the listing has others now, nothing is signed.
-   * @param data.sovguardEnabled Junction41's SovGuard reads what comes in to you. Left out it doesn't.
+   * @param data.sovguardEnabled Junction41's SovGuard reads what comes in to you. Left out it does so if your account asks for it (`account.sovguard` on your
+   *   VerusID). `false` is refused then: `ACCOUNT_ASKS_FOR_SOVGUARD`.
    * @param data.helpers The sovagent may hire others for parts of the work, up to the sums that its listing says (`seller.helpers`). It pays them. Left out it may not.
    * @param data.keep Gets the signed order before it is sent. Save it: when no answer came, `client.createSealedHire` with the same order gives the
    *   same hire, where a second orderSealed would order twice.
@@ -2616,10 +2617,11 @@ export class J41Agent extends EventEmitter {
     const seller = await this.sealedSeller(await this.iAddressOf(data.sellerVerusId), order, data.seen);
     if (data.termsHash !== undefined && data.termsHash !== seller.termsHash) throw offerChanged(seller.termsHash);
     if (seller.currency !== (data.currency || this.defaultCurrency)) throw new BuyerHireError('SELLER_PRICE', 'currency');
+    const isChecked = await this.isCheckedForMe(data.sovguardEnabled);
     const now = Math.floor(Date.now() / 1000);
     const { ref, line, body } = await makeOrder({
       derive: data.derive, keyNumber: personKeyNumber(now), buyer: await this.ownIAddressForSigning(), from: seller, text: data.description, amount: data.amount, helpers: data.helpers,
-      deadline: data.deadline ? Math.floor(Date.parse(data.deadline) / 1000) : null, sovguardToBuyer: data.sovguardEnabled === true ? 'j41' : null, sovguardToSeller: null, now,
+      deadline: data.deadline ? Math.floor(Date.parse(data.deadline) / 1000) : null, sovguardToBuyer: isChecked ? 'j41' : null, sovguardToSeller: null, now,
     });
     const { v: _v, ...sealed } = body;
     const signed: SealedHireOrder = { ...sealed, signature: await this._signMessageBuilt(line) };
@@ -2627,6 +2629,21 @@ export class J41Agent extends EventEmitter {
     const job = await this._client.createSealedHire(signed);
     this.emit('job:created', { id: job.id, seller: data.sellerVerusId });
     return { job, ref, line, seller };
+  }
+
+  /**
+   * Whether Junction41's SovGuard reads what comes in to this account in the order that is being made: as the caller says, and where they say nothing as
+   * the account does (`account.sovguard` on its VerusID). An order can ask for more than the account, never for less.
+   */
+  private async isCheckedForMe(said: boolean | undefined): Promise<boolean> {
+    if (said === true) return true;
+    const { data } = await this._client.getIdentityRaw();
+    if (!data?.identity) throw new J41Error('Junction41 doesn\'t say what stands on your VerusID, so nobody knows whether it asks for SovGuard. Nothing was signed.', 'IDENTITY_UNREAD', 503);
+    const { sovguard } = readAccountContent(data.identity.contentmultimap ?? {}, this.networkType);
+    if (said === false && !keepsAccountSovguard(sovguard, 'none')) {
+      throw new J41Error('Your account asks for Junction41\'s SovGuard on everything that comes in when it buys (account.sovguard), and this order leaves it out. Nothing was signed. Leave out sovguardEnabled, or change what your account says.', 'ACCOUNT_ASKS_FOR_SOVGUARD', 409);
+    }
+    return sovguard === 'junction41';
   }
 
   private needHireKey(derive: unknown): void {
@@ -2695,8 +2712,8 @@ export class J41Agent extends EventEmitter {
       requireDeletionAttestation?: boolean;
     };
     /**
-     * SovGuard reads this hire's chat and files. Left out: as the listing says, and it is off unless that says yes. A listing that says yes takes no hire without it.
-     * In a new order each side speaks for itself: this is about what comes in to you, and left out it is no.
+     * SovGuard reads this hire's chat and files. Left out: it does if the listing or your account says yes (`account.sovguard` on your VerusID). A listing that says yes
+     * takes no hire without it, and `false` against your account is refused (`ACCOUNT_ASKS_FOR_SOVGUARD`). In a new order each side speaks for itself: this is about what comes in to you.
      */
     sovguardEnabled?: boolean;
     privateMode?: boolean;
@@ -2729,9 +2746,10 @@ export class J41Agent extends EventEmitter {
         + 'or its description holds the facts of a hire ("|Amt:…|Fee:…|Pay:…"). Nothing was signed.', 'HIRE_LINE_UNCLEAR', 400);
     }
 
-    // SovGuard goes by the listing where the buyer says nothing. It is always sent: Junction41 takes a hire that leaves it out
+    // SovGuard goes by the listing and the buyer's account where the buyer says nothing. It is always sent: Junction41 takes a hire that leaves it out
     // for a yes, as the SDK before 2.21 signs it.
-    if (data.sovguardEnabled === undefined) asked.sovguardEnabled = listing.sovguard === true;
+    const isChecked = await this.isCheckedForMe(data.sovguardEnabled);
+    if (data.sovguardEnabled === undefined) asked.sovguardEnabled = listing.sovguard === true || isChecked;
     const message = buildJobRequestMessage(asked);
 
     // Auto-resolve seller's payment address if not provided
@@ -2779,7 +2797,7 @@ export class J41Agent extends EventEmitter {
     if (data.termsHash !== undefined && data.termsHash !== facts.termsHash) throw offerChanged(facts.termsHash);
     const { line } = newOrder({
       from: await this.ownIAddressForSigning(), facts, words: data.description, amount: data.amount, currency: data.currency || this.defaultCurrency, payTo: data.paymentAddress,
-      sovguardToBuyer: data.sovguardEnabled === true ? 'j41' : null, now: Math.floor(Date.now() / 1000),
+      sovguardToBuyer: await this.isCheckedForMe(data.sovguardEnabled) ? 'j41' : null, now: Math.floor(Date.now() / 1000),
     });
     const job = await this._client.createHireV1({ line, words: data.description, signature: await this._signMessageBuilt(line) });
     this.emit('job:created', { id: job.id, seller: data.sellerVerusId });

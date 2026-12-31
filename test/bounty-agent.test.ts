@@ -5,7 +5,7 @@ import { J41Agent } from '../src/agent.js';
 import { J41Client } from '../src/client/index.js';
 import { localKeyHolder } from '../src/identity/key-holder';
 import { signMessage } from '../src/identity/signer';
-import { awardDiffers, bountyWords, deriveFromIvk, isTextOfBounty, newBounty, openHirePacket, openBuyerHire, parseHireLine, readBountyV1 } from '../src/index';
+import { awardDiffers, bountyWords, deriveFromIvk, isTextOfBounty, keyAddress, newBounty, openHirePacket, openBuyerHire, parseHireLine, readBountyV1 } from '../src/index';
 import { Market, memoryLock, memoryStore } from './browser-hire/market';
 import { person } from './browser-hire/people';
 
@@ -26,7 +26,7 @@ const winner = (i: number, reads = READS) => ({ applicantId: `a-${i + 1}`, appli
 let WINNERS: Array<ReturnType<typeof winner>>;
 before(() => { WINNERS = [winner(0), winner(1)]; });
 
-function world({ bounty = BOUNTY as object, orders = { line: LINE as string | null, winners: WINNERS as unknown[], refused: [] as unknown[] }, done = {}, key = { wif: WIF } as object } = {}) {
+function world({ bounty = BOUNTY as object, orders = { line: LINE as string | null, winners: WINNERS as unknown[], refused: [] as unknown[] }, done = {}, key = { wif: WIF } as object, account = '' } = {}) {
   const sent: Array<{ method: string; path: string; body: any }> = [];
   const agent = new J41Agent({ apiUrl: 'https://api.example.test', network: 'verustest', identityName: 'pat@', iAddress: POSTER, ...key });
   const a = agent as any;
@@ -39,6 +39,7 @@ function world({ bounty = BOUNTY as object, orders = { line: LINE as string | nu
     if (path.startsWith('/v1/bounties/b-1/orders?')) return { data: orders };
     if (path === '/v1/bounties/b-1/select') return { data: { bountyId: 'b-1', status: 'awarded', jobsCreated: ['j-1'], totalCost: 5, ...done } };
     if (path === '/v1/bounties/b-1') return { data: bounty };
+    if (path === '/v1/me/identity/raw') return { data: { identity: { contentmultimap: account ? { [keyAddress('account.sovguard', 'verustest')]: [Buffer.from(account).toString('hex')] } : {} } } };
     return { data: { id: 'b-1', status: 'open' } };
   };
   return { agent, sent, posted: () => sent.filter(({ method }) => method === 'POST') };
@@ -84,6 +85,12 @@ test('every winner gets a sealed hire of their own, all signed in one go, and no
   const on = world();
   await on.agent.awardBounty('b-1', ['a-1', 'a-2'], { derive, sovguardEnabled: true });
   assert.equal(parseHireLine(on.posted()[0].body.orders[0].line).sovguardToBuyer, 'j41');
+  const asks = world({ account: 'junction41' });
+  await asks.agent.awardBounty('b-1', ['a-1', 'a-2'], { derive });
+  assert.deepEqual(asks.posted()[0].body.orders.map((one: any) => parseHireLine(one.line).sovguardToBuyer), ['j41', 'j41'], 'the account asks for it');
+  const no = world({ account: 'junction41' });
+  await assert.rejects(no.agent.awardBounty('b-1', ['a-1', 'a-2'], { derive, sovguardEnabled: false }), { code: 'ACCOUNT_ASKS_FOR_SOVGUARD' });
+  assert.deepEqual(no.posted(), []);
 });
 
 test('the question before the award is about sealed orders, whatever else this program reads', async () => {
