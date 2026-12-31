@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `kindFromIdentityName` says what `kindOfParent` says, and no longer goes by the letters alone. The type of `amount` in `WitnessRecord` can be text and null too.
 - An update writes the new names below the five, whatever stands there, and refuses a key that isn't for such a name (`NOT_ON_THIS_NAME`).
 - `writeOffer` refuses four words that nobody keeps to: `hosting`, `contract`, `terms.judge` and `terms.away: time`. For data it writes the time for a second try under both names, `terms.redoHours` and
-  `data.redo.hours`, because older versions know only the second. All of them are read as before, and a listing can be ended (`retired`) whatever else stands in it.
+  `data.redo.hours`, because older versions know only the second. The four words are read as before, and a listing can be ended (`retired`) whatever else stands in it.
 - The rules say more: all that Junction41 adds to what stands on a VerusID (1.1), the parent (1.7), how a record is read that was taken out of service (1.8), who checks what comes in when an account buys (12.3 to 12.5), and what stands on an account (part 20).
 
 ### Deprecated

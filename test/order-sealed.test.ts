@@ -140,6 +140,11 @@ test('who checks what comes in, when Junction41 can\'t say it: the last answer h
   now += 299_000;
   assert.equal(await order(), 'j41');
   await assert.rejects(order(false), { code: 'ACCOUNT_ASKS_FOR_SOVGUARD' });
+  // It is the answer about this VerusID, and says nothing of another one.
+  const name = (agent as any).identityName;
+  (agent as any).identityName = 'another@';
+  await assert.rejects(order(), { code: 'RPC_UNAVAILABLE' });
+  (agent as any).identityName = name;
   // An answer that comes is always the one that counts, however young the last one is.
   says('none');
   assert.equal(await order(), null);
