@@ -14,7 +14,9 @@ import {
   questionHash,
   saleAmount,
   saleLines,
+  saleSize,
   saleTerms,
+  sealedSaleTerms,
   units,
   type Hashes,
   type SaleRecord,
@@ -27,6 +29,8 @@ interface Goldens {
   records: Record<string, SaleRecord>;
   v2: { name: string; record: string; input: Json; canonical: string; hash: string; amount: string; lines: string[] }[];
   v2Refused: { name: string; record: string; input: unknown; message: string }[];
+  v3: Goldens['v2'];
+  v3Refused: Goldens['v2Refused'];
   hireLines: { name: string; params: { amount: number }; datasetTerms: Json; termsHash: string; line: string }[];
 }
 const RAW = fs.readFileSync(path.join(__dirname, 'fixtures', 'dataset-terms-goldens.json'), 'utf8');
@@ -76,6 +80,60 @@ test('every sale of the goldens: its canonical text, hash, amount and lines', ()
 test('every refused sale of the goldens, with its reason', () => {
   assert.equal(V.v2Refused.length, 121);
   for (const g of V.v2Refused) assert.deepEqual(saleTerms(g.input, V.records[g.record], H), { ok: false, message: g.message }, g.name);
+});
+
+const sealedRows = ({ sale, ...over }: Json = {}): Json => {
+  const { sale: _, ...rest } = rows({ v: 3, bytes: 8123, ...over });
+  return sale === undefined ? rest : { ...rest, sale };
+};
+
+test('every sealed sale of the goldens: its canonical text, hash, amount and lines', () => {
+  assert.equal(V.v3.length, 7);
+  for (const g of V.v3) {
+    const r = sealedSaleTerms(g.input, V.records[g.record], H);
+    assert.ok(r.ok, `${g.name}: ${r.ok ? '' : r.message}`);
+    assert.equal(r.canonical, g.canonical, g.name);
+    assert.equal(r.hash, g.hash, g.name);
+    assert.deepEqual(r.terms, JSON.parse(g.canonical), g.name);
+    assert.equal(saleAmount(r.terms), g.amount, g.name);
+    assert.deepEqual(saleLines(r.terms), g.lines, g.name);
+    assert.deepEqual(sealedSaleTerms(r.terms, V.records[g.record], H), r, `${g.name}: accepted terms are accepted again, unchanged`);
+  }
+});
+
+test('every refused sealed sale of the goldens, with its reason', () => {
+  assert.equal(V.v3Refused.length, 28);
+  for (const g of V.v3Refused) assert.deepEqual(sealedSaleTerms(g.input, V.records[g.record], H), { ok: false, message: g.message }, g.name);
+  const skill: SaleRecord = { datasetId: 'orchard-2026', kind: 'package', fields: [] };
+  assert.deepEqual(sealedSaleTerms(sealedRows(), skill, H), { ok: false, message: 'A skill is only sold whole.' });
+});
+
+test('rules/hire-kinds.json has the sealed sales of the goldens, for other programs', () => {
+  const { saleTerms: { records, examples, refused } } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'rules', 'hire-kinds.json'), 'utf8'));
+  for (const [name, record] of Object.entries(records)) assert.deepEqual(record, V.records[name]);
+  assert.deepEqual(examples, V.v3.map((g) => ({ what: g.name, record: g.record, given: g.input, text: g.canonical, hash: g.hash, amount: g.amount })));
+  assert.deepEqual(refused, V.v3Refused.map((g) => ({ what: g.name, record: g.record, given: g.input, why: g.message })));
+});
+
+test('nobody takes the terms of a sealed sale for those of another one, nor the other way round', () => {
+  for (const g of V.v3) assert.ok(!saleTerms(g.input, V.records[g.record], H).ok, g.name);
+  for (const g of V.v2) assert.ok(!sealedSaleTerms(g.input, V.records[g.record], H).ok, g.name);
+  assert.equal(refusal(rows({ bytes: 8123 })), '"bytes" is not a terms field.');
+});
+
+test('the parts of sealed terms are in the order the design gives them', () => {
+  const keys = (input: Json) => { const r = sealedSaleTerms(input, ORCHARD, H); return r.ok ? Object.keys(r.terms) : r.message; };
+  assert.deepEqual(keys(sealedRows()), ['v', 'dataset', 'edition', 'editionSha256', 'buy', 'where', 'q', 'sort', 'limit', 'rows', 'bytes', 'price', 'sealTo']);
+  const { sale: _, ...wholly } = whole({ v: 3 });
+  assert.deepEqual(keys(wholly), ['v', 'dataset', 'edition', 'editionSha256', 'buy', 'price', 'sealTo']);
+});
+
+test('how large a sealed sale is: bought rows as the terms say, and the whole as the catalog says', () => {
+  const listed = { rows: 5000, bytes: 700000 };
+  const size = (input: Json) => { const r = sealedSaleTerms(input, ORCHARD, H); assert.ok(r.ok); return saleSize(r.terms, listed); };
+  assert.deepEqual(size(sealedRows()), { rows: 100, bytes: 8123 });
+  const { sale: _, ...wholly } = whole({ v: 3 });
+  assert.deepEqual(size(wholly), listed);
 });
 
 test('the old filter of the default dataset has the bytes it always had', () => {

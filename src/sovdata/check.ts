@@ -19,7 +19,7 @@ import { contentHash, type Manifest } from './manifest.js';
 import { rootFromRows, rowLeaf } from './mmr.js';
 import { compareRows, parseRow, rowTest, type NumberedRow } from './question.js';
 import { decodeProof, type RowProof } from './row-proof.js';
-import { saleTerms, type SaleTerms } from './terms.js';
+import { saleTerms, sealedSaleTerms, type SaleTerms, type SealedSaleTerms } from './terms.js';
 import { isHex, isObject, isSize } from './values.js';
 
 export type ContentFailure =
@@ -44,8 +44,8 @@ export interface ContentCheck {
 }
 
 export interface Delivered {
-  /** What the caller knows by itself: the terms from saleTerms, and the checked catalog's record of the edition in them. */
-  terms: SaleTerms;
+  /** What the caller knows by itself: the terms from saleTerms or sealedSaleTerms, and the checked catalog's record of the edition in them. */
+  terms: SaleTerms | SealedSaleTerms;
   record: Pick<CatalogDataset, 'datasetId' | 'kind' | 'fields' | 'rows' | 'edition' | 'format' | 'filesSha256'>;
   /** What the seller sent: the manifest from checkManifest, and the rest from openDelivery. */
   manifest: Manifest;
@@ -71,7 +71,7 @@ function checkCaller({ terms, record }: Delivered, h: Hashes, { packageFault }: 
     throw new TypeError('The record is not one of a checked catalog.');
   }
   const { rows, edition } = record;
-  const checked = saleTerms(terms, record, h);
+  const checked = (terms?.v === 3 ? sealedSaleTerms : saleTerms)(terms, record, h);
   if (!checked.ok) throw new TypeError(`The terms do not fit the record: ${checked.message}`);
   if (edition.number !== terms.edition || edition.sha256 !== terms.editionSha256) throw new TypeError('The record is of another edition than the terms.');
   // A database gives large numbers as text, and null for a root that isn't there.

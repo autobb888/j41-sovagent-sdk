@@ -26,13 +26,17 @@ import {
   fromHex,
   layerSizes,
   manifestHash,
+  manifestText,
   openDelivery,
   pickRows,
   proveRows,
+  readManifest,
   rowLeaf,
+  saleSize,
   saleTerms,
   sealDelivery,
   sealPart,
+  sealedSaleTerms,
   toHex,
   treeRoot,
   type ContentCheck,
@@ -45,6 +49,7 @@ import {
   type RowProof,
   type SaleRecord,
   type SaleTerms,
+  type SealedSaleTerms,
   type VerusLib,
 } from '../src/sovdata/index';
 
@@ -129,7 +134,7 @@ const recordOf = (dataset: SaleRecord, { number, sha256 }: { number: number; sha
   ({ ...dataset, rows, edition: { number, date: '2026-12-16', sha256, ...(rowsRoot && { rowsRoot }) } });
 
 interface Sale {
-  terms: SaleTerms;
+  terms: SaleTerms | SealedSaleTerms;
   termsHash: string;
   record: EditionRecord;
   /** What the buyer knows before anything comes. */
@@ -298,6 +303,46 @@ test('the text and the hash that the seller signs', () => {
   assert.equal(canonicalJson(manifest), canonical);
   // Worked out with Python's hashlib.
   assert.equal(manifestHash(manifest, H), 'c62bf562db1ec88f7f2602e2e0961a66bb590ede69110d1eef31acc83dc181f9');
+});
+
+/** The same sale in a sealed order. Its terms alone say how large it is. */
+function sealedSale(sale: Sale): Sale {
+  const { sale: _, v, ...same } = sale.terms as SaleTerms & { v: 2 };
+  const r = sealedSaleTerms({ ...same, v: 3, ...(sale.terms.buy === 'rows' && { bytes: sale.content.length }) }, sale.record, H);
+  assert.ok(r.ok, r.ok ? '' : r.message);
+  const listed = { rows: sale.record.rows, bytes: sale.content.length };
+  return { ...sale, terms: r.terms, termsHash: r.hash, expect: { jobHash: JOB, termsHash: r.hash, terms: r.terms, ...saleSize(r.terms, listed) } };
+}
+
+test('a sealed sale: the same manifest and the same checks, against terms v:3', () => {
+  for (const [sale, rows] of [[sell(TOP), 100], [sell({ buy: 'whole' }), 5000], [sellFile(utf8('# A book\n')), 0]] as const) {
+    const sealed = sealedSale(sale);
+    const { manifest, parts } = deliver(PLAIN, sealed);
+    const checked = checkManifest(manifest, sealed.expect);
+    assert.ok(checked.ok, checked.ok ? '' : checked.message);
+    passes(given(sealed, { manifest: checked.manifest, ...openDelivery(PLAIN, new Uint8Array(32), checked.manifest, parts, H) }), rows);
+    assert.equal(refusal(deliver(PLAIN, sale).manifest, sealed.expect), 'MANIFEST_TERMS');
+  }
+});
+
+test('the bytes of a sealed sale of rows are those that the buyer signed, whatever else the caller expects', () => {
+  const sealed = sealedSale(sell(TOP));
+  const { manifest } = deliver(PLAIN, { ...sealed, content: concat(sealed.content, utf8('{}\n')) });
+  assert.equal(refusal(manifest, sealed.expect), 'MANIFEST_BYTES');
+  assert.equal(refusal(manifest, { ...sealed.expect, bytes: manifest.bytes }), 'MANIFEST_BYTES');
+});
+
+test('the manifest as the words of a sealed delivery: one text for each, and it reads back', () => {
+  const sealed = sealedSale(sell(TOP));
+  const { manifest } = deliver(PLAIN, sealed);
+  const text = manifestText(manifest);
+  assert.equal(text, canonicalJson(manifest));
+  assert.deepEqual(readManifest(text, sealed.expect), { ok: true, manifest });
+  const said = (words: unknown) => { const r = readManifest(words, sealed.expect); return r.ok ? 'ok' : r.code; };
+  for (const words of ['Here is your data.', '', '{', 'null', '[]', ` ${text}`, `${text}\n`, JSON.stringify(manifest), text.replace('"v":1', '"v":1.0'), text.replace('{', '{"v":1,'), undefined, null, 5, manifest]) {
+    assert.equal(said(words), 'MANIFEST_FORM', String(words).slice(0, 40));
+  }
+  assert.equal(said(manifestText({ ...manifest, job: 'f1'.repeat(16) })), 'MANIFEST_JOB');
 });
 
 test('the fingerprint of bought rows needs the salt, and that of a whole purchase is the published one', () => {

@@ -4,6 +4,7 @@ lines the phone shows.
 
   v1     the old filter of the `default` dataset. The server adds "v":1. These bytes never change.
   v2     the sale of a catalog dataset, rows or the whole: src/sovdata/terms.ts.
+  v3     the same in a sealed order: without `sale`, and with `bytes` where rows are bought.
 
 Nothing here comes from the TypeScript. The verdicts and the reasons are written by hand, and the canonical text, the
 amount and the lines are worked out a second time, from these rules:
@@ -339,6 +340,71 @@ REFUSED += [
     ('rows of a file', 'orchard-guide', rows_sale([], 'orchard-guide'), 'A file is only sold whole.'),
 ]
 
+
+
+def sealed_rows(where=(), **over):
+    return rows_sale(where, **{'v': 3, 'sale': None, 'bytes': 8123, **over})
+
+
+def sealed_whole(dataset='orchard-2026', **over):
+    return whole_sale(dataset, **{'v': 3, 'sale': None, **over})
+
+
+# (name, record, terms)
+V3 = [
+    ('one enum condition', 'orchard-2026', sealed_rows([cond('color', 'eq', 'red')])),
+    ('every operator and type, with q, sort and limit', 'orchard-2026',
+     sealed_rows([
+         cond('color', 'in', ['red', 'green']),
+         cond('weight_g', 'gte', 150),
+         cond('weight_g', 'lte', 220.5),
+         cond('organic', 'eq', True),
+         cond('variety', 'contains', 'crisp'),
+     ], q='ripe firm', sort={'field': 'variety', 'dir': 'asc'}, limit=20000, rows=19999, price='0.0001', bytes=1999900)),
+    ('the smallest sale', 'orchard-2026', sealed_rows(rows=1, bytes=1, price='0.0001', edition=1)),
+    ('the largest sale of rows', 'orchard-2026',
+     sealed_rows(rows=20000, bytes=104857600, price='9999999999.9999', edition=2147483647)),
+    ('the whole dataset', 'orchard-2026', sealed_whole()),
+    ('a file', 'orchard-guide', sealed_whole('orchard-guide', price='9999999999.9999')),
+]
+V3_EMPTY_Q = ('an empty q is omitted', 'orchard-2026', sealed_rows(q=''), sealed_rows())
+
+VERSION_3 = 'v must be 3.'
+BYTES = 'bytes must be a whole number from 1 to 104857600.'
+NO_SALE = '"sale" is not a terms field.'
+V3_REFUSED = [(n, 'orchard-2026', sealed_rows(**over), m) for n, over, m in [
+    ('v 2', {'v': 2}, VERSION_3),
+    ('v 4', {'v': 4}, VERSION_3),
+    ('v as text', {'v': '3'}, VERSION_3),
+    ('no v', {'v': None}, VERSION_3),
+    ('a sale number', {'sale': 1734330000}, NO_SALE),
+    ('an unknown key', {'extra': 1}, '"extra" is not a terms field.'),
+    ('no bytes', {'bytes': None}, BYTES),
+    ('0 bytes', {'bytes': 0}, BYTES),
+    ('1.5 bytes', {'rows': 1, 'bytes': 1.5}, BYTES),
+    ('bytes as text', {'bytes': '8123'}, BYTES),
+    ('more bytes than one sale holds', {'bytes': 104857601}, BYTES),
+    ('fewer bytes than rows', {'rows': 100, 'bytes': 99}, 'bytes must not be below rows, because every row ends with a line break.'),
+    ('no rows', {'rows': None}, ROWS),
+    ('20001 rows', {'rows': 20001}, ROWS),
+    ('more rows than the limit', {'rows': 101, 'limit': 100}, 'rows must not be above limit.'),
+    ('another dataset', {'dataset': 'other-set'}, OTHER),
+    ('no edition', {'edition': None}, NO_EDITION),
+    ('no editionSha256', {'editionSha256': None}, NO_SHA),
+    ('no price', {'price': None}, PRICE),
+    ('no sealTo', {'sealTo': None}, SEAL),
+]]
+V3_REFUSED += [
+    ('a sale of rows as it was before', 'orchard-2026', rows_sale(), NO_SALE),
+    ('a whole sale as it was before', 'orchard-2026', whole_sale(), NO_SALE),
+    ('a whole sale with bytes', 'orchard-2026', sealed_whole(bytes=8123), 'bytes' + NOT_WHOLE),
+    ('a whole sale with rows', 'orchard-2026', sealed_whole(rows=100), 'rows' + NOT_WHOLE),
+    ('a whole sale with where', 'orchard-2026', sealed_whole(where=[]), 'where' + NOT_WHOLE),
+    ('rows of a file', 'orchard-guide', sealed_rows(dataset='orchard-guide'), 'A file is only sold whole.'),
+    ('the default dataset', 'default', sealed_whole('default'), DEFAULT),
+    ('a list', 'orchard-2026', [], 'The terms must be an object.'),
+]
+
 SELLER = 'iGo1denSe11erAAAAAAAAAAAAAAAAAAAA'
 TS = 1765700000
 PAY = 'I request this job and agree to pay upfront before work begins.'
@@ -389,7 +455,10 @@ def lines_of(t):
     out = ['Dataset: ' + t['dataset'], 'Edition: %d' % t['edition']]
     if t['buy'] == 'whole':
         return out + ['Buy: the whole dataset', 'Price: ' + t['price']]
-    out += ['Rows: %d' % t['rows'], 'Price: %s per row' % t['price']]
+    out.append('Rows: %d' % t['rows'])
+    if t['v'] == 3:
+        out.append('Size: %d bytes' % t['bytes'])
+    out.append('Price: %s per row' % t['price'])
     if 'q' in t:
         out.append('Question: ' + shown(t['q']))
     out += ['Where: %s %s %s' % (name(c['field']), c['op'], shown(jcs(c['value']))) for c in t['where']]
@@ -416,7 +485,8 @@ def main(out_path):
         canonical = jcs(dict(inp, v=1))
         v1.append({'name': name, 'input': inp, 'canonical': canonical, 'hash': sha(canonical)})
     v2_cases = [case(name, rec, terms, terms) for name, rec, terms in V2] + [case(*V2_EMPTY_Q)]
-    refused = [{'name': n, 'record': r, 'input': i, 'message': m} for n, r, i, m in REFUSED]
+    refused, v3_refused = ([{'name': n, 'record': r, 'input': i, 'message': m} for n, r, i, m in some] for some in (REFUSED, V3_REFUSED))
+    v3_cases = [case(name, rec, terms, terms) for name, rec, terms in V3] + [case(*V3_EMPTY_Q)]
     lines = []
     for name, hire in (('legacy hire (v1 color only)', v1[0]), ('catalog hire (v2 one enum condition)', v2_cases[0])):
         amount = float(hire.get('amount', '0.05'))
@@ -432,6 +502,8 @@ def main(out_path):
         'v2': v2_cases,
         'v2Refused': refused,
         'hireLines': lines,
+        'v3': v3_cases,
+        'v3Refused': v3_refused,
     }
     text = json.dumps(doc, indent=1, ensure_ascii=False)
     # Half a surrogate pair cannot be written as UTF-8, and what nobody sees gets lost in a copied file: JSON escapes. The

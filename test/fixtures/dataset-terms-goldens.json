@@ -3682,5 +3682,684 @@
    "termsHash": "d7fefde8a7d8f21fc43b3153e52a2ed9175f6210d169f2bd3e92083fadca806d",
    "line": "J41-JOB|To:iGo1denSe11erAAAAAAAAAAAAAAAAAAAA|Desc:Orchard slice|Amt:0.1000 VRSCTEST|Fee:0.0050 VRSCTEST|Pay:prepay|SovGuard:yes|Retain:none|Train:no|3rdParty:no|DelAttest:yes|DataFilter:d7fefde8a7d8f21fc43b3153e52a2ed9175f6210d169f2bd3e92083fadca806d|Deadline:None|Ts:1765700000|I request this job and agree to pay upfront before work begins."
   }
+ ],
+ "v3": [
+  {
+   "name": "one enum condition",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [
+     {
+      "field": "color",
+      "op": "eq",
+      "value": "red"
+     }
+    ],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "canonical": "{\"buy\":\"rows\",\"bytes\":8123,\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":3,\"where\":[{\"field\":\"color\",\"op\":\"eq\",\"value\":\"red\"}]}",
+   "hash": "6b474039a89b4207d51bb51deee797ef4f2f08a4946282b828e2676565456b25",
+   "amount": "0.1",
+   "lines": [
+    "Dataset: orchard-2026",
+    "Edition: 3",
+    "Rows: 100",
+    "Size: 8123 bytes",
+    "Price: 0.001 per row",
+    "Where: color eq \"red\""
+   ]
+  },
+  {
+   "name": "every operator and type, with q, sort and limit",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [
+     {
+      "field": "color",
+      "op": "in",
+      "value": [
+       "red",
+       "green"
+      ]
+     },
+     {
+      "field": "weight_g",
+      "op": "gte",
+      "value": 150
+     },
+     {
+      "field": "weight_g",
+      "op": "lte",
+      "value": 220.5
+     },
+     {
+      "field": "organic",
+      "op": "eq",
+      "value": true
+     },
+     {
+      "field": "variety",
+      "op": "contains",
+      "value": "crisp"
+     }
+    ],
+    "rows": 19999,
+    "price": "0.0001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 1999900,
+    "q": "ripe firm",
+    "sort": {
+     "field": "variety",
+     "dir": "asc"
+    },
+    "limit": 20000
+   },
+   "canonical": "{\"buy\":\"rows\",\"bytes\":1999900,\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"limit\":20000,\"price\":\"0.0001\",\"q\":\"ripe firm\",\"rows\":19999,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"sort\":{\"dir\":\"asc\",\"field\":\"variety\"},\"v\":3,\"where\":[{\"field\":\"color\",\"op\":\"in\",\"value\":[\"red\",\"green\"]},{\"field\":\"weight_g\",\"op\":\"gte\",\"value\":150},{\"field\":\"weight_g\",\"op\":\"lte\",\"value\":220.5},{\"field\":\"organic\",\"op\":\"eq\",\"value\":true},{\"field\":\"variety\",\"op\":\"contains\",\"value\":\"crisp\"}]}",
+   "hash": "1ebbebb16254aa7859acc362aab59f1747abc97562ea265b3df4fa48fa223d17",
+   "amount": "1.9999",
+   "lines": [
+    "Dataset: orchard-2026",
+    "Edition: 3",
+    "Rows: 19999",
+    "Size: 1999900 bytes",
+    "Price: 0.0001 per row",
+    "Question: ripe firm",
+    "Where: color in [\"red\",\"green\"]",
+    "Where: weight_g gte 150",
+    "Where: weight_g lte 220.5",
+    "Where: organic eq true",
+    "Where: variety contains \"crisp\"",
+    "Sort: variety asc",
+    "Limit: 20000"
+   ]
+  },
+  {
+   "name": "the smallest sale",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 1,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 1,
+    "price": "0.0001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 1
+   },
+   "canonical": "{\"buy\":\"rows\",\"bytes\":1,\"dataset\":\"orchard-2026\",\"edition\":1,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"0.0001\",\"rows\":1,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":3,\"where\":[]}",
+   "hash": "a284692f28339aeafee1e58856b07bc54e5d456f049ad5ae7ce8c2019be2282a",
+   "amount": "0.0001",
+   "lines": [
+    "Dataset: orchard-2026",
+    "Edition: 1",
+    "Rows: 1",
+    "Size: 1 bytes",
+    "Price: 0.0001 per row"
+   ]
+  },
+  {
+   "name": "the largest sale of rows",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 2147483647,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 20000,
+    "price": "9999999999.9999",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 104857600
+   },
+   "canonical": "{\"buy\":\"rows\",\"bytes\":104857600,\"dataset\":\"orchard-2026\",\"edition\":2147483647,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"9999999999.9999\",\"rows\":20000,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":3,\"where\":[]}",
+   "hash": "96444548af715f3105610cb8c0dcc61fcc9decbe9d44d3fc7a81099efe675744",
+   "amount": "199999999999998",
+   "lines": [
+    "Dataset: orchard-2026",
+    "Edition: 2147483647",
+    "Rows: 20000",
+    "Size: 104857600 bytes",
+    "Price: 9999999999.9999 per row"
+   ]
+  },
+  {
+   "name": "the whole dataset",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "whole",
+    "price": "25",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590"
+   },
+   "canonical": "{\"buy\":\"whole\",\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"25\",\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":3}",
+   "hash": "4a018f0d5d6a24f2c69de070e16c5c05798ad5c2534a26240583c1eb16985ce7",
+   "amount": "25",
+   "lines": [
+    "Dataset: orchard-2026",
+    "Edition: 3",
+    "Buy: the whole dataset",
+    "Price: 25"
+   ]
+  },
+  {
+   "name": "a file",
+   "record": "orchard-guide",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-guide",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "whole",
+    "price": "9999999999.9999",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590"
+   },
+   "canonical": "{\"buy\":\"whole\",\"dataset\":\"orchard-guide\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"9999999999.9999\",\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":3}",
+   "hash": "eaf83184edc448c87afc29ab16b8b4412b4826d43cc1f929a6c3e980adf7cd7f",
+   "amount": "9999999999.9999",
+   "lines": [
+    "Dataset: orchard-guide",
+    "Edition: 3",
+    "Buy: the whole dataset",
+    "Price: 9999999999.9999"
+   ]
+  },
+  {
+   "name": "an empty q is omitted",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123,
+    "q": ""
+   },
+   "canonical": "{\"buy\":\"rows\",\"bytes\":8123,\"dataset\":\"orchard-2026\",\"edition\":3,\"editionSha256\":\"59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590\",\"v\":3,\"where\":[]}",
+   "hash": "747b0d13940a6a7df934463692cdc0b955e8d4730af914154d447539292a0bde",
+   "amount": "0.1",
+   "lines": [
+    "Dataset: orchard-2026",
+    "Edition: 3",
+    "Rows: 100",
+    "Size: 8123 bytes",
+    "Price: 0.001 per row"
+   ]
+  }
+ ],
+ "v3Refused": [
+  {
+   "name": "v 2",
+   "record": "orchard-2026",
+   "input": {
+    "v": 2,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "v must be 3."
+  },
+  {
+   "name": "v 4",
+   "record": "orchard-2026",
+   "input": {
+    "v": 4,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "v must be 3."
+  },
+  {
+   "name": "v as text",
+   "record": "orchard-2026",
+   "input": {
+    "v": "3",
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "v must be 3."
+  },
+  {
+   "name": "no v",
+   "record": "orchard-2026",
+   "input": {
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "v must be 3."
+  },
+  {
+   "name": "a sale number",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sale": 1734330000,
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "\"sale\" is not a terms field."
+  },
+  {
+   "name": "an unknown key",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123,
+    "extra": 1
+   },
+   "message": "\"extra\" is not a terms field."
+  },
+  {
+   "name": "no bytes",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590"
+   },
+   "message": "bytes must be a whole number from 1 to 104857600."
+  },
+  {
+   "name": "0 bytes",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 0
+   },
+   "message": "bytes must be a whole number from 1 to 104857600."
+  },
+  {
+   "name": "1.5 bytes",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 1,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 1.5
+   },
+   "message": "bytes must be a whole number from 1 to 104857600."
+  },
+  {
+   "name": "bytes as text",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": "8123"
+   },
+   "message": "bytes must be a whole number from 1 to 104857600."
+  },
+  {
+   "name": "more bytes than one sale holds",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 104857601
+   },
+   "message": "bytes must be a whole number from 1 to 104857600."
+  },
+  {
+   "name": "fewer bytes than rows",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 99
+   },
+   "message": "bytes must not be below rows, because every row ends with a line break."
+  },
+  {
+   "name": "no rows",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "rows must be a whole number from 1 to 20000."
+  },
+  {
+   "name": "20001 rows",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 20001,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "rows must be a whole number from 1 to 20000."
+  },
+  {
+   "name": "more rows than the limit",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 101,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123,
+    "limit": 100
+   },
+   "message": "rows must not be above limit."
+  },
+  {
+   "name": "another dataset",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "other-set",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "dataset is not the dataset being hired."
+  },
+  {
+   "name": "no edition",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "edition must be a whole number from 1 to 2147483647."
+  },
+  {
+   "name": "no editionSha256",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "editionSha256 must be 64 lower-case hex digits."
+  },
+  {
+   "name": "no price",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "price must be a decimal text of 0.0001 to 9999999999.9999, in steps of 0.0001, with no extra zeros."
+  },
+  {
+   "name": "no sealTo",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "bytes": 8123
+   },
+   "message": "sealTo must be 86 lower-case hex digits."
+  },
+  {
+   "name": "a sale of rows as it was before",
+   "record": "orchard-2026",
+   "input": {
+    "v": 2,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sale": 1734330000,
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590"
+   },
+   "message": "\"sale\" is not a terms field."
+  },
+  {
+   "name": "a whole sale as it was before",
+   "record": "orchard-2026",
+   "input": {
+    "v": 2,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "whole",
+    "price": "25",
+    "sale": 1734330000,
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590"
+   },
+   "message": "\"sale\" is not a terms field."
+  },
+  {
+   "name": "a whole sale with bytes",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "whole",
+    "price": "25",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "bytes is not allowed when buying the whole dataset."
+  },
+  {
+   "name": "a whole sale with rows",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "whole",
+    "price": "25",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "rows": 100
+   },
+   "message": "rows is not allowed when buying the whole dataset."
+  },
+  {
+   "name": "a whole sale with where",
+   "record": "orchard-2026",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-2026",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "whole",
+    "price": "25",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "where": []
+   },
+   "message": "where is not allowed when buying the whole dataset."
+  },
+  {
+   "name": "rows of a file",
+   "record": "orchard-guide",
+   "input": {
+    "v": 3,
+    "dataset": "orchard-guide",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "rows",
+    "where": [],
+    "rows": 100,
+    "price": "0.001",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590",
+    "bytes": 8123
+   },
+   "message": "A file is only sold whole."
+  },
+  {
+   "name": "the default dataset",
+   "record": "default",
+   "input": {
+    "v": 3,
+    "dataset": "default",
+    "edition": 3,
+    "editionSha256": "59987b2d911ba413e0cbaa49343383e6952f8026ab1a35c83d475a26afa09711",
+    "buy": "whole",
+    "price": "25",
+    "sealTo": "ac6fbbb0b89bbeac50996ef370f7adb9df1ec45c9660ec6a4c7ce6baa3cd53bff4784271b4b93d0bc9b590"
+   },
+   "message": "The default dataset is not sold by these terms."
+  },
+  {
+   "name": "a list",
+   "record": "orchard-2026",
+   "input": [],
+   "message": "The terms must be an object."
+  }
  ]
 }

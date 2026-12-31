@@ -1,6 +1,7 @@
 /**
  * A delivery: what the seller hands over for one sale, sealed in parts, and the manifest, the list of its contents. The
- * seller signs the manifest's hash.
+ * seller signs the manifest's hash. In a sealed hire the manifest is what the message with the delivery says (`manifestText`), and the
+ * seller signs the hash of that message.
  *
  *   {v:1, job, terms, dataset, edition, editionSha256, buy, sealTo, rows, bytes, content, parts:[{kind, bytes, sha256}]}
  *
@@ -22,7 +23,7 @@ import type { Hashes } from './hashes.js';
 import { DATA_DESCRIPTOR_KEY, MAX_PART_CONTENT, openPart, sealPart } from './part.js';
 import { MAX_SALE_BYTES } from './question.js';
 import { proofSize } from './row-proof.js';
-import type { SaleTerms } from './terms.js';
+import type { SaleTerms, SealedSaleTerms } from './terms.js';
 import { isCount, isHex, isObject, isSize } from './values.js';
 import type { VerusLib } from './verus-raw.js';
 
@@ -51,9 +52,9 @@ export interface Manifest {
 export interface ExpectedDelivery {
   jobHash: string;
   termsHash: string;
-  /** From saleTerms, like the hash. */
-  terms: SaleTerms;
-  /** As the seller counted them when the price was asked, or as the catalog has them for a whole purchase. */
+  /** From saleTerms or sealedSaleTerms, like the hash. */
+  terms: SaleTerms | SealedSaleTerms;
+  /** As the seller counted them when the price was asked, or as the catalog has them for a whole purchase. For a sealed sale: saleSize. */
   rows: number;
   bytes: number;
 }
@@ -161,7 +162,7 @@ function check(input: unknown, expect: ExpectedDelivery): ManifestResult {
   if (rows !== expect.rows || (terms.buy === 'rows' && rows !== terms.rows)) {
     return refuse('MANIFEST_ROWS', 'The manifest has another number of rows than the sale.');
   }
-  if (bytes !== expect.bytes) return refuse('MANIFEST_BYTES', 'The manifest has another number of bytes than the sale.');
+  if (bytes !== expect.bytes || (terms.v === 3 && terms.buy === 'rows' && bytes !== terms.bytes)) return refuse('MANIFEST_BYTES', 'The manifest has another number of bytes than the sale.');
   if (bytes > MAX_SALE_BYTES) return refuse('MANIFEST_BYTES', `A delivery has at most ${MAX_SALE_BYTES} bytes.`);
   const parts = readParts(list, bytes, terms.buy === 'rows' ? rows : null);
   if (!parts) {
@@ -187,6 +188,22 @@ export function checkManifest(input: unknown, expect: ExpectedDelivery): Manifes
     // Nothing is asked of what was thrown: it may be as hostile as the input.
     return { ok: false, code: 'MANIFEST_FORM', message: 'The manifest could not be read.' };
   }
+}
+
+/** The manifest as the words of a sealed delivery. Take it from checkManifest. */
+export const manifestText = (m: Manifest): string => canonicalJson(m);
+
+/** checkManifest for the words of a sealed delivery. Only the one text that manifestText makes of a manifest is one. */
+export function readManifest(text: unknown, expect: ExpectedDelivery): ManifestResult {
+  const no: ManifestResult = { ok: false, code: 'MANIFEST_FORM', message: 'The seller\'s message with the delivery is no manifest.' };
+  let input: unknown;
+  try {
+    input = JSON.parse(text as string); // anything else than a text isn't the one that is compared below
+  } catch {
+    return no;
+  }
+  const read = checkManifest(input, expect);
+  return read.ok && manifestText(read.manifest) !== text ? no : read;
 }
 
 function refused(what: string): SealError {
