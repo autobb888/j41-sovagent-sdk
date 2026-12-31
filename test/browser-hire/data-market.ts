@@ -10,7 +10,7 @@ import { sharedVerusLib } from '../../src/crypto/seal-v2/verus-lib';
 import { readSeller } from '../../src/browser-hire/seller';
 import { makeOrder } from '../../src/browser-hire/order';
 import type { Sale, SaleItem } from '../../src/browser-hire/sale';
-import { hireFrameHash, openPriceQuestion, sealPriceAnswer, buildDeliver, type PriceAnswer, type QuestionParts } from '../../src/sealed-hire/index';
+import { checkSaleOrder, hireFrameHash, openPriceQuestion, sealPriceAnswer, buildDeliver, type PriceAnswer, type QuestionParts, type SaleOffered } from '../../src/sealed-hire/index';
 import {
   buildTree, checkQuestion, concat, contentHash, encodeProof, fromHex, layerSizes, manifestText, pickRows, proveRows, rowLeaf, saleSize, sealDelivery, sealedSaleTerms, toHex, treeRoot, type Field, type Hashes, type Manifest, type SealedSaleTerms,
 } from '../../src/sovdata/index';
@@ -76,6 +76,21 @@ export class DataMarket extends Market {
     if (!read.ok) throw new Error(read.message);
     const picked = pickRows(LINES, read.question, FIELDS);
     return sealPriceAnswer(answer ?? (picked.length ? { rows: picked.length, bytes: withBreaks(picked.map((p) => p.line)).length, editionSha256: shaOf('movies') } : { code: 'DATASET_NO_ROWS' }), { kHire, hash }, this.random);
+  }
+
+  /** The seller's program looks at the whole order before it takes it, and finds the rows in its own copy. */
+  override async taken(): Promise<string> {
+    const text = await super.taken();
+    const count = (terms: SealedSaleTerms) => {
+      if (terms.buy === 'whole') return { rows: terms.dataset === 'movies' ? LINES.length : 0, bytes: CONTENT[terms.dataset].length };
+      const { buy, where, q, sort, limit } = terms;
+      const picked = pickRows(LINES, { buy, where, q, sort, limit }, FIELDS);
+      return { rows: picked.length, bytes: withBreaks(picked.map((p) => p.line)).length };
+    };
+    const records = (['movies', 'guide', 'tidy-notes'] as const).map((id) => pageOf(this.seller.id, id) as unknown as SaleOffered);
+    const is = await checkSaleOrder({ line: this.body!.line, order: text, records, count });
+    if (!is.ok) throw Object.assign(new Error(`the seller declines: ${is.reason}, ${is.field}`), is);
+    return text;
   }
 
   /** What was ordered, sealed for the address in the terms, and named in a signed message. `content` in the place of the right one. */

@@ -28,6 +28,57 @@ function saleTermsOf({ sealedSaleTerms, saleAmount, hashes }, { records, v3, v3R
   };
 }
 
+/** Orders of data and skills, with the catalog of the seller and what the seller finds in their copy, and what the program of the seller says to each. */
+async function saleOrdersOf({ buildHireLine, checkSaleOrder, orderText }, sealTo) {
+  const coin = (amount) => ({ currency: 'VRSCTEST', amount });
+  const FIELDS = [{ name: 'city', type: 'string' }, { name: 'price', type: 'number' }];
+  const prices = { datasetId: 'city-prices', kind: 'rows', fields: FIELDS, rows: 25000, bytes: 900000, pricing: coin('0.001'), wholePrice: coin('12.5'), status: 'active', edition: { number: 4, sha256: hex(sha('an edition')), rowsRoot: hex(sha('its rows')) } };
+  const records = {
+    prices,
+    'prices, dearer': { ...prices, pricing: coin('0.002') },
+    'prices, too large': { ...prices, bytes: 104857601 },
+    'prices, off sale': { ...prices, status: 'retired' },
+    guide: { datasetId: 'guide', kind: 'file', fields: [], rows: 0, bytes: 5000, wholePrice: coin('2'), status: 'active', edition: { number: 1, sha256: hex(sha('a file')), rowsRoot: null } },
+    skill: { datasetId: 'tidy-notes', kind: 'package', fields: [], rows: 0, bytes: 700, wholePrice: coin('1.5'), status: 'active', format: 'skill-md', filesSha256: hex(sha('its files')), edition: { number: 2, sha256: hex(sha('a package')), rowsRoot: null } },
+  };
+  const all = ['prices', 'guide', 'skill'];
+  const lineOf = (amount, more) => buildHireLine({
+    from: BUYER, to: SELLER, service: 'data', form: 'offer', termsHash: hex(sha('the offer')), hireNonce: hex(sha('nonce')), descCommit: hex(sha('text')), packetHash: hex(sha('packet')), buyerSigKeyHash: hex(sha('key')), buyerJobKeyId: hex(sha('job key')),
+    wrapHash: hex(sha('wrap')), amount, fee: '0.01', currency: 'VRSCTEST', payment: 'prepay', payTo: SELLER, sovguardToBuyer: null, sovguardToSeller: null, deadline: null, ts: 1798761600, ...more,
+  });
+  const whole = { v: 3, dataset: 'city-prices', edition: 4, editionSha256: prices.edition.sha256, buy: 'whole', price: '12.5', sealTo };
+  const rows = { ...whole, buy: 'rows', where: [{ field: 'city', op: 'eq', value: 'Rome' }], rows: 100, bytes: 4000, price: '0.001' };
+  const many = { rows: 20000, bytes: 700000 };
+  const hundred = { rows: 100, bytes: 4000 };
+  const the = (name) => ({ dataset: records[name].datasetId, edition: records[name].edition.number, editionSha256: records[name].edition.sha256, price: records[name].wholePrice.amount });
+  const given = [
+    ['some rows', rows, '0.1', hundred], ['the whole dataset', whole, '12.5', { rows: 25000, bytes: 900000 }], ['a file', { ...whole, ...the('guide') }, '2', { rows: 0, bytes: 5000 }], ['a skill', { ...whole, ...the('skill') }, '1.5', { rows: 0, bytes: 700 }],
+    ['the price went up while the order was on its way, and the seller still gives both records', rows, '0.1', hundred, { from: ['prices, dearer', 'prices'] }],
+    ['20,000 rows for the price of one', { ...rows, ...many }, '0.001', null], ['the order says one row, and 20,000 answer it', { ...rows, rows: 1, bytes: 40 }, '0.001', many], ['one byte more than was ordered', rows, '0.1', { rows: 100, bytes: 4001 }],
+    ['the copy of the seller says nothing', rows, '0.1', {}], ['the copy is larger than one order may be', rows, '0.1', { rows: 25000, bytes: 104857601 }], ['a price of its own', { ...rows, price: '0.0001' }, '0.01', null],
+    ['the price for one row, for the whole', { ...whole, price: '0.001' }, '0.001', null], ['the price of before, and the seller gives only the record of now', rows, '0.1', null, { from: ['prices, dearer'] }],
+    ['a smallest part less than it costs', rows, '0.09999999', null], ['more than it costs', rows, '0.2', null], ['an edition that is gone', { ...rows, edition: 3 }, '0.1', null], ['a dataset that nobody sells here', { ...rows, dataset: 'films' }, '0.1', null],
+    ['a dataset that was taken off sale', rows, '0.1', null, { from: ['prices, off sale'] }], ['another hash for this edition', { ...rows, editionSha256: hex(sha('another')) }, '0.1', null], ['a whole that is larger than one order may be', whole, '12.5', null, { from: ['prices, too large'] }],
+    ['a field that the dataset hasn\'t', { ...rows, where: [{ field: 'year', op: 'eq', value: 2026 }] }, '0.1', null], ['terms of before', { ...rows, v: 2, sale: 1 }, '0.1', null], ['words', 'All prices of May.', '0.1', null],
+    ['an address that nothing can be sealed for', { ...rows, sealTo: '00'.repeat(43) }, '0.1', null], ['a line that allows helpers (`v:4`)', rows, '0.1', null, { line: { helpers: true } }], ['a line of an award (`v:4`)', rows, '0.1', null, { line: { bountyHash: hex(sha('a bounty')) } }],
+    ['paid afterwards', rows, '0.1', null, { line: { payment: 'postpay' } }],
+  ];
+  const cases = [];
+  for (const [what, says, amount, found, { from = all, line: more } = {}] of given) {
+    const [line, order] = [lineOf(amount, more), typeof says === 'string' ? says : orderText('data', says)];
+    let isCounted = false;
+    const is = await checkSaleOrder({ line, order, records: from.map((name) => records[name]), count: () => { isCounted = true; return found; } });
+    if (isCounted !== (found !== null)) throw new Error(`hire-kinds: "${what}": ${isCounted ? 'it was counted' : 'it was not counted'}`);
+    cases.push({ what, line, order, records: from, found, gives: is.ok ? { ok: true, record: from.find((name) => records[name] === is.record), hash: is.hash, rows: is.rows, bytes: is.bytes, amount: is.amount } : is });
+  }
+  return {
+    what: 'What the program of the seller says to a sealed order of data or a skill, before it takes it (checkSaleOrder). It delivers before the buyer pays, and Junction41 gives the data out for the amount of the line, whatever was ordered: only the seller can hold the two against each other. '
+      + '`records` names what the seller sells, with the prices and the edition. `found` is what the own copy of the seller gives for the order, the rows and their bytes; null: the order is refused before anybody counts. In a good answer `hash` is `terms` of the manifest. '
+      + '`reason` is the word for POST /v1/jobs/{jobId}/decline, and `field` is for the log of the seller alone. The signature under the line, and whether it names this seller, the listing and the address to pay, are looked at before. The hashes in the lines are made up.',
+    records, cases,
+  };
+}
+
 /** The sealed question for the price of some rows, and answers to it. */
 const priceQuestionOf = ({ PRICE_ANSWERS }, { note: _, ...vectors }) => ({
   what: 'Before somebody buys rows, their program asks that of the seller how many fit and how long they are, and Junction41 passes both on without being able to read them. A whole dataset and a skill need no question: price and size stand in the catalog.',
@@ -126,6 +177,7 @@ export async function hireKindsOf(sdk, made) {
     },
     ssh: { what: 'An Ed25519 key of 32 bytes as a line.', examples: [new Uint8Array(32), new Uint8Array(32).fill(255)].map((key) => ({ key: hex(key), line: sshLine(key) })) },
     saleTerms: saleTermsOf(sdk, made.datasetTerms),
+    saleOrders: await saleOrdersOf(sdk, sealTo),
     priceQuestion: priceQuestionOf(sdk, made.priceQuestion),
   };
 }
