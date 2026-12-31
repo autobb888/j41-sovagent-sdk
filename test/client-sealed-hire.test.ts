@@ -102,7 +102,7 @@ describe('what is sent, and what comes back', () => {
       const { c, seen } = await answering({ body: { data, ...(meta ? { meta } : {}) } });
       assert.deepEqual(await call(c), result);
       const [{ method, url, headers, body }] = seen;
-      assert.deepEqual([seen.length, method, url, headers.cookie], [1, want.method, want.url, 'verus_session=tok']);
+      assert.deepEqual([seen.length, method, url, headers.cookie], [1, want.method, want.url, name === 'getDatasetEdition' ? undefined : 'verus_session=tok']); // that one is public, and read without saying who reads it
       if (want.body === undefined) assert.equal(body.length, 0);
       else assert.deepEqual(JSON.parse(body.toString()), want.body);
     });
