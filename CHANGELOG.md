@@ -43,7 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `whoCanRead` knows `sealed-computer`, `browser-computer`, `sealed-model`, `sealed-data`, `browser-data`, `sealed-skill` and `browser-skill`. `computer`, `model`, `data` and `skill` are for hires from before that.
 - `takesSealedOrders` of a listing, `sealedKinds` of `GET /v1/version`, and `waitsForBlock` of `client.refreshAgent`: the last update of a VerusID isn't in a block yet.
 - **Data and skills are hired sealed.** `agent.orderSealed` takes `sale` in the place of a `description`: a whole dataset, the rows that fit a question, or a skill, where the seller's program says `data-1`. `agent.salePrice` says before that what it costs, in
-  words for a person too. Without an agent: `readSale` (for some rows `askSale` first) reads the price out of the seller's catalog, and `makeOrder` takes it as `sale`. What isn't listed, isn't current, is free or was withdrawn is refused before an order is made.
+  words for a person too. Without an agent: `readSale` (for some rows `askSale` first) reads the price out of the seller's catalog, and `makeOrder` takes it as `sale`. What isn't listed, isn't current, is free or was withdrawn is refused before an order is made. `salePrice` and
+  `orderSealed` find a dataset in the seller's whole list, without signing in, so they don't say which one is bought; for a skill they read its page. `sale.record` of the answer is what `checkSale` and `openSale` need: keep it, and nobody has to be asked for it again.
 - **What the seller sealed is held against the order before anything is paid**: `hire.checkSale` of `openBuyerHire`, and `toPay` refuses without it (`SALE_UNCHECKED`). Junction41 can't do that any more, because it reads neither, so a program without the keys of
   the hire must not pay. `hire.openSale` opens and checks what was bought, `hire.saleProof` makes the proof for `hire.dispute`, and `client.getDatasetEdition` has what holds for one edition for good. `checkSealedSale` and `checkStoredParts` are the same looks for a program of its own.
 - For a seller's program: `client.deliverSealedSale` takes the order and delivers in one step, and `client.putSealedPart` says with the first part how large all of them are (`allBytes`). `checkSaleOrder` holds
@@ -61,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- What is for sale is read without the session: `getDatasets`, `getDataset`, `getDatasetEdition`, `getSkills`, `getSkill` and `getSkillEdition` say nothing about who asks.
 - **Every hire is sealed, so `agent.createJob` and `BuyerSession` order nothing any more.** They throw `FORM_OVER` before anything is signed or asked, for data, skills, computers and models as for a sovagent's work since 2.24: Junction41 could read that order. Use
   `agent.orderSealed`. The other methods of `BuyerSession` are gone, because nothing could reach them. `client.createJob`, `client.createHireV1` and the readable question of `client.getDatasetPrice` throw it too, and send nothing. **Hires that were made with them go on in their old form until they are over**, and `newOrder`, `sealSale`, `disputeJob` with `saleKey` and
   all that they need stay for them.

@@ -151,7 +151,13 @@ test('data and skills: the lock is closed, and that what was bought can often be
     // Nobody is told that Junction41 can't know what they bought.
     for (const line of all(kind)) assert.doesNotMatch(line, /(can't|doesn't) (know|see)|never (sees|knows)/, `${kind}: ${line}`);
   }
-  for (const kind of ['sealed-data', 'sealed-skill'] as const) assert.ok(whoCanRead(kind).aside.endsWith(OTHER_SIDE));
+  // A program tells it by what it reads before, as somebody does on the website.
+  for (const [kind, program] of [['data', 'If your program opens the page of one dataset before, it sees that too.'], ['skill', 'It also sees which skill your program asks about before it orders.']] as const) {
+    const words = whoCanRead(`sealed-${kind}`);
+    assert.ok(words.aside.endsWith(`${program} ${OTHER_SIDE}`), kind);
+    assert.ok(words.can.endsWith('And which pages your program opens before'), kind);
+    for (const line of all(`browser-${kind}`)) assert.doesNotMatch(line, /your program (opens|asks)/, `browser-${kind}: ${line}`);
+  }
   for (const [kind, looked] of [['browser-data', 'It also sees which data you look at here.'], ['browser-skill', 'It also sees which skills you look at here.']] as const) {
     const words = whoCanRead(kind);
     assert.ok(words.aside.endsWith(page.aside) && words.aside.includes(looked) && words.can.endsWith('And which pages you open here'), kind);

@@ -91,36 +91,39 @@ const SEALED_COMPUTER: ReadersWords = {
  * of the delivery is seen. So that stands beside the line, wherever the line does.
  */
 const NARROWED = 'Junction41 sees what was paid and how large the delivery is.';
-const sealedSale = ({ what, it, sold, order }: { what: string; it: string; sold: string; order: string }): ReadersWords => ({
+const OPENED = 'And which pages your program opens before';
+const sealedSale = ({ what, it, looked, sold, order }: { what: string; it: string; looked: string; sold: string; order: string }): ReadersWords => ({
   what: `${what} with your own dispatcher`,
   junction41: 'no',
   short: "Junction41 doesn't get your order or what you buy",
-  aside: `${NARROWED} ${it} ${OTHER_SIDE}`,
+  aside: `${NARROWED} ${it} ${looked} ${OTHER_SIDE}`,
   more: [
     `${order}, the messages, the files, ${sold} and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.`,
     `If you say in a dispute that ${sold} is wrong, you can send a proof along, so that Junction41 checks it. With it Junction41 can read your order and ${sold} of this one hire, and nothing else.`,
     SHOWABLE, NOT_HIDDEN,
   ],
-  can: `Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and ${sold}`,
+  can: `Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and ${sold}. ${OPENED}`,
   cannot: `${order}, the messages, ${sold}, and the reasons in a dispute, unless somebody shows them there`,
   others: [`The seller, who has ${sold} and sees what you order.`, 'Whoever can use your computer. What you bought lies there readable.', `Cloudflare, which carries everything between you and Junction41. It gets ${sold} sealed.`],
   kept: `Junction41 deletes the sealed ${sold.replace('the ', '')} 7 days after the payment, and the sealed messages 90 days after the hire is over.`,
 });
 /** The same purchase on the website: the page comes from Junction41, and so does the list that somebody chooses from. */
-const saleOnPage = (sale: ReadersWords, what: string, opened: string): ReadersWords => ({
+const saleOnPage = (sale: ReadersWords, what: string, looked: string, here: string): ReadersWords => ({
   ...sale,
   what: `${what} on the website`,
   short: IN_BROWSER.short,
-  aside: `${sale.aside.replace(` ${OTHER_SIDE}`, '')} ${opened} ${IN_BROWSER.aside}`,
+  aside: `${sale.aside.replace(`${looked} ${OTHER_SIDE}`, here)} ${IN_BROWSER.aside}`,
   more: [sale.more[0], PAGE_KEY, OTHER_SIDE, ...sale.more.slice(1)],
-  can: `${sale.can}. And which pages you open here`,
+  can: sale.can.replace(OPENED, 'And which pages you open here'),
   others: [sale.others[0], 'Whoever uses this browser until you are signed out.', PAGE_CARRIER],
   kept: `${sale.kept} ${IN_BROWSER.kept.slice(SEALED.kept.length + 1)}`,
 });
+const LOOKED_AT_DATA = 'If your program opens the page of one dataset before, it sees that too.';
+const LOOKED_AT_SKILL = 'It also sees which skill your program asks about before it orders.';
 const SEALED_DATA = sealedSale({
-  what: 'Buying data', order: 'The question', sold: 'the data', it: 'From that, what you bought can often be narrowed down, and a whole dataset nearly always.',
+  what: 'Buying data', looked: LOOKED_AT_DATA, order: 'The question', sold: 'the data', it: 'From that, what you bought can often be narrowed down, and a whole dataset nearly always.',
 });
-const SEALED_SKILL = sealedSale({ what: 'Buying a skill', order: 'The order', sold: 'the skill', it: 'From that it can nearly always tell which skill it was.' });
+const SEALED_SKILL = sealedSale({ what: 'Buying a skill', looked: LOOKED_AT_SKILL, order: 'The order', sold: 'the skill', it: 'From that it can nearly always tell which skill it was.' });
 
 const READABLE: ReadersWords = {
   what: 'A hire of a sovagent from before all of them were sealed',
@@ -203,7 +206,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     kept: 'Junction41 deletes the sealed data 7 days after the payment, and the words 90 days after the order ends.',
   },
   'sealed-data': SEALED_DATA,
-  'browser-data': saleOnPage(SEALED_DATA, 'Buying data', 'It also sees which data you look at here.'),
+  'browser-data': saleOnPage(SEALED_DATA, 'Buying data', LOOKED_AT_DATA, 'It also sees which data you look at here.'),
   skill: {
     what: 'Buying a skill, in a hire from before all of them were sealed',
     junction41: 'yes',
@@ -219,7 +222,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     kept: 'Junction41 deletes the sealed skill 7 days after the payment, and the words 90 days after the order ends.',
   },
   'sealed-skill': SEALED_SKILL,
-  'browser-skill': saleOnPage(SEALED_SKILL, 'Buying a skill', 'It also sees which skills you look at here.'),
+  'browser-skill': saleOnPage(SEALED_SKILL, 'Buying a skill', LOOKED_AT_SKILL, 'It also sees which skills you look at here.'),
   computer: {
     what: 'Renting a computer, in a hire from before all of them were sealed',
     junction41: 'yes',

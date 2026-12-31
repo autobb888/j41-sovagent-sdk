@@ -262,7 +262,7 @@ the seller's catalog. For some rows the seller's program is asked how many fit, 
 ```javascript
 const sale = { dataset: 'movies', question: { buy: 'rows', where: [{ field: 'year', op: 'gte', value: 2020 }], limit: 100 } }; // or { dataset: 'movies' }, or { skill: 'tidy-notes' }
 console.log((await agent.salePrice({ sellerVerusId, serviceId, sale })).lines); // for a person: the price, the edition, how much comes. Nothing is ordered yet
-const { job: { id }, ref, seller, sale: { terms } } = await agent.orderSealed({ sellerVerusId, serviceId, sale, amount: 2, derive });
+const { job: { id }, ref, seller, sale: { record } } = await agent.orderSealed({ sellerVerusId, serviceId, sale, amount: 2, derive }); // keep `record` with the hire
 ```
 
 The seller delivers first, sealed, and you pay after that. **Hold what the seller sealed against your order before you pay.** Junction41 can't do that for you, because it reads neither.
@@ -273,7 +273,6 @@ let job = await until((is) => is.status === 'accepted');
 const hire = await open({ job, ref, kind: seller.kind }); // openBuyerHire with this `kind`
 await hire.look(job, await keys()); // did the seller really take it?
 await take(hire); // the messages: the seller's list of the parts is one of them
-const record = await client.getDatasetEdition(sellerVerusId, terms.dataset, terms.edition); // for a skill client.getSkillEdition
 await hire.checkSale(job, await keys(), { record, stored: (await client.getSealedDelivery(id)).parts }); // throws if it isn't what you ordered: then don't pay
 await pay(await hire.toPay(job, await keys()));
 
@@ -292,7 +291,8 @@ else console.log(check);
 
 Is it wrong, `hire.saleProof` makes the proof for `hire.dispute`. With it Junction41 can read this one order and its data, and checks them. Leave it out, and nothing is checked.
 Junction41 doesn't get your question or the data. It sees what was paid and how large the delivery is, and from that what you bought can often be narrowed down, a whole dataset or a skill
-nearly always.
+nearly always. `salePrice` and `orderSealed` read the seller's whole list of datasets, without signing in, so they don't say which one it is. For a skill they read its page. If your program opens
+the page of a dataset itself, or asks for its `record` later (`client.getDatasetEdition`), Junction41 sees that too.
 
 A bounty is awarded with the same key: `agent.awardBounty(bountyId, applicantIds, { derive })` makes a sealed hire for each winner, and each opens with
 `openBuyerHire` like any other.

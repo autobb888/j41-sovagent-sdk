@@ -177,14 +177,14 @@
    "what": "Buying data with your own dispatcher",
    "junction41": "no",
    "short": "Junction41 doesn't get your order or what you buy",
-   "aside": "Junction41 sees what was paid and how large the delivery is. From that, what you bought can often be narrowed down, and a whole dataset nearly always. If the other side uses the website, the page that opens it there comes from Junction41.",
+   "aside": "Junction41 sees what was paid and how large the delivery is. From that, what you bought can often be narrowed down, and a whole dataset nearly always. If your program opens the page of one dataset before, it sees that too. If the other side uses the website, the page that opens it there comes from Junction41.",
    "more": [
     "The question, the messages, the files, the data and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
     "If you say in a dispute that the data is wrong, you can send a proof along, so that Junction41 checks it. With it Junction41 can read your order and the data of this one hire, and nothing else.",
     "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
     "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
    ],
-   "can": "Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and the data",
+   "can": "Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and the data. And which pages your program opens before",
    "cannot": "The question, the messages, the data, and the reasons in a dispute, unless somebody shows them there",
    "others": [
     "The seller, who has the data and sees what you order.",
@@ -237,14 +237,14 @@
    "what": "Buying a skill with your own dispatcher",
    "junction41": "no",
    "short": "Junction41 doesn't get your order or what you buy",
-   "aside": "Junction41 sees what was paid and how large the delivery is. From that it can nearly always tell which skill it was. If the other side uses the website, the page that opens it there comes from Junction41.",
+   "aside": "Junction41 sees what was paid and how large the delivery is. From that it can nearly always tell which skill it was. It also sees which skill your program asks about before it orders. If the other side uses the website, the page that opens it there comes from Junction41.",
    "more": [
     "The order, the messages, the files, the skill and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
     "If you say in a dispute that the skill is wrong, you can send a proof along, so that Junction41 checks it. With it Junction41 can read your order and the skill of this one hire, and nothing else.",
     "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
     "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
    ],
-   "can": "Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and the skill",
+   "can": "Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and the skill. And which pages your program opens before",
    "cannot": "The order, the messages, the skill, and the reasons in a dispute, unless somebody shows them there",
    "others": [
     "The seller, who has the skill and sees what you order.",
