@@ -216,7 +216,7 @@ test('the package exports it, and export-account makes a copy that needs only it
   for (const name of fs.readdirSync(path.join(tmp, 'account')).filter((n) => n.endsWith('.ts'))) {
     const source = fs.readFileSync(path.join(tmp, 'account', name), 'utf8');
     const from = [...source.matchAll(/ from '([^']+)'/g)].map((m) => m[1]);
-    assert.ok(from.every((f) => /^\.\/[a-z-]+\.js$|^\.\.\/(?:offers|keys)\/[a-z-]+\.js$/.test(f)), `${name}: ${from}`);
+    assert.ok(from.every((f) => /^\.\/[a-z-]+\.js$|^\.\.\/(?:offers|keys)\/[a-z-]+\.js$|^@noble\/hashes\/sha2\.js$/.test(f)), `${name}: ${from}`);
     assert.doesNotMatch(source, /\bBuffer\b|node:/);
   }
 });

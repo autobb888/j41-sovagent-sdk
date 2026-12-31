@@ -147,7 +147,12 @@ const zero = defaults.editions.find((e) => e.id === defaults.inForce);
 if (!zero) problems.push('rules/defaults.json: the edition in force is missing');
 else {
   const terms = { ...zero.terms, ...zero.other };
-  for (const [name, { unit, rule }] of Object.entries(defaults.termRules)) holdToRule(`edition ${zero.id}: ${name}`, { value: terms[name], unit, rule });
+  for (const [name, { unit, rule }] of Object.entries(defaults.termRules)) {
+    // What the edition in force has no word for any more still holds for the hires of the last one that had it.
+    const its = name in terms ? zero : defaults.editions.findLast((e) => name in e.terms || name in e.other);
+    if (its) holdToRule(`edition ${its.id}: ${name}`, { value: { ...its.terms, ...its.other }[name], unit, rule });
+    else problems.push(`rules/defaults.json: termRules has ${name}, and no edition has it`);
+  }
 }
 for (const edition of defaults.editions) {
   try { sdk.termsLines(sdk.termsOf('agent', edition.terms)); } catch (e) { problems.push(`rules/defaults.json: edition ${edition.id}: ${e.message}`); }
@@ -158,7 +163,7 @@ const own = {
   'order-text': sdk.HIRE_TEXT_MAX, 'sealed-file': sdk.HIRE_FILE_MAX / 1024 / 1024, 'sealed-files': sdk.HIRE_FILES_MAX, 'sealed-message': src('crypto/seal-v2/wire.ts').MAX_WIRE_CHARS,
   'data-rows': more.data.MAX_SALE_ROWS, 'data-size': more.data.MAX_SALE_BYTES / 1024 / 1024,
   'text-old': maxAgeOf('J41-ACCEPT').old / 60, 'text-ahead': maxAgeOf('J41-ACCEPT').ahead / 60, 'review-old': maxAgeOf('J41-REVIEW').old / 3600, 'way-old': maxAgeOf('J41-DATA-OPEN').old / 60,
-  'brand-offer': sdk.BRAND_LINK_LASTS, 'brand-counts-after': sdk.BRAND_LINK_DEEP, 'brand-check': sdk.BRAND_CHECK_LASTS,
+  'brand-offer': sdk.BRAND_LINK_LASTS, 'brand-counts-after': sdk.BRAND_LINK_DEEP, 'brand-check': sdk.BRAND_CHECK_LASTS, 'account-page': sdk.ACCOUNT_PAGE_MAX_BYTES,
   'skill-packed': skills.LIMITS.packedBytes / 1024 / 1024, 'skill-open': skills.LIMITS.openBytes / 1024 / 1024, 'skill-files': skills.LIMITS.files, 'skill-path': skills.LIMITS.pathBytes,
   'skill-needs': skills.LIMITS.needs, 'skill-need': skills.LIMITS.needChars, 'skill-shown': skills.LIMITS.shown, 'skill-licence': more.data.LICENCE_MAX, 'skill-list-old': maxAgeOf('J41-WITHDRAWN|v:1').old / 86400,
 };

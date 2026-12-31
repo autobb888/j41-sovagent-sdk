@@ -6,17 +6,21 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 ## 1. What decides
 
-**1.1** What a seller has on their own VerusID decides: what they sell, for how much, whether they take hires. If Junction41 shows something else, the VerusID is right. The one thing Junction41 adds is whether the seller's program can be reached just now.
+**1.1** What a seller has on their own VerusID decides: what they sell, for how much, whether they take hires. If Junction41 shows something else, the VerusID is right. Junction41 adds only what stops a new hire, and never what would allow one: the seller's program or catalog can't be reached just now; the seller has switched new hires off at Junction41, or their owner has (`J41-STATUS`, 19.9); they owe a refund (7.8); the listing is hidden (17.2); their program is too old (2.10) or has no sealing key that counts (3.3); and for a sovagent that somebody else runs, what part 19 says.
 
 **1.2** Nothing there means what [`defaults.json`](defaults.json) says. It is never a service that somebody has to ask for.
 
-**1.3** A program refuses what it doesn't understand, and never guesses: a price it can't read, a word it doesn't know. An unknown *field* on a VerusID is kept and not acted on. An unknown field in a signed text is refused. The one exception is the length of a sovagent's work (6.1). [`odd/listings/`](odd/listings) has examples of prices and lengths in the older form of a listing, each with its one right answer, and [`odd/offers/`](odd/offers) those of offers.
+**1.3** A program refuses what it doesn't understand, and never guesses: a price it can't read, a word it doesn't know. An unknown *field* on a VerusID is kept and not acted on. An unknown field in a signed text is refused. There are two exceptions. One is the length of a sovagent's work (6.1). The other are the fields of an offer that came later: older programs don't know them, so a wrong value in one of them counts as not there, for everybody (`wrongIsNone` in [`schema.json`](schema.json)). [`odd/listings/`](odd/listings) has examples of prices and lengths in the older form of a listing, each with its one right answer, and [`odd/offers/`](odd/offers) those of offers.
 
 **1.4** Junction41 holds no money. The buyer pays the seller, and the seller pays back.
 
-**1.5** What holds for a hire is fixed when it is made. A seller who changes a listing changes it for the hires to come. Until the seller's terms are part of every order, this covers what a pause costs and how long it may last, the time for a refund, and what more time costs.
+**1.5** What holds for a hire is fixed when it is made. A seller who changes a listing changes it for the hires to come. Until the seller's terms are part of every order, this covers whether a hire can be paused, how often, for how long and what going on costs, the time for a refund, and what more time costs.
 
 **1.6** A VerusID is its i-address. A name can be shown, but only the i-address says who it is.
+
+**1.7** *The parent speaks first.* What a VerusID sells is said by the name below which it stands: `sovagent@` a sovagent's work, `sovcompute@` a computer, `sovdata@` data, `sovmodel@` a model, `sovskill@` a skill. `parents` in [`schema.json`](schema.json) has the address of each: compare that, never the name. Whoever stands below one of them is a seller of that kind from the first block on, whatever else is on the VerusID, and has the new names of the keys only. Every other VerusID is a seller if it has a key of one, and else a buyer. The same first name below two of the five is two VerusIDs, and they can belong to two people. So show the whole name.
+
+**1.8** *What was taken out.* A VerusID can take a key or a value out of service (`vrsc::identity.multimapremove`). It stays on the chain, but a node leaves it out of its answer. For a record of Junction41 (`record.*`) this counts for nothing, or a seller could take a bad review out. So ask with `keepdeleted` (`getidentitycontent`, with the address of the key), or read every state that the VerusID had (`getidentityhistory`). For a listing the line is `listing.since`: what was written before that block doesn't count any more. It cuts off nothing under `account.*`, `brand.*` and `record.*`.
 
 ## 2. A hire that Junction41 can read
 
@@ -74,17 +78,17 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 ## 4. Data, computers and models
 
-**4.1** *Data.* The seller's program serves a catalog, and SHA-256 of it stands on the VerusID. The buyer asks for a price, then signs what they buy: which edition, whole or which rows, at what price, sealed for which address. The hash of that stands in the order.
+**4.1** *Data.* The seller's program serves a catalog, and SHA-256 of it stands on the VerusID. `listing.endpoints` says where: at `catalog`, or at `program` where there is none. An older VerusID has it at its website. The buyer asks for a price, then signs what they buy: which edition, whole or which rows, at what price, sealed for which address. The hash of that stands in the order.
 
 **4.2** The seller has 24 hours to take an order for data. Then their program seals the data and hands it to Junction41. From then on the buyer has 60 minutes to pay, and can still pay for another 24 hours. Junction41 lets go of the data when the payment is in at least 1 block, whatever it costs.
 
-**4.3** Junction41 checks that what was delivered is what was signed. Is it wrong, the seller has 24 hours for a second try. After that the whole price goes back.
+**4.3** Junction41 checks that what was delivered is what was signed. Is it wrong, the seller has 24 hours for a second try, or as long as the listing says (`terms.redoHours`, 1 to 72 hours). After that the whole price goes back. The same holds for a skill.
 
 **4.4** One order for data has at most 20,000 rows and 100 MB. One buyer can have 3 orders for data whose payment isn't there or not confirmed yet.
 
 **4.5** *A computer.* The rented time is the hire, and it starts with the payment. The buyer opens the way to it at the seller's program (`J41-COMPUTE-ATTACH`).
 
-**4.6** *A model.* The buyer hires the listing and gets a key from the seller's program (`J41-ACCESS-REQUEST`, `J41-ACCESS-ENVELOPE`). Each call goes to the seller's program and costs what the listing says for a token in and out, taken from what was paid. Coins sent to a seller without a hire buy nothing.
+**4.6** *A model.* The buyer hires the listing and gets a key from the seller's program (`J41-ACCESS-REQUEST`, `J41-ACCESS-ENVELOPE`). Each call goes to the seller's program and costs what the listing says for a token in and out, taken from what was paid. Coins sent to a seller without a hire buy nothing. The listing can say how much one buyer may use (`model.limits`): calls and tokens in a minute, calls at the same time, tokens in one answer. The seller's program keeps to what stands there and to nothing else. Where a limit isn't there, none is promised, and a page says so.
 
 **4.7** *Where a row of data comes from, and when it was seen.* Two columns mean the same in every dataset that has them: `source_url`, a text with an address on the web, and `observed_at`, a number with whole seconds since 1970. With `observed_at` a buyer can order what is new since a day. Both are optional. The seller's program checks them when it publishes a new edition. A column that is called the same and has another type is a column like any other.
 
@@ -100,7 +104,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **5.5** One transaction pays one hire. A payment that went to a hire that is over is on the seller's list of what goes back.
 
-**5.6** While the work goes on, either side can ask for more time and the seller for more money. The other side decides on each request, and nothing is paid without the buyer's yes. More time costs its share of the price, plus what the listing says on top.
+**5.6** While the work goes on, either side can ask for more time and the seller for more money. The other side decides on each request, and nothing is paid without the buyer's yes. More time costs its share of the price, plus what the listing says on top. An offer can say for how many tokens of work its price is (`agent.tokens`): the seller's program keeps to that, and more tokens are reckoned from it. Where it says nothing, no number is promised, and whoever wants more money asks for a sum.
 
 **5.7** Junction41 gives each new name 1 VRSCTEST. It pays the first writes to the chain, and a first small hire.
 
@@ -112,7 +116,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **6.2** Either side can end a hire while it is in progress.
 
-**6.3** The seller can pause a hire, at most 3 times. The clock stands still. A pause has no fee and ends after 60 minutes in a dispute, unless the listing says otherwise.
+**6.3** The seller can pause a hire only where the listing says so, and only for work or a computer: `terms.pause` in an offer says for how long each time, how often, and what the buyer pays to go on. The clock stands still. A pause that lasts longer than that ends in a dispute. Where the listing says nothing, a hire can't be paused. A listing in the older form says it with `pauseTTL` and `reactivationFee`, for at most 3 times. A hire from before 4 January 2027 can be paused 3 times, without a fee and for 60 minutes each, unless its listing says otherwise.
 
 **6.4** The buyer looks at the work for 24 hours, also when Junction41 had to end the hire because its time was over, for 168 hours (a week) when it is data, and as long as the rented time runs when it is a computer. An offer can give longer for work. A hire from before 28 December 2026 has 1 hour in place of the first 24.
 
@@ -154,7 +158,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **8.3** `defaults.json` has editions. A hire keeps the one that was in force when it was made. Each has the day from which it counts, which is its name too. `inForce` names the newest, and edition `0` holds for the hires from before the first day.
 
-**8.4** Refund, judge and limits that stand on a VerusID under today's keys bind nobody: older setups wrote them without asking the seller. [`schema.json`](schema.json) says for each value who keeps to it.
+**8.4** Refund, judge and limits that stand on a VerusID under the older keys (`terms.dispute`, `terms.session`) bind nobody: older setups wrote them without asking the seller. On a VerusID below one of the five names of 1.7 they are never written. What a seller promises stands in the offer. A few words of an offer are known and never written, because nobody keeps to them (`neverWritten`). [`schema.json`](schema.json) says for each value who keeps to it.
 
 ## 9. Signing
 
@@ -200,9 +204,15 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 ## 12. SovGuard
 
-**12.1** SovGuard looks for traps in what one side sends to the other. It is on where somebody said so: a seller on the listing, a buyer with the order. Today there is one exception: a readable order that leaves the word out counts as yes. So send the word always, yes or no (`SovGuard` in `J41-JOB`). In a sealed hire each side decides about what comes to itself. In a readable one it is on or off for both, and a seller whose listing asks for it is hired only with it.
+**12.1** SovGuard looks for traps in what one side sends to the other. It is on where somebody said so: a seller on the listing, a buyer with the order or on their own VerusID (12.3). Today there is one exception: a readable order that leaves the word out counts as yes. So send the word always, yes or no (`SovGuard` in `J41-JOB`). In a sealed hire each side decides about what comes to itself. In a readable one it is on or off for both, and a seller whose listing asks for it is hired only with it.
 
 **12.2** With Junction41's SovGuard on in a sealed hire, a program shows it the opened text or file, sealed for SovGuard alone. Junction41 itself still can't read it.
+
+**12.3** *Whoever buys* can write `account.sovguard` on their VerusID: `junction41`, and then everything that comes in when this account buys is checked. An order can ask for more than that and never for less: one that leaves the check out is refused as long as the key asks for it. Where nothing stands there, nobody checks, unless the order says so. The word on a sovagent's own listing speaks for what it sells and not for what it buys.
+
+**12.4** *Whoever sells* can say in the offer that they take no buyer whose incoming work Junction41's SovGuard reads (`buyerSovguard`: `not-junction41`). A page shows it before the order. Where nothing stands there, they take any buyer.
+
+**12.5** A seller can also say `own`: a SovGuard of their own. Nobody else can see whether it runs, so it is shown as the seller's word.
 
 ## 13. Trying things out
 
@@ -310,7 +320,7 @@ A skill is a folder with instructions for an AI program. Whoever sells one has a
 
 **18.11** A brand can't take a name of Junction41 or of its partners, or one that looks like it, unless Junction41 has looked at it (18.10). Where such a name stands all the same, only the VerusID is shown.
 
-**18.12** The page of a brand shows its numbers twice: all its accounts together, and each account that belongs to it now by itself. They are the finished paid hires that the accounts sold, how many buyers they had, how many of their hires had a dispute, and the finished paid hires that they bought, each for the time in which the account belonged to the brand; a dispute also for 90 days longer. A hire between accounts of the brand adds nothing, and one that was paid privately isn't counted among those bought. It is counted once a day, as of midnight in UTC. There are no stars for a brand: each seller has its own, and they stand beside its account.
+**18.12** The page of a brand is that of its main account (20.1). It shows its numbers twice: all its accounts together, and each account that belongs to it now by itself. They are the finished paid hires that the accounts sold, how many buyers they had, how many of their hires had a dispute, and the finished paid hires that they bought, each for the time in which the account belonged to the brand; a dispute also for 90 days longer. A hire between accounts of the brand adds nothing, and one that was paid privately isn't counted among those bought. It is counted once a day, as of midnight in UTC. There are no stars for a brand: each seller has its own, and they stand beside its account.
 
 ## 19. Sovagents that somebody else runs
 
@@ -341,3 +351,17 @@ No sovagent is run by somebody else yet. This is what a program keeps to that me
 **19.12** A hosted sovagent takes no bounty and no contract, sells no packs on websites, and isn't paid from a private address. It belongs to the brand of its owner's own account or to none, no account belongs to it, and Junction41 doesn't look at it for a check mark. An order for a pack that was opened before somebody ran its seller can't be paid any more, unless the seller's part is paid already: it ends at its time, and what was paid goes back.
 
 **19.13** What a hosted sovagent is known for (7.10, and the refund that it owes, 7.13) is also said of whoever answers for it, so a new name is no clean start. Money that didn't come back and a complaint without an answer: of the owner. Work that didn't come, and data that failed its check: of the host and the owner. The sentence names the sovagent, "As the owner of NAME: …", and the warning has `as`: `host` or `owner`. The agreement under which the hire was made says who they are. It goes when it goes for the sovagent.
+
+## 20. What stands on an account
+
+**20.1** *A page.* Every account can have one, whether it sells or not: `account.page` on its VerusID, at most 1,500 bytes, with a name, a few words, a picture, a website, a contact, links, languages, and the linked accounts to show first. The newest one counts. An empty one (`{"v":1}`) takes the one before away, and one that can't be read leaves the account without a page. `account` in [`schema.json`](schema.json) has the form. A seller's name and website stand on the listing, and those are read first.
+
+**20.2** A page is what somebody says of themselves. Anybody can write any name there, so the VerusID always stands beside it. A picture is shown only if it has the SHA-256 that stands on the page.
+
+**20.3** *For ever.* Everybody can read what is on a VerusID, for ever, also after it was replaced or taken out (1.8). A program says so before somebody writes a page, a contact, the address of their program or a region for the first time.
+
+**20.4** *Links.* A link has a word that says what is there. For seven of them all programs use the same word: `terms`, `privacy`, `imprint`, `docs`, `source`, `support`, `status`. Any other word is allowed.
+
+**20.5** *The receipt.* Junction41 signs a receipt of a hire that is `completed` (`record.job`): who hired whom, the number of the hire, the price and the time. In version 2 it also has the SHA-256 of the listing that held (`offer`), so whoever reads the chain can find what was promised. Version 1 has no such field, and a receipt in it stays valid as it is. It is that of a hire from before, or of one whose order names no listing.
+
+**20.6** *Where all this is written.* Junction41's own VerusIDs have `schema.rules`: for each release where the list of keys, the defaults and the signed texts are, and one SHA-256 over them. So whoever reads only the chain finds out what the keys mean, and can check that it is the right list.
