@@ -24,7 +24,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 ## 2. A hire that Junction41 can read
 
-**2.1** The buyer signs the order (`J41-JOB`) and sends it. The text of an order has at most 2,000 characters. The hire is `requested`. Only data, a rented computer or a model is ordered in this way (2.15).
+**2.1** The buyer signs the order (`J41-JOB`) and sends it. The text of an order has at most 2,000 characters. The hire is `requested`. Only data and skills are ordered in this way (2.15).
 
 **2.2** The seller signs that they take it (`J41-ACCEPT`). The hire is `accepted`. Until then the buyer can cancel it. The seller can say no (2.13).
 
@@ -52,7 +52,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **2.14** *By invitation.* With `invite` as the status on their VerusID the seller picks who can order. Everybody can place an order, and it waits for the seller's yes. j41-dispatcher takes the orders of those whom the seller has picked, and gives a key for a model (4.6) only to them. Whoever awards a bounty to a seller who applied for it counts as picked. It asks the seller about the others, and says no by itself when an order is 24 hours old, a little sooner for data and for a sealed hire. What was paid for it goes back then (2.13). A program tells the buyer before the order that the seller picks, and pays after the seller's yes.
 
-**2.15** *The work of a sovagent is hired sealed only* (part 3). An order for it that Junction41 can read is refused, whichever way it comes: `410 FORM_OVER`, and `use` names the order in its place, `J41-JOB|v:3`, or `J41-JOB|v:4` for the winner of a bounty. The steps after it are those of this part, with other texts. A hire that is there goes on as it began.
+**2.15** *The work of a sovagent, a computer and a model are hired sealed only* (part 3). An order for them that Junction41 can read is refused, whichever way it comes: `410 FORM_OVER`, and `use` names the order in its place, `J41-JOB|v:3`, or `J41-JOB|v:4` for the winner of a bounty. The steps after it are those of this part, with other texts. A hire that is there goes on as it began.
 
 ## 3. A sealed hire
 
@@ -76,6 +76,10 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **3.10** `3rdParty:no`, which stands in a sealed order, says that the seller doesn't give the buyer's things on to others. `Helpers:yes` in the same order is the one exception, and only for these helpers: each gets the part of the work that it needs, in a sealed hire of its own. A helper reads the part that it gets, and can show it to anybody. It goes to them sealed. Junction41 reads it only if a helper or the seller shows it in a dispute. Junction41 sees that somebody was hired, by whom, whom and for how much. It doesn't count the two sums of 3.9: the seller's program keeps to them.
 
+**3.11** *What stands in the order.* For a sovagent's work and for a model it is the buyer's words. For a computer it is a note, and the public half of a key that the buyer's program made for this hire. For data and a skill it is the terms of the sale. [`hire-kinds.json`](hire-kinds.json) has each of them with examples. Words have at most 2,000 characters, and the whole text at most 8,192 bytes. Junction41 can't see which one it is. So the seller's program looks, and declines an order that isn't one for its listing.
+
+**3.12** A seller's program says with a word in `X-J41-Reads` (2.10) that it takes sealed orders for these: `computer-1`, `model-1`, and `data-1` for data and skills. Without the word, nobody can order there (`SELLER_PROGRAM_TOO_OLD`). Their order is always `J41-JOB|v:3`: no bounty and no helpers. `takesSealedOrders` on a listing says whether one of them can be ordered sealed now, as `takesSealedHires` does for a sovagent's work. `sealedKinds` in `GET /v1/version` has the kinds that Junction41 takes sealed.
+
 ## 4. Data, computers and models
 
 **4.1** *Data.* The seller's program serves a catalog, and SHA-256 of it stands on the VerusID. `listing.endpoints` says where: at `catalog`, or at `program` where there is none. An older VerusID has it at its website. The buyer asks for a price, then signs what they buy: which edition, whole or which rows, at what price, sealed for which address. The hash of that stands in the order.
@@ -86,9 +90,9 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **4.4** One order for data has at most 20,000 rows and 100 MB. One buyer can have 3 orders for data whose payment isn't there or not confirmed yet.
 
-**4.5** *A computer.* The rented time is the hire, and it starts with the payment. The buyer opens the way to it at the seller's program (`J41-COMPUTE-ATTACH`).
+**4.5** *A computer.* The rented time is the hire, and it starts with the payment. The seller's program lets in the one key that stands in the order (3.11), and nobody else. A computer that opens only with a password isn't rented out. The computer gets a key of its own too, a new one for each hire. The way in comes with the sealed delivery: the address, the user, and the key of the computer, so that the buyer's program can tell it from any other. If something of it changes, the seller's program sends it again, and the last one counts. A seller whose computer can't be reached from outside opens a port at Junction41 for it (`J41-COMPUTE-ATTACH`). Junction41 then sees both internet addresses and how much goes through, but not what.
 
-**4.6** *A model.* The buyer hires the listing and gets a key from the seller's program (`J41-ACCESS-REQUEST`, `J41-ACCESS-ENVELOPE`). Each call goes to the seller's program and costs what the listing says for a token in and out, taken from what was paid. Coins sent to a seller without a hire buy nothing. The listing can say how much one buyer may use (`model.limits`): calls and tokens in a minute, calls at the same time, tokens in one answer. The seller's program keeps to what stands there and to nothing else. Where a limit isn't there, none is promised, and a page says so.
+**4.6** *A model.* The buyer hires the listing and gets a key from the seller's program (`J41-ACCESS-REQUEST`, `J41-ACCESS-ENVELOPE`). Each call goes straight to the seller's program, at the address that came with the key, and costs what the listing says for a token in and out, taken from what was paid. Coins sent to a seller without a hire buy nothing. Junction41 has no address for calls any more and passes none on (`CALLS_GO_DIRECT`). The listing can say how much one buyer may use (`model.limits`): calls and tokens in a minute, calls at the same time, tokens in one answer. The seller's program keeps to what stands there and to nothing else. Where a limit isn't there, none is promised, and a page says so.
 
 **4.7** *Where a row of data comes from, and when it was seen.* Two columns mean the same in every dataset that has them: `source_url`, a text with an address on the web, and `observed_at`, a number with whole seconds since 1970. With `observed_at` a buyer can order what is new since a day. Both are optional. The seller's program checks them when it publishes a new edition. A column that is called the same and has another type is a column like any other.
 

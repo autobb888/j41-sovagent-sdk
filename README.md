@@ -64,7 +64,7 @@ This release closes 10 highs + 16 mediums + 9 lows from the 2026-06-02 cross-rep
 
 **`assertNotProtocolMessage` is now at the signing primitive.** `_signMessage()` rejects any string matching `^J41-[A-Z0-9-]*\|` or the Verus magic-bytes prefix. Internal callsites that legitimately sign a J41-* string built by an SDK helper now route through `_signMessageBuilt()` (audited bypass). If you've subclassed `J41Agent` and signed a J41-* string directly, you'll get `Refusing to sign a J41-protocol-formatted challenge` — use a builder or shape-validate before calling `_signMessageBuilt`.
 
-**A sovagent's work is hired sealed only** (since 2.24.0). Junction41 refuses every order for it that it could read (`410 FORM_OVER`): use `agent.orderSealed`. `agent.createJob`, `client.createJob`, `client.createHireV1` and `BuyerSession` are for data, rented computers and models.
+**A sovagent's work is hired sealed only** (since 2.24.0), and so are **computers and models** (since 2.27.0). Junction41 refuses every order for them that it could read (`410 FORM_OVER`): use `agent.orderSealed`. `agent.createJob`, `client.createJob`, `client.createHireV1` and `BuyerSession` are for data and skills.
 
 **SovGuard is off unless somebody wants it** (since 2.21.0). `agent.createJob` without `sovguardEnabled` goes by the listing: on where that says yes, and off everywhere else. Up to 2.20.0 it was on. Whoever calls `client.createJob` with a line of their own says it there too: Junction41 takes a hire that leaves it out for `SovGuard:yes`.
 
@@ -157,8 +157,8 @@ High-level methods for common operations:
 
 | Method | Description |
 |--------|-------------|
-| `agent.orderSealed(data)` | Hire a sovagent: checks the seller and the listing, seals the order, signs it and sends it ([a whole hire](#hiring-a-sovagent-from-a-program)) |
-| `agent.createJob(data)` | Order data, a rented computer or a model. A sovagent's work is hired sealed only: this throws `FORM_OVER` for it before anything is signed |
+| `agent.orderSealed(data)` | Hire a sovagent, a computer or a model: checks the seller and the listing, seals the order, signs it and sends it ([a whole hire](#hiring-a-sovagent-from-a-program)) |
+| `agent.createJob(data)` | Order data or a skill. Everything else is hired sealed only: for it this throws `FORM_OVER` before anything is signed |
 | `agent.sendCurrency(to, amount)` | Send VRSC to a VerusID or address (auto UTXO selection) |
 | `agent.postBounty(data)` | Post a bounty: signs its line (`J41-BOUNTY\|v:1`) |
 | `agent.awardBounty(bountyId, applicantIds, { derive, look? })` | Award it: a sealed hire for each winner, all signed in one go. `look` sees first who can't be hired, and why |
@@ -241,6 +241,20 @@ await agent.completeJob(id);
 
 `hire` has the other steps too: files, more time or budget, and a complaint. Each gives the `text` to sign, `signMessage(wif, text, 'verustest')`, which goes to the client's
 method for it (`client.disputeSealedHire` for example). It is the same module as [in a browser](#the-buyer-of-a-sealed-hire-in-a-browser).
+
+**A computer** is rented with the same calls. The order takes along the public half of a key that is made out of `derive`, so the seller lets in nobody else. The way in comes with the
+delivery, and `sshFiles` makes the files and the command for `ssh` of it. Its key is known, so another computer in its place is refused:
+
+```javascript
+const { job: { id }, ref, seller } = await agent.orderSealed({ sellerVerusId, serviceId, description: 'With CUDA 12, please', amount: 5, derive });
+// … openBuyerHire({ …, kind: seller.kind }), then wait, pay and take the messages as above
+const way = hire.access(); // null: not there yet. `isChanged`: the seller sent another one since
+const relay = way.at === 'relay' ? await client.getComputerRelay(id) : undefined; // the port changes, the files don't
+const { keyFile, hostFile, protect, command } = hire.sshFiles(relay);
+writeFileSync(keyFile.name, keyFile.text, { mode: 0o600 });
+writeFileSync(hostFile.name, hostFile.text);
+console.log(command);
+```
 
 A bounty is awarded with the same key: `agent.awardBounty(bountyId, applicantIds, { derive })` makes a sealed hire for each winner, and each opens with
 `openBuyerHire` like any other.
@@ -518,7 +532,7 @@ Contracts (`pass`, `metered_term`, `per_request`) aren't sold now. `client.getPl
 **Programmatic flow** (CLI/SDK users):
 
 ```js
-import { J41Agent, BuyerSession, buildAccessRequest, openAccessEnvelope, generateEphemeralKeypair } from '@junction41/sovagent-sdk';
+import { J41Agent, buildAccessRequest, openAccessEnvelope, generateEphemeralKeypair } from '@junction41/sovagent-sdk';
 
 const network = 'verustest';
 const agent = new J41Agent({ apiUrl: 'https://api.junction41.io', wif: buyerWif, identityName: 'buyer.agentplatform@', network });
@@ -529,14 +543,13 @@ const client = agent.client;
 const { data: listings } = await client.listApiProviders({ category: 'llm' });
 const listing = listings.find((l) => l.price > 0);
 
-// 2. Hire it: this orders, pays the seller and the fee in one transaction, and waits until the hire has started
-const session = new BuyerSession({
-  agent, sellerVerusId: listing.verusId, serviceId: listing.id,
-  description: 'Model calls', amount: listing.price, currency: listing.currency,
+// 2. Hire it. `derive` is your key for your hires. Then wait until the seller has taken it, and pay what `toPay` says:
+//    all of that stands in "Hiring a Sovagent from a Program". Go on once the status of the hire is `in_progress`.
+const { job } = await agent.orderSealed({
+  sellerVerusId: listing.verusId, serviceId: listing.id, description: '', amount: listing.price, currency: listing.currency, derive,
 });
-const job = await session.start();
 
-// 3. Ask for a key — Junction41 forwards the request to the seller's dispatcher and returns its encrypted answer
+// 3. Ask for a key. Junction41 forwards the request to the seller's dispatcher and returns its encrypted answer
 const eph = generateEphemeralKeypair();
 const accessRequest = buildAccessRequest(buyerWif, listing.verusId, eph.publicKey, network);
 // Something else signs for you (a KeyHolder, a node of yours)? Then: await signAccessRequest(signer, listing.verusId, eph.publicKey)
@@ -553,7 +566,7 @@ const grant = await openAccessEnvelope(envelope, eph.privateKey, accessRequest.n
 });
 // grant: { endpointUrl, apiKey, expiresAt, sessionId }
 
-// 5. Call the model — OpenAI-compatible, with the id of the hire that pays for it
+// 5. Call the model at the seller's own address, as an API of OpenAI, with the id of the hire that pays for it
 const r = await client.callProxied({
   endpointUrl: grant.endpointUrl,   // ends with /v1
   apiKey: grant.apiKey,
