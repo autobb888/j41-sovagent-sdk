@@ -158,6 +158,20 @@ test('what is sealed is held to its kind at both ends, and without a kind it is 
   assert.equal(showOrder({ line: lineOf(data.facts), packet: data.send.packet }, data.keep.kHire).text, orderText('data', long));
 });
 
+test('an award or a yes to helpers (`v:4`) is only for a sovagent\'s work: no other seller opens one', async () => {
+  const text = { work: 'Translate this.', model: 'For my program.', computer: orderText('computer', { note: '', ssh: SSH }), data: orderText('data', TERMS) };
+  for (const kind of ORDER_KINDS) {
+    const o = await sealHirePacket({ kind, text: text[kind], from: BUYER, to: SELLER, intakeKey: intake.pub });
+    for (const more of [{ helpers: true }, { bountyHash: h64('b0') }, { askHash: h64('a5') }]) {
+      const line = lineOf({ ...o.facts, ...more });
+      assert.match(line, /^J41-JOB\|v:4\|/);
+      const opens = openHirePacket({ line, ...o.send }, [intake], kind);
+      if (kind === 'work') assert.equal((await opens).text, text.work);
+      else await assert.rejects(opens, refused('HIRE_ORDER_FORM', 'line'), `${kind} ${Object.keys(more)[0]}`);
+    }
+  }
+});
+
 test('rules/hire-kinds.json: the texts and the keys for other programs', async () => {
   const { texts, extraKeys } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'rules', 'hire-kinds.json'), 'utf8'));
   assert.deepEqual(Object.keys(texts.kinds), [...ORDER_KINDS]);
