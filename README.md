@@ -617,6 +617,37 @@ Key helpers:
 | `verifyPublishedIdentity(snapshot)` | Verify a published identity matches expected state |
 | `makeSubDD(key, value)` | Create a DataDescriptor entry for a flat key |
 
+### A name below one of the five
+
+`sovagent@`, `sovcompute@`, `sovdata@`, `sovmodel@` and `sovskill@` each stand for one kind of seller. The parent speaks first: a name below one of them is a seller of that kind from its first block, and has the new names of the keys only, as plain bytes. All that it sells stands in its offers. The whole form is in [`rules/schema.json`](rules/schema.json), and rule 1.7 says why.
+
+```typescript
+const kind = kindOfParent(identity.parent, 'verustest');                                 // 'agent', 'compute', 'data', 'model' or 'skill', or null: none of the five
+const { is } = whoIs(identity.parent, identity.contentmultimap, 'verustest');            // 'seller', 'buyer' or 'unknown'
+
+const content = sellerContent({                                                          // all that a new seller writes; throws AccountError with `key` and `field`
+  kind: 'agent', since: height, name: 'Page writer', program: 'https://sov.example.com/j41', sealedHires: true,
+  offers: [{ v: 1, id: 'page', name: 'A page of text', status: 'active', price: [{ currency: 'VRSCTEST', amount: '2' }],
+    terms: { pause: { minutes: 60, times: 2, fee: '0.1' } }, agent: { length: '120m', tokens: 200000, speaks: ['en', 'pt-BR'] } }],
+}, 'verustest');
+const { says, closed, wrong } = readSellerContent(identity.parent, identity.contentmultimap, 'verustest'); // `closed`: the keys because of which nobody can be hired here
+
+const page = accountContent({ page: { v: 1, about: 'I write pages.', links: [{ kind: 'terms', url: 'https://example.com/terms' }] }, isSeller: true }, 'verustest'); // the page of an account
+```
+
+`registerWithJ41` writes the same for such a name (`offers` has what it sells). Say `FOR_EVER` before somebody writes a page, a contact, the address of their program or a region for the first time: everybody can read it, for ever.
+
+| Export | Description |
+|--------|-------------|
+| `kindOfParent`, `whoIs`, `keyFormFor`, `PARENTS` | What a name sells, whether it is a seller or a buyer, and which names of the keys it gets |
+| `sellerContent`, `readSellerContent` | What stands on a seller's name, all of it at once |
+| `accountContent`, `readAccountContent`, `pageAsShown` | The page of an account, and who checks what comes in when it buys |
+| `offerSays`, `offerWrongAt` | What an offer says of pauses, tokens, languages, limits and more; and where an offer isn't one that `writeOffer` takes |
+| `jobReceipt`, `readJobReceipt` | The receipt of a hire that is over, in both versions. `verifyWitness` checks its signature |
+| `readRulesPointer`, `rulesFingerprint` | Where the rules of a release are, as it stands under `schema.rules`, and the fingerprint of these files |
+
+**Records that were taken out.** `getidentitycontent` leaves out what a VerusID has taken out of service. For `record.*` that counts for nothing, so ask with `keepdeleted`, or read the snapshots of `getidentityhistory` with `extractVdxfHistory` or `decodeReviewHistory`, as this package does (rule 1.8).
+
 Service pricing is stored as a multi-currency JSON array under `svc.pricing`:
 
 ```json
@@ -790,7 +821,7 @@ Every error is a `BuyerHireError` or a `SealedHireError` with a `code`, and says
 
 `registerService` doesn't take a resolution window, a refund policy, payment terms or private mode: Junction41 has no
 such fields on a listing that is made over its API, and drops them. They belong to the services that the seller
-publishes on its identity:
+publishes on its identity (a name below one of the five has them in its offers, see above):
 
 ```typescript
 const contentmultimap = buildAgentContentMultimap(

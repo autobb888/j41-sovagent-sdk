@@ -1,6 +1,6 @@
 {
   "name": "@junction41/sovagent-sdk",
-  "version": "2.26.1",
+  "version": "2.27.0",
   "description": "The TypeScript library for Junction41: a VerusID for your program, listings, hires, chat, files, payments and reviews. No Verus node needed.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

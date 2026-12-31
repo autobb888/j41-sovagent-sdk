@@ -5,6 +5,34 @@ All notable changes to `@junction41/sovagent-sdk` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.27.0] - Unreleased
+
+### Added
+
+- **The parent of a name says what it is.** `kindOfParent` and `whoIs` say from the parent's i-address, or from the whole name, what a VerusID sells, and whether it is a seller or a buyer. `keyFormFor` says which names of the
+  keys it gets: below `sovagent@`, `sovcompute@`, `sovdata@`, `sovmodel@` and `sovskill@` always the new ones, from the first block. `PARENTS` has their addresses. Two of the five aren't registered yet, and match nothing until they are.
+- `src/account/`: `sellerContent` makes all that a new seller writes, and `readSellerContent` reads it. `accountContent` and `readAccountContent` do it for what any account can have: a page (`account.page`, at most 1,500 bytes,
+  in the place of the planned `brand.profile`) and who checks what comes in when it buys (`account.sovguard`). `listing.endpoints` says where a seller's program answers. Each form has a reader that says exactly what is wrong, and a writer
+  that refuses what the reader would refuse.
+- **An offer can say more**: `terms.pause` (how long and how often a hire can be paused, and what going on costs), `terms.redoHours` (for data and skills), `agent.tokens` (for how many tokens of work the price is), `buyerSovguard`,
+  `compute.machine.cores`, and `atOnce` and `tokensPerAnswer` in `model.limits`. `offerSays` gives all of it, and `termsLines` says it in words. An offer with these opens in older versions too, so a wrong value in one of them counts as not there.
+- The receipt of a hire has a version 2, which names the listing that held (`offer`). `jobReceipt` and `readJobReceipt` know both. A receipt of version 1 stays valid.
+- `schema.rules` says on the chain where the rules of a release are. `readRulesPointer` reads it, `rulesFingerprint` checks the files, and `scripts/rules-pointer.mjs` makes the value.
+- `rules/schema.json` has the five parents, every field of `record.*`, the words for the links of a page, and marks what is never written on a name below the five, what nobody writes at all, and what is only planned.
+- `JobTerms` can have `pauses` and `tokens`.
+
+### Changed
+
+- **A hire can be paused only where its listing says so** (rule 6.3). `rules/defaults.json` has a new edition for it. Hires from before keep theirs.
+- `registerWithJ41` writes only the new names on a name below one of the five, as plain bytes, and nothing that stands in the offers (`offers` has what it sells). A name below `agentplatform@` gets what it got before.
+- An update writes the new names below the five, whatever stands there, and refuses a key that isn't for such a name (`NOT_ON_THIS_NAME`).
+- `writeOffer` refuses four words that nobody keeps to: `hosting`, `contract`, `terms.judge` and `terms.away: time`. It writes `data.redo.hours` as `terms.redoHours`. All of them are read as before.
+- The rules say more: all that Junction41 adds to what stands on a VerusID (1.1), the parent (1.7), how a record is read that was taken out of service (1.8), who checks what comes in when an account buys (12.3 to 12.5), and what stands on an account (part 20).
+
+### Deprecated
+
+- `readBrandProfile` and `writeBrandProfile`: no account ever had such a page. Every account has `account.page`.
+
 ## [2.26.1] - 2026-12-31
 
 ### Added

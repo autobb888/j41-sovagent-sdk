@@ -1441,7 +1441,7 @@ export class J41Client {
   // Session lifecycle endpoints
   // ------------------------------------------
 
-  /** Pause a job (agent-side, signals idle timeout) */
+  /** The seller pauses a hire. Junction41 refuses it where the terms of the hire don't have it (`terms.pauseMinutes`), or when it was paused as often as they say. */
   async pauseJob(jobId: string): Promise<void> {
     await this.request('POST', `/v1/jobs/${encodeURIComponent(jobId)}/pause`);
   }
@@ -4339,9 +4339,13 @@ export interface JobTerms {
   /** For data that turns out to be wrong: the time to send it again, and what comes back if it doesn't come. */
   redoHours: number | null;
   redoPercent: number | null;
-  /** What the way back out of a pause costs, and how long a pause lasts. */
+  /** What the way back out of a pause costs, and how long a pause lasts. `pauseMinutes` null: this hire can't be paused. */
   pauseFee: number | null;
   pauseMinutes: number | null;
+  /** How often it can be paused. Left out by a Junction41 from before. */
+  pauses?: number | null;
+  /** For how many tokens of work the price is. Null: the listing names no number. Left out by a Junction41 from before. */
+  tokens?: number | null;
   /** What more time costs on top of the listing's price. */
   extensionPercent: number | null;
   /**
