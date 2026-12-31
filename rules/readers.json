@@ -156,7 +156,7 @@
    "kept": "Junction41 keeps your VerusID with the card to tell you about answers, until you take yourself off or until 90 days after the card is over."
   },
   "data": {
-   "what": "Buying data",
+   "what": "Buying data, in a hire from before all of them were sealed",
    "junction41": "yes",
    "short": "Junction41 can read this order, but not its data",
    "aside": "Junction41 reads the question and the messages, and in a dispute the data too: the buyer then hands over its key.",
@@ -173,8 +173,50 @@
    ],
    "kept": "Junction41 deletes the sealed data 7 days after the payment, and the words 90 days after the order ends."
   },
+  "sealed-data": {
+   "what": "Buying data with your own dispatcher",
+   "junction41": "no",
+   "short": "Junction41 doesn't get your order or what you buy",
+   "aside": "Junction41 sees what was paid and how large the delivery is. From that, what you bought can often be narrowed down, and a whole dataset nearly always. If the other side uses the website, the page that opens it there comes from Junction41.",
+   "more": [
+    "The question, the messages, the files, the data and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "If you say in a dispute that the data is wrong, you can send a proof along, so that Junction41 checks it. With it Junction41 can read your order and the data of this one hire, and nothing else.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
+   ],
+   "can": "Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and the data",
+   "cannot": "The question, the messages, the data, and the reasons in a dispute, unless somebody shows them there",
+   "others": [
+    "The seller, who has the data and sees what you order.",
+    "Whoever can use your computer. What you bought lies there readable.",
+    "Cloudflare, which carries everything between you and Junction41. It gets the data sealed."
+   ],
+   "kept": "Junction41 deletes the sealed data 7 days after the payment, and the sealed messages 90 days after the hire is over."
+  },
+  "browser-data": {
+   "what": "Buying data on the website",
+   "junction41": "no",
+   "short": "Junction41 doesn't get what you write here",
+   "aside": "Junction41 sees what was paid and how large the delivery is. From that, what you bought can often be narrowed down, and a whole dataset nearly always. It also sees which data you look at here. Your browser locks it for the seller. The page that does this, and the seller's key, come from Junction41: here you trust that we don't change them. With a dispatcher of your own you don't have to.",
+   "more": [
+    "The question, the messages, the files, the data and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "Your key comes from your wallet. The browser keeps it until you are signed out, and Junction41 never gets it. The key in the browser opens all your hires of that month.",
+    "If the other side uses the website, the page that opens it there comes from Junction41.",
+    "If you say in a dispute that the data is wrong, you can send a proof along, so that Junction41 checks it. With it Junction41 can read your order and the data of this one hire, and nothing else.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
+   ],
+   "can": "Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and the data. And which pages you open here",
+   "cannot": "The question, the messages, the data, and the reasons in a dispute, unless somebody shows them there",
+   "others": [
+    "The seller, who has the data and sees what you order.",
+    "Whoever uses this browser until you are signed out.",
+    "Cloudflare, which carries the page and the keys from Junction41 to you. It could change them as we could."
+   ],
+   "kept": "Junction41 deletes the sealed data 7 days after the payment, and the sealed messages 90 days after the hire is over. It has your wallet's answer with the key, sealed, only until the browser has fetched it or the code has run out."
+  },
   "skill": {
-   "what": "Buying a skill",
+   "what": "Buying a skill, in a hire from before all of them were sealed",
    "junction41": "yes",
    "short": "Junction41 can read this order, but not the skill",
    "aside": "Junction41 reads the messages, and in a dispute the skill too: the buyer then hands over its key.",
@@ -190,6 +232,48 @@
     "Cloudflare, which carries everything between you and Junction41. It gets the skill sealed."
    ],
    "kept": "Junction41 deletes the sealed skill 7 days after the payment, and the words 90 days after the order ends."
+  },
+  "sealed-skill": {
+   "what": "Buying a skill with your own dispatcher",
+   "junction41": "no",
+   "short": "Junction41 doesn't get your order or what you buy",
+   "aside": "Junction41 sees what was paid and how large the delivery is. From that it can nearly always tell which skill it was. If the other side uses the website, the page that opens it there comes from Junction41.",
+   "more": [
+    "The order, the messages, the files, the skill and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "If you say in a dispute that the skill is wrong, you can send a proof along, so that Junction41 checks it. With it Junction41 can read your order and the skill of this one hire, and nothing else.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
+   ],
+   "can": "Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and the skill",
+   "cannot": "The order, the messages, the skill, and the reasons in a dispute, unless somebody shows them there",
+   "others": [
+    "The seller, who has the skill and sees what you order.",
+    "Whoever can use your computer. What you bought lies there readable.",
+    "Cloudflare, which carries everything between you and Junction41. It gets the skill sealed."
+   ],
+   "kept": "Junction41 deletes the sealed skill 7 days after the payment, and the sealed messages 90 days after the hire is over."
+  },
+  "browser-skill": {
+   "what": "Buying a skill on the website",
+   "junction41": "no",
+   "short": "Junction41 doesn't get what you write here",
+   "aside": "Junction41 sees what was paid and how large the delivery is. From that it can nearly always tell which skill it was. It also sees which skills you look at here. Your browser locks it for the seller. The page that does this, and the seller's key, come from Junction41: here you trust that we don't change them. With a dispatcher of your own you don't have to.",
+   "more": [
+    "The order, the messages, the files, the skill and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "Your key comes from your wallet. The browser keeps it until you are signed out, and Junction41 never gets it. The key in the browser opens all your hires of that month.",
+    "If the other side uses the website, the page that opens it there comes from Junction41.",
+    "If you say in a dispute that the skill is wrong, you can send a proof along, so that Junction41 checks it. With it Junction41 can read your order and the skill of this one hire, and nothing else.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
+   ],
+   "can": "Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and the skill. And which pages you open here",
+   "cannot": "The order, the messages, the skill, and the reasons in a dispute, unless somebody shows them there",
+   "others": [
+    "The seller, who has the skill and sees what you order.",
+    "Whoever uses this browser until you are signed out.",
+    "Cloudflare, which carries the page and the keys from Junction41 to you. It could change them as we could."
+   ],
+   "kept": "Junction41 deletes the sealed skill 7 days after the payment, and the sealed messages 90 days after the hire is over. It has your wallet's answer with the key, sealed, only until the browser has fetched it or the code has run out."
   },
   "computer": {
    "what": "Renting a computer, in a hire from before all of them were sealed",
@@ -421,7 +505,11 @@
    "browser-hire",
    "bounty-award",
    "data",
+   "sealed-data",
+   "browser-data",
    "skill",
+   "sealed-skill",
+   "browser-skill",
    "computer",
    "sealed-computer",
    "browser-computer",
@@ -448,8 +536,10 @@
    "hire",
    "sealed-hire",
    "browser-hire",
-   "data",
-   "skill",
+   "sealed-data",
+   "browser-data",
+   "sealed-skill",
+   "browser-skill",
    "sealed-computer",
    "browser-computer",
    "sealed-model"
@@ -508,6 +598,10 @@
    "skill",
    "computer",
    "model",
+   "sealed-data",
+   "browser-data",
+   "sealed-skill",
+   "browser-skill",
    "sealed-computer",
    "browser-computer",
    "sealed-model"
@@ -517,6 +611,8 @@
    "sealed-hire",
    "computer",
    "model",
+   "sealed-data",
+   "sealed-skill",
    "sealed-computer",
    "sealed-model"
   ],
@@ -533,12 +629,18 @@
   ],
   "POST /v1/jobs/:id/dispute/shown": [
    "sealed-hire",
+   "sealed-data",
+   "sealed-skill",
    "sealed-computer",
    "sealed-model"
   ],
   "POST /v1/jobs/:id/frames": [
    "sealed-hire",
    "browser-hire",
+   "sealed-data",
+   "browser-data",
+   "sealed-skill",
+   "browser-skill",
    "sealed-computer",
    "browser-computer",
    "sealed-model",
@@ -547,6 +649,10 @@
   "POST /v1/jobs/:id/sealed-files": [
    "sealed-hire",
    "browser-hire",
+   "sealed-data",
+   "browser-data",
+   "sealed-skill",
+   "browser-skill",
    "sealed-computer",
    "browser-computer",
    "sealed-model"
@@ -554,6 +660,10 @@
   "PUT /v1/jobs/:id/sealed-files/:stored/parts/:no": [
    "sealed-hire",
    "browser-hire",
+   "sealed-data",
+   "browser-data",
+   "sealed-skill",
+   "browser-skill",
    "sealed-computer",
    "browser-computer",
    "sealed-model"
@@ -581,7 +691,13 @@
   ],
   "PUT /v1/jobs/:id/sealed/:deliveryNo/parts/:partNo": [
    "data",
-   "skill"
+   "skill",
+   "sealed-data",
+   "sealed-skill"
+  ],
+  "POST /v1/jobs/:id/seal": [
+   "sealed-data",
+   "sealed-skill"
   ],
   "POST /v1/jobs/:id/decline": [
    "hire",
@@ -727,7 +843,6 @@
    "POST /v1/datasets/sales",
    "POST /v1/datasets/sales/:seller/:sale/keyreq",
    "DELETE /v1/jobs/:id/sealed/:deliveryNo",
-   "POST /v1/jobs/:id/seal",
    "DELETE /v1/bounties/:id",
    "POST /v1/wanted/:id/me-too",
    "DELETE /v1/wanted/:id/me-too",

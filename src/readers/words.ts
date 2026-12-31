@@ -6,7 +6,7 @@
  */
 
 export const READERS_KINDS = [
-  'hire', 'sealed-hire', 'browser-hire', 'bounty-award', 'bounty-hire', 'bounty', 'application', 'wanted', 'data', 'skill', 'computer', 'sealed-computer', 'browser-computer', 'model', 'sealed-model', 'site-chat', 'review', 'private-review', 'private-note',
+  'hire', 'sealed-hire', 'browser-hire', 'bounty-award', 'bounty-hire', 'bounty', 'application', 'wanted', 'data', 'sealed-data', 'browser-data', 'skill', 'sealed-skill', 'browser-skill', 'computer', 'sealed-computer', 'browser-computer', 'model', 'sealed-model', 'site-chat', 'review', 'private-review', 'private-note',
   'pack', 'public-words', 'report',
 ] as const;
 export type ReadersKind = (typeof READERS_KINDS)[number];
@@ -86,6 +86,42 @@ const SEALED_COMPUTER: ReadersWords = {
   kept: SEALED.kept,
 };
 
+/**
+ * Data or a skill that is hired sealed. The lock is closed, and yet Junction41 can often tell what it was: the prices stand in the public catalog and the size
+ * of the delivery is seen. So that stands beside the line, wherever the line does.
+ */
+const NARROWED = 'Junction41 sees what was paid and how large the delivery is.';
+const sealedSale = ({ what, it, sold, order }: { what: string; it: string; sold: string; order: string }): ReadersWords => ({
+  what: `${what} with your own dispatcher`,
+  junction41: 'no',
+  short: "Junction41 doesn't get your order or what you buy",
+  aside: `${NARROWED} ${it} ${OTHER_SIDE}`,
+  more: [
+    `${order}, the messages, the files, ${sold} and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.`,
+    `If you say in a dispute that ${sold} is wrong, you can send a proof along, so that Junction41 checks it. With it Junction41 can read your order and ${sold} of this one hire, and nothing else.`,
+    SHOWABLE, NOT_HIDDEN,
+  ],
+  can: `Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and ${sold}`,
+  cannot: `${order}, the messages, ${sold}, and the reasons in a dispute, unless somebody shows them there`,
+  others: [`The seller, who has ${sold} and sees what you order.`, 'Whoever can use your computer. What you bought lies there readable.', `Cloudflare, which carries everything between you and Junction41. It gets ${sold} sealed.`],
+  kept: `Junction41 deletes the sealed ${sold.replace('the ', '')} 7 days after the payment, and the sealed messages 90 days after the hire is over.`,
+});
+/** The same purchase on the website: the page comes from Junction41, and so does the list that somebody chooses from. */
+const saleOnPage = (sale: ReadersWords, what: string, opened: string): ReadersWords => ({
+  ...sale,
+  what: `${what} on the website`,
+  short: IN_BROWSER.short,
+  aside: `${sale.aside.replace(` ${OTHER_SIDE}`, '')} ${opened} ${IN_BROWSER.aside}`,
+  more: [sale.more[0], PAGE_KEY, OTHER_SIDE, ...sale.more.slice(1)],
+  can: `${sale.can}. And which pages you open here`,
+  others: [sale.others[0], 'Whoever uses this browser until you are signed out.', PAGE_CARRIER],
+  kept: `${sale.kept} ${IN_BROWSER.kept.slice(SEALED.kept.length + 1)}`,
+});
+const SEALED_DATA = sealedSale({
+  what: 'Buying data', order: 'The question', sold: 'the data', it: 'From that, what you bought can often be narrowed down, and a whole dataset nearly always.',
+});
+const SEALED_SKILL = sealedSale({ what: 'Buying a skill', order: 'The order', sold: 'the skill', it: 'From that it can nearly always tell which skill it was.' });
+
 const READABLE: ReadersWords = {
   what: 'A hire of a sovagent from before all of them were sealed',
   junction41: 'yes',
@@ -153,7 +189,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     kept: 'Junction41 keeps your VerusID with the card to tell you about answers, until you take yourself off or until 90 days after the card is over.',
   },
   data: {
-    what: 'Buying data',
+    what: 'Buying data, in a hire from before all of them were sealed',
     junction41: 'yes',
     short: 'Junction41 can read this order, but not its data',
     aside: 'Junction41 reads the question and the messages, and in a dispute the data too: the buyer then hands over its key.',
@@ -166,8 +202,10 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     others: ['The seller, who has the data and sees what you ask for.', GUARD, 'Cloudflare, which carries everything between you and Junction41. It gets the data sealed.'],
     kept: 'Junction41 deletes the sealed data 7 days after the payment, and the words 90 days after the order ends.',
   },
+  'sealed-data': SEALED_DATA,
+  'browser-data': saleOnPage(SEALED_DATA, 'Buying data', 'It also sees which data you look at here.'),
   skill: {
-    what: 'Buying a skill',
+    what: 'Buying a skill, in a hire from before all of them were sealed',
     junction41: 'yes',
     short: 'Junction41 can read this order, but not the skill',
     aside: 'Junction41 reads the messages, and in a dispute the skill too: the buyer then hands over its key.',
@@ -180,6 +218,8 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     others: ['The seller, who has the skill and sees who buys it.', GUARD, 'Cloudflare, which carries everything between you and Junction41. It gets the skill sealed.'],
     kept: 'Junction41 deletes the sealed skill 7 days after the payment, and the words 90 days after the order ends.',
   },
+  'sealed-skill': SEALED_SKILL,
+  'browser-skill': saleOnPage(SEALED_SKILL, 'Buying a skill', 'It also sees which skills you look at here.'),
   computer: {
     what: 'Renting a computer, in a hire from before all of them were sealed',
     junction41: 'yes',
@@ -318,7 +358,7 @@ export const SEALED_WITH_SOVGUARD = {
 } as const;
 
 /** What is sealed as a hire is, so that SovGuard is the one server that can read it, where it is on. */
-export const SEALED_KINDS: readonly ReadersKind[] = ['sealed-hire', 'browser-hire', 'sealed-computer', 'browser-computer', 'sealed-model'];
+export const SEALED_KINDS: readonly ReadersKind[] = ['sealed-hire', 'browser-hire', 'sealed-data', 'browser-data', 'sealed-skill', 'browser-skill', 'sealed-computer', 'browser-computer', 'sealed-model'];
 
 export const guardLine = (gets: string): string => `SovGuard checks for attacks, so it gets and can read ${gets}. The other servers of Junction41 can't.`;
 
@@ -327,7 +367,7 @@ export const guardLine = (gets: string): string => `SovGuard checks for attacks,
  * and not for the host. `other` comes first among those who can read it, in `toSeller` too. {host} and {owner} are their names.
  */
 export const HOSTED = {
-  hires: ['hire', 'sealed-hire', 'browser-hire', 'bounty-award', 'data', 'skill', 'computer', 'sealed-computer', 'browser-computer', 'model', 'sealed-model'],
+  hires: ['hire', 'sealed-hire', 'browser-hire', 'bounty-award', 'data', 'sealed-data', 'browser-data', 'skill', 'sealed-skill', 'browser-skill', 'computer', 'sealed-computer', 'browser-computer', 'model', 'sealed-model'],
   toSeller: ['site-chat', 'private-review', 'private-note'],
   aside: '{host} runs this sovagent for {owner} and can read everything in this hire. Your payment goes straight to {owner}.',
   other: '{host}, who runs this sovagent for {owner}. It is opened on their computer, and nobody can check what they keep.',

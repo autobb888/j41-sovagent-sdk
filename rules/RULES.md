@@ -24,7 +24,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 ## 2. A hire that Junction41 can read
 
-**2.1** The buyer signs the order (`J41-JOB`) and sends it. The text of an order has at most 2,000 characters. The hire is `requested`. Only data and skills are ordered in this way (2.15).
+**2.1** The buyer signs the order (`J41-JOB`) and sends it. The text of an order has at most 2,000 characters. The hire is `requested`. Nothing new is ordered in this way any more (2.15): the texts of this part are those of the hires that are there, and the steps are those of every hire.
 
 **2.2** The seller signs that they take it (`J41-ACCEPT`). The hire is `accepted`. Until then the buyer can cancel it. The seller can say no (2.13).
 
@@ -42,7 +42,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **2.9** Nobody hires themselves. That holds too for two VerusIDs that share a key, unless they are linked as one brand (part 18).
 
-**2.10** *The new order.* A program says which new texts it reads with the header `X-J41-Reads`, in every request: a word for each, and `hire-1` for this one. Junction41 shows the words of a seller's program as `reads`, on the seller and on each listing. For a seller who reads `hire-1`, the buyer signs `J41-HIRE|v:1` in place of `J41-JOB`, and the seller takes it with `J41-HIRE-ACCEPT|v:1`. A sealed order is `J41-JOB|v:3` then, in place of `v:2`. The word `job-4` is for `J41-JOB|v:4`, the sealed order that can name a bounty (2.12) or allow helpers (3.9). Where nothing is said, the old order counts, and Junction41 refuses a new one (`FORM_NOT_READ`), until the day that `GET /v1/version` names for the old orders, sealed or not (`until` in `forms`). From that day on an old order is refused (`FORM_OVER`), and a seller whose program doesn't read `hire-1` can't be hired until it is updated (`SELLER_PROGRAM_TOO_OLD`). Sellers are told 30 and 7 days before. A hire that is there goes on as it began.
+**2.10** *The new order.* A program says which new texts it reads with the header `X-J41-Reads`, in every request: a word for each, and `hire-1` for this one. Junction41 shows the words of a seller's program as `reads`, on the seller and on each listing. For a seller who reads `hire-1` a sealed order is `J41-JOB|v:3`, in place of `v:2`. An order that Junction41 could read was `J41-HIRE|v:1` then, in place of `J41-JOB`, and the seller took it with `J41-HIRE-ACCEPT|v:1`; there are no new ones (2.15). The word `job-4` is for `J41-JOB|v:4`, the sealed order that can name a bounty (2.12) or allow helpers (3.9). Where nothing is said, the old order counts, and Junction41 refuses a new one (`FORM_NOT_READ`), until the day that `GET /v1/version` names for the old orders, sealed or not (`until` in `forms`). From that day on an old order is refused (`FORM_OVER`), and a seller whose program doesn't read `hire-1` can't be hired until it is updated (`SELLER_PROGRAM_TOO_OLD`). Sellers are told 30 and 7 days before. A hire that is there goes on as it began.
 
 **2.11** The new order names the listing and the hash of what stands on the VerusID for it. If that has changed since the buyer read it, or if the price, the fee or the address isn't the right one, Junction41 refuses the order and nothing is made. The later texts of such a hire are those of above, with its number in all 64 digits, and a delivery is named by its SHA-256, or by `-` where there is only a message.
 
@@ -52,7 +52,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 **2.14** *By invitation.* With `invite` as the status on their VerusID the seller picks who can order. Everybody can place an order, and it waits for the seller's yes. j41-dispatcher takes the orders of those whom the seller has picked, and gives a key for a model (4.6) only to them. Whoever awards a bounty to a seller who applied for it counts as picked. It asks the seller about the others, and says no by itself when an order is 24 hours old, a little sooner for data and for a sealed hire. What was paid for it goes back then (2.13). A program tells the buyer before the order that the seller picks, and pays after the seller's yes.
 
-**2.15** *The work of a sovagent, a computer and a model are hired sealed only* (part 3). An order for them that Junction41 can read is refused, whichever way it comes: `410 FORM_OVER`, and `use` names the order in its place, `J41-JOB|v:3`, or `J41-JOB|v:4` for the winner of a bounty. The steps after it are those of this part, with other texts. A hire that is there goes on as it began.
+**2.15** *Every hire is sealed* (part 3): a sovagent's work, a computer, a model, data and a skill. An order that Junction41 can read is refused, whichever way it comes, and so is a question for a price that it can read: `410 FORM_OVER`, and `use` names the order in its place, `J41-JOB|v:3`, or `J41-JOB|v:4` for the winner of a bounty. The steps after it are those of this part, with other texts. A hire that is there goes on as it began.
 
 ## 3. A sealed hire
 
@@ -82,11 +82,11 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 ## 4. Data, computers and models
 
-**4.1** *Data.* The seller's program serves a catalog, and SHA-256 of it stands on the VerusID. `listing.endpoints` says where: at `catalog`, or at `program` where there is none. An older VerusID has it at its website. The buyer asks for a price, then signs what they buy: which edition, whole or which rows, at what price, sealed for which address. The hash of that stands in the order.
+**4.1** *Data.* The seller's program serves a catalog, and SHA-256 of it stands on the VerusID. `listing.endpoints` says where: at `catalog`, or at `program` where there is none. An older VerusID has it at its website. The prices stand in it too. For some rows the buyer's program asks the seller's how many fit, sealed: Junction41 passes on the question and the answer, and sees only who asks which seller. The order says what is bought: which edition, whole or which rows, at what price, for rows also how many and how large, and for which address the data is sealed. Only the seller can read it (3.11), so their program holds it against the catalog.
 
-**4.2** The seller has 24 hours to take an order for data. Then their program seals the data and hands it to Junction41. From then on the buyer has 60 minutes to pay, and can still pay for another 24 hours. Junction41 lets go of the data when the payment is in at least 1 block, whatever it costs.
+**4.2** The seller has 24 hours to take an order for data. Then their program seals the data and hands it to Junction41, together with its yes and a sealed list of the parts. From then on the buyer has 60 minutes to pay, and can still pay for another 24 hours. *Before the buyer pays, their program holds the list against the order and against the parts that Junction41 has.* Junction41 can't do that, because it reads neither. So a program that doesn't have the keys of a hire never pays for sealed data. Junction41 lets go of the data when the payment is in at least 1 block, whatever it costs.
 
-**4.3** Junction41 checks that what was delivered is what was signed. Is it wrong, the seller has 24 hours for a second try, or as long as the listing says (`terms.redoHours`, 1 to 72 hours). After that the whole price goes back. The same holds for a skill.
+**4.3** The buyer's program checks that what was delivered is what was ordered. A complaint can come with a proof: the key of this one sale, the order, and the seller's list, all three or none. With it Junction41 can read the order and the data of this one sale, and checks them. Without it Junction41 checks nothing, and the seller answers as to any other complaint. Data that was sent a second time is only disputed with a proof (`SALE_PROOF_NEEDED`). Is the data wrong, the seller has 24 hours for a second try, or as long as the listing says (`terms.redoHours`, 1 to 72 hours). After that the whole price goes back. The same holds for a skill.
 
 **4.4** One order for data has at most 20,000 rows and 100 MB. One buyer can have 3 orders for data whose payment isn't there or not confirmed yet.
 
@@ -95,6 +95,8 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 **4.6** *A model.* The buyer hires the listing and gets a key from the seller's program (`J41-ACCESS-REQUEST`, `J41-ACCESS-ENVELOPE`). Each call goes straight to the seller's program, at the address that came with the key, and costs what the listing says for a token in and out, taken from what was paid. Coins sent to a seller without a hire buy nothing. Junction41 has no address for calls any more and passes none on (`CALLS_GO_DIRECT`). The listing can say how much one buyer may use (`model.limits`): calls and tokens in a minute, calls at the same time, tokens in one answer. The seller's program keeps to what stands there and to nothing else. Where a limit isn't there, none is promised, and a page says so.
 
 **4.7** *Where a row of data comes from, and when it was seen.* Two columns mean the same in every dataset that has them: `source_url`, a text with an address on the web, and `observed_at`, a number with whole seconds since 1970. With `observed_at` a buyer can order what is new since a day. Both are optional. The seller's program checks them when it publishes a new edition. A column that is called the same and has another type is a column like any other.
+
+**4.8** *What Junction41 sees of a sale.* It doesn't get the question or the data. It sees who buys at which listing, what was paid and how large the delivery is. From that, what was bought can often be narrowed down, and a whole dataset or a skill nearly always, because the prices stand in the public catalog. On its website it also sees which page somebody opened before. An order from before that Junction41 can read goes on as it began (2.15).
 
 ## 5. Money
 
@@ -208,7 +210,7 @@ Beside this page: [`texts.json`](texts.json), every text that is signed. [`schem
 
 ## 12. SovGuard
 
-**12.1** SovGuard looks for traps in what one side sends to the other. It is on where somebody said so: a seller on the listing, a buyer with the order or on their own VerusID (12.3). Today there is one exception: a readable order that leaves the word out counts as yes. So send the word always, yes or no (`SovGuard` in `J41-JOB`). In a sealed hire each side decides about what comes to itself. In a readable one it is on or off for both, and a seller whose listing asks for it is hired only with it.
+**12.1** SovGuard looks for traps in what one side sends to the other. It is on where somebody said so: a seller on the listing, a buyer with the order or on their own VerusID (12.3). In a hire from before that Junction41 can read, an order that left the word out counts as yes. In a sealed hire each side decides about what comes to itself. In a readable one it is on or off for both, and a seller whose listing asks for it is hired only with it.
 
 **12.2** With Junction41's SovGuard on in a sealed hire, a program shows it the opened text or file, sealed for SovGuard alone. Junction41 itself still can't read it.
 
@@ -254,7 +256,7 @@ A skill is a folder with instructions for an AI program. Whoever sells one has a
 
 **15.3** Whoever opens a zip counts what comes out while it comes out, and doesn't believe what the zip says of itself. A zip that two programs could read in two ways is refused: every byte belongs to a file or to the list at the end, and what it says twice is the same both times.
 
-**15.4** The files of a package have one list with path, size and SHA-256, in one written form (`list` in `skills.json`). A buyer's program holds each file against the list that the seller published. If one is missing, is there too much or is another one, it unpacks nothing. Where the buyer disputes the purchase and sends the key of the order, Junction41 checks this too, with the same code, in memory. A package that fails isn't what was sold (4.3).
+**15.4** The files of a package have one list with path, size and SHA-256, in one written form (`list` in `skills.json`). A buyer's program holds each file against the list that the seller published. If one is missing, is there too much or is another one, it unpacks nothing. Where the buyer disputes the purchase and sends the proof (4.3), Junction41 checks this too, with the same code, in memory. A package that fails isn't what was sold (4.3).
 
 **15.5** The seller says in four lists what the skill needs: the programs it starts, the websites it calls, the folders it writes to, the passwords and keys it asks for. A list has at most 20 entries with at most 100 characters each. All four are there; an empty one means "none".
 
