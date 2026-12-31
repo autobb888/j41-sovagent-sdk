@@ -206,6 +206,9 @@ class Transfer {
 const IN_ITS_PLACE: ReadonlyMap<unknown, string> = new Map([
   ['J41-JOB|v:3', ' In a program use agent.orderSealed.'], ['J41-JOB|v:4', ' In a program use agent.awardBounty with `derive`.'],
 ]);
+/** For what Junction41 could read. It is refused here, so that no word of it leaves the program only to hear that it is refused. */
+const formOver = (what: string, instead: string, use?: string): J41Error =>
+  Object.assign(new J41Error(`Every hire is sealed, and Junction41 could read this ${what}. Nothing was sent. ${instead}`, 'FORM_OVER', 410), use && { details: { use } });
 const notJson = (response: Response, where: string) => new J41Error(`Non-JSON response from ${where} (HTTP ${response.status})`, 'PARSE_ERROR', response.status);
 const unexpected = (response: Response, where: string) =>
   new J41Error(`Junction41's answer to ${where} couldn't be read (HTTP ${response.status})`, 'RESPONSE_INVALID', response.status);
@@ -405,7 +408,7 @@ export { J41Error };
 import { keypairFromWIF } from '../identity/keypair.js';
 import { signMessage as verusSignMessage, verifyMessage as verusVerifyMessage } from '../identity/signer.js';
 import { assertSettled, assertSignature } from '../identity/signature-form.js';
-import { assertNotProtocolMessage, hireRef } from '../signing/messages.js';
+import { assertNotProtocolMessage } from '../signing/messages.js';
 import type { OrderFacts } from '../hires/order.js';
 import { READS_JOB_4 } from '../hires/facts.js';
 import type { AwardResult, BountyOrders } from '../hires/bounty.js';
@@ -2065,17 +2068,17 @@ export class J41Client {
   }
 
   /**
-   * The order of before, which Junction41 can read. Every hire is sealed now, so this is refused for all that can be hired: `410 FORM_OVER`. Use
-   * `J41Agent.orderSealed` in its place, or createSealedHire with an order of makeOrder.
+   * @deprecated It orders nothing any more: Junction41 could read that order, and every hire is sealed. Use `J41Agent.orderSealed`, or createSealedHire with an
+   *   order of makeOrder. A hire that was made with it goes on in its old form until it is over.
+   * @throws J41Error `FORM_OVER`, always. Nothing is sent.
    */
-  async createJob(data: CreateJobData): Promise<CreatedJob> {
-    const res = await this.request<{ data: CreatedJob }>('POST', '/v1/jobs', data);
-    return res.data;
+  async createJob(_data?: CreateJobData): Promise<CreatedJob> {
+    throw formOver('order', 'Use agent.orderSealed in its place.', 'J41-JOB|v:3');
   }
 
   /**
-   * What a new order of this listing has to name (`J41-HIRE|v:1`), read from the seller's VerusID at this moment. Hold it against what you
-   * know yourself, build the text with buildHireV1 and sign that. Only a Junction41 with `jobs.hire-v1` answers.
+   * What an order of this listing has to name, read from the seller's VerusID at this moment. readSeller holds it against the chain, and `J41Agent.orderSealed`
+   * asks for it itself.
    */
   async getOrderFacts(serviceId: string): Promise<OrderFacts> {
     const res = await this.request<{ data: OrderFacts }>('GET', `/v1/services/${encodeURIComponent(serviceId)}/order`);
@@ -2083,13 +2086,11 @@ export class J41Client {
   }
 
   /**
-   * The order of before in its newer form: `line` from buildHireV1, the words that it names, and the buyer's VerusID under the line. Junction41 can read it, so
-   * it is refused for all that can be hired: `410 FORM_OVER`. Use `J41Agent.orderSealed` in its place.
+   * @deprecated It orders nothing any more, as createJob. Use `J41Agent.orderSealed`.
+   * @throws J41Error `FORM_OVER`, always. Nothing is sent.
    */
-  async createHireV1(order: { line: string; words: string; signature: string; datasetTerms?: SaleTerms }): Promise<CreatedJob> {
-    const ref = hireRef(order.line);
-    const res = await this.request<{ data: CreatedJob }>('POST', '/v1/jobs', order, { idempotent: true, check: (d) => isRecord(d) && isText(d.id) && d.jobHash === ref });
-    return res.data;
+  async createHireV1(_order?: { line: string; words: string; signature: string; datasetTerms?: SaleTerms }): Promise<CreatedJob> {
+    throw formOver('order', 'Use agent.orderSealed in its place.', 'J41-JOB|v:3');
   }
 
   /** The seller takes a hire with a new order: `text` from buildHireAcceptV1, and the seller's VerusID under it. The same text again is fine. */
@@ -2172,19 +2173,11 @@ export class J41Client {
   // ── A sale of data. These only send and receive. New sales are sealed: J41Agent.orderSealed. The ones that Junction41 can read go on until they are over. ──
 
   /**
-   * What this question costs, asked so that Junction41 can read it. That was for the orders of before, and is refused now: `410 FORM_OVER`. Use
-   * `J41Agent.salePrice` in its place, which asks sealed.
+   * @deprecated Junction41 could read this question. Use `J41Agent.salePrice`, which asks sealed.
+   * @throws J41Error `FORM_OVER`, always. Nothing is sent.
    */
-  async getDatasetPrice(seller: string, datasetId: string, ask: { edition: number; question: Question }): Promise<DatasetPrice> {
-    const { edition, question } = ask;
-    const res = await this.request<{ data: DatasetPrice }>('POST', `/v1/datasets/${encodeURIComponent(seller)}/${encodeURIComponent(datasetId)}/price`,
-      { ...question, edition }, {
-        resendOn: resendForSale,
-        timeoutMs: Math.max(this.timeout, this.priceMinMs),
-        check: (d) => isRecord(d) && d.edition === edition && d.buy === question.buy && isSize(d.rows) && isSize(d.bytes)
-          && [d.editionSha256, d.price, d.amount, d.fee, d.currency, d.questionHash].every(isText),
-      });
-    return res.data;
+  async getDatasetPrice(_seller?: string, _datasetId?: string, _ask?: { edition: number; question: Question }): Promise<DatasetPrice> {
+    throw formOver('question', 'Use agent.salePrice in its place: it asks sealed.');
   }
 
   /**

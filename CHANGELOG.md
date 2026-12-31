@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `rules/hire-kinds.json` has examples of all of it for other programs.
 - **Computers and models are hired sealed.** `agent.orderSealed`, `readSeller` and `makeOrder` take them, where the seller's program says `computer-1` or `model-1` (`READS_ORDERS`), and `seller.kind` says what is hired. `askedFor` has the price of a listing of any
   of these kinds; a model without one costs the least of any hire. `openBuyerHire` takes `kind`.
-- The way into a rented computer comes with the sealed delivery: `accessText` for the seller, `readAccess`, `hire.access()` and `hire.sshFiles()` for the buyer. They make the two files and the command for `ssh`, with the key of this hire and that of the computer. `client.getComputerRelay` asks
+- The way into a rented computer comes with the sealed delivery: `accessText` for the seller, `readAccess`, `hire.access()` and `hire.sshFiles()` for the buyer. They make the two files and the command for `ssh`, with the key of this hire and that of the computer. The command takes nothing out of the person's own settings for `ssh`, and shows no other key of theirs. `client.getComputerRelay` asks
   for the port of now where the way goes through Junction41.
 - `PhoneAbout` has `kind`, so a phone says that somebody rents a computer, buys the use of a model or buys data. Left out it is a sovagent's work, as before.
 - `whoCanRead` knows `sealed-computer`, `browser-computer`, `sealed-model`, `sealed-data`, `browser-data`, `sealed-skill` and `browser-skill`. `computer`, `model`, `data` and `skill` are for hires from before that.
@@ -61,7 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Every hire is sealed, so `agent.createJob` and `BuyerSession` order nothing any more.** They throw `FORM_OVER` before anything is signed or asked, for data, skills, computers and models as for a sovagent's work since 2.24: Junction41 could read that order. Use
-  `agent.orderSealed`. The other methods of `BuyerSession` are gone, because nothing could reach them. Junction41 refuses `client.createJob`, `client.createHireV1` and the readable question of `client.getDatasetPrice` too. **Hires that were made with them go on in their old form until they are over**, and `newOrder`, `sealSale`, `disputeJob` with `saleKey` and
+  `agent.orderSealed`. The other methods of `BuyerSession` are gone, because nothing could reach them. `client.createJob`, `client.createHireV1` and the readable question of `client.getDatasetPrice` throw it too, and send nothing. **Hires that were made with them go on in their old form until they are over**, and `newOrder`, `sealSale`, `disputeJob` with `saleKey` and
   all that they need stay for them.
 - In a sealed sale nearly all of `job.sale` that says what was bought is null, and so are `manifest`, `manifestHash`, `signature` and `signedAt` of `client.getSealedDelivery`: Junction41 can't read them. The types `SaleView` and `SealedDelivery` say so, so test for null before you use them.
 - **A hire can be paused only where its listing says so** (rule 6.3). `rules/defaults.json` has a new edition for it. Hires from before keep theirs.

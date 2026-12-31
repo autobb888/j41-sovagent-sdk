@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { HIRE_DECLINE_REASONS, J41Client, J41Error, SALE_DECLINE_REASONS, type Job, type SaleStage } from '../src/client/index.js';
 import { MAX_PART_BYTES } from '../src/sovdata/index.js';
-import { DELIVERY, DATASETS, JOB, ORDER, PRICE } from './fixtures/sale-answers.js';
+import { DELIVERY, DATASETS, JOB } from './fixtures/sale-answers.js';
 import { aSignature } from './helpers/a-signature';
 
 const SIG = aSignature();
@@ -121,17 +121,16 @@ const PART = Uint8Array.from({ length: 1000 }, (_, i) => i % 251);
 const stored = (bytes: Uint8Array = PART, over: object = {}): Reply =>
   ({ status: 201, body: { data: { deliveryNumber: 1, no: 2, bytes: bytes.length, sha256: sha256(bytes), ...over } } });
 const put = (c: J41Client, bytes: Uint8Array = PART) => c.putSealedPart(ID, 1, 2, bytes, sha256(bytes));
-const QUESTION = { buy: 'rows', where: [{ field: 'genre', op: 'in', value: ['Sci-Fi', '剧情'] }], limit: 100 } as const;
 const SEAL = { manifest: { v: 1, job: 'h' } as any, timestamp: 1_765_900_000, signature: SIG };
 /** The job as both parties read it, with its sale at this stage. */
 const jobAt = (stage: SaleStage, id = ID): Job => ({ ...JOB, id, sale: { ...JOB.sale!, stage } });
 const DECLINED = { ...JOB, id: ID, status: 'cancelled', sale: null, declined: { reason: 'no_time', message: 'The seller has no time for this now. Try again later, or look for another seller.', note: 'Ask me again in March.' } } as Job;
-const price = (c: J41Client) => c.getDatasetPrice('Orchard & Co.@', 'na/movies', { edition: 3, question: QUESTION as any });
+const QUESTION = { packet: '{"h":"the packet"}', wrap: 'the-wrap' };
+const ANSWER = { answer: 'the-answer' };
+const price = (c: J41Client) => c.askSealedPrice('Orchard & Co.@', QUESTION);
 
 describe('what is sent, and what comes back', () => {
   const CASES: Array<[string, (c: J41Client) => Promise<unknown>, { method: string; url: string; body?: unknown }, Reply, unknown]> = [
-    ['getDatasetPrice', price,
-      { method: 'POST', url: '/v1/datasets/Orchard%20%26%20Co.%40/na%2Fmovies/price', body: { edition: 3, ...QUESTION } }, { body: { data: PRICE } }, PRICE],
     ['newSaleNumber', (c) => c.newSaleNumber('Orchard & Co.@'),
       { method: 'POST', url: '/v1/datasets/sales', body: { seller: 'Orchard & Co.@' } }, { body: { data: { seller: 'iGo1', sale: 7 } } }, { seller: 'iGo1', sale: 7 }],
     ['clearSealedParts', (c) => c.clearSealedParts(ID, 1), { method: 'DELETE', url: `/v1/jobs/${ID_PATH}/sealed/1` }, { body: { data: { deleted: 3 } } }, { deleted: 3 }],
@@ -188,12 +187,6 @@ describe('what is sent, and what comes back', () => {
     const s = await answering(stored());
     await put(client(s.url, { sessionToken: undefined }).c);
     assert.equal('cookie' in s.seen[0].headers, false);
-  });
-
-  it('a question can\'t change the edition that is asked for', async () => {
-    const s = await answering({ body: { data: PRICE } });
-    await client(s.url).c.getDatasetPrice('s@', 'd', { edition: 3, question: { ...QUESTION, edition: 9 } as any });
-    assert.equal(JSON.parse(s.seen[0].body.toString()).edition, 3);
   });
 });
 
@@ -349,19 +342,19 @@ it('the limits are 30 s without a move, 15 minutes for an upload, and at least 1
 });
 
 it('a price waits longer than the client\'s own limit, when that is shorter', async () => {
-  const s = await listen((req, res) => { req.resume(); setTimeout(() => json(res, { body: { data: req.url!.endsWith('/price') ? PRICE : { seller: 'i', sale: 1 } } }), 300); });
+  const s = await listen((req, res) => { req.resume(); setTimeout(() => json(res, { body: { data: req.url!.endsWith('/question') ? ANSWER : { seller: 'i', sale: 1 } } }), 300); });
   const { c } = client(s.url, { timeout: 60 });
-  assert.deepEqual(await price(c), PRICE);
+  assert.equal(await price(c), ANSWER.answer);
   assert.equal((await failed(c.newSaleNumber('s@'))).code, 'TIMEOUT');
   Object.assign(c as any, { priceMinMs: 60 });
   assert.equal((await failed(price(c))).code, 'TIMEOUT');
 });
 
 it('a price has the client\'s own limit, when that is longer', async () => {
-  const s = await listen((req, res) => { req.resume(); setTimeout(() => json(res, { body: { data: PRICE } }), 200); });
+  const s = await listen((req, res) => { req.resume(); setTimeout(() => json(res, { body: { data: ANSWER } }), 200); });
   const { c } = client(s.url, { timeout: 5_000 });
   Object.assign(c as any, { priceMinMs: 50 });
-  assert.deepEqual(await price(c), PRICE);
+  assert.equal(await price(c), ANSWER.answer);
 });
 
 // ── Trying again ──
@@ -369,7 +362,7 @@ it('a price has the client\'s own limit, when that is longer', async () => {
 describe('what is sent again, and what isn\'t', () => {
   const part = (c: J41Client) => c.getSealedPart(ID, 1, 2).then(async (p) => { for await (const _ of p.body); });
   const REPEATABLE: Array<[string, (c: J41Client) => Promise<unknown>]> = [
-    ['putSealedPart', (c) => put(c)], ['getSealedPart', part], ['getDatasetPrice', price], ['getSealedDelivery', (c) => c.getSealedDelivery(ID)],
+    ['putSealedPart', (c) => put(c)], ['getSealedPart', part], ['askSealedPrice', price], ['getSealedDelivery', (c) => c.getSealedDelivery(ID)],
     ['sealSale', (c) => c.sealSale(ID, SEAL)], ['declineSale', (c) => c.declineSale(ID, { reason: 'too_large' })], ['declineJob', (c) => c.declineJob(ID, { reason: 'other' })],
   ];
   const ONCE: Array<[string, (c: J41Client) => Promise<unknown>]> = [
@@ -553,8 +546,7 @@ describe('anything but the right answer is an error', () => {
 
   const without = (o: object, key: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== key));
   const CALLS: Array<[string, (c: J41Client) => Promise<unknown>, unknown[]]> = [
-    ['getDatasetPrice', price, [{}, null, { ...PRICE, edition: 4 }, { ...PRICE, buy: 'whole' }, { ...PRICE, rows: '2' }, { ...PRICE, rows: -1 }, { ...PRICE, bytes: 1.5 }, { ...PRICE, amount: 0.002 }, { ...PRICE, fee: 0.0001 }, { ...PRICE, fee: undefined },
-      ...['editionSha256', 'price', 'amount', 'currency', 'questionHash'].map((k) => without(PRICE, k))]],
+    ['askSealedPrice', price, [{}, null, { answer: 7 }]],
     ['newSaleNumber', (c) => c.newSaleNumber('s@'), [{}, { seller: 'i' }, { sale: 1 }, { seller: 'i', sale: '1' }, { seller: 'i', sale: 0 }, { seller: 'i', sale: 1.5 }]],
     ['clearSealedParts', (c) => c.clearSealedParts(ID, 1), [{}, { deleted: true }]],
     ['getSealedDelivery', (c) => c.getSealedDelivery(ID), [{}, ...['deliveryNumber', 'manifest', 'manifestHash', 'signature', 'signedAt', 'parts', 'releasedAt', 'partsExpireAt'].map((k) => without(DELIVERY, k)),
@@ -652,7 +644,7 @@ describe('anything but the right answer is an error', () => {
       const bytes = Buffer.from(secret.repeat(50));
       const calls: Array<(c: J41Client) => Promise<unknown>> = [
         (c) => c.putSealedPart(ID, 1, 2, bytes, sha256(bytes)),
-        (c) => c.getDatasetPrice('s@', 'd', { edition: 1, question: { buy: 'rows', where: [], q: secret } }),
+        (c) => c.askSealedPrice('s@', { packet: secret, wrap: secret }),
         (c) => c.sealSale(ID, { manifest: { v: 1, x: secret } as any, timestamp: 1, signature: secret }),
         (c) => c.declineSale(ID, { reason: 'too_large', note: secret }),
       ];
@@ -683,7 +675,7 @@ describe('an answer that breaks the rules of HTTP', () => {
   const part = async (c: J41Client) => { for await (const _ of (await c.getSealedPart(ID, 1, 2, { from: 1 })).body); };
   const ranged = 'HTTP/1.1 206 Partial Content\r\ncontent-type: application/octet-stream\r\ncontent-range: bytes 1-999/1000\r\ntransfer-encoding: chunked\r\n\r\n';
   const CASES: Array<[string, (c: J41Client) => Promise<unknown>, string]> = [
-    ...([['getSealedDelivery', (c) => c.getSealedDelivery(ID)], ['getJob', (c) => c.getJob(ID)], ['putSealedPart', (c) => put(c)], ['createJob', (c) => c.createJob({} as any)]] as Array<[string, (c: J41Client) => Promise<unknown>]>)
+    ...([['getSealedDelivery', (c) => c.getSealedDelivery(ID)], ['getJob', (c) => c.getJob(ID)], ['putSealedPart', (c) => put(c)]] as Array<[string, (c: J41Client) => Promise<unknown>]>)
       .flatMap(([name, call]) => [[`${name}: the head`, call, inTheHead('application/json')], [`${name}: the middle`, call, inTheMiddle('application/json', '{"data":')]] as Array<[string, typeof call, string]>),
     ['getSealedPart: the head', part, inTheHead('application/octet-stream')],
     ['getSealedPart: the middle of a refusal', part, inTheMiddle('application/json', '{"error":').replace('200 OK', '409 Conflict')],
@@ -983,7 +975,7 @@ describe('the types', () => {
   });
 
   it('and the answers come through the client as they were sent', async () => {
-    for (const [call, data] of [[(c: J41Client) => c.getDataset('s@', 'd'), DATASETS[1]], [(c: J41Client) => c.getJob(ID), JOB], [price, PRICE], [(c: J41Client) => c.getSealedDelivery(ID), DELIVERY]] as const) {
+    for (const [call, data] of [[(c: J41Client) => c.getDataset('s@', 'd'), DATASETS[1]], [(c: J41Client) => c.getJob(ID), JOB], [(c: J41Client) => c.getSealedDelivery(ID), DELIVERY]] as const) {
       assert.deepEqual(await call(client((await answering({ body: { data } })).url).c), data);
     }
   });
@@ -1001,12 +993,6 @@ export { ${wrong.map((_, i) => `w${i}`).join(', ')} };
 `);
       assert.equal(typeErrors(file).length, wrong.length, typeErrors(file).join('\n'));
     } finally { rmSync(dir, { recursive: true, force: true }); }
-  });
-
-  it('an order goes out with its terms as they are', async () => {
-    const s = await answering({ status: 201, body: { data: JOB } });
-    await client(s.url).c.createJob(ORDER);
-    assert.deepEqual(JSON.parse(s.seen[0].body.toString()), ORDER);
   });
 
   it('what may be missing must be looked at first', () => {

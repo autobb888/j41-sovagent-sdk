@@ -283,6 +283,32 @@ test('the ways of before order nothing any more, whatever is hired: nothing is s
   assert.deepEqual(asked, []);
 });
 
+test('the client sends no order and no question that Junction41 could read, not even to hear that it is refused', async () => {
+  const real = globalThis.fetch;
+  const sent: string[] = [];
+  globalThis.fetch = (async (url: unknown) => { sent.push(String(url)); return new Response('{"data":{}}'); }) as typeof fetch;
+  try {
+    const c = new J41Client({ apiUrl: 'https://api.example.test', sessionToken: 'tok' });
+    const signature = person('Bea').program('y');
+    const ways: Array<[() => Promise<unknown>, string, unknown]> = [
+      [() => c.createJob({ sellerVerusId: 'x', description: 'y', amount: 1, serviceId: 's', timestamp: 1, signature } as any), 'agent.orderSealed', { use: 'J41-JOB|v:3' }],
+      [() => c.createHireV1({ line: 'J41-HIRE|v:1|…', words: 'y', signature }), 'agent.orderSealed', { use: 'J41-JOB|v:3' }],
+      [() => c.getDatasetPrice('x', 'd', { edition: 1, question: { buy: 'whole' } }), 'agent.salePrice', undefined],
+    ];
+    for (const [way, instead, details] of ways) {
+      await assert.rejects(way(), (e: any) => {
+        assert.ok(e instanceof J41Error);
+        assert.deepEqual([e.code, e.statusCode, e.details], ['FORM_OVER', 410, details]);
+        assert.ok(e.message.includes(instead) && e.message.includes('Nothing was sent'), e.message);
+        return true;
+      });
+    }
+    assert.deepEqual(sent, []);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
 /** The same Junction41 with a seller of data, and their program behind it that counts. */
 async function shop(answers: Record<string, any> = {}) {
   const w = await world({ answers, market: new DataMarket('shop') });
@@ -393,7 +419,7 @@ test('where Junction41 refuses an order that it can read, the error says what a 
       globalThis.fetch = (async () => new Response(JSON.stringify({ error: { code: 'FORM_OVER', message: 'Every hire is sealed now.', ...(use && { use }) } }), { status: 410 })) as any;
       try { await call(new J41Client({ apiUrl: 'https://api.example.test' })); } catch (e: any) { assert.equal(e.code, 'FORM_OVER'); return e.message; }
     };
-    const order = (c: J41Client) => c.createJob({ sellerVerusId: 'x', description: 'y', amount: 1, serviceId: 's', timestamp: 1, signature: person('Bea').program('y') } as any);
+    const order = (c: J41Client) => c.createSealedHire({ line: 'J41-JOB|v:2|…', signature: person('Bea').program('y'), packet: '{}', wrap: '{}', buyerJobKey: 'k1', buyerSigKey: 'k2' });
     assert.equal(await say('J41-JOB|v:3', order), 'Every hire is sealed now. In a program use agent.orderSealed.');
     assert.equal(await say('J41-JOB|v:4', (c) => c.selectBountyClaimants('b', { orders: [] })), 'Every hire is sealed now. In a program use agent.awardBounty with `derive`.');
     assert.equal(await say('J41-HIRE|v:1', order), 'Every hire is sealed now.');

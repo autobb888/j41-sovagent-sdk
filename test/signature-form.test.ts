@@ -38,7 +38,6 @@ describe('the client', () => {
   const forgotten = () => key.signMessage('a text') as any; // no await
   const calls: Array<[string, (c: any, signature: unknown) => Promise<unknown>]> = [
     ['acceptJob', (c, s) => c.acceptJob('job-1', s, 1)],
-    ['createJob', (c, s) => c.createJob({ serviceId: 's-1', sellerVerusId: 'i1', description: 'x', amount: 1, timestamp: 1, signature: s })],
     ['submitReview', (c, s) => c.submitReview({ agentVerusId: 'i1', buyerVerusId: 'i2', jobHash: 'x', rating: 5, timestamp: 1, signature: s })],
     ['request', (c, s) => c.request('POST', '/v1/jobs/job-1/messages', { content: 'x', signature: s })],
   ];
