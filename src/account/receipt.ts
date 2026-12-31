@@ -12,7 +12,7 @@ import { AccountError } from './form.js';
 
 export interface JobReceipt {
   schemaVersion: 1 | 2;
-  /** The number of the hire. */
+  /** The number of the hire: hex of 32 or 64 signs, and of 16 in version 1 for a hire from a bounty before 7 August 2026. */
   jobHash: string;
   /** i-addresses. */
   buyerVerusId: string;
@@ -39,14 +39,14 @@ const word = (max: number) => (v: any) => text(1, max)(v, '') === null;
 const PRICE = amount(8);
 /** In version 1. From 1e21 on JSON has no plain number any more, and there is no such price. */
 const PRICE_1 = when((v) => typeof v === 'number' && v >= 0 && v < 1e21);
-const fields = (price: typeof PRICE) => ({
-  jobHash: need(matching(/^(?:[0-9a-f]{32}|[0-9a-f]{64})$/)), buyerVerusId: need(matching(I_ADDRESS)), sellerVerusId: need(matching(I_ADDRESS)), serviceId: need(orNull(word(64))),
+const fields = (price: typeof PRICE, jobHash: RegExp) => ({
+  jobHash: need(matching(jobHash)), buyerVerusId: need(matching(I_ADDRESS)), sellerVerusId: need(matching(I_ADDRESS)), serviceId: need(orNull(word(64))),
   amount: need(orNull((v) => price(v, '') === null)), currency: need(orNull(word(50))), status: need(when((v) => v === 'completed')),
   completedAt: need(matching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/)),
 });
 const VERSIONS = {
-  1: shaped({ schemaVersion: need(when((v) => v === 1)), ...fields(PRICE_1) }),
-  2: shaped({ schemaVersion: need(when((v) => v === 2)), ...fields(PRICE), offer: need(matching(HASH)) }),
+  1: shaped({ schemaVersion: need(when((v) => v === 1)), ...fields(PRICE_1, /^(?:[0-9a-f]{16}|[0-9a-f]{32}|[0-9a-f]{64})$/) }),
+  2: shaped({ schemaVersion: need(when((v) => v === 2)), ...fields(PRICE, /^(?:[0-9a-f]{32}|[0-9a-f]{64})$/), offer: need(matching(HASH)) }),
 };
 const WITNESS = shaped({
   schemaVersion: may(when(Number.isInteger)), signedBy: need(text(1, 100)), signedByName: may(text(0, 100)), signature: need(text(1, 4096)),

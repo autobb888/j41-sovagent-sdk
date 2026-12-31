@@ -173,7 +173,7 @@ const REVIEW_SIGNED = {
 };
 const RECORDS = {
   'record.job': {
-    schemaVersion: f('1 or 2', '2 where `offer` is there. A receipt of version 1 stays valid as it is.', SIGNED), jobHash: REVIEW.jobHash, buyerVerusId: f('i-address', '', SIGNED), sellerVerusId: f('i-address', '', SIGNED), serviceId: f('text or null', 'The id of the listing at Junction41.', SIGNED),
+    schemaVersion: f('1 or 2', '2 where `offer` is there. A receipt of version 1 stays valid as it is.', SIGNED), jobHash: f('hex', 'The number of the hire: 64 signs, or 32. In version 1 also 16, for a hire that came from a bounty before 7 August 2026.', SIGNED), buyerVerusId: f('i-address', '', SIGNED), sellerVerusId: f('i-address', '', SIGNED), serviceId: f('text or null', 'The id of the listing at Junction41.', SIGNED),
     amount: f(`version 1: a number or null; version 2: ${AMOUNT}, or null`, 'The price.', SIGNED), currency: f('text or null', '', SIGNED), status: f('completed', '', SIGNED), completedAt: f('as 2026-01-31T12:00:00.000Z', '', SIGNED),
     offer: f('64 hex digits, only in version 2', "SHA-256 of what stood on the seller's VerusID for this listing, as the order names it. So whoever reads the chain finds what was promised: the value under listing.offer whose bytes have this SHA-256, or the entry of agent.services whose canonical JSON has it.", SIGNED),
     witness: WITNESS,

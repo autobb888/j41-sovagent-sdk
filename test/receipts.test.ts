@@ -38,6 +38,18 @@ test('without a listing it is version 1, byte for byte as before; with one it is
   assert.throws(() => jobReceipt({ ...FACTS, jobHash: 7 } as never), { field: 'jobHash' });
 });
 
+test('a hire from a bounty before August 2026 has a hash of 16 signs: its receipt is version 1, and is read', () => {
+  const old = { ...golden.record, jobHash: '0123456789abcdef' };
+  assert.deepEqual(jobReceipt({ ...FACTS, jobHash: old.jobHash }), old, 'one that ends today');
+  const read = readJobReceipt(hex({ ...old, witness: golden.witness }));
+  assert.ok(read.ok);
+  assert.deepEqual([read.receipt.jobHash, read.receipt.amount, read.signed], [old.jobHash, FACTS.amount, old]);
+  // Version 2 came later, so no hire with such a hash has one.
+  assert.throws(() => jobReceipt({ ...FACTS, jobHash: old.jobHash, offer: OFFER }), { field: 'jobHash' });
+  assert.deepEqual(readJobReceipt(hex({ ...old, schemaVersion: 2, amount: '1', offer: OFFER, witness: golden.witness })), { ok: false, field: 'jobHash' });
+  for (const jobHash of ['0123456789abcde', '0123456789abcdef0', '0123456789ABCDEF', '']) assert.deepEqual(readJobReceipt(hex({ ...old, jobHash, witness: golden.witness })), { ok: false, field: 'jobHash' }, jobHash);
+});
+
 test('both versions are read, on the chain in either form, and what isn\'t one is refused with its place', () => {
   const { witness } = golden;
   for (const signed of [golden.record, jobReceipt({ ...FACTS, offer: OFFER })]) {

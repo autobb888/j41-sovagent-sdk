@@ -1003,7 +1003,7 @@
     },
     "jobHash": {
      "form": "hex",
-     "what": "The number of the hire.",
+     "what": "The number of the hire: 64 signs, or 32. In version 1 also 16, for a hire that came from a bounty before 7 August 2026.",
      "keptBy": "whoever reads it: the signature is checked"
     },
     "buyerVerusId": {
