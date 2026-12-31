@@ -6376,10 +6376,11 @@ export interface WebhookDelivery {
 // Balance types
 // ------------------------------------------
 
+/** All that lies at `addresses`, in blocks. A coin that is being spent counts until that has its block. */
 export interface BalanceResponse {
-  address: string;
-  balance: number;
-  currency: string;
+  verusId: string;
+  balances: Array<{ currency: string; amount: number; satoshis: number }>;
+  addresses: string[];
 }
 
 // ------------------------------------------

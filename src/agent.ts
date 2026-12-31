@@ -40,7 +40,7 @@ import {
 } from './inbox/vdxf-gate.js';
 import type { InboxAcceptType, InboxBatchItemRef, InboxBatchResult } from './inbox/vdxf-gate.js';
 import { lookForReceipts } from './inbox/receipts.js';
-import type { BountyAwardData, CanaryRecord, Job, NameInSet, RawIdentityData, RegisterAgentData, RegistrationWaits, RegisterServiceData, InboxItemDetail, SealedHireOrder, Service } from './client/index.js';
+import type { BountyAwardData, CanaryRecord, Job, NameInSet, RawIdentityData, RegisterAgentData, RegistrationWaits, RegisterServiceData, InboxItemDetail, SealedHireOrder, Service, Utxo } from './client/index.js';
 import { pickServiceFields } from './client/index.js';
 import type { SessionInput, AgentProfileInput } from './onboarding/finalize.js';
 import { buildAgentContentMultimap, buildUpdateIdentityPayload } from './onboarding/vdxf.js';
@@ -55,6 +55,7 @@ import { canonicalize } from 'json-canonicalize';
 import { IDENTITY_EXPIRY_DELTA } from './identity/update.js';
 import { DEFAULT_TX_EXPIRY_DELTA, isIAddress, type Outpoint } from './tx/payment.js';
 import { isPlainCoin } from './tx/coins.js';
+import { orWhyTooFew, whyTooFew } from './tx/waiting.js';
 import { assertContentmultimapValueSizes, keyValue, namesToWrite, removeAndRewriteVdxfFields, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
 import { keepsAccountSovguard, readAccountContent, sellerContent, type AccountSovguardNow } from './account/index.js';
 import { keyAddress, kindOfParent } from './keys/index.js';
@@ -978,6 +979,17 @@ export class J41Agent extends EventEmitter {
     return { [key]: [keyValue(key, status, names)] };
   }
 
+  /** The signed update. With too few coins for its fee, the error says whether others wait for a block. */
+  private buildUpdate(p: Parameters<KeyHolder['buildIdentityUpdate']>[0]): Promise<string> {
+    const utxos = p.utxos ?? [];
+    return orWhyTooFew(this._client, utxos, 'written', () => this.keyHolder!.buildIdentityUpdate({ ...p, utxos }));
+  }
+
+  /** What `build` makes of a payment, as with buildUpdate. Where it can take the change of our own payments, which has no block yet, nothing else waits. */
+  private buildSend<T>(listed: Utxo[], build: () => Promise<T>): Promise<T> {
+    return this._pendingChange.length ? build() : orWhyTooFew(this._client, listed, 'sent', build);
+  }
+
   /**
    * Push a VDXF status update on-chain (active/inactive/invite).
    * Builds and broadcasts a signed identity update tx.
@@ -993,13 +1005,8 @@ export class J41Agent extends EventEmitter {
       const utxoResp = await this._client.getUtxos();
       const utxos = utxoResp.utxos || utxoResp;
 
-      if (!utxos.length) {
-        console.warn(`[J41]   ⚠️  No UTXOs — cannot update on-chain status`);
-        return null;
-      }
-
       const { blockHeight: _tip } = await this._client.getChainInfo();
-      const rawhex = await this.keyHolder.buildIdentityUpdate({
+      const rawhex = await this.buildUpdate({
         identityData,
         iAddress: this.iAddress,
         utxos,
@@ -1483,7 +1490,7 @@ export class J41Agent extends EventEmitter {
 
     // Build identity update transaction with new authorities (no VDXF changes)
     const { blockHeight: _tip } = await this._client.getChainInfo();
-    const signedTxHex = await this.keyHolder.buildIdentityUpdate({
+    const signedTxHex = await this.buildUpdate({
       identityData,
       iAddress: this.iAddress,
       utxos: utxoData.utxos,
@@ -1549,12 +1556,11 @@ export class J41Agent extends EventEmitter {
 
     if (!identityData.prevOutput) throw new Error('Identity not found on-chain');
     const utxos = (utxoData.utxos || []).filter((u: any) => u.satoshis > 0);
-    if (utxos.length === 0) throw new Error('No UTXOs available for TX fee');
 
     const { blockHeight: _tip } = await this._client.getChainInfo();
     const vdxfAdditions = this.statusAddition(status, await this.namesOf(identityData));
 
-    const signedTxHex = await this.keyHolder.buildIdentityUpdate({
+    const signedTxHex = await this.buildUpdate({
       identityData,
       iAddress: this.iAddress,
       utxos,
@@ -1595,10 +1601,6 @@ export class J41Agent extends EventEmitter {
         throw new Error(`Cannot accept review ${inboxId}: identity previous output not found — identity may not be on-chain yet`);
       }
 
-      if (!utxoData.utxos || utxoData.utxos.length === 0) {
-        throw new Error(`Cannot accept review ${inboxId}: no UTXOs available for TX fee — fund the agent wallet`);
-      }
-
       // 3. Build VDXF additions through the shared per-type gate (src/inbox/vdxf-gate.ts).
       // The allowlist is exactly [review.record] — audit 2026-06-02 H8, narrowed by
       // 52f8d07 after the attestation key was found riding in on this path. The gate
@@ -1610,7 +1612,7 @@ export class J41Agent extends EventEmitter {
       // 4. Build and sign the identity update transaction
       console.log(`[J41] Building identity update transaction...`);
       const { blockHeight: _tip } = await this._client.getChainInfo();
-      const signedTxHex = await this.keyHolder.buildIdentityUpdate({
+      const signedTxHex = await this.buildUpdate({
         identityData,
         iAddress: this.iAddress,
         utxos: utxoData.utxos,
@@ -1660,9 +1662,6 @@ export class J41Agent extends EventEmitter {
       if (!identityData.prevOutput) {
         throw new Error(`Cannot accept attestation ${inboxId}: identity previous output not found`);
       }
-      if (!utxoData.utxos || utxoData.utxos.length === 0) {
-        throw new Error(`Cannot accept attestation ${inboxId}: no UTXOs available for TX fee`);
-      }
 
       // Allowlist restricted to the single attestation key — a compromised platform
       // inbox must not be able to write any other VDXF key to our identity.
@@ -1672,7 +1671,7 @@ export class J41Agent extends EventEmitter {
       );
 
       const { blockHeight: _tip } = await this._client.getChainInfo();
-      const signedTxHex = await this.keyHolder.buildIdentityUpdate({
+      const signedTxHex = await this.buildUpdate({
         identityData, iAddress: this.iAddress, utxos: utxoData.utxos, vdxfAdditions, expiryHeight: computeExpiryHeight(_tip, IDENTITY_EXPIRY_DELTA),
       });
       const broadcastResult = await this._client.broadcast(signedTxHex);
@@ -1727,12 +1726,9 @@ export class J41Agent extends EventEmitter {
         return { was: 'on_chain', txid: null, unchecked: null };
       }
       if (unchecked) console.warn(`[J41] Job record ${inboxId} is written without a look at what is on chain: ${unchecked}`);
-      if (!utxoData.utxos || utxoData.utxos.length === 0) {
-        throw new Error(`Cannot accept job record ${inboxId}: no UTXOs — fund the agent wallet`);
-      }
 
       const { blockHeight: _tip } = await this._client.getChainInfo();
-      const signedTxHex = await this.keyHolder.buildIdentityUpdate({
+      const signedTxHex = await this.buildUpdate({
         identityData,
         iAddress: this.iAddress,
         utxos: utxoData.utxos,
@@ -1893,13 +1889,11 @@ export class J41Agent extends EventEmitter {
 
     // ---- Phase 4: build (with blame bisection) + broadcast. ----
     if (mergedRefs.length > 0) {
-      if (!utxoData.utxos || utxoData.utxos.length === 0) {
-        throw new Error('Cannot accept inbox batch: no UTXOs available for TX fee');
-      }
       const { blockHeight: tip } = await this._client.getChainInfo();
       const expiryHeight = computeExpiryHeight(tip, IDENTITY_EXPIRY_DELTA);
       const { keyHolder: key, iAddress } = this;
-      const build = (vdxfAdditions: Record<string, unknown[]>) => key.buildIdentityUpdate({ identityData, iAddress, utxos: utxoData.utxos, expiryHeight, vdxfAdditions });
+      const utxos = utxoData.utxos ?? [];
+      const build = (vdxfAdditions: Record<string, unknown[]>) => key.buildIdentityUpdate({ identityData, iAddress, utxos, expiryHeight, vdxfAdditions });
 
       const along = opts.along?.(identityData) ?? null;
       const isAlong = along !== null && !Object.keys(along).some(k => k in merged) && runningBytes + additionsByteSize(along) <= maxBytes;
@@ -1926,7 +1920,7 @@ export class J41Agent extends EventEmitter {
         try {
           await build(Object.create(null));
         } catch (controlErr) {
-          throw isSignerAway(controlErr) ? controlErr : buildErr; // environmental — caller classifies and bounds it
+          throw isSignerAway(controlErr) ? controlErr : await whyTooFew(this._client, utxos, buildErr, 'written'); // environmental — caller classifies and bounds it
         }
 
         const survivors: InboxBatchItemRef[] = [];
@@ -3096,20 +3090,18 @@ export class J41Agent extends EventEmitter {
     if (!Array.isArray(apiUtxos)) apiUtxos = [];
     apiUtxos = apiUtxos.filter((u: any) => u.satoshis > 0);
     const merged = this.mergeUtxos(apiUtxos, opts?.spendOneOf);
-    if (merged.length === 0 && opts?.spendOneOf === undefined) {
-      throw new Error('No UTXOs available — wallet is empty');
-    }
-    const { utxos, changeAddress } = this.placesOf(merged, key.address, opts);
-
-    const { blockHeight: _tip } = await this._client.getChainInfo();
     // Slow or not: serializeSend lets no other payment look at the coins until these are marked.
-    const built = await key.buildPayment({
-      toAddress,
-      amount,
-      utxos,
-      changeAddress,
-      expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
-      spendOneOf: opts?.spendOneOf,
+    const built = await this.buildSend(apiUtxos, async () => {
+      const { utxos, changeAddress } = this.placesOf(merged, key.address, opts);
+      const { blockHeight: _tip } = await this._client.getChainInfo();
+      return key.buildPayment({
+        toAddress,
+        amount,
+        utxos,
+        changeAddress,
+        expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
+        spendOneOf: opts?.spendOneOf,
+      });
     });
 
     // Before the coins are marked: a throw frees them.
@@ -3202,8 +3194,8 @@ export class J41Agent extends EventEmitter {
   /** The coins at `sourceAddress`, and where their change goes: the one rule of PaymentPlaces. */
   private placesOf(coins: any[], ownRAddress: string, opts?: PaymentPlaces & PaymentHooks): { utxos: any[]; changeAddress: string } {
     const utxos = opts?.sourceAddress ? coins.filter((u) => u.address === opts.sourceAddress) : coins;
-    if (utxos.length === 0 && opts?.sourceAddress && opts.spendOneOf === undefined) {
-      throw new Error(`No spendable UTXOs on ${opts.sourceAddress}`);
+    if (utxos.length === 0 && opts?.spendOneOf === undefined) {
+      throw new Error(`${opts?.sourceAddress ? `No spendable UTXOs on ${opts.sourceAddress}` : 'No UTXOs available'}: none lie there, or they wait for a block. Nothing was sent.`);
     }
     const allFromI = utxos.filter(isPlainCoin).every((u) => u.address && isIAddress(u.address));
     const changeAddress = opts?.changeAddress || (allFromI && this.iAddress ? this.iAddress : ownRAddress);
@@ -3243,19 +3235,16 @@ export class J41Agent extends EventEmitter {
     // Merge confirmed + unconfirmed change, exclude spent, dedupe by txid:vout.
     const allUtxos = this.mergeUtxos(apiUtxos, opts?.spendOneOf);
 
-    if (allUtxos.length === 0 && opts?.spendOneOf === undefined) {
-      throw new Error('No UTXOs available — wallet is empty or all outputs are unconfirmed');
-    }
-
-    const { utxos, changeAddress } = this.placesOf(allUtxos, key.address, opts);
-    const { blockHeight: _tip } = await this._client.getChainInfo();
-
-    const result = await key.buildMultiPayment({
-      outputs,
-      utxos,
-      changeAddress,
-      expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
-      spendOneOf: opts?.spendOneOf,
+    const result = await this.buildSend(apiUtxos, async () => {
+      const { utxos, changeAddress } = this.placesOf(allUtxos, key.address, opts);
+      const { blockHeight: _tip } = await this._client.getChainInfo();
+      return key.buildMultiPayment({
+        outputs,
+        utxos,
+        changeAddress,
+        expiryHeight: computeExpiryHeight(_tip, DEFAULT_TX_EXPIRY_DELTA),
+        spendOneOf: opts?.spendOneOf,
+      });
     });
 
     // Before the coins are marked: a throw frees them.

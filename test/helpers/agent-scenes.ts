@@ -41,6 +41,12 @@ const statement = fixture('authenticity-statement-golden.json').cases.find((c: a
 const coin = (n: number, satoshis: number, address: string, script?: string) => ({ txid: n.toString(16).padStart(2, '0').repeat(32), vout: 0, satoshis, address, ...(script ? { script } : {}) });
 const COINS = [coin(1, 150_000_000, R), coin(2, 90_000_000, R), coin(3, 120_000_000, ID, buildP2IDScript(ID).toString('hex'))];
 
+/** What Junction41 says of all that lies at its addresses. A coin that is being spent counts until that has its block. */
+export const balanceOf = (coins: Array<{ satoshis: number }>, waiting = 0) => {
+  const satoshis = coins.reduce((sum, c) => sum + c.satoshis, waiting);
+  return { data: { verusId: ID, balances: [{ currency: 'VRSCTEST', amount: satoshis / 1e8, satoshis }], addresses: [R, ID] } };
+};
+
 const content = (key: string, value: string) => ({ [key]: [makeSubDD(key, value)] });
 const INBOX: Record<string, any> = {
   review: { status: 'pending', type: 'review', vdxfData: content(VDXF_KEYS.review.record, '{"rating":5}') },
@@ -167,8 +173,10 @@ export async function play(scene: string | Scene, config: Partial<J41AgentConfig
     const method = init.method ?? 'GET';
     const body = init.body === undefined ? undefined : JSON.parse(init.body);
     // Asked beside a hire since 2.22, unsigned and once an hour: which forms still count (test/form-ends.test.ts has it). And since 2.24.0 what the listing is.
-    if (path !== '/v1/version' && path !== '/v1/services/s-1') sent.push({ method, path, body: body ?? null });
-    return new Response(JSON.stringify(answers[`${method} ${path.split('?')[0]}`] ?? answer(method, path, body)), {
+    // And since 2.27.0 the balance, where a send found too few coins (test/coins-that-wait.test.ts).
+    if (path !== '/v1/version' && path !== '/v1/services/s-1' && path !== '/v1/me/balance') sent.push({ method, path, body: body ?? null });
+    const said = answers[`${method} ${path.split('?')[0]}`] ?? (path === '/v1/me/balance' ? balanceOf((answers['GET /v1/tx/utxos'] as any)?.data.utxos ?? COINS) : answer(method, path, body));
+    return new Response(JSON.stringify(said), {
       status: 200, headers: { 'content-type': 'application/json', ...(path === '/auth/consent/verify' ? { 'set-cookie': 'verus_session=tok; Path=/' } : {}) },
     });
   }) as any;

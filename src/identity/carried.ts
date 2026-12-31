@@ -15,9 +15,10 @@ type Fields = Record<string, unknown> & { contentmultimap?: Content };
 /**
  * Nothing was signed. `IDENTITY_UNREADABLE`: the output to spend holds no identity that can be written back as it is.
  * `IDENTITY_TOO_LARGE`: with the update it would take more bytes than a node takes (`MAX_IDENTITY_BYTES`).
+ * `COINS_WAIT_FOR_BLOCK`: the coins for the fee are there, and are being spent in a transaction that has no block yet.
  */
 export class IdentityWriteError extends Error {
-  constructor(readonly code: 'IDENTITY_UNREADABLE' | 'IDENTITY_WRITE_REFUSED' | 'IDENTITY_TOO_LARGE', message: string) {
+  constructor(readonly code: 'IDENTITY_UNREADABLE' | 'IDENTITY_WRITE_REFUSED' | 'IDENTITY_TOO_LARGE' | 'COINS_WAIT_FOR_BLOCK', message: string) {
     super(message);
     this.name = 'IdentityWriteError';
   }

@@ -43,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `registerWithJ41` writes only the new names on a name below one of the five, as plain bytes, and nothing that stands in the offers (`offers` has what it sells). A name below `agentplatform@` gets what it got before.
 - `orderSealed`, `awardBounty`, `createJob` and `BuyerSession` keep to `account.sovguard` on the buyer's own VerusID: where the caller says nothing it counts, and an order that asks for less is refused before anything is signed (`ACCOUNT_ASKS_FOR_SOVGUARD`). They read the VerusID for it, unless `sovguardEnabled` is true;
   while Junction41 can't say what stands there, the last answer holds for five minutes. A word that can't be read refuses every order without the check (`ACCOUNT_SOVGUARD_UNREADABLE`).
+- **Too few coins, or coins that wait for a block, are two things now.** Whoever has one coin has none until the block after an update or a payment, and was told to pay more in. Where Junction41's balance shows that
+  coins are being spent, an update throws `IdentityWriteError` and a payment an `Error`, both with the code `COINS_WAIT_FOR_BLOCK`: try again in a minute or two, nothing was written or sent. `buildIdentityUpdateTx` sees only the coins
+  that it is given, so it says both, and nobody has to pay before a look. With no coins at all it begins with `No spendable R-address UTXOs for fee` too.
 - **`namesToWrite` needs the `parent` of the VerusID** as its fourth argument, or its whole name, and throws `NO_PARENT` without it.
 - `buildUpdateIdentityPayload` and `buildUpdateIdentityCommand` go by the parent as well: below the five they write the new names, and refuse a key that isn't for such a name. The first takes the network as its third argument.
 - `kindFromIdentityName` says what `kindOfParent` says, and no longer goes by the letters alone. The type of `amount` in `WitnessRecord` can be text and null too.

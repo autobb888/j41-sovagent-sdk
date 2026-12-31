@@ -1456,13 +1456,14 @@ export async function removeAndRewriteVdxfFields(
   // One transaction. buildIdentityUpdateTx copies every existing key forward and
   // replaces only those in writeAdditions, so untouched fields — including
   // review.record — survive verbatim.
-  const writeTxHex = await key.buildIdentityUpdate({
+  const { orWhyTooFew } = await import('../tx/waiting.js');
+  const writeTxHex = await orWhyTooFew(client, utxos, 'written', () => key.buildIdentityUpdate({
     identityData,
     iAddress: agent.address ?? undefined,
     utxos,
     vdxfAdditions: writeAdditions,
     expiryHeight: chainInfo.blockHeight + IDENTITY_EXPIRY_DELTA,
-  });
+  }));
 
   const writeResult = await client.broadcast(writeTxHex);
   const writeTxid = writeResult.txid || writeResult;

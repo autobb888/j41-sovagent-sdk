@@ -195,9 +195,6 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   if (!identityData.identity) {
     throw new Error('Identity data is required');
   }
-  if (utxos.length === 0) {
-    throw new Error('At least one UTXO is required to fund the transaction fee');
-  }
 
   // 1. The identity as it stands on chain: every field and every key that this update doesn't own goes along as those bytes.
   const spent = identityInOutput(identityData.prevOutput.scriptHex);
@@ -259,7 +256,10 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   // signed with a simple P2PKH signature, and neither can one that holds another currency too.
   const rAddressUtxos = utxos.filter(u => u.satoshis > 0 && (!u.address || u.address === agentAddress));
   if (!rAddressUtxos.some(isPlainCoin)) {
-    throw tooFewCoins(`No spendable R-address UTXOs for fee. Fund ${agentAddress} with at least ${fee / SATS_PER_COIN} VRSC.`, rAddressUtxos);
+    const none = 'No spendable R-address UTXOs for fee', costs = `${fee / SATS_PER_COIN} VRSC`;
+    throw tooFewCoins(`${none}: the coins of ${agentAddress} are waiting for the next block, or there are none. This update takes ${costs}. Look at what lies there before you send any. Nothing was written.`, rAddressUtxos, {
+      need: fee, have: 0, ifNone: `${none}. Fund ${agentAddress} with at least ${costs}, unless coins were sent there a moment ago: those count once a block has them.`,
+    });
   }
   const { selected: selectedUtxos, total: totalInput } = takeCoins(rAddressUtxos, fee);
 

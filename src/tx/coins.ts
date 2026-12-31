@@ -41,14 +41,15 @@ function inWords({ count, currencies }: CoinsLeftAlone): string {
 
 /**
  * An error of a payment or a write that found too few plain outputs. Where others lie there, it says how much is in them, and has the code
- * COINS_HOLD_MORE.
+ * COINS_HOLD_MORE. Whoever builds sees only the coins that were given to it: whether others wait for a block, `whyTooFew` finds out (tx/waiting.ts).
+ * For that are `need` and `have`, in satoshis, and `ifNone`: the message where none wait, if that is another one.
  */
-export function tooFewCoins(message: string, coins: readonly Utxo[]): Error {
+export function tooFewCoins(message: string, coins: readonly Utxo[], { ifNone, ...sums }: { need: number; have: number; ifNone?: string }): Error {
   const left = coinsLeftAlone(coins);
-  if (left.satoshis <= 0) return new Error(message);
   const [them, they] = left.count === 1 ? ['it', 'it is safe where it is'] : ['them', 'they are safe where they are'];
-  return Object.assign(new Error(`${message.replace(/\.$/, '')}. Another ${left.satoshis} satoshis lie in ${inWords(left)}. A payment would lose that currency, so none takes ${them}, and ${they}. `
-    + 'Nothing was signed. A Verus wallet that sends all of the other currency away gets the coin back alone.'), { code: 'COINS_HOLD_MORE' });
+  const say = (text: string) => (left.satoshis <= 0 ? text : `${text.replace(/\.$/, '')}. Another ${left.satoshis} satoshis lie in ${inWords(left)}. A payment would lose that currency, so none takes ${them}, and ${they}. `
+    + 'Nothing was signed. A Verus wallet that sends all of the other currency away gets the coin back alone.');
+  return Object.assign(new Error(say(message)), left.satoshis > 0 && { code: 'COINS_HOLD_MORE' }, sums, ifNone && { ifNone: say(ifNone) });
 }
 
 /** The outputs that a payment has to spend one of are unspent, and hold another currency too. Not COIN_NOT_SPENDABLE, which says that they are most likely spent. */
@@ -67,6 +68,6 @@ export function takeCoins(coins: readonly Utxo[], satoshis: number, first?: Utxo
     total += coin.satoshis;
     if (total >= satoshis) break;
   }
-  if (total < satoshis) throw tooFewCoins(`Insufficient funds: need ${satoshis} satoshis, have ${total}`, coins);
+  if (total < satoshis) throw tooFewCoins(`Insufficient funds: need ${satoshis} satoshis, have ${total}`, coins, { need: satoshis, have: total });
   return { selected, total };
 }

@@ -93,7 +93,7 @@ describe('the fee of a write on a VerusID', () => {
     assert.deepEqual(spentBy(write([mixed(), plain]))[0], plain.txid);
   });
   it('is refused with how much lies in the others', () => {
-    for (const [more, begin] of [[[], /^No spendable R-address UTXOs for fee\. Fund /], [[at(R, 5, PLAIN.R)], /^Insufficient funds: need \d+ satoshis, have 5\. /]] as const) {
+    for (const [more, begin] of [[[], /^No spendable R-address UTXOs for fee: /], [[at(R, 5, PLAIN.R)], /^Insufficient funds: need \d+ satoshis, have 5\. /]] as const) {
       const e = caught(() => write([mixed(), ...more]));
       assert.match(e.message, begin);
       assert.match(e.message, /Another 49990000 satoshis lie in 1 output that holds another currency too \(10 agentplatform\)/);

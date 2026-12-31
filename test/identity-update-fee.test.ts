@@ -64,5 +64,5 @@ test('an update pays it, from as many coins as that takes, and pays another fee 
 test('too few coins: the message has the amount', () => {
   const none = { utxos: [{ txid: '22'.repeat(32), vout: 0, satoshis: 109_999, address: R } as any] };
   assert.throws(() => build(none), /need 110000 satoshis, have 109999/);
-  assert.throws(() => build({ utxos: [{ txid: '22'.repeat(32), vout: 0, satoshis: 5, address: parent } as any] }), /at least 0\.0011/);
+  assert.throws(() => build({ utxos: [{ txid: '22'.repeat(32), vout: 0, satoshis: 5, address: parent } as any] }), /takes 0\.0011 VRSC/);
 });
