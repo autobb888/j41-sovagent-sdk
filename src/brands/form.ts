@@ -12,7 +12,7 @@
  * This folder is the one source; the backend holds a byte-identical copy, made by scripts/export-brands.mjs, beside its copy of
  * src/offers/. So it imports only its own files and those, and uses nothing that only Node has.
  */
-import { HASH, I_ADDRESS, hexOf, jsonIn, listed, matching, may, need, ordered, shaped, text, unknownIn, when, whole, type Check } from '../offers/form.js';
+import { HASH, HTTPS, I_ADDRESS, hexOf, jsonIn, listed, matching, may, need, once, ordered, shaped, text, unknownIn, when, whole, type Check } from '../offers/form.js';
 
 export type BrandNetwork = 'verustest' | 'verus';
 /** How a link was signed: signmessage by a program, or signdata over SHA-256 of the text, as a phone does it. */
@@ -129,14 +129,6 @@ export function blockOfSignature(signature: unknown, form: BrandLinkForm): numbe
 const VERSION = need(when((v) => v === 1));
 const BLOCK = whole(1, 0xffffffff);
 const ADDRESS = matching(I_ADDRESS);
-/** An address on the web, only https, without a name or password in it. */
-const HTTPS = when((v) => typeof v === 'string' && v.length <= 300 && /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9](?::\d{1,5})?(?:[/?#][\x21-\x7e]*)?$/i.test(v));
-const once = (check: Check): Check => Object.assign((v: any, at: string) => {
-  const wrong = check(v, at);
-  if (wrong) return wrong;
-  const twice = (v as unknown[]).findIndex((x, i) => v.indexOf(x) !== i);
-  return twice < 0 ? null : `${at}[${twice}]`;
-}, check);
 
 const PROFILE = shaped({
   v: VERSION, name: need(text(1, 64)), tagline: may(text(0, 120)), about: may(text(0, 2000, false)),

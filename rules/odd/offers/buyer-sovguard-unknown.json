@@ -1,0 +1,24 @@
+{
+  "what": "A word that isn't one of buyerSovguard. It counts as not there: any buyer.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"buyerSovguard\":\"none\",\"agent\":{\"length\":\"240m\"}}",
+  "read": {
+    "ok": true,
+    "unknown": [
+      "buyerSovguard"
+    ]
+  },
+  "hire": {
+    "isForHire": true,
+    "least": "0.5"
+  },
+  "says": {
+    "pause": null,
+    "redoHours": null,
+    "tokens": null,
+    "speaks": [],
+    "buyerSovguard": null,
+    "machine": null,
+    "limits": null,
+    "helpers": null
+  }
+}

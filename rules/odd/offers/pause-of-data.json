@@ -1,0 +1,22 @@
+{
+  "what": "A pause on data, which nobody can pause. It says nothing, and nobody writes it.",
+  "text": "{\"v\":1,\"id\":\"weather\",\"name\":\"Weather\",\"status\":\"active\",\"terms\":{\"pause\":{\"minutes\":90,\"times\":2}},\"data\":{\"catalog\":\"abababababababababababababababababababababababababababababababab\"}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": null
+  },
+  "says": {
+    "pause": null,
+    "redoHours": null,
+    "tokens": null,
+    "speaks": [],
+    "buyerSovguard": null,
+    "machine": null,
+    "limits": null,
+    "helpers": null
+  }
+}

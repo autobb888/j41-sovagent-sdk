@@ -1,0 +1,22 @@
+{
+  "what": "Both names of the time for a second try. terms.redoHours counts.",
+  "text": "{\"v\":1,\"id\":\"weather\",\"name\":\"Weather\",\"status\":\"active\",\"terms\":{\"redoHours\":48},\"data\":{\"catalog\":\"abababababababababababababababababababababababababababababababab\",\"redo\":{\"hours\":12}}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": null
+  },
+  "says": {
+    "pause": null,
+    "redoHours": 48,
+    "tokens": null,
+    "speaks": [],
+    "buyerSovguard": null,
+    "machine": null,
+    "limits": null,
+    "helpers": null
+  }
+}

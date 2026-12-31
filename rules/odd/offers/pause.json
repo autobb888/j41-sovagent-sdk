@@ -1,0 +1,26 @@
+{
+  "what": "A hire that can be paused twice, for up to 90 minutes each time. Going on costs a tenth of a coin.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"terms\":{\"pause\":{\"minutes\":90,\"times\":2,\"fee\":\"0.1\"}},\"agent\":{\"length\":\"240m\"}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": "0.5"
+  },
+  "says": {
+    "pause": {
+      "minutes": 90,
+      "times": 2,
+      "fee": "0.1"
+    },
+    "redoHours": null,
+    "tokens": null,
+    "speaks": [],
+    "buyerSovguard": null,
+    "machine": null,
+    "limits": null,
+    "helpers": null
+  }
+}

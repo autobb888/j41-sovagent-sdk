@@ -4,7 +4,9 @@
  * front. A writer keeps to one order of the fields, a reader takes any. The newest value of an `id` counts (add-up.ts).
  *
  * What isn't understood is refused, never guessed: an unknown value in a known field, or an unknown `status`, closes the offer.
- * An unknown field is kept and named, and nobody acts on it. So is `agent.helpers` with a wrong value, or with a limit that isn't known: the listing stays for hire, and the sovagent hires nobody.
+ * An unknown field is kept and named, and nobody acts on it. So is a wrong value in a field that came after the first release of offers (WRITTEN
+ * below): programs from before know nothing of it and keep the listing open, so everybody does, and it counts as not there. Ask offerSays what
+ * counts of those. Whoever writes one is told what is wrong (offerWrongAt), and nothing is written.
  *
  * This folder is the one source; the backend and the website hold byte-identical copies, made by scripts/export-offers.mjs. So it
  * imports only its own files and @noble (with `.js` endings, which all builds accept), and uses nothing that only Node has.
@@ -24,10 +26,15 @@ export interface OfferPromises {
   refundHours?: number;
   complainHours?: number;
   rework?: number;
+  /** `time` is read as before, and never written. */
   away?: 'nothing' | 'time';
   stopped?: 'nothing' | 'unused';
-  /** The address of a VerusID. Nobody follows it yet: it is shown as "nobody decides". */
+  /** The address of a VerusID. Read as before, and never written: nobody follows it. */
   judge?: string;
+  /** How long a hire can stand still each time, how often, and what going on costs, in the chain's own coin. For `agent` and `compute`. Not there: it can't be paused. */
+  pause?: { minutes: number; times: number; fee?: string };
+  /** For `data` and `skill`: the hours for a second try. */
+  redoHours?: number;
 }
 
 /** What a sovagent may spend on helpers, in the chain's own coin and with Junction41's fee. Only its seller says it: there is no sum of ours. */
@@ -37,6 +44,12 @@ export interface HelperLimits {
   /** For this listing in one day, over all its hires. A day goes from midnight to midnight by the clock of the computer that the seller's program runs on. */
   perDay: string;
 }
+
+/** What a seller says about the computer. `gpu`: the name as the driver says it. `vramGb`: of one card. `region`: the country, two capital letters. */
+export interface Machine { gpu?: string; count?: number; vramGb?: number; cpu?: string; cores?: number; ramGb?: number; diskGb?: number; region?: string }
+
+/** How much one buyer may use of a model. `atOnce`: calls at the same time. */
+export interface ModelLimits { requestsPerMinute?: number; tokensPerMinute?: number; atOnce?: number; tokensPerAnswer?: number }
 
 export interface Offer {
   v: 1;
@@ -48,17 +61,25 @@ export interface Offer {
   /** What one hire costs, for `agent` and `compute`; for a `model` the least that is paid in advance. Which one counts: priceNow. */
   price?: OfferPrice[];
   sovguard?: 'none' | 'junction41' | 'own';
+  /** Whom the seller doesn't take: a buyer whose incoming work Junction41's SovGuard reads. Not there: any buyer. */
+  buyerSovguard?: 'not-junction41';
   terms?: OfferPromises;
   packs?: OfferPack[];
-  /** Whether others may show it, and their share. Only with all three, and `open` true. */
+  /** Read as before, and never written. What comes in its place gets another name. */
   hosting?: { open: boolean; cut?: number; approval?: 'auto' | 'manual' };
-  /** Nobody reads it yet, so whatever stands there closes nothing. */
+  /** Never written either. Nobody reads it, so whatever stands there closes nothing. */
   contract?: unknown;
-  /** `length`: how long one hire is, in whole minutes, as `90m`. `helpers`: ask helperLimits, because a wrong value stands here as it came. */
-  agent?: { length?: string; type?: string; models?: string[]; can?: string[]; speaks?: string[]; extensionPercent?: number; helpers?: HelperLimits };
-  compute?: { length: string; machine?: Record<string, unknown> };
+  /**
+   * `length`: how long one hire is, in whole minutes, as `90m`. `tokens`: for how many tokens of work the price is; the seller's program keeps to
+   * it. `speaks`: languages, as `en` or `pt-BR`. A wrong value can stand in `helpers`, `tokens` and `speaks` as it came: ask offerSays.
+   */
+  agent?: { length?: string; type?: string; models?: string[]; can?: string[]; speaks?: string[]; extensionPercent?: number; tokens?: number; helpers?: HelperLimits };
+  /** `machine`: ask offerSays for what programs can compare. */
+  compute?: { length: string; machine?: Machine & Record<string, unknown> };
+  /** `redo`: from before `terms.redoHours`. It is read, and writeOffer puts it there. */
   data?: { catalog: string; turnaround?: number; redo?: { hours?: number } };
-  model?: { models: Array<{ model: string; in: string; out: string }>; currency: string; limits?: { requestsPerMinute?: number; tokensPerMinute?: number } };
+  /** `limits`: what the seller's program keeps to. What isn't there isn't promised. */
+  model?: { models: Array<{ model: string; in: string; out: string }>; currency: string; limits?: ModelLimits };
   skill?: { catalog: string };
 }
 
@@ -76,7 +97,7 @@ export class OfferError extends Error {
 export const OFFER_MAX_BYTES = 5000;
 const MAX_AMOUNT = 1_000_000;
 
-// The checks from here to `listed`, `unknownIn`, `ordered` and `hexOf` are for src/brands/form.ts as well; index.ts doesn't give them out.
+// The checks from here to `LANGUAGE`, `unknownIn`, `ordered` and `hexOf` are for src/brands/, src/guests/ and src/account/ as well; index.ts doesn't give them out.
 export type Check = (value: any, at: string) => string | null;
 /** `closes: false`: a wrong value counts as not there. */
 interface Field { check: Check; needed?: boolean; closes?: false }
@@ -104,6 +125,18 @@ const list = (max: number, each: Check, min = 0): Check => (v, at) => {
 };
 export const need = (check: Check): Field => ({ check, needed: true });
 export const may = (check: Check): Field => ({ check });
+const loose = (check: Check): Field => ({ check, closes: false });
+/** A list in which nothing stands twice. */
+export const once = (check: Check): Check => Object.assign((v: any, at: string) => {
+  const wrong = check(v, at);
+  if (wrong) return wrong;
+  const second = twice(v as unknown[]);
+  return second < 0 ? null : `${at}[${second}]`;
+}, check);
+/** An address on the web, only https, without a name or password in it. */
+export const HTTPS = when((v) => typeof v === 'string' && v.length <= 300 && /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9](?::\d{1,5})?(?:[/?#][\x21-\x7e]*)?$/i.test(v));
+/** A language as `en`, `pt-BR` or `zh-Hant`, always written the one way, so that programs can compare it. */
+export const LANGUAGE = matching(/^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\d{3}))?$/);
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
 export const I_ADDRESS = /^i[1-9A-HJ-NP-Za-km-z]{33}$/;
@@ -141,15 +174,24 @@ const PACK = shaped({
   id: need(matching(NAME)), name: need(text(1, 100)), unit: need(text(1, 30)), units: need(whole(1, 1_000_000)), days: need(whole(1, 3650)),
   price: need(shaped({ currency: need(currency), amount: need(amount(8, true)) })),
 });
+const PAUSE = shaped({ minutes: need(whole(1, LONGEST)), times: need(whole(1, 10)), fee: may(amount(8)) });
+const REDO = whole(1, 72);
 const TERMS = shaped({
   refundPercent: may(whole(0, 100)), refundHours: may(whole(72, 168)), complainHours: may(whole(24, 168)), rework: may(whole(0, 10)),
   away: may(oneOf('nothing', 'time')), stopped: may(oneOf('nothing', 'unused')), judge: may(matching(I_ADDRESS)),
+  pause: loose(PAUSE), redoHours: loose(REDO),
 });
 const MODEL = shaped({ model: need(text(1, 200)), in: need(amount(12)), out: need(amount(12)) });
 const LIMITS = shaped({ perHire: need(amount(8, true)), perDay: need(amount(8, true)) });
 /** A name that this version doesn't know is a limit that it can't keep to, so there is none here at all. Everywhere else such a field is kept and named. */
 const HELPERS: Check = Object.assign((v: any, at: string) => LIMITS(v, at) ?? unknownIn(v, LIMITS, at)[0] ?? null, { shape: (LIMITS as WithShape).shape });
 const size = when((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
+const TOKENS = whole(1, 1_000_000_000_000);
+const CORES = whole(1, 100_000);
+const AT_ONCE = whole(1, 1_000_000);
+const NOT_JUNCTION41 = oneOf('not-junction41');
+/** A name in the one way that two programs can compare: nothing in front or behind it, and one blank between words. */
+const NAMED: Check = (v, at) => text(1, 100)(v, at) ?? (v === v.trim().replace(/\s+/g, ' ') ? null : at);
 
 /** The fields in the order in which they are written. rules/schema.json says the same in words. */
 const OFFER = shaped({
@@ -161,6 +203,7 @@ const OFFER = shaped({
   status: need(oneOf('active', 'inactive', 'retired')),
   price: may(listed(20, PRICE, 1)),
   sovguard: may(oneOf('none', 'junction41', 'own')),
+  buyerSovguard: loose(NOT_JUNCTION41),
   terms: may(TERMS),
   packs: may(listed(5, PACK)),
   hosting: may(shaped({ open: need(when((v) => typeof v === 'boolean')), cut: may(whole(0, 50)), approval: may(oneOf('auto', 'manual')) })),
@@ -169,14 +212,14 @@ const OFFER = shaped({
     length: may(length(60)),
     type: may(oneOf('autonomous', 'assisted', 'hybrid', 'tool')), models: may(listed(100, text(1, 200))), can: may(listed(100, text(1, 200))),
     speaks: may(listed(20, text(1, 50))), extensionPercent: may(whole(0, 50)),
-    helpers: { check: HELPERS, closes: false },
+    tokens: loose(TOKENS), helpers: loose(HELPERS),
   })),
   compute: may(shaped({
     length: need(length(1)),
-    machine: may(shaped({ gpu: may(text(1, 100)), count: may(whole(0, 1000)), vramGb: may(size), cpu: may(text(1, 100)), ramGb: may(size), diskGb: may(size), region: may(text(1, 50)) })),
+    machine: may(shaped({ gpu: may(text(1, 100)), count: may(whole(0, 1000)), vramGb: may(size), cpu: may(text(1, 100)), cores: loose(CORES), ramGb: may(size), diskGb: may(size), region: may(text(1, 50)) })),
   })),
   data: may(shaped({ catalog: need(matching(HASH)), turnaround: may(whole(1, 168)), redo: may(shaped({ hours: may(whole(1, 72)) })) })),
-  model: may(shaped({ models: need(listed(100, MODEL, 1)), currency: need(currency), limits: may(shaped({ requestsPerMinute: may(whole(1, 1_000_000)), tokensPerMinute: may(whole(1, 1_000_000_000)) })) })),
+  model: may(shaped({ models: need(listed(100, MODEL, 1)), currency: need(currency), limits: may(shaped({ requestsPerMinute: may(whole(1, 1_000_000)), tokensPerMinute: may(whole(1, 1_000_000_000)), atOnce: loose(AT_ONCE), tokensPerAnswer: loose(TOKENS) })) })),
   skill: may(shaped({ catalog: need(matching(HASH)) })),
 });
 
@@ -203,6 +246,38 @@ function together(o: any): string | null {
   // Data and skills have their own times, which are no seller's to change, and what is wrong is sent again, not worked on.
   // Who rents a computer can complain as long as the time runs.
   for (const field of isCatalogKind(kind) ? ['complainHours', 'rework'] : kind === 'compute' ? ['complainHours'] : []) if (o.terms && Object.hasOwn(o.terms, field)) return `terms.${field}`;
+  return null;
+}
+
+/**
+ * What has to be right where an offer is written, beside what closes one: the fields that came later, and the narrower form of some that programs
+ * compare. `for`: the kinds that have it, where it doesn't stand in the block of one.
+ */
+const WRITTEN: ReadonlyArray<[at: string, check: Check, isFor?: readonly OfferKind[]]> = [
+  ['terms.pause', PAUSE, ['agent', 'compute']], ['terms.redoHours', REDO, ['data', 'skill']], ['buyerSovguard', NOT_JUNCTION41],
+  ['agent.speaks', once(listed(20, LANGUAGE))], ['agent.tokens', TOKENS], ['agent.helpers', HELPERS],
+  ['compute.machine.gpu', NAMED], ['compute.machine.vramGb', when((v) => v > 0)], ['compute.machine.cpu', NAMED], ['compute.machine.cores', CORES], ['compute.machine.region', matching(/^[A-Z]{2}$/)],
+  ['model.limits.atOnce', AT_ONCE], ['model.limits.tokensPerAnswer', TOKENS],
+];
+/** Words that every reader knows in a strict form, and that nobody writes. What comes in their place gets a new name. */
+const NEVER: ReadonlyArray<[at: string, isIt: (value: unknown) => boolean]> = [['hosting', () => true], ['contract', () => true], ['terms.judge', () => true], ['terms.away', (v) => v === 'time']];
+
+const valueAt = (offer: unknown, at: string): any => at.split('.').reduce<any>((value, name) => (isObject(value) && Object.hasOwn(value, name) ? value[name] : undefined), offer);
+const kindIn = (offer: unknown) => OFFER_KINDS.find((kind) => isObject(offer) && Object.hasOwn(offer, kind))!;
+
+/** What isn't right where an offer is to be written, as writeOffer would say it: the place, as in `terms.pause.minutes`, or null. */
+export function offerWrongAt(offer: Offer): string | null {
+  const plain = JSON.parse(JSON.stringify(offer) ?? 'null'); // as it will be read: a field without a value is none
+  const wrong = OFFER(plain, '') ?? together(plain);
+  if (wrong) return wrong;
+  // One that ends is written whatever else it says: else nobody could end it.
+  const never = plain.status === 'retired' ? undefined : NEVER.find(([at, isIt]) => { const value = valueAt(plain, at); return value !== undefined && isIt(value); });
+  if (never) return never[0];
+  for (const [at, check, isFor] of WRITTEN) {
+    const value = valueAt(plain, at);
+    const bad = value === undefined ? null : isFor && !isFor.includes(kindIn(plain)) ? at : check(value, at);
+    if (bad) return bad;
+  }
   return null;
 }
 
@@ -252,7 +327,7 @@ export function jsonIn(hex: unknown): unknown {
   return found && JSON.stringify(found.value) === found.said && !hasNumberForName(found.value) ? found.value : undefined;
 }
 
-/** What one value under `listing.offer` says. `unknown` names the fields that this version doesn't know, and `agent.helpers` where it can't be read: they are in `offer` as they stood. */
+/** What one value under `listing.offer` says. `unknown` names the fields that this version doesn't know, and those whose value counts as not there: they are in `offer` as they stood. */
 export function readOffer(hex: unknown): OfferRead {
   if (typeof hex === 'string' && hex.length / 2 > OFFER_MAX_BYTES) return { ok: false, refused: true, field: 'size' };
   const value = jsonIn(hex);
@@ -260,10 +335,21 @@ export function readOffer(hex: unknown): OfferRead {
   return wrong ? { ok: false, refused: true, field: wrong } : { ok: true, offer: value as Offer, unknown: unknownIn(value, OFFER) };
 }
 
-/** The value to write for an offer, as hex: known fields in their order, then the unknown ones as they came. Throws on what no reader would take. */
+/** `data.redo.hours` of before under its new name. Is there one already, that one counts. */
+function withRedoHours(offer: any): any {
+  const { hours, ...rest } = isObject(offer?.data?.redo) ? offer.data.redo as { hours?: number } : {};
+  if (hours === undefined) return offer;
+  const { redo: _redo, ...data } = offer.data;
+  return { ...offer, terms: { redoHours: hours, ...offer.terms }, data: { ...data, ...(Object.keys(rest).length > 0 && { redo: rest }) } };
+}
+
+/**
+ * The value to write for an offer, as hex: known fields in their order, then the unknown ones as they came. Throws on what no reader would take,
+ * and on what counts as not there (offerWrongAt).
+ */
 export function writeOffer(offer: Offer): string {
-  const plain = JSON.parse(JSON.stringify(offer) ?? 'null'); // as it will be read: a field without a value is none
-  const wrong = OFFER(plain, '') ?? (plain.agent?.helpers === undefined ? null : HELPERS(plain.agent.helpers, 'agent.helpers'));
+  const wrong = offerWrongAt(offer);
+  const plain = wrong ? null : withRedoHours(JSON.parse(JSON.stringify(offer)));
   const hex = wrong ? '' : hexOf(new TextEncoder().encode(JSON.stringify(ordered(plain, OFFER))));
   if (hex.length / 2 > OFFER_MAX_BYTES) throw new OfferError('OFFER_REFUSED', 'size');
   const read = readOffer(hex);
@@ -284,6 +370,52 @@ export function helperLimits(offer: Offer): HelperLimits | null {
   const its = offer.agent?.helpers;
   const costs = (offer.price ?? []).some((p) => Number(p.amount) > 0);
   return its !== undefined && costs && HELPERS(its, 'agent.helpers') === null ? { perHire: its.perHire, perDay: its.perDay } : null;
+}
+
+/** What counts of the fields of an offer in which a wrong value closes nothing. Null, or an empty list: the seller doesn't say it. */
+export interface OfferSays {
+  /** Null: the hire can't be paused, by either side. `fee`: what going on costs, in the chain's own coin; '0': nothing. */
+  pause: { minutes: number; times: number; fee: string } | null;
+  redoHours: number | null;
+  /** For how many tokens of work the price is. Null: no number is promised, so none is shown. */
+  tokens: number | null;
+  speaks: string[];
+  buyerSovguard: 'not-junction41' | null;
+  /** Only what is in the form that programs compare. Nobody checks whether it is true. */
+  machine: Machine | null;
+  /** Null: no limit is promised (limitsLine). */
+  limits: ModelLimits | null;
+  helpers: HelperLimits | null;
+}
+
+const MACHINE = ['gpu', 'count', 'vramGb', 'cpu', 'cores', 'ramGb', 'diskGb', 'region'] as const;
+const LIMIT_NAMES = ['requestsPerMinute', 'tokensPerMinute', 'atOnce', 'tokensPerAnswer'] as const;
+
+/** Ask this for the fields that came after the first release of offers, and never the offer itself: a wrong value can stand there. */
+export function offerSays(offer: Offer): OfferSays {
+  const kind = kindIn(offer);
+  /** The value at a place, if it is there and right. */
+  const right = (at: string): any => {
+    const value = valueAt(offer, at);
+    const [, check, isFor] = WRITTEN.find(([name]) => name === at) ?? [];
+    return value === undefined || (isFor && !isFor.includes(kind)) || check?.(value, at) ? undefined : value;
+  };
+  const some = <T extends object>(block: string, names: readonly string[]): T | null => {
+    const found = names.map((name) => [name, right(`${block}.${name}`)]).filter(([, value]) => value !== undefined);
+    return found.length > 0 ? Object.fromEntries(found) as T : null;
+  };
+  const pause = right('terms.pause');
+  const spoken: unknown[] = Array.isArray(offer.agent?.speaks) ? offer.agent.speaks : [];
+  return {
+    pause: pause ? { minutes: pause.minutes, times: pause.times, fee: pause.fee ?? '0' } : null,
+    redoHours: right('terms.redoHours') ?? (kind === 'data' ? offer.data?.redo?.hours : undefined) ?? null,
+    tokens: right('agent.tokens') ?? null,
+    speaks: [...new Set(spoken.filter((one) => LANGUAGE(one, '') === null))] as string[],
+    buyerSovguard: right('buyerSovguard') ?? null,
+    machine: some<Machine>('compute.machine', MACHINE),
+    limits: some<ModelLimits>('model.limits', LIMIT_NAMES),
+    helpers: helperLimits(offer),
+  };
 }
 
 /** The coin that hires are paid in: an entry of `currencies` in rules/defaults.json. `also`: what else older listings call it. */

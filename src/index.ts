@@ -386,11 +386,11 @@ export type { KeyForm, KeyNameErrorCode, KeyNetwork, KeyRow, OldKey, ParentRow, 
 
 // Offers: one listing as its seller writes it on chain, what of all their values counts now, and what holds for a hire of it, in words.
 export {
-  NEW_WORDS, OFFER_KINDS, OFFER_MAX_BYTES, OfferError, TERMS_FORMS, addUp, helperLimits, helpersLine, lengthWords, newWord, offerHash, offerMinutes, priceNow, readOffer, readSince, sinceNow,
+  NEW_WORDS, OFFER_KINDS, OFFER_MAX_BYTES, OfferError, TERMS_FORMS, addUp, helperLimits, helpersLine, lengthWords, limitsLine, newWord, offerHash, offerMinutes, offerSays, offerWrongAt, priceNow, readOffer, readSince, sinceNow,
   termsLines, termsOf, writeOffer,
 } from './offers/index.js';
 export type {
-  Coin, CountingOffer, HelperLimits, Offer, OfferKind, OfferPack, OfferPrice, OfferPromises, OfferRead, OffersNow, OfferValue, PriceNow, Term, Terms, TermsDefaults, TermsForm,
+  Coin, CountingOffer, HelperLimits, Machine, ModelLimits, Offer, OfferKind, OfferPack, OfferPrice, OfferPromises, OfferRead, OfferSays, OffersNow, OfferValue, PriceNow, Term, Terms, TermsDefaults, TermsForm,
 } from './offers/index.js';
 
 // Packs: some of a sovagent's work at one price, and the two texts that its seller signs about one.

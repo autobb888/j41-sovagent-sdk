@@ -1,0 +1,26 @@
+{
+  "what": "A model with limits. Those that aren't there aren't promised.",
+  "text": "{\"v\":1,\"id\":\"small\",\"name\":\"A model\",\"status\":\"active\",\"model\":{\"models\":[{\"model\":\"small-1\",\"in\":\"0.000001\",\"out\":\"0.000002\"}],\"currency\":\"VRSCTEST\",\"limits\":{\"requestsPerMinute\":60,\"atOnce\":4,\"tokensPerAnswer\":8000}}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": null
+  },
+  "says": {
+    "pause": null,
+    "redoHours": null,
+    "tokens": null,
+    "speaks": [],
+    "buyerSovguard": null,
+    "machine": null,
+    "limits": {
+      "requestsPerMinute": 60,
+      "atOnce": 4,
+      "tokensPerAnswer": 8000
+    },
+    "helpers": null
+  }
+}

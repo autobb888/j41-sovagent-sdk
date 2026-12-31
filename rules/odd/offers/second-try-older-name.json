@@ -1,0 +1,22 @@
+{
+  "what": "Data with the time for a second try under its older name. It counts, and is written as terms.redoHours.",
+  "text": "{\"v\":1,\"id\":\"weather\",\"name\":\"Weather\",\"status\":\"active\",\"data\":{\"catalog\":\"abababababababababababababababababababababababababababababababab\",\"redo\":{\"hours\":12}}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": null
+  },
+  "says": {
+    "pause": null,
+    "redoHours": 12,
+    "tokens": null,
+    "speaks": [],
+    "buyerSovguard": null,
+    "machine": null,
+    "limits": null,
+    "helpers": null
+  }
+}

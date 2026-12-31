@@ -1,0 +1,26 @@
+{
+  "what": "A computer whose country stands there as a word. Programs can't compare it, so it counts as not there; the rest of the computer does.",
+  "text": "{\"v\":1,\"id\":\"gpu\",\"name\":\"A computer\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"compute\":{\"length\":\"60m\",\"machine\":{\"gpu\":\"NVIDIA GeForce RTX 4090\",\"vramGb\":24,\"cores\":32,\"region\":\"Germany\"}}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": "0.5"
+  },
+  "says": {
+    "pause": null,
+    "redoHours": null,
+    "tokens": null,
+    "speaks": [],
+    "buyerSovguard": null,
+    "machine": {
+      "gpu": "NVIDIA GeForce RTX 4090",
+      "vramGb": 24,
+      "cores": 32
+    },
+    "limits": null,
+    "helpers": null
+  }
+}

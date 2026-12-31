@@ -1,0 +1,25 @@
+{
+  "what": "A price for 50,000 tokens of work. Of the languages only those count that are written as en or pt-BR.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"agent\":{\"length\":\"240m\",\"speaks\":[\"English\",\"en\",\"pt-BR\"],\"tokens\":50000}}",
+  "read": {
+    "ok": true,
+    "unknown": []
+  },
+  "hire": {
+    "isForHire": true,
+    "least": "0.5"
+  },
+  "says": {
+    "pause": null,
+    "redoHours": null,
+    "tokens": 50000,
+    "speaks": [
+      "en",
+      "pt-BR"
+    ],
+    "buyerSovguard": null,
+    "machine": null,
+    "limits": null,
+    "helpers": null
+  }
+}

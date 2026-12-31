@@ -1,0 +1,24 @@
+{
+  "what": "A pause that doesn't say how often. It counts as not there, so the hire can't be paused. The listing stays for hire.",
+  "text": "{\"v\":1,\"id\":\"page\",\"name\":\"A page\",\"status\":\"active\",\"price\":[{\"currency\":\"VRSCTEST\",\"amount\":\"0.5\"}],\"terms\":{\"pause\":{\"minutes\":90}},\"agent\":{\"length\":\"240m\"}}",
+  "read": {
+    "ok": true,
+    "unknown": [
+      "terms.pause"
+    ]
+  },
+  "hire": {
+    "isForHire": true,
+    "least": "0.5"
+  },
+  "says": {
+    "pause": null,
+    "redoHours": null,
+    "tokens": null,
+    "speaks": [],
+    "buyerSovguard": null,
+    "machine": null,
+    "limits": null,
+    "helpers": null
+  }
+}

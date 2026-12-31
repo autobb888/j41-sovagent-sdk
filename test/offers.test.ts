@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as sdk from '../src/index.js';
 import {
-  OFFER_KINDS, OFFER_MAX_BYTES, OfferError, TERMS_FORMS, addUp, helperLimits, helpersLine, lengthWords, newWord, offerHash, offerMinutes, priceNow, readOffer, readSince, sinceNow, termsLines, termsOf, writeOffer,
+  OFFER_KINDS, OFFER_MAX_BYTES, OfferError, TERMS_FORMS, addUp, helperLimits, helpersLine, lengthWords, newWord, offerHash, offerMinutes, offerSays, priceNow, readOffer, readSince, sinceNow, termsLines, termsOf, writeOffer,
   type Offer, type TermsDefaults,
 } from '../src/offers/index.js';
 
@@ -28,6 +28,8 @@ const FULL: Offer = {
   hosting: { open: true, cut: 20, approval: 'auto' }, contract: { pass: true },
   agent: { length: '90m', type: 'autonomous', models: ['m-1'], can: ['write'], speaks: ['en'], extensionPercent: 5 },
 };
+/** The same without the words that are read and never written. */
+const { hosting: _hosting, contract: _contract, ...WRITABLE } = { ...FULL, terms: { ...FULL.terms, away: 'nothing' as const } };
 
 for (const one of odd.filter((o) => o.read)) {
   test(`rules/odd/offers/${one.name}: ${one.what}`, () => {
@@ -35,6 +37,7 @@ for (const one of odd.filter((o) => o.read)) {
     assert.deepEqual(read.ok ? { ok: true, unknown: read.unknown } : { refused: read.refused, field: read.field }, one.read);
     if (read.ok) assert.deepEqual(read.offer, JSON.parse(one.text));
     if (one.hire) assert.deepEqual(read.ok && priceNow(read.offer, COIN), one.hire);
+    if (one.says) assert.deepEqual(read.ok && offerSays(read.offer), one.says);
     if (one.helpers !== undefined) assert.deepEqual(read.ok && helperLimits(read.offer), one.helpers);
   });
 }
@@ -49,16 +52,16 @@ for (const one of odd.filter((o) => o.counts)) {
 }
 
 test('there is an example for each thing that a seller can get wrong, and no other file in the folder', () => {
-  assert.ok(odd.length >= 68);
+  assert.ok(odd.length >= 79);
   assert.deepEqual([...new Set(odd.filter((o) => o.name.startsWith('right-')).map((o) => OFFER_KINDS.find((kind) => kind in JSON.parse(o.text))))].sort(), ['agent', 'compute', 'data', 'model', 'skill']);
   assert.deepEqual(odd.filter((o) => !!o.read === !!o.counts), []);
 });
 
 test('writeOffer writes the fields in their order, unknown ones last and as they came, and reads back the same', () => {
-  const mixed = Object.fromEntries(Object.entries({ later: { b: 1, a: [2, null] }, ...FULL, terms: { why: 'x', ...FULL.terms, rework: 0 } }).reverse());
+  const mixed = Object.fromEntries(Object.entries({ later: { b: 1, a: [2, null] }, ...WRITABLE, terms: { why: 'x', ...WRITABLE.terms, rework: 0 } }).reverse());
   const written = writeOffer(mixed as unknown as Offer);
   assert.match(text(written), /^\{"v":1,"id":"page-1","name":"Eine Seite für dich 🌍","text":"One page\.\\nWith two lines\.","category":"writing","status":"active","price":\[\{"currency"/);
-  assert.match(text(written), /"terms":\{"refundPercent":50,"refundHours":96,"complainHours":48,"rework":0,"away":"time","stopped":"unused","why":"x"\}/);
+  assert.match(text(written), /"terms":\{"refundPercent":50,"refundHours":96,"complainHours":48,"rework":0,"away":"nothing","stopped":"unused","why":"x"\}/);
   assert.match(text(written), /,"later":\{"b":1,"a":\[2,null\]\}\}$/);
   const read = readOffer(written);
   assert.ok(read.ok);
