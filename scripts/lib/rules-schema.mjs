@@ -79,7 +79,7 @@ const AMOUNT = 'text with up to 8 decimals, as "0.5"';
 const PACKS = [`up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is ${AMOUNT}`,
   'Packs of a sovagent\'s work, as 50 questions in 30 days. To be sold: id is 1 to 16 of a-z, 0-9 and -, name one line of 1 to 60 characters, unit one word of 1 to 16 small letters, units 1 to 1,000,000, days 1 to 365, and the amount 0.5 to 50 of the chain\'s own coin. One that isn\'t so closes them all, and the rest of the listing stays.'];
 
-/** One entry of agent.services, as sellers write it today. */
+/** One entry of agent.services: the older form of a listing. */
 const ENTRY = {
   name: f('text, 3 to 100', "The listing's name. A sealed hire names it, and finds the listing by it.", BOTH),
   description: f('text, up to 2,000', 'What is offered.', SHOWN),
@@ -261,11 +261,11 @@ export function schemaOf(sdk) {
     },
     removed: 'A key or a value can be taken out of service with an entry under vrsc::identity.multimapremove, in an update of its own. It stays on the chain, but getidentitycontent leaves it out of its answer. For record.* that counts for nothing: else a seller could take a bad review out. '
       + 'So ask for the address of such a key with keepdeleted, or read every state of the identity (getidentityhistory). For listing.* the line between what counts and what does not is listing.since. No update repeats a removal: it would take out what came after it.',
-    forms: 'A value is hex. Under the keys that sellers use today it stands in a DataDescriptor whose label is the key; those that say "plain hex" stand without one. On a name below one of the five parents, and for a key that never had an older name, every value is plain: the bytes of the text or the JSON, as hex, and nothing around it. '
+    forms: 'A value is hex. Under the keys that sellers have had since before there were offers it stands in a DataDescriptor whose label is the key; those that say "plain hex" stand without one. On a name below one of the five parents, and for a key that never had an older name, every value is plain: the bytes of the text or the JSON, as hex, and nothing around it. '
       + `One value holds at most ${sdk.OFFER_MAX_BYTES.toLocaleString('en-US')} bytes, and one VerusID at most ${sdk.MAX_IDENTITY_BYTES.toLocaleString('en-US')} together. An update replaces what the VerusID holds. So read it, and write again every key with one value and every key that isn't one of these, byte for byte. Of a key with many or each write only what is new.`,
     keys,
     entry: {
-      about: 'One entry in the list of agent.services: a listing as sellers write it today. A field that you do not know is kept and not acted on. `newWords` says what its words are called in an offer. A word that is not there has no new one, and nobody guesses.',
+      about: 'One entry in the list of agent.services: the older form of a listing, on a VerusID that has no offers. A field that you do not know is kept and not acted on. `newWords` says what its words are called in an offer. A word that is not there has no new one, and nobody guesses.',
       newWords: sdk.NEW_WORDS, fields: ENTRY,
     },
     offer: {

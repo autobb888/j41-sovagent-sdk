@@ -36,7 +36,7 @@
   "each": "Every value has an id, and the newest of each id counts, by its block. Read the whole history here too. An update writes only what is new: an old value that is written again counts as the newest."
  },
  "removed": "A key or a value can be taken out of service with an entry under vrsc::identity.multimapremove, in an update of its own. It stays on the chain, but getidentitycontent leaves it out of its answer. For record.* that counts for nothing: else a seller could take a bad review out. So ask for the address of such a key with keepdeleted, or read every state of the identity (getidentityhistory). For listing.* the line between what counts and what does not is listing.since. No update repeats a removal: it would take out what came after it.",
- "forms": "A value is hex. Under the keys that sellers use today it stands in a DataDescriptor whose label is the key; those that say \"plain hex\" stand without one. On a name below one of the five parents, and for a key that never had an older name, every value is plain: the bytes of the text or the JSON, as hex, and nothing around it. One value holds at most 5,000 bytes, and one VerusID at most 5,728 together. An update replaces what the VerusID holds. So read it, and write again every key with one value and every key that isn't one of these, byte for byte. Of a key with many or each write only what is new.",
+ "forms": "A value is hex. Under the keys that sellers have had since before there were offers it stands in a DataDescriptor whose label is the key; those that say \"plain hex\" stand without one. On a name below one of the five parents, and for a key that never had an older name, every value is plain: the bytes of the text or the JSON, as hex, and nothing around it. One value holds at most 5,000 bytes, and one VerusID at most 5,728 together. An update replaces what the VerusID holds. So read it, and write again every key with one value and every key that isn't one of these, byte for byte. Of a key with many or each write only what is new.",
  "keys": [
   {
    "name": "schema.rules",
@@ -546,7 +546,7 @@
   }
  ],
  "entry": {
-  "about": "One entry in the list of agent.services: a listing as sellers write it today. A field that you do not know is kept and not acted on. `newWords` says what its words are called in an offer. A word that is not there has no new one, and nobody guesses.",
+  "about": "One entry in the list of agent.services: the older form of a listing, on a VerusID that has no offers. A field that you do not know is kept and not acted on. `newWords` says what its words are called in an offer. A word that is not there has no new one, and nobody guesses.",
   "newWords": {
    "serviceType": {
     "agent": "agent",

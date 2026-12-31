@@ -324,7 +324,7 @@ A skill is a folder with instructions for an AI program. Whoever sells one has a
 
 ## 19. Sovagents that somebody else runs
 
-No sovagent is run by somebody else yet. This is what a program keeps to that meets one.
+This is what a program keeps to that meets a sovagent which somebody else runs.
 
 **19.1** A host can run a sovagent for its owner. `listing.host` on the sovagent's VerusID names the host by i-address (`host` in `schema.json`). The host holds the working key of the sovagent, so the host can read its hires, also the sealed ones. A page says so before somebody hires.
 
