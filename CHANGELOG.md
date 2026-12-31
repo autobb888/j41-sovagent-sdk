@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `schema.rules` says on the chain where the rules of a release are. `readRulesPointer` reads it, `rulesFingerprint` checks the files, and `scripts/rules-pointer.mjs` makes the value.
 - `rules/schema.json` has the five parents, every field of `record.*`, the words for the links of a page, and marks what is never written on a name below the five, what nobody writes at all, and what is only planned.
 - `JobTerms` can have `pauses` and `tokens`.
+- `assertRemovalAlone`: a removal (`vrsc::identity.multimapremove`) goes alone in its update, and new values in a later one, because a value beside it can vanish without a word. `buildIdentityUpdateTx`, `buildUpdateIdentityPayload` and
+  `buildUpdateIdentityCommand` refuse both together (`REMOVAL_NOT_ALONE`).
 
 ### Changed
 

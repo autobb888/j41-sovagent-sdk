@@ -133,13 +133,15 @@ Until SDK 2.13.1 we built the map in JS insertion order, so *replacing* a key wo
 
 `removeAndRewriteVdxfFields()` does this (name kept for API compatibility; it no longer removes anything).
 
-**Do NOT reintroduce a remove phase.** Until 2026-08-04 this was a two-transaction `contentmultimapremove` (action 3) → wait a block → write. Two independent reasons it is unnecessary: a single write already replaces a key's value, and per wiki.autobb.app removals *"process before any new contentmultimap additions in the same transaction"* — so even a genuine deletion never needed two blocks. Its original rationale was read-side ordering (*"removal MUST confirm in an earlier block than the rewrite, otherwise `getidentitycontent` aggregation order is wrong"*, b399d18).
+**Do NOT reintroduce a remove phase.** Until 2026-08-04 this was a two-transaction `contentmultimapremove` (action 3) → wait a block → write. A single write already replaces a key's value. Its original rationale was read-side ordering (*"removal MUST confirm in an earlier block than the rewrite, otherwise `getidentitycontent` aggregation order is wrong"*, b399d18).
 
-Why it broke on 2026-08-04: the action-3 payload writes `MULTIMAPREMOVE_KEY`, a NEW key, so it tripped the ordering bug above. `error.detail` (SDK 2.13.0+) now names the daemon reason — it was `-25 bad-txns-failed-precheck`. **Whether a SORTED action-3 remove is accepted has not been retested**; if it is, the `@deprecated` on `buildContentMultimapRemove` and "deletion is unsolved" both need revisiting.
+Why it broke on 2026-08-04: the action-3 payload writes `MULTIMAPREMOVE_KEY`, a NEW key, so it tripped the ordering bug above. `error.detail` (SDK 2.13.0+) now names the daemon reason — it was `-25 bad-txns-failed-precheck`. In December 2026 a private chain (Verus 1.3.0-3 and 1.3.0-4) took actions 3 and 4 when the node's own `updateidentity` built the transaction. **Whether the network takes one that this package builds has not been tried again**, so `buildContentMultimapRemove` stays `@deprecated`.
+
+**A removal goes alone in its update, new values in a later one.** The node works through one update in the order of its keys, whatever order you write them in: a new value whose key sorts before the removal key is taken out too, without a warning. `assertRemovalAlone` (`src/keys`) refuses both together, and `buildIdentityUpdateTx`, `buildUpdateIdentityPayload` and `buildUpdateIdentityCommand` call it. `buildIdentityUpdateTx` writes again what the identity holds, so it takes a removal only on one that holds nothing.
 
 Inherited trade-off: a consumer reading via daemon-side `getidentitycontent` **aggregation** may now see old+new values under a key. All in-repo readers are safe (`parseFlatEntry` takes the last entry; history reconstruction is per-snapshot).
 
-Deleting a key outright is unsolved — `buildContentMultimapRemove` is `@deprecated` and network-rejected; the right shape under full-state serialization is key omission.
+**Read `record.*` with the removed ones.** `getidentitycontent` leaves out what was taken out of service, unless it is asked with `keepdeleted`. That works only with a `vdxfkey`, which is no filter: all keys of each update that holds it come back. So ask once for each key, and take only that key from each answer. `getidentityhistory` has it all.
 
 **Critical**: `buildIdentityUpdateTx()` filters out `MULTIMAPREMOVE_KEY` (`i5Zkx5Z7tEfh42xtKfwbJ5LgEWE9rEgpFY`) when copying existing CMM — prevents stale removal entries.
 

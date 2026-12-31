@@ -16,7 +16,7 @@ export * from './table.js';
 /** `new`: the identity has a new key. `before`: only old ones. `none`: no key of ours, so it gets new ones. */
 export type KeyForm = 'new' | 'before' | 'none';
 
-export type KeyNameErrorCode = 'UNKNOWN_KEY' | 'UNKNOWN_NETWORK' | 'UNKNOWN_FORM' | 'NO_OLD_NAME' | 'KEY_OF_OTHER_NETWORK' | 'NOT_ON_THIS_NAME';
+export type KeyNameErrorCode = 'UNKNOWN_KEY' | 'UNKNOWN_NETWORK' | 'UNKNOWN_FORM' | 'NO_OLD_NAME' | 'KEY_OF_OTHER_NETWORK' | 'NOT_ON_THIS_NAME' | 'REMOVAL_NOT_ALONE';
 
 export class KeyNameError extends Error {
   readonly code: KeyNameErrorCode;
@@ -195,6 +195,18 @@ export function readKeys<T>(cmm: Record<string, T[] | T>, network: KeyNetwork): 
 
 /** An instruction to remove something (`vrsc::identity.multimapremove`). Written again, it would remove what came after it. */
 const REMOVAL = 'i5Zkx5Z7tEfh42xtKfwbJ5LgEWE9rEgpFY';
+
+/**
+ * A removal goes alone in its update, and new values in a later one. In one update the node works in the order of the keys, whatever order they are
+ * given in: a value whose key comes before the removal is taken out with the older ones, and nothing says so. `cmm`: all that the update writes.
+ */
+export function assertRemovalAlone(cmm: Record<string, unknown>): void {
+  if (!Object.hasOwn(cmm, REMOVAL)) return;
+  const beside = Object.keys(cmm).filter((key) => key !== REMOVAL);
+  if (beside.length > 0) {
+    throw new KeyNameError('REMOVAL_NOT_ALONE', `A removal (vrsc::identity.multimapremove) goes alone in its update, and everything else in a later one: a value beside it can vanish. Beside it here: ${beside.join(', ')}. Nothing was written.`);
+  }
+}
 
 /**
  * What every update of an identity writes again, out of the content that it has now: the keys with one value and those that aren't

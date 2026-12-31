@@ -646,7 +646,7 @@ const page = accountContent({ page: { v: 1, about: 'I write pages.', links: [{ k
 | `jobReceipt`, `readJobReceipt` | The receipt of a hire that is over, in both versions. `verifyWitness` checks its signature |
 | `readRulesPointer`, `rulesFingerprint` | Where the rules of a release are, as it stands under `schema.rules`, and the fingerprint of these files |
 
-**Records that were taken out.** `getidentitycontent` leaves out what a VerusID has taken out of service. For `record.*` that counts for nothing, so ask with `keepdeleted`, or read the snapshots of `getidentityhistory` with `extractVdxfHistory` or `decodeReviewHistory`, as this package does (rule 1.8).
+**Records that were taken out.** `getidentitycontent` leaves out what a VerusID has taken out of service. For `record.*` that counts for nothing, so ask with `keepdeleted` and `vdxfkey`, once for each key, and take only that key from each answer: the others of the same updates come along. Or read the snapshots of `getidentityhistory` with `extractVdxfHistory` or `decodeReviewHistory`, as this package does (rule 1.8). A removal goes alone in its update, and new values in a later one: `assertRemovalAlone` refuses anything else, and so do the builders here.
 
 Service pricing is stored as a multi-currency JSON array under `svc.pricing`:
 

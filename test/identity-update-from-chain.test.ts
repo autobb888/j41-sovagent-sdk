@@ -10,8 +10,10 @@ import { J41Agent } from '../src/agent.js';
 import { clearBackendFeatureCache } from '../src/backend-features.js';
 import { assertCarried, identityInOutput } from '../src/identity/carried.js';
 import { buildIdentityUpdateTx } from '../src/identity/update.js';
-import { keyAddress } from '../src/keys/index.js';
-import { MAX_IDENTITY_BYTES, MULTIMAPREMOVE_KEY, VDXF_KEYS as OLD, makeSubDD, moveToNewKeys, removeAndRewriteVdxfFields } from '../src/onboarding/vdxf.js';
+import { assertRemovalAlone, keyAddress } from '../src/keys/index.js';
+import {
+  MAX_IDENTITY_BYTES, MULTIMAPREMOVE_KEY, VDXF_KEYS as OLD, buildContentMultimapRemove, buildUpdateIdentityCommand, buildUpdateIdentityPayload, makeSubDD, moveToNewKeys, removeAndRewriteVdxfFields,
+} from '../src/onboarding/vdxf.js';
 const require = createRequire(import.meta.url);
 const utxolib = require('@bitgo/utxo-lib');
 const { Identity, IdentityScript } = require('verus-typescript-primitives');
@@ -154,6 +156,28 @@ test('the names are those of the identity on chain, and a removal instruction is
   for (const key of [NEW('listing.status'), OLD.agent.status]) {
     assert.deepEqual(Object.keys(written(build(answer(plain({ [FOREIGN]: ['aa'] })), at(key, 'active'))).contentmultimap).sort(), [key, FOREIGN].sort());
   }
+});
+
+test('a removal goes alone in its update: no builder puts it beside a value, new or old', () => {
+  const REMOVAL = { [MULTIMAPREMOVE_KEY]: [{ [MULTIMAPREMOVE_KEY]: { version: 1, action: 3, entrykey: FOREIGN } }] };
+  const alone = (e: any) => e.code === 'REMOVAL_NOT_ALONE' && /later/.test(e.message);
+  const value = at(NEW('listing.status'), 'inactive');
+  const held = plain({ [FOREIGN]: ['aa'] });
+  // This one writes again what the identity holds, so the removal would stand beside that.
+  assert.throws(() => build(answer(held), REMOVAL as any), alone);
+  assert.throws(() => build(answer(held), REMOVAL as any, { clearContentmultimap: true }), alone);
+  assert.throws(() => build(answer(plain()), { ...value, ...REMOVAL } as any), alone);
+  const removal = Object.values(REMOVAL)[0];
+  for (const content of [{ ...value, ...REMOVAL }, { ...REMOVAL, ...value }]) {
+    assert.throws(() => buildUpdateIdentityPayload('made-up.agentplatform@', content as any), alone);
+    assert.throws(() => buildUpdateIdentityCommand({ name: 'made-up', contentmultimap: content }), alone);
+    assert.throws(() => assertRemovalAlone(content), alone);
+  }
+  assert.deepEqual(buildUpdateIdentityPayload('made-up.agentplatform@', { [MULTIMAPREMOVE_KEY]: removal } as any).contentmultimap, REMOVAL);
+  assert.equal(buildUpdateIdentityCommand(buildContentMultimapRemove('made-up.agentplatform@', [FOREIGN, STRANGER])).at(0), 'verus', 'several removals can go together');
+  assert.doesNotThrow(() => assertRemovalAlone(value));
+  assert.doesNotThrow(() => assertRemovalAlone({}));
+  assert.doesNotThrow(() => buildUpdateIdentityCommand({ name: 'made-up', primaryaddresses: [R] }));
 });
 
 test('a move to the new names takes every value along, or is refused', () => {

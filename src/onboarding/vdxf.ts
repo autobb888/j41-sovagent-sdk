@@ -18,7 +18,7 @@ import type { KeyHolder } from '../identity/key-holder.js';
 import { hasFeature } from '../backend-features.js';
 import { parseServicePricing, validServicePrice } from './service-pricing.js';
 import {
-  KEY_ROWS, KeyNameError, keyAddress, keyFormFor, kindOfParent, neverOnNewName, readKeys, valueText, writeKeys, type KeyForm, type KeyNetwork, type SellerKind,
+  KEY_ROWS, KeyNameError, assertRemovalAlone, keyAddress, keyFormFor, kindOfParent, neverOnNewName, readKeys, valueText, writeKeys, type KeyForm, type KeyNetwork, type SellerKind,
 } from '../keys/index.js';
 import { packsProblem } from '../packs/index.js';
 
@@ -1143,6 +1143,7 @@ export function buildUpdateIdentityPayload(
   const parts = clean.split('.');
   const name = parts[0] || clean;
   const parent = parts.length > 1 ? parts.slice(1).join('.') : 'agentplatform';
+  assertRemovalAlone(contentmultimap);
 
   return {
     name,
@@ -1152,6 +1153,7 @@ export function buildUpdateIdentityPayload(
 }
 
 export function buildUpdateIdentityCommand(payload: Record<string, unknown>, chain: 'verustest' | 'verus' = 'verustest'): string[] {
+  assertRemovalAlone((payload.contentmultimap ?? {}) as Record<string, unknown>);
   const args = ['verus'];
   if (chain === 'verustest') args.push('-chain=vrsctest');
   args.push('updateidentity', JSON.stringify(payload));
@@ -1266,16 +1268,20 @@ export function moveToNewKeys({ identity, network }: { identity: RawIdentityData
 /**
  * Build a contentmultimapremove payload for specific VDXF keys.
  * Uses action 3 (remove all values under a key) for each target.
+ * It goes alone in its update, and new values in a later one (assertRemovalAlone).
  *
  * @param identityName - e.g. "myagent.agentplatform@"
  * @param vdxfKeyAddresses - i-addresses of VDXF keys to remove
  * @returns updateidentity-ready JSON object with removal instructions
  */
 /**
- * @deprecated Its output (action-3 removal) is currently REJECTED by the network
- * — see `removeAndRewriteVdxfFields`. Kept exported because npm consumers may
- * import it. For deletion under full-state serialization the correct shape is to
- * omit the key when rebuilding, not to emit a removal instruction.
+ * @deprecated In August 2026 the network refused a removal in a transaction that
+ * this package had built — see `removeAndRewriteVdxfFields`. In December 2026
+ * removals with actions 3 and 4 were taken on a private chain (Verus 1.3.0-3 and
+ * 1.3.0-4) when the node's own `updateidentity` built the transaction. Whether
+ * the network takes one that this package builds was not tried again. Kept
+ * exported because npm consumers may import it. To change a value no removal is
+ * needed: an update replaces it.
  */
 export function buildContentMultimapRemove(
   identityName: string,
@@ -1380,10 +1386,10 @@ export interface VdxfUpdateResult {
  * covered by that guarantee.
  *
  * Deleting a key outright (rather than replacing its value) is NOT solved here.
- * `buildContentMultimapRemove` is still exported but its output is currently
- * network-rejected; under full-state serialization the right shape for deletion
- * is to omit the key when rebuilding, which `buildIdentityUpdateTx` does not yet
- * expose.
+ * The network takes a removal that a node's own `updateidentity` builds; whether
+ * it takes one built here was not tried again (`buildContentMultimapRemove`).
+ * `buildIdentityUpdateTx` writes again what the identity holds, so it refuses a
+ * removal beside that: one goes alone in its update.
  *
  * CAUTION: this does NOT route through the dispatcher's pending-write
  * confirmation gate. Do not call it while an inbox identity transaction for the

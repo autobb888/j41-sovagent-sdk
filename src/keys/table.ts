@@ -30,6 +30,8 @@ export interface KeyRow {
    *
    * A key can be taken out of service (`vrsc::identity.multimapremove`): then that answer leaves it out, though it stays on the chain. For
    * `record.*` this counts for nothing, so whoever reads those asks with `keepdeleted`, or reads every state of the identity (extractVdxfHistory).
+   * `keepdeleted` works only with a `vdxfkey`, and that is no filter: the answer has all keys of each update that holds this one. So ask once for
+   * each address, and take only that key from each answer.
    */
   values: 'one' | 'many' | 'each';
   /** False: the name is settled, and nothing writes it yet. */

@@ -10,7 +10,7 @@ import * as utxolib from '@bitgo/utxo-lib';
 import { Identity, IdentityScript } from 'verus-typescript-primitives';
 
 import type { RawIdentityData, Utxo } from '../client/index.js';
-import { KeyNameError, keyFormFor, kindOfParent, fullKeyName } from '../keys/index.js';
+import { KeyNameError, assertRemovalAlone, keyFormFor, kindOfParent, fullKeyName } from '../keys/index.js';
 import { MAX_IDENTITY_BYTES, MULTIMAPREMOVE_KEY, assertContentmultimapValueSizes, assertForNewName, renameKeys } from '../onboarding/vdxf.js';
 import { IdentityWriteError, assertCarriedInTx, identityInOutput } from './carried.js';
 import { isPlainCoin, takeCoins, tooFewCoins } from '../tx/coins.js';
@@ -210,6 +210,8 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   // ADDITIONS only; existing on-chain values already fit (they were stored).
   assertContentmultimapValueSizes(additions);
   const carried = Object.fromEntries(Object.entries(held).filter(([key]) => !clearContentmultimap || !fullKeyName(key, network)));
+  // What is carried is written again too, so this takes a removal only on an identity that holds nothing else.
+  assertRemovalAlone({ ...carried, ...additions });
 
   // 3. Build the updated identity and get its output script
   const identity = identityWith(current, { ...carried, ...additions }, { revocationauthority, recoveryauthority });

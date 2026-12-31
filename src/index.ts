@@ -380,7 +380,7 @@ export type { IdentityHistorySnapshot, VdxfHistoryEntry, HistoricalReview } from
 // Key names: every VDXF key with its address on each network, and the change between the old names and the new ones. The parent of a name
 // says which it gets (keyFormFor) and what it sells (kindOfParent, whoIs).
 export {
-  KEY_OWNER, KEY_ROWS, KEYS_WITHOUT_NEW_NAME, KeyNameError, PARENTS, keyAddress, keyFormFor, fullKeyName, formOf, keysToRepeat, kindOfParent, neverOnNewName, readKeys, valueText, whoIs, writeKeys,
+  KEY_OWNER, KEY_ROWS, KEYS_WITHOUT_NEW_NAME, KeyNameError, PARENTS, assertRemovalAlone, keyAddress, keyFormFor, fullKeyName, formOf, keysToRepeat, kindOfParent, neverOnNewName, readKeys, valueText, whoIs, writeKeys,
 } from './keys/index.js';
 export type { KeyForm, KeyNameErrorCode, KeyNetwork, KeyRow, OldKey, ParentRow, SellerKind, WhoIs } from './keys/index.js';
 
