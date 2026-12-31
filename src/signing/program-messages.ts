@@ -9,7 +9,7 @@ export function buildChatMessage(jobHash: string, content: string, timestamp: nu
   return `J41-CHAT|Job:${jobHash}|Ts:${timestamp}|${createHash('sha256').update(content, 'utf8').digest('hex')}`;
 }
 
-/** The buyer opens the way to the computer they rented. */
+/** The seller's program opens the way to a rented computer through Junction41's relay. */
 export function buildComputeAttachMessage(jobId: string, timestamp: number): string {
   return `J41-COMPUTE-ATTACH|Job:${jobId}|Ts:${timestamp}`;
 }

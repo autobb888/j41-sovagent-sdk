@@ -275,9 +275,9 @@
  "texts": [
   {
    "id": "J41-JOB",
-   "state": "used",
+   "state": "over",
    "signedBy": "buyer",
-   "what": "The order of a hire that Junction41 can read: of data, a rented computer or a model. A sovagent's work is hired sealed only (`J41-JOB|v:3`).",
+   "what": "The order of a hire that Junction41 can read. Every hire is ordered sealed now (`J41-JOB|v:3`). Hires that began with this text go on.",
    "builder": "buildJobRequestMessage",
    "maxAge": {
     "old": 600,
@@ -950,9 +950,9 @@
   },
   {
    "id": "J41-HIRE|v:1",
-   "state": "used",
+   "state": "over",
    "signedBy": "buyer",
-   "what": "The order of a hire that Junction41 can read, for a seller whose program reads it. At most 2,500 characters.",
+   "what": "The order of a hire that Junction41 can read. Every hire is ordered sealed now (`J41-JOB|v:3`). Hires that began with this text go on. At most 2,500 characters.",
    "builder": "buildHireV1",
    "maxAge": {
     "old": 600,
@@ -2723,8 +2723,8 @@
   {
    "id": "J41-COMPUTE-ATTACH",
    "state": "used",
-   "signedBy": "buyer",
-   "what": "The buyer opens the way to a rented computer. The seller's program takes it for five minutes.",
+   "signedBy": "seller",
+   "what": "The seller's program opens the way to a rented computer through Junction41's relay.",
    "builder": "buildComputeAttachMessage",
    "maxAge": {
     "old": 300,

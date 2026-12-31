@@ -668,7 +668,7 @@ export class BuyerHire {
 
   /** Whether a step can be taken now. `dispute` only matters for a second complaint. */
   can(step: BuyerStep, job: SealedJob, dispute?: DisputeView | null): boolean {
-    return !(this.kind === 'data' && NOT_OF_A_SALE.has(step)) && canStep(step, job, { dispute, seller: this.facts.to, now: this.#o.now() });
+    return !(this.kind === 'data' && NOT_OF_A_SALE.has(step)) && canStep(step, job, { dispute, seller: this.facts.to, now: this.#o.now(), kind: this.kind });
   }
 
   #need(step: BuyerStep, job: SealedJob, dispute?: DisputeView | null): number {

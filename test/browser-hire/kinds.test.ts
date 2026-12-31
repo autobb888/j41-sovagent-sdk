@@ -7,6 +7,8 @@ import { type OpenHire } from '../../src/browser-hire/hire';
 import { offerHash, readOffer } from '../../src/offers/index';
 import { makeOrder } from '../../src/browser-hire/order';
 import { readSeller } from '../../src/browser-hire/seller';
+import { canStep } from '../../src/hires/places';
+import { readMoreV1 } from '../../src/signing/steps-v1';
 import { accessText, extraKey, hireSecrets, parseHireLine, readOrderText, sshFiles, sshPublicKey } from '../../src/sealed-hire/index';
 import { derive, all, open, refused } from './hires';
 import { Market, memoryStore } from './market';
@@ -158,4 +160,16 @@ test('a hire of another kind has no way into a computer, and a hire opened as an
   assert.throws(() => model.sshFiles(), refused('HIRE_VALUE', 'kind'));
   await assert.rejects(open(m, { kind: 'computer' }), refused('HIRE_VIEW_DIFFERS', 'the kind'));
   await assert.rejects(open(m, { kind: 'other' as any }), refused('HIRE_VALUE', 'kind'));
+});
+
+test('a computer gets more time as long as it is rented, and it is delivered from the first minute on', async () => {
+  const { m, hire } = await rented();
+  const { commit } = await hire.say({ kind: 'extension_reason', text: 'Another day', about: { amount: '2', currency: 'VRSCTEST', tokens: null } });
+  const step = hire.askMore(m.job({ status: 'delivered' }), { what: 'time', commit, minutes: 60 });
+  assert.equal(readMoreV1(step.text!).minutes, 60);
+  // As the server has it (isExtensionRequestableStatus): the budget's states for a computer, and running or paused for the rest.
+  const at = { in_progress: true, paused: true, rework: true, delivered: true, requested: false, accepted: false, disputed: false, completed: false, cancelled: false };
+  for (const [status, can] of Object.entries(at)) assert.equal(hire.can('time', m.job({ status })), can, status);
+  for (const kind of ['work', 'model', 'data', undefined] as const) assert.equal(canStep('time', m.job({ status: 'delivered' }), { kind, seller: m.seller.id, now: NOW }), false, String(kind));
+  assert.equal(hire.can('send_back', m.job({ status: 'in_progress' })), false, 'only the time is another');
 });

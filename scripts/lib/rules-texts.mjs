@@ -170,7 +170,7 @@ export function textsOf(sdk, more, made) {
   return [
     // A hire that Junction41 can read
     {
-      id: 'J41-JOB', state: 'used', signedBy: 'buyer', what: 'The order of a hire that Junction41 can read: of data, a rented computer or a model. A sovagent\'s work is hired sealed only (`J41-JOB|v:3`).', builder: 'buildJobRequestMessage',
+      id: 'J41-JOB', state: 'over', signedBy: 'buyer', what: 'The order of a hire that Junction41 can read. Every hire is ordered sealed now (`J41-JOB|v:3`). Hires that began with this text go on.', builder: 'buildJobRequestMessage',
       read: (text) => sdk.buildJobRequestMessage(sdk.parseJobRequestMessage(text)),
       notes: [
         'The fee is 5% of the price, and both are written with four decimals, rounded as JavaScript does it with toFixed(4). What is paid is the exact amount: `payment` in the answer of Junction41 says it.',
@@ -233,7 +233,7 @@ export function textsOf(sdk, more, made) {
     },
     // The new form of a hire that Junction41 can read
     {
-      id: 'J41-HIRE|v:1', state: 'used', signedBy: 'buyer', what: 'The order of a hire that Junction41 can read, for a seller whose program reads it. At most 2,500 characters.', builder: 'buildHireV1', read: (text) => sdk.buildHireV1(sdk.readHireV1(text)),
+      id: 'J41-HIRE|v:1', state: 'over', signedBy: 'buyer', what: 'The order of a hire that Junction41 can read. Every hire is ordered sealed now (`J41-JOB|v:3`). Hires that began with this text go on. At most 2,500 characters.', builder: 'buildHireV1', read: (text) => sdk.buildHireV1(sdk.readHireV1(text)),
       notes: [
         'SHA-256 of this whole line is the number of the hire. It stands in every later text of the hire, in all its 64 digits.',
         'The fee is 5% of the price, counted in satoshis, and a half satoshi is rounded up.',
@@ -357,7 +357,7 @@ export function textsOf(sdk, more, made) {
       pieces: [fixed('J41-CHAT'), field('Job', 'job'), ts, field('', 'sha256', 'SHA-256 of the message as it is sent, in UTF-8.')], examples: [[SHORT, 'Good morning', NOW], [SHORT, 'Grüße 🌍', NOW]],
     },
     {
-      id: 'J41-COMPUTE-ATTACH', state: 'used', signedBy: 'buyer', what: "The buyer opens the way to a rented computer. The seller's program takes it for five minutes.", builder: 'buildComputeAttachMessage',
+      id: 'J41-COMPUTE-ATTACH', state: 'used', signedBy: 'seller', what: "The seller's program opens the way to a rented computer through Junction41's relay.", builder: 'buildComputeAttachMessage',
       pieces: [fixed('J41-COMPUTE-ATTACH'), field('Job', 'id', 'The id of the hire (`id`), not its number.'), ts], examples: [[ID, NOW], [ID, NOW + 60]],
     },
     {

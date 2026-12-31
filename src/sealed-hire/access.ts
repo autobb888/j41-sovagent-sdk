@@ -8,7 +8,7 @@
  */
 import { ed25519 } from '@noble/curves/ed25519';
 import { canonicalJson } from '../sovdata/canonical.js';
-import { b64u, concat, fixedB64u, isHash, lp, sha256, utf8 } from './format/bytes.js';
+import { b64u, concat, fixedB64u, isHash, lp, sha256, toHex, utf8 } from './format/bytes.js';
 import { SealedHireError } from './format/errors.js';
 import { readJson } from './format/packet.js';
 import { sshKeyBytes, sshLine } from './format/ssh.js';
@@ -111,7 +111,10 @@ export function sshFiles({ secret, ref, access, relay }: { secret: Uint8Array; r
   if ((at === 'relay') !== (relay !== undefined)) throw new SealedHireError('HIRE_VALUE', 'relay');
   const { host, port } = at === 'relay' ? place({ host: relay!.host, port: relay!.port }) : at;
   const name = `j41-${ref.slice(0, 8)}`;
-  const [keyFile, hostFile] = [{ name: `${name}.key`, text: privateKeyFile(secret, name) }, { name: `${name}.known_hosts`, text: `${name} ${hostKey}\n` }];
+  const print = sha256(lp(TYPE, sshKeyBytes(hostKey)!));
+  // The name of the host file goes with the computer's key: a browser keeps a file that is there, and the command would read the key of before.
+  const hosts = `${name}-${toHex(print.subarray(0, 4))}.known_hosts`;
+  const [keyFile, hostFile] = [{ name: `${name}.key`, text: privateKeyFile(secret, name) }, { name: hosts, text: `${name} ${hostKey}\n` }];
   const options = [
     // No key of an agent that is running, and none that `ssh` tries by itself. With `-i` it would try those where this file is missing.
     `IdentityFile=${keyFile.name}`, 'IdentitiesOnly=yes', 'IdentityAgent=none', 'ForwardAgent=no',
@@ -120,6 +123,6 @@ export function sshFiles({ secret, ref, access, relay }: { secret: Uint8Array; r
   return {
     // `-F none`: a `Host *` in the person's own settings adds to what stands here. Their other keys, their screen and their environment would go along.
     keyFile, hostFile, protect: `chmod 600 ${keyFile.name}`, command: `ssh -F none ${options.map((o) => `-o ${o}`).join(' ')} -p ${port} ${user}@${host}`,
-    host, port, user, fingerprint: `SHA256:${base64(sha256(lp(TYPE, sshKeyBytes(hostKey)!))).replace(/=+$/, '')}`,
+    host, port, user, fingerprint: `SHA256:${base64(print).replace(/=+$/, '')}`,
   };
 }

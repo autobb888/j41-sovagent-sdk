@@ -45,9 +45,11 @@ test('what would be an option, a second line or another command is no host, no u
 test('the files and the command: checked values only, and nothing of the person but this one key', () => {
   const secret = extraKey(fixedRandom('job')(32), 'ssh');
   const f = sshFiles({ secret, ref: REF, access: good });
-  assert.deepEqual([f.keyFile.name, f.hostFile.name, f.protect], ['j41-0123abcd.key', 'j41-0123abcd.known_hosts', 'chmod 600 j41-0123abcd.key']);
+  const hosts = `j41-0123abcd-${createHash('sha256').update(Buffer.from(HOST_KEY.split(' ')[1], 'base64')).digest('hex').slice(0, 8)}.known_hosts`;
+  assert.deepEqual([f.keyFile.name, f.hostFile.name, f.protect], ['j41-0123abcd.key', hosts, 'chmod 600 j41-0123abcd.key']);
   assert.equal(f.hostFile.text, `j41-0123abcd ${HOST_KEY}\n`);
-  assert.equal(f.command, 'ssh -F none -o IdentityFile=j41-0123abcd.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-0123abcd.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no '
+  assert.equal(f.command, 'ssh -F none -o IdentityFile=j41-0123abcd.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no '
+    + `-o UserKnownHostsFile=${hosts} ` + '-o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no '
     + '-o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-0123abcd -p 2222 renter@gpu.example.org');
   assert.deepEqual([f.host, f.port, f.user], ['gpu.example.org', 2222, 'renter']);
   assert.equal(f.fingerprint, `SHA256:${createHash('sha256').update(Buffer.from(HOST_KEY.split(' ')[1], 'base64')).digest('base64').replace(/=+$/, '')}`);
@@ -57,6 +59,9 @@ test('the files and the command: checked values only, and nothing of the person 
   const relay = sshFiles({ secret, ref: REF, access: { ...good, at: 'relay' }, relay: there });
   assert.ok(relay.command.endsWith(' -p 40001 renter@gpu.junction41.io'));
   assert.deepEqual([relay.keyFile, relay.hostFile], [f.keyFile, f.hostFile], 'a new port asks for no new file');
+  // A browser keeps the file that is there and calls the new one "… (1)". With the old name the command would read the key of before.
+  const other = sshFiles({ secret, ref: REF, access: { ...good, hostKey: sshPublicKey(new Uint8Array(32).fill(8)) } });
+  assert.deepEqual([other.keyFile, other.hostFile.name === hosts, other.command.includes(` -o UserKnownHostsFile=${other.hostFile.name} `)], [f.keyFile, false, true], 'another key of the computer is another file');
   assert.throws(() => sshFiles({ secret, ref: REF, access: { ...good, at: 'relay' } }), refused('HIRE_VALUE', 'relay'));
   assert.throws(() => sshFiles({ secret, ref: REF, access: good, relay: there }), refused('HIRE_VALUE', 'relay'));
   assert.throws(() => sshFiles({ secret, ref: REF, access: { ...good, at: 'relay' }, relay: { host: '-v', port: 1 } }), refused('HIRE_ACCESS_FORM', 'host'));

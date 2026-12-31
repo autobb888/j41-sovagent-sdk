@@ -446,7 +446,7 @@ export type { ListingFacts } from './hires/facts.js';
 export { askedFor, askedForWork, chainPriceIn, kindHired, listingPriceIn, sameCurrency, type ListedPrices, type PriceIn } from './hires/price.js';
 export { TAKES_SEALED_HIRES, checkIntakeKey, type IntakeFault, type IntakeKey, type ServedBinding } from './hires/intake.js';
 export { isPaid, paymentDiffers, satsOf, viewDiffers, type HireView } from './hires/view.js';
-export { STEP_AT, canStep, reworkUntil, type BuyerStep, type DisputeView } from './hires/places.js';
+export { STEP_AT, stepAt, canStep, reworkUntil, type BuyerStep, type DisputeView } from './hires/places.js';
 export { answerHead, answerStands, costsOwner, readSignedAnswer, type AnswerAction, type AnswerFault, type AnswerInHire, type AnswerSaid, type AnswerStands, type AnswerWords, type SignedAnswer } from './hires/answers.js';
 export { askRows, wordsForAsks, yesToAsk, type AskFault, type AskFound, type AskRow, type AskWhat, type AskWords } from './hires/asks.js';
 export { eventFits, type HireEvent } from './hires/events.js';

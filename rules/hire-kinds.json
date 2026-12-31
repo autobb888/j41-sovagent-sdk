@@ -377,11 +377,11 @@
       "text": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nQyNTUxOQAAACAxkwR8NMPTcYp9DoYsBToGIIisCZ772dKTnjiu6lQvLgAAAJBxvV8+cb1f\nPgAAAAtzc2gtZWQyNTUxOQAAACAxkwR8NMPTcYp9DoYsBToGIIisCZ772dKTnjiu6lQvLg\nAAAEDPAYn5+BgO4BFw9ALwVHOD4q4NOPGs7x6GkZNy1E6jrDGTBHw0w9Nxin0OhiwFOgYg\niKwJnvvZ0pOeOK7qVC8uAAAADGo0MS04OWYxZjc4MQE=\n-----END OPENSSH PRIVATE KEY-----\n"
      },
      "hostFile": {
-      "name": "j41-89f1f781.known_hosts",
+      "name": "j41-89f1f781-29b9ad4a.known_hosts",
       "text": "j41-89f1f781 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\n"
      },
      "protect": "chmod 600 j41-89f1f781.key",
-     "command": "ssh -F none -o IdentityFile=j41-89f1f781.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-89f1f781.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-89f1f781 -p 2222 renter@gpu.example.org",
+     "command": "ssh -F none -o IdentityFile=j41-89f1f781.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-89f1f781-29b9ad4a.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-89f1f781 -p 2222 renter@gpu.example.org",
      "host": "gpu.example.org",
      "port": 2222,
      "user": "renter",
@@ -406,11 +406,11 @@
       "text": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nQyNTUxOQAAACAxkwR8NMPTcYp9DoYsBToGIIisCZ772dKTnjiu6lQvLgAAAJBxvV8+cb1f\nPgAAAAtzc2gtZWQyNTUxOQAAACAxkwR8NMPTcYp9DoYsBToGIIisCZ772dKTnjiu6lQvLg\nAAAEDPAYn5+BgO4BFw9ALwVHOD4q4NOPGs7x6GkZNy1E6jrDGTBHw0w9Nxin0OhiwFOgYg\niKwJnvvZ0pOeOK7qVC8uAAAADGo0MS04OWYxZjc4MQE=\n-----END OPENSSH PRIVATE KEY-----\n"
      },
      "hostFile": {
-      "name": "j41-89f1f781.known_hosts",
+      "name": "j41-89f1f781-29b9ad4a.known_hosts",
       "text": "j41-89f1f781 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\n"
      },
      "protect": "chmod 600 j41-89f1f781.key",
-     "command": "ssh -F none -o IdentityFile=j41-89f1f781.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-89f1f781.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-89f1f781 -p 40001 renter@relay.example.org",
+     "command": "ssh -F none -o IdentityFile=j41-89f1f781.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-89f1f781-29b9ad4a.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-89f1f781 -p 40001 renter@relay.example.org",
      "host": "relay.example.org",
      "port": 40001,
      "user": "renter",
