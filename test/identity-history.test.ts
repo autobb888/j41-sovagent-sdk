@@ -148,6 +148,14 @@ describe('review fixes', () => {
     assert.strictEqual(out.length, 2, 'must be A,B — not A,B,A,B');
   });
 
+  it('a record that was taken out of service later is still there: a removal counts for nothing on a record', () => {
+    // What an update with a removal looks like: the key is gone, and an entry under vrsc::identity.multimapremove says which one was taken out.
+    const removal = { height: 1300, identity: { contentmultimap: { i5Zkx5Z7tEfh42xtKfwbJ5LgEWE9rEgpFY: [{ version: 1, action: 3, entrykey: REVIEW, valuehash: '00'.repeat(32) }] } } };
+    const out = decodeReviewHistory([...snapshots, removal]);
+    assert.deepEqual(out.map((r: any) => r.jobHash), ['aaa1', 'bbb2', 'ccc3']);
+    assert.strictEqual(extractVdxfHistory([...snapshots, removal], REVIEW).length, 3);
+  });
+
   it('C6: a hex value decoding to a JSON array is rejected, not emitted as an all-null review', () => {
     const arrHex = Buffer.from(JSON.stringify([1, 2, 3]), 'utf8').toString('hex');
     const out = decodeReviewHistory([{ height: 1, identity: { contentmultimap: { [REVIEW]: [arrHex] } } }]);

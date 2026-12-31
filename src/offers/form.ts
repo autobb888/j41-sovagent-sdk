@@ -97,7 +97,7 @@ export class OfferError extends Error {
 export const OFFER_MAX_BYTES = 5000;
 const MAX_AMOUNT = 1_000_000;
 
-// The checks from here to `LANGUAGE`, `unknownIn`, `ordered` and `hexOf` are for src/brands/, src/guests/ and src/account/ as well; index.ts doesn't give them out.
+// The checks from here to `LANGUAGE`, `unknownIn`, `ordered`, `hexOf`, `readJson` and `writeJson` are for src/brands/, src/guests/ and src/account/ as well; index.ts doesn't give them out.
 export type Check = (value: any, at: string) => string | null;
 /** `closes: false`: a wrong value counts as not there. */
 interface Field { check: Check; needed?: boolean; closes?: false }
@@ -325,6 +325,28 @@ const hasNumberForName = (v: unknown): boolean => typeof v === 'object' && v !==
 export function jsonIn(hex: unknown): unknown {
   const found = anyJsonIn(hex);
   return found && JSON.stringify(found.value) === found.said && !hasNumberForName(found.value) ? found.value : undefined;
+}
+
+/** What a value says that is compact JSON as hex, or where it isn't as it has to be: `form` when it isn't that JSON, `size` when it is too long. */
+export type JsonRead<T> = { ok: true; value: T; unknown: string[] } | { ok: false; field: string };
+
+/** The one reader of such values for src/brands/ and src/account/. `more`: what no shape can say. */
+export function readJson<T>(hex: unknown, check: Check, max: number, more?: (value: any) => string | null): JsonRead<T> {
+  if (typeof hex === 'string' && hex.length / 2 > max) return { ok: false, field: 'size' };
+  const value = jsonIn(hex);
+  const wrong = value === undefined ? 'form' : check(value, '') ?? more?.(value);
+  return wrong ? { ok: false, field: wrong === '' ? 'form' : wrong } : { ok: true, value: value as T, unknown: unknownIn(value, check) };
+}
+
+/** And their one writer: known fields in their order, then the unknown ones as they came. Throws what `refuse` gives on what `reads` wouldn't take. */
+export function writeJson<T>(value: T, check: Check, reads: (hex: string) => JsonRead<T>, refuse: (field: string) => Error): string {
+  const plain = JSON.parse(JSON.stringify(value) ?? 'null'); // as it will be read: a field without a value is none
+  const wrong = check(plain, '');
+  if (wrong !== null) throw refuse(wrong === '' ? 'form' : wrong);
+  const hex = hexOf(new TextEncoder().encode(JSON.stringify(ordered(plain, check))));
+  const said = reads(hex);
+  if (!said.ok) throw refuse(said.field);
+  return hex;
 }
 
 /** What one value under `listing.offer` says. `unknown` names the fields that this version doesn't know, and those whose value counts as not there: they are in `offer` as they stood. */

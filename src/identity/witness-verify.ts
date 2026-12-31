@@ -55,10 +55,13 @@ export interface WitnessRecord {
   completedAt: string;
   currency: string;
   jobHash: string;
+  /** 2 where `offer` is there. */
   schemaVersion: number;
   sellerVerusId: string;
   serviceId: string | null;
   status: string;
+  /** SHA-256 of the listing that held. Receipts from before don't have it. */
+  offer?: string;
 }
 
 export interface WitnessBlock {

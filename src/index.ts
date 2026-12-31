@@ -393,6 +393,14 @@ export type {
   Coin, CountingOffer, HelperLimits, Machine, ModelLimits, Offer, OfferKind, OfferPack, OfferPrice, OfferPromises, OfferRead, OfferSays, OffersNow, OfferValue, PriceNow, Term, Terms, TermsDefaults, TermsForm,
 } from './offers/index.js';
 
+// Accounts: the page that every account can have, who checks what it buys, and everything that a new seller has on its VerusID. Each value with
+// a reader that says what is wrong, and a writer that refuses it.
+export {
+  ACCOUNT_PAGE_MAX_BYTES, AccountError, FOR_EVER, PAGE_LINK_WORDS, RULES_FILES, accountContent, accountPageNow, isProgramMissing, jobReceipt, keepsAccountSovguard, pageAsShown, readAccountContent, readAccountPage, readAccountSovguard, readEndpoints,
+  readJobReceipt, readRulesPointer, readSellerContent, sellerContent, writeAccountPage, writeAccountSovguard, writeEndpoints, writeRulesPointer,
+} from './account/index.js';
+export type { AccountPage, AccountSovguard, Endpoints, JobReceipt, JobReceiptRead, JsonRead, KeyWrong, ReceiptWitness, RulesPointer, SellerRead, SellerSays, SellerSetup, SellerStatus } from './account/index.js';
+
 // Packs: some of a sovagent's work at one price, and the two texts that its seller signs about one.
 export { buildPackOffer, buildPackUsed, packNameHash, packsProblem, readPackOffer, readPackUsed, readPacks } from './packs/index.js';
 export type { Pack, PackOfferFacts, PackPart, PacksRead, PackState, PackUsedFacts, PayRole } from './packs/index.js';

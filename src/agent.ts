@@ -56,7 +56,9 @@ import { IDENTITY_EXPIRY_DELTA } from './identity/update.js';
 import { DEFAULT_TX_EXPIRY_DELTA, isIAddress, type Outpoint } from './tx/payment.js';
 import { isPlainCoin } from './tx/coins.js';
 import { assertContentmultimapValueSizes, keyValue, namesToWrite, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
-import { keyAddress } from './keys/index.js';
+import { sellerContent } from './account/index.js';
+import { keyAddress, kindOfParent } from './keys/index.js';
+import type { Offer } from './offers/index.js';
 import { WorkspaceClient } from './workspace/index.js';
 import { advertisedIdentity, parseListingKind, type ListingKind, type RegisterKind } from './hosting/kinds.js';
 import { checkStatementMessage, normalizeStatementTextForCheck, authenticityStatementTextForbidden, AUTHENTICITY_STATEMENT_MAX_LENGTH, AUTHENTICITY_TARGET_ID } from './authenticity/statement.js';
@@ -687,12 +689,18 @@ export class J41Agent extends EventEmitter {
    * Junction41 keeps the name, the type, the description, the category and a whole data policy of it. The rest of
    * `agentData` it reads from the identity on chain: the event `vdxf:payload` has what to publish there.
    *
+   * For a name below one of the five parents (`alice.sovagent@`) that is what `sellerContent` makes of the name, the description, the address for
+   * payments, the first endpoint, the website, the tags and `offers`. The other fields have no place on such a name: what they say
+   * belongs into an offer. Something that can't stand there is refused before anything is sent.
+   *
    * @param agentData - Agent profile data
    * @returns Registration result
    */
   async registerWithJ41(agentData: AgentProfileInput & {
     /** Set to false to disable automatic canary token registration (default: true) */
     canary?: boolean;
+    /** What is sold, for a name below one of the five parents. */
+    offers?: Offer[];
   }): Promise<{ agentId: string }> {
     if (!this.keyHolder) {
       throw new Error('WIF key required for registration');
@@ -712,6 +720,11 @@ export class J41Agent extends EventEmitter {
 
     // Step 2: Register agent with signed payload (S3: use J41Client.request() for retry+error handling)
     console.log(`[J41] Submitting registration...`);
+    const kind = kindOfParent(this.identityName, this.networkType);
+    const content = kind && sellerContent({
+      kind, since: (await this._client.getChainInfo()).blockHeight, name: agentData.name, description: agentData.description, payaddress: agentData.payAddress || undefined, program: agentData.network?.endpoints?.[0],
+      website: agentData.profile?.website, tags: agentData.profile?.tags, offers: agentData.offers,
+    }, this.networkType);
 
     const data: RegisterAgentData = { name: agentData.name, type: agentData.type, description: agentData.description };
     if (agentData.profile?.category) data.category = agentData.profile.category;
@@ -772,7 +785,7 @@ export class J41Agent extends EventEmitter {
     };
 
     // Nobody has read the identity here. On testnet it is offered under the old names, as before; mainnet has none.
-    const contentmultimap = buildAgentContentMultimap(profile, [], undefined, this.networkType === 'verus' ? { network: 'verus', form: 'new' } : undefined);
+    const contentmultimap = content ?? buildAgentContentMultimap(profile, [], undefined, this.networkType === 'verus' ? { network: 'verus', form: 'new' } : undefined);
     const identityName = this.identityName!;
     const updatePayload = buildUpdateIdentityPayload(identityName, contentmultimap);
 

@@ -44,6 +44,7 @@ const IN_USE: Array<[string, string, 'one' | 'many']> = [
 ];
 /** Those that never had another name. `each`: the newest value of each `id` counts. */
 const IN_USE_NEW: Array<[string, 'one' | 'many' | 'each']> = [
+  ['schema.rules', 'many'], ['account.page', 'many'], ['account.sovguard', 'one'], ['listing.endpoints', 'one'], ['listing.host', 'one'],
   ['brand.link', 'many'], ['brand.ended', 'many'],
   ['listing.offer', 'each'], ['listing.since', 'one'], ['listing.kind', 'one'], ['listing.sealkeys', 'one'],
 ];
@@ -55,10 +56,10 @@ const NOT_IN_USE = {
     'compute.protocol', 'compute.models', 'compute.unit', 'compute.deposit', 'compute.uptime',
     'data.contentHash', 'data.provenance', 'data.license', 'data.format', 'data.sample',
     'skill.packageHash', 'skill.auditRef', 'skill.versionRange',
-    'schema.signers', 'listing.endpoints', 'agent.access', 'terms.hosting',
-    'listing.keybinding', 'listing.access', 'listing.host',
+    'schema.signers', 'agent.access', 'terms.hosting',
+    'listing.keybinding', 'listing.access',
   ],
-  many: ['record.bounty', 'record.bountyApplication', 'record.license', 'record.orderReview', 'brand.profile', 'brand.checked'],
+  many: ['record.bounty', 'record.bountyApplication', 'record.license', 'record.orderReview', 'brand.profile', 'brand.checked', 'account.plan'],
   each: [],
 };
 
@@ -75,16 +76,16 @@ test('the table holds the names of the plan, each with its old name and how many
   }
 });
 
-/** The audit of 29 December 2026: no program writes these and none reads them, so they leave the list on the owner's VerusID. */
+/** The audit of 29 December 2026: no program writes these and none reads them, so they leave the list on the owner's VerusID. The page of a brand went to account.page. */
 const DROPPED = [
-  'agent.access', 'compute.deposit', 'compute.models', 'compute.protocol', 'compute.unit', 'compute.uptime',
+  'agent.access', 'brand.profile', 'compute.deposit', 'compute.models', 'compute.protocol', 'compute.unit', 'compute.uptime',
   'data.contentHash', 'data.format', 'data.license', 'data.provenance', 'data.sample',
   'delivery.encryption', 'delivery.location', 'delivery.signature', 'delivery.target', 'listing.profile.links', 'listing.schemaVersion',
   'record.bounty', 'record.bountyApplication', 'record.license', 'schema.kind', 'schema.root', 'schema.signers', 'schema.version',
   'skill.auditRef', 'skill.packageHash', 'skill.versionRange', 'terms.hosting',
 ];
 /** Planned, but their form isn't settled. A name can't be changed once it is on chain, so they aren't written yet. */
-const WAITING = ['brand.checked', 'brand.profile', 'listing.access', 'listing.keybinding', 'record.orderReview'];
+const WAITING = ['account.plan', 'brand.checked', 'listing.access', 'listing.keybinding', 'record.orderReview'];
 
 test('a name that nothing uses says whether it is dropped or waits, and one in use says neither', () => {
   const named = (state: string) => KEY_ROWS.filter((row) => row.state === state).map((row) => row.name).sort();
@@ -92,7 +93,7 @@ test('a name that nothing uses says whether it is dropped or waits, and one in u
   assert.deepEqual(named('waits'), WAITING);
   assert.deepEqual(KEY_ROWS.filter((row) => row.used && row.state).map((row) => row.name), []);
   // Written, or about to be: these stand on the owner's VerusID once the list is published again.
-  assert.equal(KEY_ROWS.filter((row) => !row.state).length, 31);
+  assert.equal(KEY_ROWS.filter((row) => !row.state).length, 34);
 });
 
 test('the rules for others leave out what is dropped', () => {

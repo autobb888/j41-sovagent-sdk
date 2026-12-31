@@ -59,7 +59,7 @@ test('the value for the VerusID is written in one form and read back', () => {
   assert.equal(Buffer.from(writeListingHost(HOST), 'hex').toString(), `{"v":1,"host":"${HOST}"}`);
   assert.deepEqual(readListingHost(writeListingHost(HOST)), { ok: true, value: { v: 1, host: HOST }, unknown: [] });
   assert.throws(() => writeListingHost('bob@'), (e: GuestError) => e instanceof GuestError && e.code === 'GUEST_VALUE' && e.field === 'host');
-  assert.deepEqual(KEY_ROWS.filter((r) => r.name === 'listing.host').map((r) => [r.values, r.used]), [['one', false]]);
+  assert.deepEqual(KEY_ROWS.filter((r) => r.name === 'listing.host').map((r) => [r.values, r.used]), [['one', true]]);
 });
 
 test('the text that both sign, and the one of an owner who runs it from now on', () => {

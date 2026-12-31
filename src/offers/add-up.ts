@@ -27,6 +27,9 @@ function inOrder(values: readonly OfferValue[], needsBlock: boolean): Array<{ he
   return all.map(({ hex, height }) => ({ hex, height: isBare ? 1 : height ?? 0 })).filter((one) => one.height > 0).sort((a, b) => a.height - b.height);
 }
 
+/** The newest of the values of a key of which only the newest counts, as hex; undefined: none is in a block. For src/account/ as well. */
+export const newestOf = (values: readonly OfferValue[]): string | undefined => inOrder(values, false).pop()?.hex;
+
 /** The block in one value of `listing.since`, or null when it is no block number. */
 export function readSince(hex: unknown): number | null {
   const value = jsonIn(hex);
@@ -38,8 +41,8 @@ export function readSince(hex: unknown): number | null {
  * out. undefined: it was never written. null: the newest can't be read, and then no offer counts.
  */
 export function sinceNow(values: readonly OfferValue[]): number | null | undefined {
-  const newest = inOrder(values, false).pop();
-  return newest && readSince(newest.hex);
+  const newest = newestOf(values);
+  return newest === undefined ? undefined : readSince(newest);
 }
 
 /**

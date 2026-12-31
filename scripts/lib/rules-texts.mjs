@@ -549,8 +549,8 @@ export function jsonTextsOf(sdk, more, made) {
     },
     {
       id: 'record', state: 'used', signedBy: "Junction41's VerusID, as data", what: "Junction41 vouches for a hire that is over, with numbers and without words. The seller may put it on chain.", signed: 'SHA-256 of the bytes of the JSON.',
-      fields: { schemaVersion: '1', jobHash: 'The number of the hire.', 'buyerVerusId, sellerVerusId': 'i-addresses.', 'amount, currency': 'The price.', serviceId: 'The id of the listing, or null.', status: 'How it ended.', completedAt: 'When.' },
-      examples: [made.witness.record, { ...made.witness.record, amount: 0 }].map((r) => ({ ...text(r, more.canonicalize(r)), hash: more.jcsDatahash(r) })),
+      fields: { schemaVersion: '1, or 2 with offer and only with it.', jobHash: 'The number of the hire.', 'buyerVerusId, sellerVerusId': 'i-addresses.', 'amount, currency': 'The price.', serviceId: 'The id of the listing, or null.', status: 'completed', completedAt: 'When.', offer: "SHA-256 of what stood on the seller's VerusID for the listing, as the order names it. Only in version 2. A receipt of version 1 stays valid as it is." },
+      examples: [made.witness.record, { ...made.witness.record, amount: 0 }, { ...made.witness.record, schemaVersion: 2, offer: WHOLE }].map((r) => ({ ...text(r, more.canonicalize(r)), hash: more.jcsDatahash(r) })),
     },
   ];
 }

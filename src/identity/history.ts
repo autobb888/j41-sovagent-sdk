@@ -14,6 +14,9 @@
  *
  *   verus getidentityhistory "name@ || iid" (heightstart) (heightend) (txproofs) (txproofheight)
  *
+ * That holds for a value that was taken out of service as well (`vrsc::identity.multimapremove`): `getidentitycontent` leaves it out unless it
+ * is asked with `keepdeleted`, and a snapshot has it all the same. For a record it counts for nothing, or a seller could take a bad review out.
+ *
  * These helpers are the client-side half of that reconstruction. They are pure —
  * given snapshots, they walk them — so they are useful and testable regardless of
  * how the snapshots are obtained.

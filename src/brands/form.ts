@@ -1,7 +1,7 @@
 /**
  * What stands on a VerusID about brands. One owner with several accounts names one of them the main account and links the others to it.
  *
- *   brand.profile   in the main account: the page of the brand
+ *   brand.profile   the page of a brand as it was planned. No account ever had one: every account has `account.page` now (../account/)
  *   brand.link      in every other account: one main account and its signature over buildBrandLinkText. The text `null` ends it.
  *   brand.ended     in the main account: which links it has ended
  *   brand.checked   in the main account: what Junction41 looked at, and signed
@@ -12,7 +12,7 @@
  * This folder is the one source; the backend holds a byte-identical copy, made by scripts/export-brands.mjs, beside its copy of
  * src/offers/. So it imports only its own files and those, and uses nothing that only Node has.
  */
-import { HASH, HTTPS, I_ADDRESS, hexOf, jsonIn, listed, matching, may, need, once, ordered, shaped, text, unknownIn, when, whole, type Check } from '../offers/form.js';
+import { HASH, HTTPS, I_ADDRESS, listed, matching, may, need, once, readJson, shaped, text, when, whole, writeJson, type Check, type JsonRead } from '../offers/form.js';
 
 export type BrandNetwork = 'verustest' | 'verus';
 /** How a link was signed: signmessage by a program, or signdata over SHA-256 of the text, as a phone does it. */
@@ -27,6 +27,7 @@ export interface BrandLink {
   form: BrandLinkForm;
 }
 
+/** @deprecated No account has it. Every account has a page: AccountPage. */
 export interface BrandProfile {
   v: 1;
   name: string;
@@ -64,7 +65,7 @@ export interface BrandChecked {
   signature: string;
 }
 
-export type BrandValue<T> = { ok: true; value: T; unknown: string[] } | { ok: false; field: string };
+export type BrandValue<T> = JsonRead<T>;
 
 /** `field`: where it is, as in `links[1].url`; `form` when it isn't the JSON that a value has to be; `size` when it is too long. */
 export class BrandError extends Error {
@@ -74,7 +75,7 @@ export class BrandError extends Error {
   }
 }
 
-/** The whole page of a brand: an account that also sells writes its listings beside it. */
+/** @deprecated As BrandProfile. */
 export const BRAND_PROFILE_MAX_BYTES = 1500;
 /** Any other value: what one value on the chain holds. */
 export const BRAND_VALUE_MAX_BYTES = 5000;
@@ -141,23 +142,9 @@ const LINK = shaped({ v: VERSION, brand: need(ADDRESS), signature: need(text(1, 
 const ENDED = shaped({ v: VERSION, linksFrom: may(BLOCK), ended: may(listed(100, shaped({ member: need(ADDRESS), height: need(BLOCK) }))) });
 const CHECKED = shaped({ v: VERSION, by: need(ADDRESS), website: may(when(isSite)), height: need(BLOCK), until: need(BLOCK), signature: need(text(1, 4096)) });
 
-function read<T>(hex: unknown, check: Check, max = BRAND_VALUE_MAX_BYTES, more?: (value: any) => string | null): BrandValue<T> {
-  if (typeof hex === 'string' && hex.length / 2 > max) return { ok: false, field: 'size' };
-  const value = jsonIn(hex);
-  const wrong = value === undefined ? 'form' : check(value, '') ?? more?.(value);
-  return wrong ? { ok: false, field: wrong } : { ok: true, value: value as T, unknown: unknownIn(value, check) };
-}
-
-/** The value to write, as hex: known fields in their order, then the unknown ones as they came. Throws BrandError on what no reader would take. */
-function write<T>(value: T, check: Check, reads: (hex: string) => BrandValue<T>): string {
-  const plain = JSON.parse(JSON.stringify(value) ?? 'null'); // as it will be read: a field without a value is none
-  const wrong = check(plain, '');
-  if (wrong) throw new BrandError(wrong);
-  const hex = hexOf(new TextEncoder().encode(JSON.stringify(ordered(plain, check))));
-  const said = reads(hex);
-  if (!said.ok) throw new BrandError(said.field);
-  return hex;
-}
+const read = <T>(hex: unknown, check: Check, max = BRAND_VALUE_MAX_BYTES, more?: (value: any) => string | null): BrandValue<T> => readJson<T>(hex, check, max, more);
+/** The value to write, as hex. Throws BrandError on what no reader would take. */
+const write = <T>(value: T, check: Check, reads: (hex: string) => BrandValue<T>): string => writeJson(value, check, reads, (field) => new BrandError(field));
 
 const linkFits = (l: BrandLink): string | null => (blockOfSignature(l.signature, l.form) === null ? 'signature' : null);
 
@@ -171,7 +158,9 @@ export function readBrandLink(hex: unknown): BrandValue<BrandLink & { height: nu
 }
 export const writeBrandLink = (link: BrandLink): string => write(link, LINK, (hex) => read<BrandLink>(hex, LINK, undefined, linkFits));
 
+/** @deprecated readAccountPage */
 export const readBrandProfile = (hex: unknown): BrandValue<BrandProfile> => read(hex, PROFILE, BRAND_PROFILE_MAX_BYTES);
+/** @deprecated writeAccountPage */
 export const writeBrandProfile = (profile: BrandProfile): string => write(profile, PROFILE, readBrandProfile);
 
 /** One that says nothing isn't written: it would only cost room. */

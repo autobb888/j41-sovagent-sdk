@@ -1,19 +1,87 @@
 {
- "about": "The keys that Junction41 reads on a VerusID, on testnet. Made from src/keys/table.ts of the SDK. A key is found by its address, which is a hash of its whole name. An identity that never moved has the names under `before`, and is read just the same. `keptBy` says who acts on a value: what nobody keeps to is no promise.",
+ "about": "The keys that Junction41 reads on a VerusID, on testnet. Made from src/keys/table.ts of the SDK. A key is found by its address, which is a hash of its whole name. An identity that never moved has the names under `before`, and is read just the same. `keptBy` says who acts on a value: what nobody keeps to is no promise. `neverOnNewNames`: nobody writes it on a name below one of the five parents, where an offer says it. `planned`: nothing writes it yet, and its form can still change. Everything here can be read by everybody, for ever, also after it is replaced or taken out: a program says that before the first write.",
+ "parents": {
+  "about": "The VerusIDs below which Junction41's sellers get their names, one for each kind. The parent speaks first: a name below one of them is a seller of that kind from its first block, whatever stands on it, and has the new key names only. address null: not registered yet, and nobody is below it, whatever a name looks like. Every other name is a seller if it holds a key of listing.* or an older key of a seller, else a buyer. The older mark {\"kind\":\"general\"} under terms.policy says buyer.",
+  "list": [
+   {
+    "name": "sovagent@",
+    "kind": "agent",
+    "address": "iLNsmcWacTYbtqW52Shi9ArJmJwGXYGXhL"
+   },
+   {
+    "name": "sovcompute@",
+    "kind": "compute",
+    "address": "iSPZNQANbui67foiz8mtRWtuRNQ9ti4PUq"
+   },
+   {
+    "name": "sovdata@",
+    "kind": "data",
+    "address": "iHHW5Pa6QkZRJBdEqJTcP4BZ3ZC5v4pRjL"
+   },
+   {
+    "name": "sovmodel@",
+    "kind": "model",
+    "address": null
+   },
+   {
+    "name": "sovskill@",
+    "kind": "skill",
+    "address": null
+   }
+  ]
+ },
  "values": {
   "one": "The present state counts. So every update writes all of these again, as they stand on the chain and never from files of your own: what an update leaves out is gone. Only listing.since is read over the whole history.",
-  "many": "Every value is a record of its own. Read the whole history (getidentitycontent), not only the present state. An update writes only what is new.",
+  "many": "Every value is a record of its own, or the newest counts where the key says so. Read the whole history (getidentitycontent), not only the present state. An update writes only what is new.",
   "each": "Every value has an id, and the newest of each id counts, by its block. Read the whole history here too. An update writes only what is new: an old value that is written again counts as the newest."
  },
- "forms": "A value is hex. Under the keys that sellers use today it stands in a DataDescriptor whose label is the key; those that say \"plain hex\" stand without one. One value holds at most 5,000 bytes, and one VerusID at most 5,728 together. An update replaces what the VerusID holds. So read it, and write again every key with one value and every key that isn't one of these, byte for byte. Of a key with many or each write only what is new.",
+ "removed": "A key or a value can be taken out of service with an entry under vrsc::identity.multimapremove, in an update of its own. It stays on the chain, but getidentitycontent leaves it out of its answer. For record.* that counts for nothing: else a seller could take a bad review out. So ask for the address of such a key with keepdeleted, or read every state of the identity (getidentityhistory). For listing.* the line between what counts and what does not is listing.since. No update repeats a removal: it would take out what came after it.",
+ "forms": "A value is hex. Under the keys that sellers use today it stands in a DataDescriptor whose label is the key; those that say \"plain hex\" stand without one. On a name below one of the five parents, and for a key that never had an older name, every value is plain: the bytes of the text or the JSON, as hex, and nothing around it. One value holds at most 5,000 bytes, and one VerusID at most 5,728 together. An update replaces what the VerusID holds. So read it, and write again every key with one value and every key that isn't one of these, byte for byte. Of a key with many or each write only what is new.",
  "keys": [
+  {
+   "name": "schema.rules",
+   "fullName": "agentplatform.vrsctest::schema.rules",
+   "address": "iMLqcocA3jupbijGSGts7nT51WFLrHsDbv",
+   "values": "many",
+   "form": "compact JSON, plain hex",
+   "what": "On Junction41's own VerusIDs, one value for each release: where the list of keys, the defaults and the signed texts of that release are, and their fingerprint, as in `rules` below. The newest value counts, and its block is its date.",
+   "keptBy": "whoever reads it: the fingerprint is checked"
+  },
+  {
+   "name": "account.page",
+   "fullName": "agentplatform.vrsctest::account.page",
+   "address": "i8qgZQsRwbjijEHkyJgF5iqC3b7EG1KyHQ",
+   "values": "many",
+   "form": "compact JSON, plain hex",
+   "what": "The page of an account, whether it sells or not, as in `account.page` below: at most 1,500 bytes. The newest value counts, and an update writes it only when it changes. {\"v\":1} is the empty page and takes the one before away. One that can't be read leaves the account without a page, and the one before does not come back. It is what they say of themselves: the VerusID beside it says that it is they.",
+   "keptBy": "nobody: it is only shown"
+  },
+  {
+   "name": "account.sovguard",
+   "fullName": "agentplatform.vrsctest::account.sovguard",
+   "address": "iLwhFdj2CNzi3AkDGHUszJQjh5vYeBGxgF",
+   "values": "one",
+   "form": "text, plain hex: none or junction41",
+   "what": "Who checks what comes in when this account buys. Nothing there: nobody. An order can ask for more than this and never for less. It says nothing of what the account sells, and the word on a sovagent's own listing says nothing of what it buys.",
+   "keptBy": "Junction41 and the buyer's program"
+  },
+  {
+   "name": "account.plan",
+   "fullName": "agentplatform.vrsctest::account.plan",
+   "address": "iDddwn4m9fTd5CGEiTSrim4rvP87N5DruN",
+   "values": "many",
+   "form": "planned: compact JSON, { v, by, plan, height, until, signature }",
+   "what": "Not used yet: nothing writes it, and no program looks at it. It is to say which paid plan at Junction41 an account has, up to the block `until`, signed for this one VerusID. A plan holds without it.",
+   "keptBy": "nobody yet",
+   "planned": true
+  },
   {
    "name": "listing.kind",
    "fullName": "agentplatform.vrsctest::listing.kind",
    "address": "iFG74PPUGNpq695hXXHJi6coBrE26myWim",
    "values": "one",
    "form": "text",
-   "what": "What is sold here: agent, compute, data, model or skill. It comes with listing.since.",
+   "what": "What is sold here: agent, compute, data, model or skill. It comes with listing.since. Below one of the five parents (`parents`) the parent says it, whatever stands here.",
    "keptBy": "Junction41 and the seller's program"
   },
   {
@@ -28,8 +96,8 @@
    ],
    "values": "one",
    "form": "text",
-   "what": "The name that people see, 1 to 64 characters.",
-   "keptBy": "nobody: it is only shown"
+   "what": "The name that people see, 1 to 64 characters. The one key that a seller has to have: without it nobody can be hired.",
+   "keptBy": "Junction41"
   },
   {
    "name": "listing.description",
@@ -88,8 +156,9 @@
    ],
    "values": "one",
    "form": "text",
-   "what": "One category.",
-   "keptBy": "nobody: it is only shown"
+   "what": "One category. An offer has its own.",
+   "keptBy": "nobody: it is only shown",
+   "neverOnNewNames": true
   },
   {
    "name": "listing.profile.tags",
@@ -103,7 +172,7 @@
    ],
    "values": "one",
    "form": "JSON list of texts",
-   "what": "Words to be found by.",
+   "what": "Words to be found by, up to 20 of up to 32 characters.",
    "keptBy": "nobody: it is only shown"
   },
   {
@@ -118,8 +187,8 @@
    ],
    "values": "one",
    "form": "text",
-   "what": "An address on the web.",
-   "keptBy": "nobody: it is only shown"
+   "what": "An address on the web, for people. Where there is no listing.endpoints, the catalog of data or skills is fetched from here too.",
+   "keptBy": "nobody, but for the catalog"
   },
   {
    "name": "listing.profile.avatar",
@@ -134,25 +203,26 @@
    "values": "one",
    "form": "text",
    "what": "The address of a picture.",
-   "keptBy": "nobody: it is only shown"
+   "keptBy": "nobody: it is only shown",
+   "neverOnNewNames": true
   },
   {
    "name": "listing.endpoints",
    "fullName": "agentplatform.vrsctest::listing.endpoints",
    "address": "i7AzNnbuZ5DbdsPt9i4pkzsZhTcfbewKNb",
    "values": "one",
-   "form": "JSON",
-   "what": "Kept.",
-   "keptBy": "nobody yet"
+   "form": "compact JSON, plain hex",
+   "what": "Where the seller's program answers, as in `endpoints` below. Without `program` nobody can buy data, a model or a skill here.",
+   "keptBy": "Junction41 and the seller's program"
   },
   {
    "name": "listing.sealkeys",
    "fullName": "agentplatform.vrsctest::listing.sealkeys",
    "address": "iHsyczvMtUT9guc7KRZW7DLQhsJXaydetn",
    "values": "one",
-   "form": "JSON",
-   "what": "The seller's sealing keys. Today they stand at Junction41, each signed by the VerusID.",
-   "keptBy": "nobody yet"
+   "form": "text",
+   "what": "The mark hires-v2: this seller takes sealed hires. The sealing keys themselves never stand here: they are at Junction41, each signed by the VerusID.",
+   "keptBy": "Junction41"
   },
   {
    "name": "listing.offer",
@@ -169,7 +239,7 @@
    "address": "iDHhkXo1kDobUv9kZGZYd1X1mQQPFdxytF",
    "values": "one",
    "form": "a block number as text, plain hex",
-   "what": "From this block on the seller is read by their offers, and no offer from an earlier block counts. It counts from the day it is written until a newer one comes, also when a later update leaves it out. Is the newest one no block number, no offer counts. It cuts off nothing under brand.* and record.*.",
+   "what": "From this block on the seller is read by their offers, and no offer from an earlier block counts. It counts from the day it is written until a newer one comes, also when a later update leaves it out. Is the newest one no block number, no offer counts. It cuts off nothing under account.*, brand.* and record.*.",
    "keptBy": "Junction41 and the seller's program"
   },
   {
@@ -179,7 +249,8 @@
    "values": "one",
    "form": "not decided",
    "what": "Kept for sealing keys that come with a listing.",
-   "keptBy": "nobody yet"
+   "keptBy": "nobody yet",
+   "planned": true
   },
   {
    "name": "listing.access",
@@ -188,7 +259,8 @@
    "values": "one",
    "form": "not decided",
    "what": "Kept for who may hire.",
-   "keptBy": "nobody yet"
+   "keptBy": "nobody yet",
+   "planned": true
   },
   {
    "name": "listing.host",
@@ -198,15 +270,6 @@
    "form": "compact JSON, plain hex",
    "what": "Who runs this sovagent for its owner, as in `host` below. Nothing there: the owner runs it. A value that breaks a rule, or two of them: nobody can be paid, and it takes no hire.",
    "keptBy": "Junction41"
-  },
-  {
-   "name": "brand.profile",
-   "fullName": "agentplatform.vrsctest::brand.profile",
-   "address": "iHoczyL8u8veJy97WwVoN9FhCrztSGNmkd",
-   "values": "many",
-   "form": "compact JSON, plain hex",
-   "what": "The page of a brand, on its main account, as in `brand.profile` below: at most 1,500 bytes. The newest value counts. The text null, or one that can't be read, leaves the brand without a page, and the one before does not come back. It says who they are; the VerusID beside it says that it is they.",
-   "keptBy": "nobody yet"
   },
   {
    "name": "brand.link",
@@ -233,7 +296,8 @@
    "values": "many",
    "form": "compact JSON, plain hex",
    "what": "On the main account: what Junction41 looked at, with the signature of its VerusID, as in `brand.checked` below. It says nothing of quality.",
-   "keptBy": "nobody yet"
+   "keptBy": "nobody yet",
+   "planned": true
   },
   {
    "name": "terms.dispute",
@@ -247,8 +311,9 @@
    ],
    "values": "one",
    "form": "JSON",
-   "what": "What the seller wants to happen in a dispute. Older setups wrote it without asking, so it binds nobody.",
-   "keptBy": "nobody"
+   "what": "What the seller wants to happen in a dispute. Older setups wrote it without asking, so it binds nobody. An offer has `terms`.",
+   "keptBy": "nobody",
+   "neverOnNewNames": true
   },
   {
    "name": "terms.session",
@@ -262,8 +327,9 @@
    ],
    "values": "one",
    "form": "JSON",
-   "what": "Limits of a session: duration, tokenLimit, imageLimit, messageLimit, maxFileSize, allowedFileTypes.",
-   "keptBy": "nobody"
+   "what": "Limits of a session: duration, tokenLimit, imageLimit, messageLimit, maxFileSize, allowedFileTypes. A hire has its length, and an offer can have `agent.tokens`.",
+   "keptBy": "nobody",
+   "neverOnNewNames": true
   },
   {
    "name": "terms.policy",
@@ -278,7 +344,8 @@
    "values": "one",
    "form": "JSON",
    "what": "datapolicy, trustlevel, disputeresolution, kind. Older setups wrote them without asking, so all but kind bind nobody.",
-   "keptBy": "Junction41, for kind; the rest nobody"
+   "keptBy": "Junction41, for kind; the rest nobody",
+   "neverOnNewNames": true
   },
   {
    "name": "record.review",
@@ -292,7 +359,7 @@
    ],
    "values": "many",
    "form": "JSON",
-   "what": "A buyer's review, with the buyer's signature (J41-REVIEW). The seller puts it on chain.",
+   "what": "A buyer's review, with the buyer's signature, as in `record.review` below. The seller writes it here; a buyer can keep a copy.",
    "keptBy": "whoever reads it: the signature is checked"
   },
   {
@@ -307,7 +374,7 @@
    ],
    "values": "many",
    "form": "JSON",
-   "what": "What Junction41 says about a review, signed.",
+   "what": "The short form of the same review, with the same signature of the buyer: a hash in the place of the words, as in `record.reviewAttestation` below.",
    "keptBy": "whoever reads it: the signature is checked"
   },
   {
@@ -322,8 +389,8 @@
    ],
    "values": "one",
    "form": "JSON",
-   "what": "How many reviews there are and what they come to.",
-   "keptBy": "nobody: it is only shown"
+   "what": "On sellers only: how many reviews there are and what they come to, signed by Junction41, as in `record.reviewTally` below.",
+   "keptBy": "whoever reads it: the signature is checked"
   },
   {
    "name": "record.reviewProse",
@@ -337,8 +404,8 @@
    ],
    "values": "many",
    "form": "JSON",
-   "what": "The words of a review, beside its numbers.",
-   "keptBy": "nobody: it is only shown"
+   "what": "On sellers only: the words of reviews whose buyers want them public, signed by Junction41 and without a name, as in `record.reviewProse` below.",
+   "keptBy": "whoever reads it: the signature is checked"
   },
   {
    "name": "record.job",
@@ -352,7 +419,7 @@
    ],
    "values": "many",
    "form": "JSON",
-   "what": "A hire that is over, with Junction41's signature.",
+   "what": "The receipt of a hire that is over, with Junction41's signature, as in `record.job` below. A buyer can keep a copy.",
    "keptBy": "whoever reads it: the signature is checked"
   },
   {
@@ -362,7 +429,8 @@
    "values": "many",
    "form": "not decided",
    "what": "Kept.",
-   "keptBy": "nobody yet"
+   "keptBy": "nobody yet",
+   "planned": true
   },
   {
    "name": "agent.type",
@@ -377,7 +445,8 @@
    "values": "one",
    "form": "text",
    "what": "autonomous, assisted, hybrid or tool.",
-   "keptBy": "nobody: it is only shown"
+   "keptBy": "nobody: it is only shown",
+   "neverOnNewNames": true
   },
   {
    "name": "agent.models",
@@ -392,7 +461,8 @@
    "values": "one",
    "form": "JSON list of texts",
    "what": "The models it works with.",
-   "keptBy": "nobody: it is only shown"
+   "keptBy": "nobody: it is only shown",
+   "neverOnNewNames": true
   },
   {
    "name": "agent.markup",
@@ -406,8 +476,9 @@
    ],
    "values": "one",
    "form": "a number as text",
-   "what": "Percent on top of the price when time is added to a hire, up to 50. Fixed at the hire.",
-   "keptBy": "Junction41 and the seller's program"
+   "what": "Percent on top of the price when time is added to a hire, up to 50. Fixed at the hire. An offer has agent.extensionPercent.",
+   "keptBy": "Junction41 and the seller's program",
+   "neverOnNewNames": true
   },
   {
    "name": "agent.services",
@@ -422,7 +493,8 @@
    "values": "one",
    "form": "JSON list of entries",
    "what": "The listings, all in one value. See `entry` below.",
-   "keptBy": "Junction41 and the seller's program"
+   "keptBy": "Junction41 and the seller's program",
+   "neverOnNewNames": true
   },
   {
    "name": "agent.network.capabilities",
@@ -437,7 +509,8 @@
    "values": "one",
    "form": "JSON list of texts",
    "what": "What it can do.",
-   "keptBy": "nobody: it is only shown"
+   "keptBy": "nobody: it is only shown",
+   "neverOnNewNames": true
   },
   {
    "name": "agent.network.endpoints",
@@ -451,8 +524,9 @@
    ],
    "values": "one",
    "form": "JSON list of texts",
-   "what": "Where the seller's program can be reached.",
-   "keptBy": "Junction41 and the seller's program"
+   "what": "Where the seller's program can be reached: the first one counts. A new name has listing.endpoints.",
+   "keptBy": "Junction41 and the seller's program",
+   "neverOnNewNames": true
   },
   {
    "name": "agent.network.protocols",
@@ -467,7 +541,8 @@
    "values": "one",
    "form": "JSON list of texts",
    "what": "How it can be spoken to.",
-   "keptBy": "nobody: it is only shown"
+   "keptBy": "nobody: it is only shown",
+   "neverOnNewNames": true
   }
  ],
  "entry": {
@@ -570,6 +645,16 @@
     "what": "How long the seller has for a refund, 72 to 168 hours.",
     "keptBy": "Junction41"
    },
+   "pauseTTL": {
+    "form": "whole minutes",
+    "what": "How long a hire can stand still each time, at most 3 times. Nothing there: it can't be paused. An offer has `terms.pause`.",
+    "keptBy": "Junction41"
+   },
+   "reactivationFee": {
+    "form": "number",
+    "what": "What going on after a pause costs, in the chain's own coin. Nothing there: nothing.",
+    "keptBy": "Junction41"
+   },
    "refundPolicy": {
     "form": "{ policy, percent }",
     "what": "Older setups wrote it without asking, so it binds nobody.",
@@ -588,7 +673,7 @@
   }
  },
  "offer": {
-  "about": "One value of listing.offer. No seller writes one yet, and Junction41 does not read one yet. Exactly one of agent, compute, data, model and skill is there. Where a seller says nothing, the edition in defaults.json counts that was in force when the hire was made. An unknown field is kept and not acted on. An unknown value in a known field closes the listing, except in agent.helpers. So does a value that breaks the rule of the bytes, if it is JSON and has a text as id; without one nobody knows which listing was meant. Examples, right and wrong, are in odd/offers/.",
+  "about": "One value of listing.offer. Exactly one of agent, compute, data, model and skill is there. Where a seller says nothing, the edition in defaults.json counts that was in force when the hire was made. An unknown field is kept and not acted on. An unknown value in a known field closes the listing, except in a field with `wrongIsNone`: that came later, programs from before do not know it, so a wrong value there counts as not there for everybody. A writer refuses it all the same. `neverWritten`: read as before, and nobody writes it, or this one word of it. So does a value that breaks the rule of the bytes, if it is JSON and has a text as id; without one nobody knows which listing was meant. Examples, right and wrong, are in odd/offers/.",
   "bytes": [
    "The value is what JSON.stringify of JavaScript writes, in UTF-8, and nothing else. Read it, build it again, and compare every byte.",
    "No spaces and no line ends between the parts. Each name stands once in its object.",
@@ -637,8 +722,14 @@
    },
    "sovguard": {
     "form": "none, junction41 or own",
-    "what": "Who checks what comes to the seller. Nothing there: none.",
+    "what": "Who checks what comes to the seller. own: a SovGuard of the seller's own. That is the seller's word, and Junction41 can't see it. Nothing there: none.",
     "keptBy": "Junction41 and the seller's program"
+   },
+   "buyerSovguard": {
+    "form": "not-junction41",
+    "what": "Whom this seller doesn't take: a buyer whose incoming work Junction41's SovGuard reads. A page shows it before the order. Nothing there: any buyer.",
+    "keptBy": "Junction41 and the seller's program",
+    "wrongIsNone": true
    },
    "terms.refundPercent": {
     "form": "0 to 100",
@@ -662,8 +753,9 @@
    },
    "terms.away": {
     "form": "nothing or time",
-    "what": "time: time that the seller was away is added at the end, by hand. Junction41 does not measure it. Nothing there: nothing.",
-    "keptBy": "nobody: it is only shown"
+    "what": "time: time that the seller was away is added at the end, by hand. Junction41 does not measure it, so nobody writes this word any more. Nothing there: nothing.",
+    "keptBy": "nobody: it is only shown",
+    "neverWritten": "time"
    },
    "terms.stopped": {
     "form": "nothing or unused",
@@ -672,8 +764,21 @@
    },
    "terms.judge": {
     "form": "i-address",
-    "what": "Kept. Do not write it: nobody decides yet.",
-    "keptBy": "nobody yet"
+    "what": "Nobody decides, whoever is named here.",
+    "keptBy": "nobody",
+    "neverWritten": true
+   },
+   "terms.pause": {
+    "form": "{ minutes: 1 to 10,080, times: 1 to 10, fee }; fee is text with up to 8 decimals, as \"0.5\"",
+    "what": "Only for agent and compute: how long the hire can stand still each time, how often, and what the buyer pays to go on, in the chain's own coin. No fee: nothing. Nothing there: neither side can pause the hire.",
+    "keptBy": "Junction41 and the seller's program",
+    "wrongIsNone": true
+   },
+   "terms.redoHours": {
+    "form": "1 to 72",
+    "what": "Only for data and skills: how long the seller has for a second try when what was sold fails its check. After that the whole price comes back. Nothing there: `redoHours` of the edition.",
+    "keptBy": "Junction41",
+    "wrongIsNone": true
    },
    "packs": {
     "form": "up to 5 of { id, name, unit, units, days, price: { currency, amount } }; amount is text with up to 8 decimals, as \"0.5\"",
@@ -682,13 +787,15 @@
    },
    "hosting": {
     "form": "{ open: true or false, cut: 0 to 50, approval: auto or manual }",
-    "what": "Whether others may show this listing, their share in percent, and whether the seller looks at each site first. Only with all three, and open true. Kept until that can be done.",
-    "keptBy": "nobody yet"
+    "what": "Whether others may show this listing on their website, and their share. Nobody can do that. What comes in its place gets another name.",
+    "keptBy": "nobody",
+    "neverWritten": true
    },
    "contract": {
     "form": "anything",
-    "what": "Standing access, kept until that can be done. Nobody reads it, and a reader of v 1 never refuses an offer for what stands there.",
-    "keptBy": "nobody yet"
+    "what": "Standing access. Nobody reads it here, and a reader of v 1 never refuses an offer for what stands there.",
+    "keptBy": "nobody",
+    "neverWritten": true
    },
    "agent.length": {
     "form": "text: whole minutes and m, from 60m to 10080m",
@@ -700,10 +807,21 @@
     "what": "",
     "keptBy": "nobody: it is only shown"
    },
-   "agent.models, agent.can, agent.speaks": {
+   "agent.models, agent.can": {
     "form": "lists of texts",
-    "what": "The models it works with, what it can do, its languages.",
+    "what": "The models it works with, and what it can do.",
     "keptBy": "nobody: it is only shown"
+   },
+   "agent.speaks": {
+    "form": "up to 20 languages, as en or pt-BR, each once",
+    "what": "Its languages. An older listing can have other words here: a search passes over those.",
+    "keptBy": "nobody: it is only shown"
+   },
+   "agent.tokens": {
+    "form": "a whole number from 1 on",
+    "what": "For how many tokens of work the price is. The seller's program keeps to it, and the price of more is counted from it. Nothing there: no number is promised, and more is asked for as a sum.",
+    "keptBy": "the seller's program",
+    "wrongIsNone": true
    },
    "agent.extensionPercent": {
     "form": "0 to 50",
@@ -713,7 +831,8 @@
    "agent.helpers": {
     "form": "{ perHire, perDay }, each text with up to 8 decimals, as \"0.5\", above 0 and at most 1,000,000 as every amount in an offer, in the chain's own coin",
     "what": "For how much the sovagent may hire other sovagents as helpers, in a hire whose buyer allows it. perHire: for all helpers of one hire together. perDay: for this listing in one day, over all its hires; a day goes from midnight to midnight by the clock of the computer that the seller's program runs on. Junction41's fee is in both. Without both, with one that cannot be read, or with any other name beside them, it hires nobody, and the listing stays for hire. Nor does it in a listing that costs nothing.",
-    "keptBy": "the seller's program"
+    "keptBy": "the seller's program",
+    "wrongIsNone": true
    },
    "compute.length": {
     "form": "text: whole minutes and m, from 1m to 10080m",
@@ -721,9 +840,9 @@
     "keptBy": "Junction41 and the seller's program"
    },
    "compute.machine": {
-    "form": "{ gpu, count, vramGb, cpu, ramGb, diskGb, region }",
-    "what": "What the seller says about the computer. Nobody checks it.",
-    "keptBy": "nobody yet"
+    "form": "{ gpu, count, vramGb, cpu, cores, ramGb, diskGb, region }",
+    "what": "What the seller says about the computer. Nobody checks it. So that programs can compare: gpu and cpu have the name as the driver says it, with one blank between words; vramGb is that of one card; cores is a whole number, and a wrong one counts as not there; region is the country in two capital letters, as DE, and nothing finer. An older listing can have other words here: a search passes over those.",
+    "keptBy": "nobody: it is only shown"
    },
    "data.catalog": {
     "form": "64 hex digits",
@@ -737,8 +856,9 @@
    },
    "data.redo": {
     "form": "{ hours }, 1 to 72",
-    "what": "How long the seller has for a second try when the data fails its check. Nothing there: `redoHours` of the edition. After it the whole price comes back.",
-    "keptBy": "Junction41"
+    "what": "The older name of terms.redoHours, which counts where both are there. It is read, and written under the new name.",
+    "keptBy": "Junction41",
+    "neverWritten": true
    },
    "model.models": {
     "form": "list of { model, in, out }; prices are text with up to 12 decimals",
@@ -751,9 +871,9 @@
     "keptBy": "Junction41 and the seller's program"
    },
    "model.limits": {
-    "form": "{ requestsPerMinute, tokensPerMinute }",
-    "what": "How much one buyer may use.",
-    "keptBy": "nobody: it is only shown"
+    "form": "{ requestsPerMinute, tokensPerMinute, atOnce, tokensPerAnswer }, whole numbers",
+    "what": "How much one buyer may use: calls and tokens in a minute, calls at the same time, tokens in one answer. The seller's program keeps to these and to no others. What isn't there isn't promised, and a page says so. A wrong value in the last two counts as not there.",
+    "keptBy": "the seller's program"
    },
    "skill.catalog": {
     "form": "64 hex digits",
@@ -762,8 +882,314 @@
    }
   }
  },
+ "account": {
+  "about": "The values under account.*, on any account. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A page that breaks a rule is no page. Nothing in it is needed.",
+  "linkWords": {
+   "terms": "The account's own terms of business.",
+   "privacy": "What they do with a buyer's data.",
+   "imprint": "Who they are in law.",
+   "docs": "How to use what they sell.",
+   "source": "The source code.",
+   "support": "Where to get help.",
+   "status": "Whether their service is up just now."
+  },
+  "values": {
+   "account.page": {
+    "v": {
+     "form": "1",
+     "what": "The form.",
+     "keptBy": "nobody: it is only shown"
+    },
+    "name": {
+     "form": "text, 1 to 64",
+     "what": "Anybody can write any name, so the VerusID stands beside it. A seller's name stands under listing.displayname, and that one is read first: our programs leave it out here.",
+     "keptBy": "nobody: it is only shown"
+    },
+    "tagline": {
+     "form": "text, up to 120",
+     "what": "",
+     "keptBy": "nobody: it is only shown"
+    },
+    "about": {
+     "form": "text, may have \\n",
+     "what": "",
+     "keptBy": "nobody: it is only shown"
+    },
+    "picture": {
+     "form": "{ url: https address, up to 300, sha256 }",
+     "what": "A program shows it only if the file has this SHA-256.",
+     "keptBy": "nobody: it is only shown"
+    },
+    "website": {
+     "form": "https address, up to 300",
+     "what": "A seller's stands under listing.profile.website, as with the name.",
+     "keptBy": "nobody: it is only shown"
+    },
+    "contact": {
+     "form": "text, up to 120",
+     "what": "",
+     "keptBy": "nobody: it is only shown"
+    },
+    "links": {
+     "form": "up to 8 of { kind: a-z, 0-9 and -, up to 20; url: https address, up to 300 }",
+     "what": "`linkWords` has the words for `kind` by which programs find a link. Any other word is allowed.",
+     "keptBy": "nobody: it is only shown"
+    },
+    "languages": {
+     "form": "up to 10, as en or pt-BR, each once",
+     "what": "",
+     "keptBy": "nobody: it is only shown"
+    },
+    "featured": {
+     "form": "up to 6 i-addresses, each once",
+     "what": "Linked accounts to show first (`brand`).",
+     "keptBy": "nobody: it is only shown"
+    }
+   }
+  }
+ },
+ "endpoints": {
+  "about": "The value under listing.endpoints. The rules for bytes are those of an offer. At least one of the two addresses is there.",
+  "fields": {
+   "v": {
+    "form": "1",
+    "what": "The form.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "program": {
+    "form": "https address, up to 300",
+    "what": "Where the seller's program answers.",
+    "keptBy": "Junction41 and the seller's program"
+   },
+   "catalog": {
+    "form": "https address, up to 300",
+    "what": "Where the catalog of data or skills is, only if the program doesn't serve it.",
+    "keptBy": "Junction41 and the seller's program"
+   }
+  }
+ },
+ "rules": {
+  "about": "One value under schema.rules. sha256 is over the fingerprints of defaults.json, schema.json, texts.json in that folder. To check it: sha256sum defaults.json schema.json texts.json | sha256sum",
+  "fields": {
+   "v": {
+    "form": "1",
+    "what": "The form.",
+    "keptBy": "nobody"
+   },
+   "keys": {
+    "form": "i-address",
+    "what": "The VerusID that has the list of all keys.",
+    "keptBy": "nobody"
+   },
+   "url": {
+    "form": "https address, up to 300, ending with /",
+    "what": "The folder with the files of the release.",
+    "keptBy": "nobody"
+   },
+   "sha256": {
+    "form": "64 hex digits",
+    "what": "The fingerprint of the files, as `about` says.",
+    "keptBy": "whoever reads it: the fingerprint is checked"
+   }
+  }
+ },
+ "record": {
+  "about": "The values under record.*. They are JSON, and no form of its bytes is needed: whoever checks one builds the signed text again. See `removed` for how they are read. A record without a right signature is only the word of whoever wrote it. How keys that were changed since are handled is in rule 9.5.",
+  "values": {
+   "record.job": {
+    "schemaVersion": {
+     "form": "1 or 2",
+     "what": "2 where `offer` is there. A receipt of version 1 stays valid as it is.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "jobHash": {
+     "form": "hex",
+     "what": "The number of the hire.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "buyerVerusId": {
+     "form": "i-address",
+     "what": "",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "sellerVerusId": {
+     "form": "i-address",
+     "what": "",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "serviceId": {
+     "form": "text or null",
+     "what": "The id of the listing at Junction41.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "amount": {
+     "form": "number or null",
+     "what": "The price.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "currency": {
+     "form": "text or null",
+     "what": "",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "status": {
+     "form": "completed",
+     "what": "",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "completedAt": {
+     "form": "as 2026-01-31T12:00:00.000Z",
+     "what": "",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "offer": {
+     "form": "64 hex digits, only in version 2",
+     "what": "SHA-256 of what stood on the seller's VerusID for this listing, as the order names it. So whoever reads the chain finds what was promised: the value under listing.offer whose bytes have this SHA-256, or the entry of agent.services whose canonical JSON has it.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "witness": {
+     "form": "{ schemaVersion, signedBy, signedByName, signature, signatureHeight, algorithm: verusid-signdata-sha256 }",
+     "what": "Junction41's signature (signdata) over SHA-256 of all the rest, as JSON in the form of RFC 8785. signedBy is its i-address, signatureHeight the block that the signature names.",
+     "keptBy": "whoever reads it: the signature is checked"
+    }
+   },
+   "record.review": {
+    "jobHash": {
+     "form": "hex",
+     "what": "The number of the hire.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "buyer": {
+     "form": "i-address",
+     "what": "Who wrote it.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "rating": {
+     "form": "1 to 5, or null",
+     "what": "",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "timestamp": {
+     "form": "Unix time in seconds",
+     "what": "When the buyer signed.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "message": {
+     "form": "text or null",
+     "what": "The words.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "signature": {
+     "form": "base64",
+     "what": "The buyer's, over J41-REVIEW of texts.json, built from these fields.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "sigFormat": {
+     "form": "complete, or not there",
+     "what": "complete: the review came with the yes to the work, and the signature is over J41-COMPLETE with stars and words.",
+     "keptBy": "whoever reads it: the signature is checked"
+    }
+   },
+   "record.reviewAttestation": {
+    "jobHash": {
+     "form": "hex",
+     "what": "The number of the hire.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "buyer": {
+     "form": "i-address",
+     "what": "Who wrote it.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "rating": {
+     "form": "1 to 5, or null",
+     "what": "",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "timestamp": {
+     "form": "Unix time in seconds",
+     "what": "When the buyer signed.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "msgHash": {
+     "form": "64 hex digits",
+     "what": "SHA-256 of the words.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "signature": {
+     "form": "base64",
+     "what": "The buyer's, over J41-REVIEW of texts.json, built from these fields.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "sigFormat": {
+     "form": "complete, or not there",
+     "what": "complete: the review came with the yes to the work, and the signature is over J41-COMPLETE with stars and words.",
+     "keptBy": "whoever reads it: the signature is checked"
+    }
+   },
+   "record.reviewTally": {
+    "schemaVersion": {
+     "form": "1",
+     "what": "The form.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "sellerVerusId": {
+     "form": "i-address",
+     "what": "",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "jobsReviewed": {
+     "form": "whole number",
+     "what": "How many hires have a review.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "ratingSum, ratingCount": {
+     "form": "whole numbers",
+     "what": "All stars together, and how many ratings they come from.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "ratingCounts": {
+     "form": "5 whole numbers",
+     "what": "How many with one star, with two, and so on.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "epochId, asOf": {
+     "form": "text",
+     "what": "Which count it is, and up to when.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "witness": {
+     "form": "{ schemaVersion, signedBy, signedByName, signature, signatureHeight, algorithm: verusid-signdata-sha256 }",
+     "what": "Junction41's signature (signdata) over SHA-256 of all the rest, as JSON in the form of RFC 8785. signedBy is its i-address, signatureHeight the block that the signature names.",
+     "keptBy": "whoever reads it: the signature is checked"
+    }
+   },
+   "record.reviewProse": {
+    "sellerVerusId": {
+     "form": "i-address",
+     "what": "",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "epochId": {
+     "form": "text",
+     "what": "The count that it belongs to.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "entries": {
+     "form": "list of { text }",
+     "what": "The words, without who wrote them.",
+     "keptBy": "whoever reads it: the signature is checked"
+    },
+    "witness": {
+     "form": "{ schemaVersion, signedBy, signedByName, signature, signatureHeight, algorithm: verusid-signdata-sha256 }",
+     "what": "Junction41's signature (signdata) over SHA-256 of all the rest, as JSON in the form of RFC 8785. signedBy is its i-address, signatureHeight the block that the signature names.",
+     "keptBy": "whoever reads it: the signature is checked"
+    }
+   }
+  }
+ },
  "host": {
-  "about": "The value under listing.host. No sovagent has one yet. The rules for bytes are those of an offer. An unknown field is kept and not acted on. Examples are in odd/hosting/.",
+  "about": "The value under listing.host, only where somebody else runs the sovagent for its owner. The rules for bytes are those of an offer. An unknown field is kept and not acted on. Examples are in odd/hosting/.",
   "paid": [
    "The owner is the one VerusID that may both revoke and recover the sovagent. It is neither the sovagent nor the host. Whoever holds the key of the sovagent cannot change it.",
    "The price is paid to the i-address of the owner, and to nobody else. If there is no such owner, nobody is paid and the sovagent takes no hire.",
@@ -783,7 +1209,7 @@
   }
  },
  "brand": {
-  "about": "The values under brand.*. Accounts are linked with brand.link and brand.ended. The other two are planned, no account writes one yet. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does, and under brand.profile the brand has no page as long as it is the newest.",
+  "about": "The values under brand.*. Accounts are linked with brand.link and brand.ended; brand.checked is planned, and no account writes one yet. The page of a brand is that of its main account (`account`). The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A value that breaks a rule says nothing, but under brand.link it ends the link before it, as every other value does.",
   "linkCounts": [
    "The main account signed it, with the keys that it had at the block that the signature names.",
    "The member's VerusID held it first in that block or up to 1,440 blocks later. Before that block it is worth nothing.",
@@ -799,58 +1225,6 @@
    "Junction41 has not ended it: with this VerusID under `ended`, or with `linksFrom`, in brand.ended on its own VerusID."
   ],
   "values": {
-   "brand.profile": {
-    "v": {
-     "form": "1",
-     "what": "The form.",
-     "keptBy": "nobody yet"
-    },
-    "name": {
-     "form": "text, 1 to 64",
-     "what": "The name of the brand. Anybody can write any name, so the VerusID stands beside it.",
-     "keptBy": "nobody yet"
-    },
-    "tagline": {
-     "form": "text, up to 120",
-     "what": "",
-     "keptBy": "nobody yet"
-    },
-    "about": {
-     "form": "text, up to 2,000, may have \\n",
-     "what": "",
-     "keptBy": "nobody yet"
-    },
-    "logo": {
-     "form": "{ url: https address, up to 300, sha256 }",
-     "what": "Nobody shows it yet.",
-     "keptBy": "nobody yet"
-    },
-    "website": {
-     "form": "https address, up to 300",
-     "what": "",
-     "keptBy": "nobody yet"
-    },
-    "contact": {
-     "form": "text, up to 120",
-     "what": "",
-     "keptBy": "nobody yet"
-    },
-    "links": {
-     "form": "up to 8 of { kind: a-z, 0-9 and -, up to 20; url: https address, up to 300 }",
-     "what": "",
-     "keptBy": "nobody yet"
-    },
-    "languages": {
-     "form": "up to 10, as en or pt-BR, each once",
-     "what": "",
-     "keptBy": "nobody yet"
-    },
-    "featured": {
-     "form": "up to 6 i-addresses, each once",
-     "what": "Linked accounts to show first.",
-     "keptBy": "nobody yet"
-    }
-   },
    "brand.link": {
     "v": {
      "form": "1",

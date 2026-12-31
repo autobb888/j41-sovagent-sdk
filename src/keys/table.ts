@@ -27,6 +27,9 @@ export interface KeyRow {
    * write until a newer one, also where a later update left it out. `many`: every value is a record of its own. `each`: every value
    * has an `id`, and the newest of each `id` counts. So `many`, `each` and `listing.since` are read over the whole history
    * (`getidentitycontent`), and an update writes only what is new there: a value written again counts as new.
+   *
+   * A key can be taken out of service (`vrsc::identity.multimapremove`): then that answer leaves it out, though it stays on the chain. For
+   * `record.*` this counts for nothing, so whoever reads those asks with `keepdeleted`, or reads every state of the identity (extractVdxfHistory).
    */
   values: 'one' | 'many' | 'each';
   /** False: the name is settled, and nothing writes it yet. */
@@ -53,6 +56,12 @@ export const KEY_ROWS: readonly KeyRow[] = [
   { name: 'schema.version', values: 'one', used: false, state: 'dropped', verustest: 'iQNpamXm3xuE4oE1LetLBQnrNBigA1RMN5', verus: 'iJyoLGPZQPqpD4aGZDwuqcox4snjRrXe9v' },
   { name: 'schema.kind', values: 'one', used: false, state: 'dropped', verustest: 'iHfvD6nb8ihHR5XVpNsMGdo5b4QByWcbtY', verus: 'i4AfXH8if3QRk26AqE2Z6ZpgrrrdTk51Ue' },
   { name: 'schema.signers', values: 'one', used: false, state: 'dropped', verustest: 'i6jVbjkMowtbZjoXN5Fo4YuJzxH2RYCCKG', verus: 'iEJCV1Yc3QC1CYkFqe11gHTaSEer5Yb6hU' },
+  { name: 'schema.rules', values: 'many', used: true, verustest: 'iMLqcocA3jupbijGSGts7nT51WFLrHsDbv', verus: 'iDg2JSJY7jNPXwAynCaT8UWzU24mhTZ1WA' },
+
+  // account: what every account can have, whether it sells or not
+  { name: 'account.page', values: 'many', used: true, verustest: 'i8qgZQsRwbjijEHkyJgF5iqC3b7EG1KyHQ', verus: 'iGFaAthePXXg8Q5exC7mmLX6dZmeXMKimd' },
+  { name: 'account.sovguard', values: 'one', used: true, verustest: 'iLwhFdj2CNzi3AkDGHUszJQjh5vYeBGxgF', verus: 'iPoQX3WKZNLHTW183jy9EVN8Qx8p8fdF3p' },
+  { name: 'account.plan', values: 'many', used: false, state: 'waits', verustest: 'iDddwn4m9fTd5CGEiTSrim4rvP87N5DruN', verus: 'iHb785hkmqBx1tzRBP2HCTahmpnQKQDfrr' },
 
   // listing: what every seller has, whatever they sell
   { name: 'listing.kind', values: 'one', used: true, verustest: 'iFG74PPUGNpq695hXXHJi6coBrE26myWim', verus: 'iJgp3FnNhazQnUUAHP4MxFY4c8nQLwjo6i' },
@@ -66,16 +75,16 @@ export const KEY_ROWS: readonly KeyRow[] = [
   { name: 'listing.profile.website', values: 'one', used: true, before: [{ name: 'agentplatform::agent.profile.website', address: 'i7HY93tqfqCkpyKYiNtcDbioAgF8gRL9TQ' }], verustest: 'iRLPUJkuYxbzYtzBc6zEn2HgYCL179HWRB', verus: 'iD3h4tGdsBcVJL1PEXFxSRksRo93Hjn3am' },
   { name: 'listing.profile.avatar', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::agent.profile.avatar', address: 'iALo91Z75iXZxMvymvQMRwo7GAeHv5veKc' }], verustest: 'i3nETJkx4v7e756X5JfpTo1kbrqXqLKZ5r', verus: 'iR4ffTVU3yYBcCW6ME7CzEAxHnSjTTS157' },
   { name: 'listing.profile.links', values: 'one', used: false, state: 'dropped', verustest: 'iFb45fxZM9h8xNQBV1RJ1MLMpqoxMGvj1b', verus: 'iPAdF96SBEtXEhrvgkJGyACrkDJvU1xYi6' },
-  { name: 'listing.endpoints', values: 'one', used: false, verustest: 'i7AzNnbuZ5DbdsPt9i4pkzsZhTcfbewKNb', verus: 'i9SYqgNtagwqAEnp1H9he3dcPoE1qNd69n' },
+  { name: 'listing.endpoints', values: 'one', used: true, verustest: 'i7AzNnbuZ5DbdsPt9i4pkzsZhTcfbewKNb', verus: 'i9SYqgNtagwqAEnp1H9he3dcPoE1qNd69n' },
   { name: 'listing.sealkeys', values: 'one', used: true, verustest: 'iHsyczvMtUT9guc7KRZW7DLQhsJXaydetn', verus: 'iRHCbqzhBUK1S4iPNVz8Ng2cqAoDaTStjW' },
   { name: 'listing.offer', values: 'each', used: true, verustest: 'i8PCCGRje18TfpvZ5Fa6AKtdRq61daq9Zu', verus: 'iAsxC3wCVH5rGS9QL77Tg3vU5WGZurKJ17' },
   { name: 'listing.since', values: 'one', used: true, verustest: 'iDHhkXo1kDobUv9kZGZYd1X1mQQPFdxytF', verus: 'iDFYQ1UgfdMnUa2aieCnWyP4QCG1tUjB19' },
   { name: 'listing.keybinding', values: 'one', used: false, state: 'waits', verustest: 'iFkK1UCcRwYdGRig8hBgjhtMXLZyhG1BSx', verus: 'iQytyZGXXbJuByuBk4ukQk69TFivPiVbPo' },
   { name: 'listing.access', values: 'one', used: false, state: 'waits', verustest: 'iA8GajyKwMc5FWnkEK8eWntJzTFMdPePCF', verus: 'i6c7aP9EocwP7s8M8URvMddEr45AE3KRPJ' },
-  { name: 'listing.host', values: 'one', used: false, verustest: 'iAPYrqnEYExHb61vq1ChXeSydTnTd5DgDz', verus: 'iKYk3HVKTbdUGq5A5HG4vWRXN8Vh7qP4Qu' },
+  { name: 'listing.host', values: 'one', used: true, verustest: 'iAPYrqnEYExHb61vq1ChXeSydTnTd5DgDz', verus: 'iKYk3HVKTbdUGq5A5HG4vWRXN8Vh7qP4Qu' },
 
-  // brand: what stands on the VerusID of a brand, which sells nothing itself
-  { name: 'brand.profile', values: 'many', used: false, state: 'waits', verustest: 'iHoczyL8u8veJy97WwVoN9FhCrztSGNmkd', verus: 'iGwZvSrAySWJpbBh3n5E7a966u51mKvuA6' },
+  // brand: which accounts belong to one owner. The page of a brand is that of its main account: account.page
+  { name: 'brand.profile', values: 'many', used: false, state: 'dropped', verustest: 'iHoczyL8u8veJy97WwVoN9FhCrztSGNmkd', verus: 'iGwZvSrAySWJpbBh3n5E7a966u51mKvuA6' },
   { name: 'brand.link', values: 'many', used: true, verustest: 'iDy1RWdge5WFaqnRKMs9E8Gq1LyFYF7ee9', verus: 'iC7bQswALfHFXQXM1RgydLjpVfbz9DZAWi' },
   { name: 'brand.ended', values: 'many', used: true, verustest: 'iSMXwiqb9YpC6xkizjCQRJtbbfVUCgumcq', verus: 'iRrg9sehK7rViwhMcpjtfAUkWgShFJCDJy' },
   { name: 'brand.checked', values: 'many', used: false, state: 'waits', verustest: 'i6LHjAtorUKLGKdFpy3mzqoUWbkSQi1oSx', verus: 'iSDhRfnMAGBei5e2ixa471qAU4JXi5Qo6L' },

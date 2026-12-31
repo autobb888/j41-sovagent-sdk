@@ -5,7 +5,8 @@ import { J41Agent } from '../src/agent.js';
 import { loginWithConsent } from '../src/auth/login-consent.js';
 import { PLATFORM_KEYS, signedLogin } from './helpers/signed-login.js';
 import { generateKeypair } from '../src/identity/keypair.js';
-import { verifyPublishedIdentity, buildUpdateIdentityPayload } from '../src/onboarding/vdxf.js';
+import { sellerContent } from '../src/account/index.js';
+import { VDXF_KEYS, verifyPublishedIdentity, buildUpdateIdentityPayload } from '../src/onboarding/vdxf.js';
 const require = createRequire(import.meta.url);
 
 const { wif } = generateKeypair('verustest');
@@ -37,6 +38,44 @@ describe('registerWithJ41 sends what Junction41 keeps, under the names that it r
       const { [missing as keyof typeof whole]: _left, ...rest } = whole;
       assert.deepStrictEqual((await send({ platformConfig: { datapolicy: rest } })).data, base, `without ${missing}`);
     }
+  });
+});
+
+describe('a name below one of the five parents', () => {
+  const send = async (data: Record<string, unknown>, identityName = 'alice.sovdata@') => {
+    const agent = new J41Agent({ apiUrl: 'https://api.example.com', wif, identityName }) as any;
+    const asked: string[] = [];
+    agent.login = async () => {};
+    agent._client.getChainInfo = async () => { asked.push('height'); return { blockHeight: 1200 }; };
+    agent._client.registerAgent = async () => { asked.push('register'); return { agentId: 'a1' }; };
+    let payload: any;
+    agent.on('vdxf:payload', (p: any) => { payload = p; });
+    const done = agent.registerWithJ41({ name: 'Weather', type: 'tool', description: 'Weather of every day', canary: false, ...data });
+    return done.then(() => ({ payload, asked }), (error: unknown) => ({ payload, asked, error }));
+  };
+  const offer = { v: 1, id: 'weather', name: 'Weather', status: 'active', data: { catalog: 'ab'.repeat(32) } } as const;
+
+  it('gets what such a seller writes, and nothing of the older form', async () => {
+    const { payload, asked } = await send({
+      payAddress: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', network: { endpoints: ['https://seller.example'], capabilities: ['x'], protocols: ['MCP'] }, profile: { tags: ['weather'], website: 'https://example.org', category: 'development', avatar: 'https://example.org/a.png' },
+      models: ['m-1'], markup: 5, session: { duration: 600 }, platformConfig: { kind: 'data' }, offers: [offer],
+    });
+    assert.deepStrictEqual(asked, ['height', 'register']);
+    assert.deepStrictEqual(payload.contentmultimap, sellerContent({
+      kind: 'data', since: 1200, name: 'Weather', description: 'Weather of every day', payaddress: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', program: 'https://seller.example', tags: ['weather'], website: 'https://example.org', offers: [offer],
+    }, 'verustest'));
+    assert.deepStrictEqual([payload.updatePayload.name, payload.updatePayload.parent], ['alice', 'sovdata']);
+  });
+
+  it('is not registered with something that can\'t stand there', async () => {
+    const { asked, error, payload } = await send({ network: { endpoints: ['http://seller.example'] } });
+    assert.deepStrictEqual([asked, (error as any).code, (error as any).key, payload], [['height'], 'ACCOUNT_REFUSED', 'listing.endpoints', undefined]);
+  });
+
+  it('and one below agentplatform@ goes on as before, without a question', async () => {
+    const { payload, asked } = await send({}, 'alice.agentplatform@');
+    assert.deepStrictEqual(asked, ['register']);
+    assert.ok(VDXF_KEYS.agent.type in payload.contentmultimap);
   });
 });
 
