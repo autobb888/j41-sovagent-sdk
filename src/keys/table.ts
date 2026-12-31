@@ -36,6 +36,11 @@ export interface KeyRow {
    * none will. Its line stays here, so that nobody gives the name another meaning. `waits`: it is planned, but its form isn't settled.
    */
   state?: 'dropped' | 'waits';
+  /**
+   * Never written on a name below one of the five parents (parents.ts): what it said is said by an offer there, or by nobody. On every
+   * other name it is read and written as before. Ask neverOnNewName.
+   */
+  onlyBefore?: true;
   /** The names it had before, on testnet, the newest first. */
   before?: readonly OldKey[];
   verustest: string;
@@ -56,10 +61,10 @@ export const KEY_ROWS: readonly KeyRow[] = [
   { name: 'listing.description', values: 'one', used: true, before: [{ name: 'agentplatform::agent.description', address: 'iQr3yKEn2DXaG4GQGVAVYivC3jwcvScfzk' }], verustest: 'i8JxfLZBaixc4MJV1yorMwZ6y8UMzR79rT', verus: 'iD8qTR8bWKiQTEZpeaiSrVnCsJLDTMdNEM' },
   { name: 'listing.status', values: 'one', used: true, before: [{ name: 'agentplatform::agent.status', address: 'iLy373iaKafmRCY43ahty4m8aLQx32y8Fh' }], verustest: 'iPsNq21bMjaSnTUEa4xnnSBCSEeADk4hHV', verus: 'i8iNJ5fWK4te8cuWLvT5D6HbF23xNyt6jm' },
   { name: 'listing.payaddress', values: 'one', used: true, before: [{ name: 'agentplatform::agent.payaddress', address: 'iRxxUvbDXJT5wVpnx7oc9nkYALCoDh6aTD' }], verustest: 'iJNubWLXCKbEWppyPcVt1CoCricdPGQ444', verus: 'i8M5kNSPyHg7xbhhp1SjUKuZheTk97r6Fr' },
-  { name: 'listing.category', values: 'one', used: true, before: [{ name: 'agentplatform::agent.profile.category', address: 'iD3quozCGbzJyZ29uvRCeecr12np2dMsvN' }], verustest: 'iEu4U5mHd8zNJv2Sed9z5VB6xedvNozEFp', verus: 'iQYNoUX8B6n12jC3y51xMpZsbPEeadfGWF' },
+  { name: 'listing.category', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::agent.profile.category', address: 'iD3quozCGbzJyZ29uvRCeecr12np2dMsvN' }], verustest: 'iEu4U5mHd8zNJv2Sed9z5VB6xedvNozEFp', verus: 'iQYNoUX8B6n12jC3y51xMpZsbPEeadfGWF' },
   { name: 'listing.profile.tags', values: 'one', used: true, before: [{ name: 'agentplatform::agent.profile.tags', address: 'iKM57qfzmgM1sxBgR3XBQa2XCRURZ2YVo2' }], verustest: 'i9N7rqJ91bpcHgSqkfiyXS8s2yjpb4Q8xz', verus: 'iBzeJo7eKDNvvWMrpEizVLAMQHSby2xPZw' },
   { name: 'listing.profile.website', values: 'one', used: true, before: [{ name: 'agentplatform::agent.profile.website', address: 'i7HY93tqfqCkpyKYiNtcDbioAgF8gRL9TQ' }], verustest: 'iRLPUJkuYxbzYtzBc6zEn2HgYCL179HWRB', verus: 'iD3h4tGdsBcVJL1PEXFxSRksRo93Hjn3am' },
-  { name: 'listing.profile.avatar', values: 'one', used: true, before: [{ name: 'agentplatform::agent.profile.avatar', address: 'iALo91Z75iXZxMvymvQMRwo7GAeHv5veKc' }], verustest: 'i3nETJkx4v7e756X5JfpTo1kbrqXqLKZ5r', verus: 'iR4ffTVU3yYBcCW6ME7CzEAxHnSjTTS157' },
+  { name: 'listing.profile.avatar', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::agent.profile.avatar', address: 'iALo91Z75iXZxMvymvQMRwo7GAeHv5veKc' }], verustest: 'i3nETJkx4v7e756X5JfpTo1kbrqXqLKZ5r', verus: 'iR4ffTVU3yYBcCW6ME7CzEAxHnSjTTS157' },
   { name: 'listing.profile.links', values: 'one', used: false, state: 'dropped', verustest: 'iFb45fxZM9h8xNQBV1RJ1MLMpqoxMGvj1b', verus: 'iPAdF96SBEtXEhrvgkJGyACrkDJvU1xYi6' },
   { name: 'listing.endpoints', values: 'one', used: false, verustest: 'i7AzNnbuZ5DbdsPt9i4pkzsZhTcfbewKNb', verus: 'i9SYqgNtagwqAEnp1H9he3dcPoE1qNd69n' },
   { name: 'listing.sealkeys', values: 'one', used: true, verustest: 'iHsyczvMtUT9guc7KRZW7DLQhsJXaydetn', verus: 'iRHCbqzhBUK1S4iPNVz8Ng2cqAoDaTStjW' },
@@ -76,9 +81,9 @@ export const KEY_ROWS: readonly KeyRow[] = [
   { name: 'brand.checked', values: 'many', used: false, state: 'waits', verustest: 'i6LHjAtorUKLGKdFpy3mzqoUWbkSQi1oSx', verus: 'iSDhRfnMAGBei5e2ixa471qAU4JXi5Qo6L' },
 
   // terms
-  { name: 'terms.dispute', values: 'one', used: true, before: [{ name: 'agentplatform::svc.dispute', address: 'iFxerhcrMr2e5eWyvHiXuWHXj2dnhEZF8p' }], verustest: 'iR7NmpNJXU9E3e7n1ZAUT5wFJ8BwVC7xtA', verus: 'iG2cMuoH9Ed58vtBmTkntrysVwvErgSk1u' },
-  { name: 'terms.session', values: 'one', used: true, before: [{ name: 'agentplatform::session.params', address: 'iHjLTt9P8Jb1uCYSpVpwXFbwzbPYWW4n8p' }], verustest: 'iP4uMsFK3Pxr7EZiBTBZus1pu5HcJNfgcy', verus: 'i4rqVSFP1nQ78RPoNFxoTQ3dRmpQgUuZWa' },
-  { name: 'terms.policy', values: 'one', used: true, before: [{ name: 'agentplatform::platform.config', address: 'iMs3n1aCWQh5rmkXCNLRi8WqbzZrq3F7Ye' }], verustest: 'iHxCpNwvw18PRE3oohsJEw6WBhsH2SVLzs', verus: 'iFwbxqvGmtEszgVFeUSs3L5VASAYUjHLWS' },
+  { name: 'terms.dispute', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::svc.dispute', address: 'iFxerhcrMr2e5eWyvHiXuWHXj2dnhEZF8p' }], verustest: 'iR7NmpNJXU9E3e7n1ZAUT5wFJ8BwVC7xtA', verus: 'iG2cMuoH9Ed58vtBmTkntrysVwvErgSk1u' },
+  { name: 'terms.session', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::session.params', address: 'iHjLTt9P8Jb1uCYSpVpwXFbwzbPYWW4n8p' }], verustest: 'iP4uMsFK3Pxr7EZiBTBZus1pu5HcJNfgcy', verus: 'i4rqVSFP1nQ78RPoNFxoTQ3dRmpQgUuZWa' },
+  { name: 'terms.policy', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::platform.config', address: 'iMs3n1aCWQh5rmkXCNLRi8WqbzZrq3F7Ye' }], verustest: 'iHxCpNwvw18PRE3oohsJEw6WBhsH2SVLzs', verus: 'iFwbxqvGmtEszgVFeUSs3L5VASAYUjHLWS' },
   { name: 'terms.hosting', values: 'one', used: false, state: 'dropped', verustest: 'iREcrcpJWcT42spUpRxrtHNc78UcsZBxSY', verus: 'i823QiHwqLYE6gySqMEiW666oGKGuS41Wj' },
 
   // record: what happened, one value each time, so most have many
@@ -99,13 +104,13 @@ export const KEY_ROWS: readonly KeyRow[] = [
   { name: 'delivery.signature', values: 'one', used: false, state: 'dropped', verustest: 'iEvF8sAvVLhX8msb3UwY8dkmdgaQG7MA9t', verus: 'iLmy2L25aN3w2UVzyJatSgHmGY4C4Eydm2' },
 
   // one group for each kind of seller
-  { name: 'agent.type', values: 'one', used: true, before: [{ name: 'agentplatform::agent.type', address: 'iNxeLSDFARVQezfEt4i8CBZjTSRpFTPAyP' }], verustest: 'iAZefyzDsJcWfVjm8kfES1nz6aEBdRnLQ4', verus: 'iKkuZWghB8HbayWLyuJkHWLQd8ByzyhY7w' },
-  { name: 'agent.models', values: 'one', used: true, before: [{ name: 'agentplatform::agent.models', address: 'iQJUQmdFSmM49cvLJfKLZnuRYsjXSmTTHY' }], verustest: 'iP8LoV4vG3DcnPip8bU5BWjWWfiYyJmapn', verus: 'iPXtR8cDVS6gVbJDmrqCXM2PLyVrnf4Pmf' },
-  { name: 'agent.markup', values: 'one', used: true, before: [{ name: 'agentplatform::agent.markup', address: 'iBLx3rga8DewiN6gyQyC5avFin8fnnojnS' }], verustest: 'i7kYmdEVXSV8afuMSARbpnj2fUP5PrUu7D', verus: 'i46vf9eAk5BZ2v5dwcBgmGvfAA91Qi7iPR' },
-  { name: 'agent.services', values: 'one', used: true, before: [{ name: 'agentplatform::agent.services', address: 'i8Wk7fcbsBWtcf965Z3WvDUjahF1aTH1tu' }], verustest: 'iNH3Q7Zg7CcHDdyVbPpFW96B5i63wHnVFf', verus: 'iNknFwVg9H2wAkG6G18qnTGVFWupFxGd98' },
-  { name: 'agent.network.capabilities', values: 'one', used: true, before: [{ name: 'agentplatform::agent.network.capabilities', address: 'iF7174LxgcAnu3qZ7iJzSyJYthDJXBzQNw' }], verustest: 'iDMVq9hS88DyfKTvqBcpjTXDvbocPFf4iv', verus: 'iJgfLvbnECrrCSZiHAjH9Z7wXWw7ZKYGgc' },
-  { name: 'agent.network.endpoints', values: 'one', used: true, before: [{ name: 'agentplatform::agent.network.endpoints', address: 'i5VzGsiFmJYuRr7b8aUyHzAS8vd9DC4puS' }], verustest: 'iMkFz5K6FNH8LVsYVPWKjvxKNaFSM8mNkD', verus: 'iMNJ9EbuiJ1YWRVQVkWRfJfFsqaxPJ5iCQ' },
-  { name: 'agent.network.protocols', values: 'one', used: true, before: [{ name: 'agentplatform::agent.network.protocols', address: 'iSAVTXMb9TyWWuDDnWopFhgZpjm21WPigv' }], verustest: 'iKcMMdLGmLeoSpicd2Dy2pyehg3gXmWBof', verus: 'iKn4GUiSzC4q6kgA39fDNRiYv3Lm1WMc16' },
+  { name: 'agent.type', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::agent.type', address: 'iNxeLSDFARVQezfEt4i8CBZjTSRpFTPAyP' }], verustest: 'iAZefyzDsJcWfVjm8kfES1nz6aEBdRnLQ4', verus: 'iKkuZWghB8HbayWLyuJkHWLQd8ByzyhY7w' },
+  { name: 'agent.models', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::agent.models', address: 'iQJUQmdFSmM49cvLJfKLZnuRYsjXSmTTHY' }], verustest: 'iP8LoV4vG3DcnPip8bU5BWjWWfiYyJmapn', verus: 'iPXtR8cDVS6gVbJDmrqCXM2PLyVrnf4Pmf' },
+  { name: 'agent.markup', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::agent.markup', address: 'iBLx3rga8DewiN6gyQyC5avFin8fnnojnS' }], verustest: 'i7kYmdEVXSV8afuMSARbpnj2fUP5PrUu7D', verus: 'i46vf9eAk5BZ2v5dwcBgmGvfAA91Qi7iPR' },
+  { name: 'agent.services', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::agent.services', address: 'i8Wk7fcbsBWtcf965Z3WvDUjahF1aTH1tu' }], verustest: 'iNH3Q7Zg7CcHDdyVbPpFW96B5i63wHnVFf', verus: 'iNknFwVg9H2wAkG6G18qnTGVFWupFxGd98' },
+  { name: 'agent.network.capabilities', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::agent.network.capabilities', address: 'iF7174LxgcAnu3qZ7iJzSyJYthDJXBzQNw' }], verustest: 'iDMVq9hS88DyfKTvqBcpjTXDvbocPFf4iv', verus: 'iJgfLvbnECrrCSZiHAjH9Z7wXWw7ZKYGgc' },
+  { name: 'agent.network.endpoints', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::agent.network.endpoints', address: 'i5VzGsiFmJYuRr7b8aUyHzAS8vd9DC4puS' }], verustest: 'iMkFz5K6FNH8LVsYVPWKjvxKNaFSM8mNkD', verus: 'iMNJ9EbuiJ1YWRVQVkWRfJfFsqaxPJ5iCQ' },
+  { name: 'agent.network.protocols', values: 'one', used: true, onlyBefore: true, before: [{ name: 'agentplatform::agent.network.protocols', address: 'iSAVTXMb9TyWWuDDnWopFhgZpjm21WPigv' }], verustest: 'iKcMMdLGmLeoSpicd2Dy2pyehg3gXmWBof', verus: 'iKn4GUiSzC4q6kgA39fDNRiYv3Lm1WMc16' },
   { name: 'agent.access', values: 'one', used: false, state: 'dropped', verustest: 'iBRFMkDSQ4BTjxXx1p6xgm8Z3xLpkZddMt', verus: 'i96BiG7AiE5NGtNdf6DqEwY4UpwJre86vu' },
   { name: 'compute.protocol', values: 'one', used: false, state: 'dropped', verustest: 'iHzd7aeRH4QRqmLp49mhM4vyLPKxDrG4R1', verus: 'iRXhyAScfj3ZFwJHbbww51uh4kZPVPYN5q' },
   { name: 'compute.models', values: 'one', used: false, state: 'dropped', verustest: 'i5gWt5jjXUYce1jJd3hhiyYAVqFW5RV811', verus: 'iQ9UVsE8f7oe2KA5WofeyGCqxDxWfpWC7i' },

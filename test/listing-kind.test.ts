@@ -5,8 +5,10 @@ import {
   advertisedIdentity,
   leafFromIdentity,
   kindFromIdentityName,
+  KIND_PARENTS,
   LISTING_KINDS,
 } from '../src/hosting/kinds.js';
+import { PARENTS } from '../src/keys/index.js';
 import { J41Client } from '../src/client/index.js';
 import { goldenWif } from './helpers/signing-goldens';
 import { ID, play } from './helpers/agent-scenes';
@@ -50,6 +52,9 @@ describe('kindFromIdentityName / leafFromIdentity', () => {
     assert.equal(kindFromIdentityName('gpu1.sovcompute@'), 'compute');
     assert.equal(kindFromIdentityName('corpus.sovdata@'), 'data');
     assert.equal(kindFromIdentityName('kimi.sovmodel@'), 'model');
+    assert.equal(kindFromIdentityName('weather.sovskill@'), 'skill');
+    // Each kind has a parent of its own, the ones of src/keys/parents.ts.
+    assert.deepEqual(KIND_PARENTS, Object.fromEntries(PARENTS.map((p) => [p.kind, `${p.name}@`])));
   });
 
   it('strips any known parent to the leaf', () => {

@@ -55,7 +55,7 @@ import { canonicalize } from 'json-canonicalize';
 import { IDENTITY_EXPIRY_DELTA } from './identity/update.js';
 import { DEFAULT_TX_EXPIRY_DELTA, isIAddress, type Outpoint } from './tx/payment.js';
 import { isPlainCoin } from './tx/coins.js';
-import { makeSubDD, assertContentmultimapValueSizes, namesToWrite, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
+import { assertContentmultimapValueSizes, keyValue, namesToWrite, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
 import { keyAddress } from './keys/index.js';
 import { WorkspaceClient } from './workspace/index.js';
 import { advertisedIdentity, parseListingKind, type ListingKind, type RegisterKind } from './hosting/kinds.js';
@@ -909,13 +909,13 @@ export class J41Agent extends EventEmitter {
   }
 
   /** The names to write the keys of this identity with, as it stands on chain now. */
-  private namesOf(identityData: { identity?: { contentmultimap?: Record<string, unknown[]> } }): Promise<KeyNaming> {
-    return namesToWrite(identityData.identity?.contentmultimap, this.networkType, this._client);
+  private namesOf(identityData: { identity?: { parent?: string; contentmultimap?: Record<string, unknown[]> } }): Promise<KeyNaming> {
+    return namesToWrite(identityData.identity?.contentmultimap, this.networkType, this._client, identityData.identity?.parent);
   }
 
-  private statusAddition(status: string, { network, form }: KeyNaming): Record<string, unknown[]> {
-    const key = keyAddress('listing.status', network, form);
-    return { [key]: [makeSubDD(key, status)] };
+  private statusAddition(status: string, names: KeyNaming): Record<string, unknown[]> {
+    const key = keyAddress('listing.status', names.network, names.form);
+    return { [key]: [keyValue(key, status, names)] };
   }
 
   /**

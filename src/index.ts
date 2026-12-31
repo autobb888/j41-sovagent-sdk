@@ -377,9 +377,12 @@ export type {
 export { extractVdxfHistory, decodeReviewHistory } from './identity/history.js';
 export type { IdentityHistorySnapshot, VdxfHistoryEntry, HistoricalReview } from './identity/history.js';
 
-// Key names: every VDXF key with its address on each network, and the change between the old names and the new ones.
-export { KEY_OWNER, KEY_ROWS, KEYS_WITHOUT_NEW_NAME, KeyNameError, keyAddress, fullKeyName, formOf, keysToRepeat, readKeys, writeKeys } from './keys/index.js';
-export type { KeyForm, KeyNameErrorCode, KeyNetwork, KeyRow, OldKey } from './keys/index.js';
+// Key names: every VDXF key with its address on each network, and the change between the old names and the new ones. The parent of a name
+// says which it gets (keyFormFor) and what it sells (kindOfParent, whoIs).
+export {
+  KEY_OWNER, KEY_ROWS, KEYS_WITHOUT_NEW_NAME, KeyNameError, PARENTS, keyAddress, keyFormFor, fullKeyName, formOf, keysToRepeat, kindOfParent, neverOnNewName, readKeys, valueText, whoIs, writeKeys,
+} from './keys/index.js';
+export type { KeyForm, KeyNameErrorCode, KeyNetwork, KeyRow, OldKey, ParentRow, SellerKind, WhoIs } from './keys/index.js';
 
 // Offers: one listing as its seller writes it on chain, what of all their values counts now, and what holds for a hire of it, in words.
 export {

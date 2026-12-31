@@ -7,14 +7,16 @@
  * This folder is the one source; the backend holds a byte-identical copy, made by scripts/export-keys.mjs. So it imports
  * only its own files (with `.js` endings, which both builds accept) and uses nothing that only Node has.
  */
+import { PARENTS, type SellerKind } from './parents.js';
 import { KEY_OWNER, KEY_ROWS, KEYS_WITHOUT_NEW_NAME, type KeyNetwork, type KeyRow } from './table.js';
 
+export * from './parents.js';
 export * from './table.js';
 
 /** `new`: the identity has a new key. `before`: only old ones. `none`: no key of ours, so it gets new ones. */
 export type KeyForm = 'new' | 'before' | 'none';
 
-export type KeyNameErrorCode = 'UNKNOWN_KEY' | 'UNKNOWN_NETWORK' | 'UNKNOWN_FORM' | 'NO_OLD_NAME' | 'KEY_OF_OTHER_NETWORK';
+export type KeyNameErrorCode = 'UNKNOWN_KEY' | 'UNKNOWN_NETWORK' | 'UNKNOWN_FORM' | 'NO_OLD_NAME' | 'KEY_OF_OTHER_NETWORK' | 'NOT_ON_THIS_NAME';
 
 export class KeyNameError extends Error {
   readonly code: KeyNameErrorCode;
@@ -99,6 +101,46 @@ export function formOf(cmm: Record<string, unknown> | null | undefined, network:
   return held.some((address) => oldNames.has(address)) ? 'before' : 'none';
 }
 
+/** What a name of this network ends with, where somebody writes the chain as well: `alice.sovagent.VRSCTEST@`. */
+const CHAIN_NAMES = { verustest: 'vrsctest', verus: 'vrsc' } as const;
+const I_ADDRESS = /^i[1-9A-HJ-NP-Za-km-z]{33}$/;
+
+/**
+ * What a name sells, by its parent alone: `parent` is the i-address of its parent (an identity's `parent`), or its whole name, as
+ * `alice.sovagent@`. Null: the parent is none of the five, or isn't registered on this network, and then the parent says nothing.
+ * A name below `alice.sovagent@` isn't below `sovagent@`. The i-address of the name itself isn't what is asked for here.
+ */
+export function kindOfParent(parent: string | null | undefined, network: KeyNetwork): SellerKind | null {
+  lookup(network);
+  const said = (parent ?? '').trim();
+  const steps = said.replace(/@$/, '').split('.');
+  if (steps.length === 3 && steps[2].toLowerCase() === CHAIN_NAMES[network]) steps.pop();
+  const [address, name] = I_ADDRESS.test(said) ? [said, ''] : steps.length === 2 && steps[0] ? [steps[1], steps[1].toLowerCase()] : ['', ''];
+  return PARENTS.find((row) => row[network] !== '' && (row[network] === address || row.name === name))?.kind ?? null;
+}
+
+/**
+ * Which key names an identity gets: the one answer for every program that writes on one. Below one of the five parents always the new
+ * ones, from the first block and whatever stands on it. Everywhere else those that it has; `none` there: neither says it, so ask whether
+ * this Junction41 reads the new names (`namesToWrite`). `parent`: as kindOfParent takes it.
+ */
+export function keyFormFor(parent: string | null | undefined, cmm: Record<string, unknown> | null | undefined, network: KeyNetwork): KeyForm {
+  return kindOfParent(parent, network) ? 'new' : formOf(cmm, network);
+}
+
+/**
+ * The names of those keys in `cmm` that nobody writes on a name below one of the five parents, whichever name they are given under. Empty:
+ * all of it can be written there. Keys that aren't ours are nobody's business here.
+ */
+export function neverOnNewName(cmm: Record<string, unknown>, network: KeyNetwork): string[] {
+  const { rows, oldNames } = lookup(network);
+  return Object.keys(cmm).flatMap((address) => {
+    const row = rows.get(address);
+    if (row) return row.onlyBefore ? [row.name] : [];
+    return oldNames.has(address) ? [oldNames.get(address)!] : [];
+  });
+}
+
 const DATA_DESCRIPTOR = 'i4GC1YGEVD21afWudGoFJVdnfjJ5XWnCQv';
 
 /** Equal for two values that say the same: bare hex, or a DataDescriptor around it, whose label names the key. */
@@ -109,6 +151,18 @@ function content(value: unknown): string {
   const message = (data as { message?: unknown } | null | undefined)?.message;
   if (typeof message !== 'string') return JSON.stringify(data ?? value);
   return Array.from(new TextEncoder().encode(message), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** The text of a value, as plain bytes or in a DataDescriptor. Null: it is no text. */
+export function valueText(value: unknown): string | null {
+  const isOne = typeof value === 'string' || typeof value === 'object' && value !== null && Object.hasOwn(value, DATA_DESCRIPTOR);
+  const hex = isOne ? content(value) : null;
+  if (hex === null || !/^(?:[0-9a-fA-F]{2})*$/.test(hex)) return null;
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Uint8Array.from(hex.match(/../g) ?? [], (byte) => parseInt(byte, 16)));
+  } catch {
+    return null;
+  }
 }
 
 /** One key's values from under all its names, given the newest name first. The oldest were written first, so they come first. */
@@ -164,4 +218,45 @@ export function writeKeys<T>(cmm: Record<string, T[]>, network: KeyNetwork, form
     const row = rows.get(address);
     return [row ? addressIn(row, network, form) : address, values];
   }));
+}
+
+/** Old names that only a seller has, without a new one: groups from before March 2026, and the offer of a jailbox. */
+const OLD_SELLER_NAMES: ReadonlySet<string> = new Set(['agent', 'svc', 'session', 'platform', 'agent.owner', 'agent.network', 'agent.profile', 'workspace', 'workspace.capability']
+  .map((name) => KEYS_WITHOUT_NEW_NAME.find((old) => old.name === `agentplatform::${name}`)!.address));
+const SELLER_KINDS: readonly SellerKind[] = PARENTS.map((row) => row.kind);
+const sellerKind = (said: unknown): SellerKind | null => SELLER_KINDS.find((kind) => kind === said) ?? null;
+
+/** `unknown`: its content wasn't read, or the one word that says it can't be. `kind`: what a seller sells; null where that can't be read. */
+export type WhoIs = { is: 'seller'; kind: SellerKind | null } | { is: 'buyer' | 'unknown'; kind: null };
+
+/**
+ * Whether a VerusID is a seller or a buyer, and what it sells. The parent speaks first: below one of the five it is a seller of that kind, also
+ * with nothing on it. Everywhere else it is a seller if it holds `listing.*` or an old seller's key, and a buyer if not. A buyer of before may
+ * have a name and a description under `listing.*`, with the word `general` in its policy.
+ *
+ * `cmm`: what stands on it now, as a node gives it. Null, where nobody has read it, is never an empty one. `parent`: as kindOfParent takes it.
+ */
+export function whoIs(parent: string | null | undefined, cmm: Record<string, unknown> | null | undefined, network: KeyNetwork): WhoIs {
+  const kind = kindOfParent(parent, network);
+  if (kind) return { is: 'seller', kind };
+  const nobody: WhoIs = { is: 'unknown', kind: null };
+  if (!cmm) return nobody;
+  const held = Object.entries(readKeys(cmm as Record<string, unknown[]>, network)).filter(([, values]) => values.length > 0);
+  const { rows } = lookup(network);
+  const newest = new Map(held.map(([address, values]) => [rows.get(address)?.name ?? address, values[values.length - 1]]));
+
+  if (newest.has('listing.kind')) return { is: 'seller', kind: sellerKind(valueText(newest.get('listing.kind'))) };
+  if (newest.has('listing.since') || newest.has('listing.offer')) return { is: 'seller', kind: null };
+  let word: unknown;
+  if (newest.has('terms.policy')) {
+    try {
+      word = (JSON.parse(valueText(newest.get('terms.policy')) ?? '') as { kind?: unknown } | null)?.kind;
+    } catch {
+      return nobody;
+    }
+    if (word === 'general') return { is: 'buyer', kind: null };
+  }
+  const sells = [...newest.keys()].some((name) => /^(?:listing|agent|terms)\./.test(name) || (network === 'verustest' && OLD_SELLER_NAMES.has(name)));
+  // Who sold here before there were kinds sells work.
+  return sells ? { is: 'seller', kind: word === undefined ? 'agent' : sellerKind(word) } : { is: 'buyer', kind: null };
 }

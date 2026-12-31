@@ -10,8 +10,8 @@ import * as utxolib from '@bitgo/utxo-lib';
 import { Identity, IdentityScript } from 'verus-typescript-primitives';
 
 import type { RawIdentityData, Utxo } from '../client/index.js';
-import { KeyNameError, formOf, fullKeyName } from '../keys/index.js';
-import { MAX_IDENTITY_BYTES, MULTIMAPREMOVE_KEY, assertContentmultimapValueSizes, renameKeys } from '../onboarding/vdxf.js';
+import { KeyNameError, keyFormFor, kindOfParent, fullKeyName } from '../keys/index.js';
+import { MAX_IDENTITY_BYTES, MULTIMAPREMOVE_KEY, assertContentmultimapValueSizes, assertForNewName, renameKeys } from '../onboarding/vdxf.js';
 import { IdentityWriteError, assertCarriedInTx, identityInOutput } from './carried.js';
 import { isPlainCoin, takeCoins, tooFewCoins } from '../tx/coins.js';
 import bs58check from 'bs58check';
@@ -136,15 +136,18 @@ export function identityUpdateFee(identity: Identity): number {
   return Math.max(units, 1) * FEE_UNIT;
 }
 
-/** What is added, under the names that the identity has. One that has none of our keys gets them as they were given. */
-function inNamesOf(additions: Record<string, unknown[]>, held: Record<string, unknown[]>, network: 'verus' | 'verustest'): Record<string, unknown[]> {
+/**
+ * What is added, under the names that the identity gets: below one of the five parents the new ones, elsewhere those that it has. One that
+ * has none of our keys gets them as they were given.
+ */
+function inNamesOf(additions: Record<string, unknown[]>, held: Record<string, unknown[]>, network: 'verus' | 'verustest', parent: string): Record<string, unknown[]> {
   // A key of the other network is a foreign key here, which nobody reads: a builder that wasn't told the network makes them.
   const other = network === 'verus' ? 'verustest' : 'verus';
   const wrong = Object.keys(additions).find((key) => !fullKeyName(key, network) && fullKeyName(key, other));
   if (wrong) {
     throw new KeyNameError('KEY_OF_OTHER_NETWORK', `${wrong} is ${fullKeyName(wrong, other)}, and this identity is on ${network}. Give the builder of the content 'names' with this network. Nothing was written.`);
   }
-  const form = formOf(held, network);
+  const form = keyFormFor(parent, held, network);
   return form === 'none' ? additions : renameKeys(additions, { network, form });
 }
 
@@ -194,10 +197,14 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   // A removal instruction is never carried forward: written again, it would remove again what came after it.
   const { [MULTIMAPREMOVE_KEY]: _removal, ...held } = current.contentmultimap ?? {};
 
-  // 2. The new content. In a move, too, a key that isn't ours keeps the bytes that it has.
+  // 2. The new content. In a move, too, a key that isn't ours keeps the bytes that it has. Below one of the five parents nobody writes the
+  // keys of before; one that stands there already stays.
+  if (kindOfParent(current.parent, network)) {
+    assertForNewName(Object.fromEntries(Object.entries(params.vdxfAdditions).filter(([key]) => !clearContentmultimap || !Object.hasOwn(held, key))), network);
+  }
   const additions = clearContentmultimap
     ? Object.fromEntries(Object.entries(params.vdxfAdditions).filter(([key]) => fullKeyName(key, network) || !Object.hasOwn(held, key)))
-    : inNamesOf(params.vdxfAdditions, held, network);
+    : inNamesOf(params.vdxfAdditions, held, network, current.parent);
   // Fail loud if any new value would silently truncate on-chain (>~5.5KB script
   // element) — e.g. too many/large services serialized into one entry. Guard the
   // ADDITIONS only; existing on-chain values already fit (they were stored).

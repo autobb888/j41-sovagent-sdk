@@ -17,7 +17,9 @@ import { IDENTITY_EXPIRY_DELTA, identityUpdateFee, identityWith } from '../ident
 import type { KeyHolder } from '../identity/key-holder.js';
 import { hasFeature } from '../backend-features.js';
 import { parseServicePricing, validServicePrice } from './service-pricing.js';
-import { KEY_ROWS, formOf, keyAddress, readKeys, writeKeys, type KeyForm, type KeyNetwork } from '../keys/index.js';
+import {
+  KEY_ROWS, KeyNameError, keyAddress, keyFormFor, kindOfParent, neverOnNewName, readKeys, valueText, writeKeys, type KeyForm, type KeyNetwork, type SellerKind,
+} from '../keys/index.js';
 import { packsProblem } from '../packs/index.js';
 
 // --- Constants ---
@@ -196,18 +198,41 @@ function parseOuterDD(entry: unknown, reverseLookup: Record<string, string>): Re
 
 // --- The names an identity has ---
 
-/** The network of an identity, and the form of its key names: `formOf(identity.contentmultimap, network)`. */
-export interface KeyNaming { network: KeyNetwork; form: KeyForm }
+/**
+ * The network of an identity, and the form of its key names (`keyFormFor`). `sells`: only where its parent is one of the five. Then a value
+ * is written as plain bytes, without a DataDescriptor around it, and a key that nobody writes there is refused.
+ */
+export interface KeyNaming { network: KeyNetwork; form: KeyForm; sells?: SellerKind }
+
+/** The names below this parent (its i-address, or the whole name of the identity), or null where the parent doesn't say it. */
+function namesBelow(parent: string | null | undefined, network: KeyNetwork): KeyNaming | null {
+  const sells = kindOfParent(parent, network);
+  return sells && { network, form: 'new', sells };
+}
 
 /**
- * The names to write on an identity: the ones it has. One that has none of our keys gets the new names, if the Junction41 that
- * `client` talks to says that it reads them. Before that, whatever stands under them is lost to it. No answer is a no.
+ * The names to write on an identity. Give its `parent` (or its whole name): below one of the five parents it is always the new names, and
+ * nobody is asked. Elsewhere the ones that it has. One that has none of our keys gets the new names, if the Junction41 that `client` talks to
+ * says that it reads them. Before that, whatever stands under them is lost to it. No answer is a no.
  */
-export async function namesToWrite(contentmultimap: Record<string, unknown> | null | undefined, network: KeyNetwork, client: { getBaseUrl(): string }): Promise<KeyNaming> {
-  const form = formOf(contentmultimap, network);
+export async function namesToWrite(
+  contentmultimap: Record<string, unknown> | null | undefined, network: KeyNetwork, client: { getBaseUrl(): string }, parent?: string | null,
+): Promise<KeyNaming> {
+  const below = namesBelow(parent, network);
+  if (below) return below;
+  const form = keyFormFor(parent, contentmultimap, network);
   if (form !== 'none' || network !== 'verustest') return { network, form };
   return { network, form: await hasFeature(client.getBaseUrl(), 'vdxf.key-names-v2') ? 'new' : 'before' };
 }
+
+/** Throws where one of these keys is never written on a name below one of the five parents. */
+export function assertForNewName(cmm: Record<string, unknown>, network: KeyNetwork): void {
+  const [name] = neverOnNewName(cmm, network);
+  if (name) throw new KeyNameError('NOT_ON_THIS_NAME', `${name} isn't written on a name of this kind: what it said stands in the offers (listing.offer). Nothing was written.`);
+}
+
+/** One value for a key under these names: plain bytes below one of the five parents, a DataDescriptor everywhere else. */
+export const keyValue = (key: string, value: string, names?: KeyNaming): unknown => (names?.sells ? Buffer.from(value, 'utf8').toString('hex') : makeSubDD(key, value));
 
 const NAME_OF_OLD: ReadonlyMap<string, string> = new Map(
   KEY_ROWS.flatMap((row) => (row.before ?? []).map((old): [string, string] => [old.address, row.name])),
@@ -227,8 +252,9 @@ function contentIn(names?: KeyNaming): { cmm: Record<string, unknown[]>; put: (o
   return {
     cmm,
     put: (old, value) => {
+      if (names?.sells) assertForNewName({ [old]: [] }, 'verustest'); // `old` is the address of before, which only testnet has
       const key = addressOf(old, names);
-      if (key) cmm[key] = [makeSubDD(key, value)];
+      if (key) cmm[key] = [keyValue(key, value, names)];
     },
   };
 }
@@ -672,13 +698,13 @@ function isLegacyFormat(cmm: Record<string, unknown[]>, network: KeyNetwork): bo
 }
 
 /**
- * Decode a flat-format contentmultimap entry: parse the sub-DD value.
+ * Decode a flat-format contentmultimap entry: the sub-DD value, or plain bytes as text.
  */
 function parseFlatEntry(entries: unknown[]): unknown {
   if (!entries?.length) return null;
   // Take the LAST entry (updateidentity appends, latest wins)
-  const sub = parseSubDD(entries[entries.length - 1]);
-  return sub?.value ?? null;
+  const newest = entries[entries.length - 1];
+  return typeof newest === 'string' ? valueText(newest) : parseSubDD(newest)?.value ?? null;
 }
 
 /**
@@ -1022,7 +1048,7 @@ export interface CanonicalAgentUpdateParams {
   minimumsignatures?: number;
   vdxfKeys: Record<string, string>;
   fields?: Record<string, unknown>;
-  /** The names of the identity that is updated. Without them: the old ones. */
+  /** The names of the identity that is updated. Without them: the new ones below one of the five parents on testnet, the old ones elsewhere. */
   names?: KeyNaming;
 }
 
@@ -1056,7 +1082,7 @@ export function buildCanonicalAgentUpdate(params: CanonicalAgentUpdateParams): R
   }
 
   // Build flat contentmultimap from fields
-  const { cmm: contentmultimap, put } = contentIn(params.names);
+  const { cmm: contentmultimap, put } = contentIn(namesBelow(`${inferredName}.${inferredParent.replace(/@$/, '')}`, params.names?.network ?? 'verustest') ?? params.names);
   const K = VDXF_KEYS.agent;
 
   for (const [field, value] of Object.entries(fields)) {
@@ -1377,21 +1403,21 @@ export async function removeAndRewriteVdxfFields(
   // Resolve field names to i-addresses FIRST — throws on unknown/ambiguous
   // names, so a typo fails before anything is broadcast rather than writing to
   // the wrong key. Which of its names a key gets shows once the identity is read.
-  const additionsIn = (form: KeyForm): Record<string, unknown[]> => {
+  const additionsIn = (names: KeyNaming): Record<string, unknown[]> => {
     const additions: Record<string, unknown[]> = {};
     for (const [fieldName, newValue] of Object.entries(fieldsToUpdate)) {
-      const iAddr = resolveVdxfFieldRef(fieldName, { network: chain, form });
-      additions[iAddr] = [makeSubDD(iAddr, newValue)];
+      const iAddr = resolveVdxfFieldRef(fieldName, names);
+      additions[iAddr] = [keyValue(iAddr, newValue, names)];
     }
+    if (names.sells) assertForNewName(additions, chain);
     return additions;
   };
 
-  log(`Writing ${Object.keys(additionsIn('new')).length} VDXF field(s) in one transaction...`);
+  log(`Writing ${Object.keys(additionsIn({ network: chain, form: 'new' })).length} VDXF field(s) in one transaction...`);
 
   const rawIdentity = await client.getIdentityRaw();
   const identityData = rawIdentity.data || rawIdentity; // unwrap { data: { identity, prevOutput } }
-  const { form } = await namesToWrite(identityData.identity?.contentmultimap, chain, client);
-  const writeAdditions = additionsIn(form);
+  const writeAdditions = additionsIn(await namesToWrite(identityData.identity?.contentmultimap, chain, client, identityData.identity?.parent));
   const rawUtxos = await client.getUtxos();
   const utxos = Array.isArray(rawUtxos) ? rawUtxos : (rawUtxos.utxos || []); // unwrap { utxos: [...] }
 
