@@ -291,7 +291,7 @@
     "SovGuard, if it is on for this hire. It looks for attacks, and gets the messages and the files.",
     "Cloudflare, which carries everything between you and Junction41."
    ],
-   "kept": "Junction41 removes the words 90 days after the hire is over, and the files as a rule one hour after it."
+   "kept": "Junction41 removes the words 90 days after the hire is over, and the files as a rule one hour after it. It deletes the login when the hire is over."
   },
   "sealed-computer": {
    "what": "Renting a computer with your own dispatcher",

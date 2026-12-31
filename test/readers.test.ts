@@ -121,6 +121,10 @@ test('a hire in a browser says how long the key stays, what it opens, and who ca
   assert.match(kept, /your wallet's answer with the key, sealed, .* until the browser has fetched it/);
 });
 
+test('the login to a computer, in a hire from before, goes with the hire', () => {
+  assert.match(whoCanRead('computer').kept, /^Junction41 removes the words 90 days after the hire is over, .* It deletes the login when the hire is over\.$/);
+});
+
 test('a computer and a model that are hired sealed: what the messages hold, what Junction41 still sees, and who gets in', () => {
   const [work, page] = [whoCanRead('sealed-hire'), whoCanRead('browser-hire')];
   for (const kind of ['sealed-computer', 'sealed-model'] as const) assert.deepEqual([whoCanRead(kind).aside, whoCanRead(kind).lock], [work.aside, 'closed']);

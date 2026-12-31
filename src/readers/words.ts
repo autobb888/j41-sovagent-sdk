@@ -232,7 +232,7 @@ export const READERS: Readonly<Record<ReadersKind, ReadersWords>> = {
     can: 'The hire, its messages, and the login to the computer',
     cannot: "What you do on the computer, as long as it doesn't use that login",
     others: ['The owner of the computer, who can see what you do there and what lies on it.', GUARD, CARRIER],
-    kept: GONE,
+    kept: `${GONE} It deletes the login when the hire is over.`,
   },
   'sealed-computer': SEALED_COMPUTER,
   'browser-computer': {
