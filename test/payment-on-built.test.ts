@@ -44,6 +44,8 @@ async function wallet({ coins = 2, txidOf = getId, broadcast = undefined as { st
         return answer({ data: { utxos: Array.from({ length: coins }, (_, i) => ({ txid: String(i + 1).repeat(64), vout: 0, satoshis: 5_000_000_00, address: kp.address })) } });
       }
       if (req.url === '/v1/tx/info') { log.push('height'); return answer({ data: { blockHeight: height } }); }
+      // Asked where there are too few coins. Junction41 doesn't know of a payment that it never got, so nothing waits for a block here.
+      if (req.url === '/v1/me/balance') return answer({ data: { verusId: 'i', balances: [{ currency: 'VRSCTEST', amount: coins * 5, satoshis: coins * 5_000_000_00 }], addresses: [kp.address] } });
       const asked = /^\/v1\/tx\/status\/(.+)$/.exec(req.url!)?.[1];
       if (asked) return node.known.has(asked) ? answer({ data: { txid: asked, confirmed: node.known.get(asked) === 'block' } }) : answer({ error: { code: 'TX_NOT_FOUND' } }, 404);
       assert.equal(req.url, '/v1/tx/broadcast');
