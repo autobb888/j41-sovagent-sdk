@@ -29,6 +29,7 @@ const WORDS = {
   'POST /v1/reviews/api-session': ['review'],
   'POST /v1/datasets/:seller/:datasetId/price': ['data'],
   'PUT /v1/jobs/:id/sealed/:deliveryNo/parts/:partNo': ['data', 'skill', 'sealed-data', 'sealed-skill'],
+  'POST /v1/datasets/:seller/question': ['sealed-data', 'browser-data'],
   'POST /v1/jobs/:id/seal': ['sealed-data', 'sealed-skill'],
   'POST /v1/jobs/:id/decline': ['hire', 'data', 'skill', 'computer', 'model'],
   'POST /v1/bounties': ['bounty'],

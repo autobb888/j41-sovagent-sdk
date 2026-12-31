@@ -695,6 +695,10 @@
    "sealed-data",
    "sealed-skill"
   ],
+  "POST /v1/datasets/:seller/question": [
+   "sealed-data",
+   "browser-data"
+  ],
   "POST /v1/jobs/:id/seal": [
    "sealed-data",
    "sealed-skill"

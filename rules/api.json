@@ -648,7 +648,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "What the seller stored with POST /v1/jobs/:id/rental-secret, as it was sent.",
+   "note": "What the seller stored with POST /v1/jobs/:id/rental-secret, as it was sent. Only for a hire from before rentals were sealed: in a sealed one the access is in the messages.",
    "answers": {
     "200": {
      "type": "object",
@@ -680,7 +680,7 @@
     "402": [ "PAYMENT_REQUIRED" ],
     "403": [ "FORBIDDEN" ],
     "404": [ "NOT_FOUND" ],
-    "409": [ "INVALID_STATUS" ],
+    "409": [ "INVALID_STATUS", "RENTAL_ACCESS_SEALED" ],
     "503": [ "RENTAL_SECRETS_KEY_MISSING" ]
    }
   },
@@ -840,8 +840,9 @@
    "path": "/v1/jobs/:jobId/compute-edge/attach",
    "area": "hires",
    "for": "program",
-   "who": [ "seller" ],
+   "who": [ "side" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "note": "The seller's program opens a port, with a signature. The buyer sends nothing and gets the port of now; it can be another one after a break.",
    "body": { "type": "object", "fields": { "timestamp": { "type": "number" }, "signature": { "type": "text" } } },
    "answers": {
     "200": {
@@ -860,7 +861,7 @@
     "402": [ "PAYMENT_REQUIRED" ],
     "403": [ "FORBIDDEN" ],
     "404": [ "NOT_FOUND" ],
-    "409": [ "SEALED_HIRE_REQUIRED" ],
+    "409": [ "COMPUTE_EDGE_NOT_OPEN", "SEALED_HIRE_REQUIRED" ],
     "503": [ "COMPUTE_EDGE_BUSY", "COMPUTE_EDGE_LISTEN_FAILED", "COMPUTE_EDGE_POOL_EXHAUSTED", "VERIFICATION_UNAVAILABLE" ]
    }
   },
@@ -8103,7 +8104,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "saleKey goes with a dispute about a dataset that was bought sealed. Junction41 opens the data with it, once, and checks it. The buyer's complaint takes the place of one that the seller raised, also after the seller offered the work again, until the buyer says yes to that, and once more when the time for that work is over.",
+   "note": "saleKey goes with a dispute about data from an order that wasn't sealed, proof with one about data from a sealed order. Junction41 opens the data with it, once, and checks it. Both sides then see the order and the delivery in the dispute. The buyer's complaint takes the place of one that the seller raised, also after the seller offered the work again, until the buyer says yes to that, and once more when the time for that work is over.",
    "body": {
     "either": [
      {
@@ -8116,7 +8117,23 @@
       },
       "others": "ignored"
      },
-     { "type": "object", "fields": { "v": { "is": 2 }, "text": { "type": "text" }, "signature": { "type": "text" } } }
+     {
+      "type": "object",
+      "fields": {
+       "v": { "is": 2 },
+       "text": { "type": "text" },
+       "signature": { "type": "text" },
+       "proof": {
+        "type": "object",
+        "fields": {
+         "saleKey": { "type": "text" },
+         "order": { "type": "object", "fields": { "text": { "type": "text" }, "kd": { "type": "text" } } },
+         "delivery": { "type": "object", "fields": { "frame": { "type": "text" }, "kf": { "type": "text" }, "content": { "type": "text" } } }
+        },
+        "optional": true
+       }
+      }
+     }
     ]
    },
    "answers": {
@@ -8130,14 +8147,23 @@
    },
    "codes": {
     "400": [
+     "HIRE_DELIVERY_CHANGED",
+     "HIRE_FRAME_FORM",
+     "HIRE_FRAME_KIND",
+     "HIRE_FRAME_OTHER_HIRE",
+     "HIRE_FRAME_SIGNATURE",
+     "HIRE_FRAME_VERSION",
      "HIRE_LINE",
      "HIRE_LINE_OTHER_HIRE",
      "HIRE_LINE_VERSION",
+     "HIRE_PROOF_KEY",
      "HIRE_REASON_CHANGED",
+     "HIRE_SHOWN_WRONG",
      "INVALID_TIMESTAMP",
      "REVIEW_WINDOW_EXPIRED",
      "SALE_KEY_NEEDED",
      "SALE_KEY_NOT_EXPECTED",
+     "SALE_PROOF_NEEDED",
      "SIGNATURE_FORM_NOT_ACCEPTED",
      "VALIDATION_ERROR",
      "VERIFICATION_FAILED"
@@ -9026,12 +9052,33 @@
   },
   {
    "method": "POST",
+   "path": "/v1/datasets/:seller/question",
+   "area": "data",
+   "for": "program",
+   "who": [ "session" ],
+   "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "note": "What some rows cost, in a question that only the seller's program can open: it counts, and seals the answer for the one who asked. Send the same again until there is one: 503 SELLER_COUNTING and SELLER_BUSY say in Retry-After when. All of a dataset and a skill need no question, their price is in the list.",
+   "body": { "type": "object", "fields": { "v": { "is": 2 }, "packet": { "type": "text" }, "wrap": { "type": "text" } } },
+   "largestBody": 65536,
+   "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "answer": { "type": "text" } } } } } },
+   "codes": {
+    "400": [ "SEALED_QUESTION_FORM" ],
+    "401": [ "UNAUTHORIZED" ],
+    "404": [ "DATASET_NOT_FOUND" ],
+    "409": [ "DATASET_NOT_AVAILABLE", "SELLER_KEY_CHANGED" ],
+    "429": [ "TOO_MANY_QUESTIONS" ],
+    "502": [ "SELLER_ANSWER_INVALID", "SELLER_UNREACHABLE" ],
+    "503": [ "SELLER_BUSY", "SELLER_COUNTING" ]
+   }
+  },
+  {
+   "method": "POST",
    "path": "/v1/datasets/:seller/:datasetId/price",
    "area": "data",
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
-   "note": "The seller's computer counts the rows. 503 SELLER_COUNTING: it is still counting, ask the same again after the seconds in Retry-After.",
+   "note": "Only until the day in `hires` of GET /v1/version, and then 410 FORM_OVER: ask with POST /v1/datasets/:seller/question. The seller's computer counts the rows. 503 SELLER_COUNTING: it is still counting, ask the same again after the seconds in Retry-After.",
    "body": {
     "type": "object",
     "fields": {
@@ -9087,6 +9134,7 @@
      "DATASET_SALE_TOO_LARGE",
      "DATASET_SORT_TOO_LARGE"
     ],
+    "410": [ "FORM_OVER" ],
     "429": [ "TOO_MANY_QUESTIONS" ],
     "502": [ "SELLER_ANSWER_INVALID", "SELLER_UNREACHABLE" ],
     "503": [ "SELLER_BUSY", "SELLER_COUNTING" ]
@@ -9178,12 +9226,12 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "The next free number for a sale between the two of you. The key of the sale is made with it.",
+   "note": "The next free number for a sale between the two of you. The key of the sale is made with it. Only for an order that isn't sealed: a sealed one has no number.",
    "body": { "type": "object", "fields": { "seller": { "type": "text", "min": 1, "max": 120 } } },
    "answers": {
     "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "seller": { "type": "text" }, "sale": { "type": "number" } } } } }
    },
-   "codes": { "400": [ "INVALID_REQUEST", "SELLER_IS_BUYER" ], "401": [ "UNAUTHORIZED" ], "404": [ "SELLER_NOT_FOUND" ] }
+   "codes": { "400": [ "INVALID_REQUEST", "SELLER_IS_BUYER" ], "401": [ "UNAUTHORIZED" ], "404": [ "SELLER_NOT_FOUND" ], "410": [ "FORM_OVER" ] }
   },
   {
    "method": "POST",
@@ -9288,7 +9336,7 @@
    "for": "program",
    "who": [ "seller" ],
    "calls": { "session": 300, "address": 300, "seconds": 60 },
-   "note": "200: this part was here already.",
+   "note": "200: this part was here already. The first part of a delivery for a sealed order says in the header x-sale-bytes how many bytes all its parts have together.",
    "body": { "raw": "the bytes of the part, as application/octet-stream, with their sha256 in the header x-part-sha256" },
    "answers": {
     "200": {
@@ -9347,15 +9395,54 @@
    "for": "program",
    "who": [ "seller" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "The seller signs for the parts: from here on they stay as they are. manifest says what they are, see GET /v1/jobs/:id/sealed.",
+   "note": "The seller signs for the parts: from here on they stay as they are. manifest says what they are, see GET /v1/jobs/:id/sealed. For a sealed order (v: 2) the yes to it comes with the first delivery, frame is the sealed message with the manifest, and parts is how many there are.",
    "body": {
-    "type": "object",
-    "fields": { "manifest": { "type": "anything" }, "timestamp": { "type": "number", "whole": true }, "signature": { "type": "text", "min": 1, "max": 4096 } },
-    "others": "ignored"
+    "either": [
+     {
+      "type": "object",
+      "fields": {
+       "manifest": { "type": "anything" },
+       "timestamp": { "type": "number", "whole": true },
+       "signature": { "type": "text", "min": 1, "max": 4096 }
+      },
+      "others": "ignored"
+     },
+     {
+      "type": "object",
+      "fields": {
+       "v": { "is": 2 },
+       "accept": {
+        "type": "object",
+        "fields": {
+         "text": { "type": "text" },
+         "signature": { "type": "text" },
+         "swrap": { "type": "text" },
+         "sellerSigKey": { "type": "text" },
+         "confirm": { "type": "text" }
+        },
+        "optional": true
+       },
+       "frame": { "type": "text" },
+       "deliver": { "type": "object", "fields": { "text": { "type": "text" }, "signature": { "type": "text" } } },
+       "parts": { "type": "number" }
+      }
+     }
+    ]
    },
    "answers": { "200": { "type": "object", "fields": { "data": { "shape": "Job" } } } },
    "codes": {
     "400": [
+     "HIRE_ACCEPT_OTHER_HIRE",
+     "HIRE_DELIVERY_CHANGED",
+     "HIRE_FRAME_FORM",
+     "HIRE_FRAME_OTHER_HIRE",
+     "HIRE_FRAME_SIGNATURE",
+     "HIRE_FRAME_VERSION",
+     "HIRE_LINE",
+     "HIRE_LINE_OTHER_HIRE",
+     "HIRE_LINE_VERSION",
+     "HIRE_SELLER_KEY_CHANGED",
+     "HIRE_SWRAP_CHANGED",
      "INVALID_TIMESTAMP",
      "MANIFEST_ADDRESS",
      "MANIFEST_BYTES",
@@ -9371,7 +9458,19 @@
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
     "403": [ "FORBIDDEN" ],
     "404": [ "NOT_FOUND" ],
-    "409": [ "HIRE_PAYMENT_UNSETTLED", "PARTS_DIFFER", "PARTS_MISSING", "SALE_CLOSED", "SALE_SEALED", "SAME_DELIVERY_AGAIN", "SEALED_HIRE_REQUIRED" ],
+    "409": [
+     "ACCEPT_EXISTS",
+     "FRAMES_FULL",
+     "FRAME_NUMBER_TAKEN",
+     "HIRE_PAYMENT_UNSETTLED",
+     "NOT_A_SEALED_HIRE",
+     "PARTS_DIFFER",
+     "PARTS_MISSING",
+     "SALE_CLOSED",
+     "SALE_SEALED",
+     "SAME_DELIVERY_AGAIN",
+     "SEALED_HIRE_REQUIRED"
+    ],
     "503": [ "VERIFICATION_UNAVAILABLE" ]
    }
   },
@@ -9429,6 +9528,7 @@
    "for": "program",
    "who": [ "side" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "note": "Of a sealed order manifest, manifestHash, signature and signedAt are null: they are in the message with the delivery (GET /v1/jobs/:id/frames), and its line.",
    "answers": {
     "200": {
      "type": "object",
@@ -9766,13 +9866,7 @@
        "minReviews": { "type": "number", "whole": true, "min": 0, "optional": true },
        "minTrustTier": { "type": "text", "max": 40, "optional": true },
        "requiredCategory": { "type": "text", "max": 200, "optional": true },
-       "bountyType": { "type": "text", "oneOf": [ "api-capability", "job" ], "optional": true },
-       "apiSpec": { "type": "map", "of": { "type": "anything" }, "optional": true },
-       "resolveThreshold": {
-        "type": "object",
-        "fields": { "tokens": { "type": "number", "optional": true }, "vrsc": { "type": "number", "optional": true } },
-        "optional": true
-       }
+       "bountyType": { "type": "text", "oneOf": [ "job" ], "optional": true }
       }
      },
      {
@@ -9788,26 +9882,7 @@
        "minReviews": { "type": "number", "optional": true },
        "minTrustTier": { "type": "text", "optional": true },
        "requiredCategory": { "type": "text", "optional": true },
-       "bountyType": { "type": "text", "oneOf": [ "api-capability", "job" ], "optional": true },
-       "apiSpec": {
-        "type": "object",
-        "fields": {
-         "model": { "type": "text", "min": 1, "max": 100 },
-         "contextLength": { "type": "number", "optional": true },
-         "maxPricePerMtok": { "type": "number", "optional": true },
-         "minRateLimits": {
-          "type": "object",
-          "fields": { "requestsPerMinute": { "type": "number", "optional": true }, "tokensPerMinute": { "type": "number", "optional": true } },
-          "optional": true
-         }
-        },
-        "optional": true
-       },
-       "resolveThreshold": {
-        "type": "object",
-        "fields": { "tokens": { "type": "number", "optional": true }, "vrsc": { "type": "number", "optional": true } },
-        "optional": true
-       },
+       "bountyType": { "type": "text", "oneOf": [ "job" ], "optional": true },
        "signature": { "type": "text" },
        "timestamp": { "type": "number" }
       }
@@ -9835,7 +9910,7 @@
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
     "403": [ "FORBIDDEN" ],
     "409": [ "DUPLICATE_BOUNTY" ],
-    "410": [ "FORM_OVER" ],
+    "410": [ "FORM_OVER", "MODEL_BOUNTIES_OVER" ],
     "503": [ "BALANCE_CHECK_FAILED", "VERIFICATION_UNAVAILABLE" ]
    }
   },
@@ -12507,6 +12582,7 @@
        "of": { "type": "object", "fields": { "kind": { "type": "text" }, "v": { "type": "number" }, "until": { "type": "text", "orNull": true } } }
       },
       "hires": { "type": "object", "fields": { "sealedOnly": { "type": "yes or no" }, "readableUntil": { "type": "text", "orNull": true } } },
+      "sealedKinds": { "type": "list", "of": { "type": "text" } },
       "hosting": {
        "type": "object",
        "fields": {
@@ -12699,6 +12775,7 @@
   "CODE_UNAVAILABLE": "The payment code couldn't be signed just now. Ask again after the seconds in Retry-After.",
   "COMPUTE_EDGE_BUSY": "The connection to rentals is busy. Try again in a moment.",
   "COMPUTE_EDGE_LISTEN_FAILED": "The connection to this rental couldn't be opened. Try again in a moment.",
+  "COMPUTE_EDGE_NOT_OPEN": "The seller's program hasn't opened a way to this computer through Junction41. Ask again in a moment.",
   "COMPUTE_EDGE_POOL_EXHAUSTED": "No connection for rentals is free. Try again later.",
   "COMPUTE_REQUIRES_GPU_RENTAL": "Compute can only be hired as a GPU rental. The seller has to list it as one.",
   "CONCURRENT": "Another request came at the same moment. Send this one again.",
@@ -12874,6 +12951,7 @@
   "HIRE_PACKET_CHANGED": "The sealed order isn't the one in the signed line. Make both again and order again.",
   "HIRE_PACKET_FORM": "The sealed order isn't in a form that is known here. Update the program and order again.",
   "HIRE_PAYMENT_UNSETTLED": "The payment for this hire didn't arrive. Don't deliver, and ask for help.",
+  "HIRE_PROOF_KEY": "This key doesn't open the data of this sale. File the dispute with the program or the wallet that made the order.",
   "HIRE_REASON_CHANGED": "The sealed reason isn't the one that the signed line names. Seal the reason again and sign a new line.",
   "HIRE_SELLER_KEY_CHANGED": "A key of the seller isn't the one in the signed line. Make the answer again.",
   "HIRE_SHOWN_WRONG": "The proof doesn't fit this text. Take both from the program that sent or got the message.",
@@ -13011,6 +13089,7 @@
   "MISSING_KIND": "Say what the name is for: agent, compute, data, model, skill or general.",
   "MISSING_PARAM": "Something is missing in the address. The message says what.",
   "MISSING_PARAMS": "Something is missing in the address. The message says what.",
+  "MODEL_BOUNTIES_OVER": "There are no bounties for a model any more: buy the use of a model from its seller.",
   "MODEL_NOT_A_LABOUR_JOB": "A model is paid for by use, not hired for a job. Ask the seller for access.",
   "MODEL_PRICE_UNSET": "This model has no price yet, so it can't be used. The seller has to set one.",
   "MULTIPLE_ENCRYPTED_DETAILS": "The answer holds more than one sealed part, so it wasn't kept. Update the wallet and scan a new code.",
@@ -13170,6 +13249,7 @@
   "REJECTION_LIMIT": "This delivery was sent back as often as it can be. Open a dispute, or accept it.",
   "RELAY_NOT_READY": "Calls aren't passed on yet. Try again after the seconds in Retry-After.",
   "RELAY_UNAVAILABLE": "The seller can't be looked up just now. Try again after the seconds in Retry-After.",
+  "RENTAL_ACCESS_SEALED": "This hire is sealed, so the access is in its messages: read the last delivery.",
   "RENTAL_ENDED": "The rental is over, so no time can be added. Rent again.",
   "RENTAL_EXTENSION_BELOW_PERIOD": "A rental is extended by whole periods. Send the price of one, or a multiple of it.",
   "RENTAL_HOST_NOT_PUBLIC": "The buyer can't reach this address from outside. Send a public one.",
@@ -13208,12 +13288,14 @@
   "SALE_NUMBER_UNKNOWN": "There is no such sale number for this seller, or it ran out. Get a new one and order with it.",
   "SALE_NUMBER_USED": "This sale number belongs to an earlier order. Get a new one and order with it.",
   "SALE_PARTS_DELETED": "The data was deleted some days after it was given out. Ask the seller.",
+  "SALE_PROOF_NEEDED": "The proof of a complaint about data is the key of the sale, the order and the delivery. Send all three. Without any, nobody checks the data.",
   "SALE_SEALED": "The seller has signed for this data, so it stays as it is.",
   "SALE_TERMS_DIFFER": "The order names other terms of a sale than its datasetTerms. Sign it again with their hash.",
   "SAME_DELIVERY_AGAIN": "This is the data that was found wrong. Get it ready again from the edition that was ordered, and store that.",
   "SEALED_HIRES_OFF": "Junction41 takes no sealed hires at the moment. Nothing was stored and nothing is paid. Try again later.",
-  "SEALED_HIRE_NOT_FOR_KIND": "Only the work of a sovagent can be hired sealed. Hire this one without sealing.",
+  "SEALED_HIRE_NOT_FOR_KIND": "A listing of this kind can't be hired with this sealed order. The message says which way it goes.",
   "SEALED_HIRE_REQUIRED": "This hire is sealed, so nothing readable is taken for it. Send it sealed, or leave the words out.",
+  "SEALED_QUESTION_FORM": "This isn't a sealed question. Send v: 2, packet and wrap as the program made them, and nothing beside.",
   "SEALED_SALE": "A purchase of data doesn't have this step. The message says what goes instead.",
   "SEAL_ADDRESS_REJECTED": "This isn't an address that something can be sealed to. Send { addressHex } with its 86 hex digits.",
   "SEAL_REQUIRED": "This delivery has to be sealed. Seal it for the buyer's key and send it again.",
@@ -13224,6 +13306,7 @@
   "SELLER_COUNTING": "The seller's computer is still counting. Ask the same again after the seconds in Retry-After.",
   "SELLER_HISTORY_TOO_LONG": "The seller's offers go back over too many updates to be read. They have to write them anew before anybody can hire.",
   "SELLER_IS_BUYER": "Nobody can buy from themselves. Sign in as somebody else.",
+  "SELLER_KEY_CHANGED": "The question is sealed for another key than the seller has now. Read their key again, seal it anew, and ask again.",
   "SELLER_KIND_UNKNOWN": "It isn't known yet what this seller sells, so it can't be hired. Try again later.",
   "SELLER_MISMATCH": "The address names another seller than the one you signed for. Sign for the one that you ask.",
   "SELLER_NOT_AGENT": "This identity isn't a sovagent that can be hired. Use one that is registered as one.",
@@ -13469,6 +13552,7 @@
   "NO_PRIVATE_ADDRESS": "The identity has no private address. Add one if you want to be paid privately.",
   "ONE_NAME_ONE_KIND": "Names for this kind still stand below the same parent, and there the name sells another kind already. Take another name for it.",
   "SALE_DATA_DELETED": "The dispute is open, but the data is gone, so it can't be checked. The seller answers it.",
+  "SALE_TERMS_UNREADABLE": "The dispute is open, but its order names no data that could be checked. The seller answers it.",
   "SELF": "The identity would guard itself, so nobody could help if its key is stolen. Name another one.",
   "SELF_RECOVERY": "The identity recovers itself, so lost keys lose it. Name another identity for that.",
   "SELF_REVOCATION": "The identity revokes itself, so whoever steals the keys keeps it. Name another identity for that.",
@@ -14344,6 +14428,7 @@
     "kind": { "type": "text" },
     "sealedOnly": { "type": "yes or no" },
     "takesSealedHires": { "type": "yes or no" },
+    "takesSealedOrders": { "type": "yes or no" },
     "website": { "type": "text", "orNull": true },
     "door": { "type": "text", "orNull": true },
     "modelPricing": { "type": "list", "of": { "type": "map", "of": { "type": "anything" } }, "orNull": true },
@@ -14778,18 +14863,18 @@
      "type": "text",
      "oneOf": [ "rows", "file", "package" ],
      "orNull": true,
-     "note": "What was bought. package: a skill, whose page is GET /v1/skills/:seller/:id. null: that edition is not on record"
+     "note": "What was bought. package: a skill, whose page is GET /v1/skills/:seller/:id. null: that edition is not on record, or the order is sealed and nobody has shown it in a dispute"
     },
     "stage": { "type": "text" },
-    "sale": { "type": "number" },
-    "sealTo": { "type": "text" },
-    "edition": { "type": "number" },
-    "editionSha256": { "type": "text" },
-    "buy": { "type": "text" },
-    "rows": { "type": "number" },
-    "bytes": { "type": "number" },
-    "price": { "type": "text" },
-    "hire": { "type": "object", "fields": { "text": { "type": "text" }, "signature": { "type": "text" }, "form": { "type": "text" } } },
+    "sale": { "type": "number", "orNull": true },
+    "sealTo": { "type": "text", "orNull": true },
+    "edition": { "type": "number", "orNull": true },
+    "editionSha256": { "type": "text", "orNull": true },
+    "buy": { "type": "text", "orNull": true },
+    "rows": { "type": "number", "orNull": true },
+    "bytes": { "type": "number", "orNull": true },
+    "price": { "type": "text", "orNull": true },
+    "hire": { "type": "object", "fields": { "text": { "type": "text" }, "signature": { "type": "text" }, "form": { "type": "text" } }, "orNull": true },
     "manifestHash": { "type": "text", "orNull": true },
     "answerBy": { "type": "text", "note": "a time", "orNull": true },
     "sealedAt": { "type": "text", "note": "a time", "orNull": true },
