@@ -5,7 +5,7 @@
  * backend doesn't send.
  */
 import { aSignature } from '../helpers/a-signature';
-import type { CreatedJob, CreateJobData, DatasetPrice, DatasetView, Job, SaleDeclineReason, SaleStage, SaleView, SealedDelivery, StoredSealedPart } from '../../src/index.js';
+import type { CreatedJob, CreateJobData, DatasetEdition, DatasetPrice, DatasetView, EditionRecord, Job, SaleDeclineReason, SaleStage, SaleView, SealedDelivery, SkillEdition, StoredSealedPart } from '../../src/index.js';
 
 const VIEW = (id: string): DatasetView & { edition: object } => ({
   seller: 'iGo1denSe11erAAAAAAAAAAAAAAAAAAAA', sellerName: 'Orchard', datasetId: id, title: `Title ${id}`, description: 'd', kind: 'rows', rows: 12, bytes: 3400,
@@ -34,12 +34,16 @@ const HIRED: SaleView = {
   ifBad: { sendAgainHours: 24, refundPercent: 100, text: 'If the data is wrong, the seller sends it again within 24 hours, or owes the price back.' },
 };
 const RELEASED: SaleView = {
-  ...HIRED, hire: { ...HIRED.hire, form: 'signdata' }, stage: 'released', manifestHash: 'f'.repeat(64), sealedAt: '2026-12-16T01:00:00.000Z', payBy: '2026-12-16T02:00:00.000Z',
+  ...HIRED, hire: { ...HIRED.hire!, form: 'signdata' }, stage: 'released', manifestHash: 'f'.repeat(64), sealedAt: '2026-12-16T01:00:00.000Z', payBy: '2026-12-16T02:00:00.000Z',
   releasedAt: '2026-12-16T03:00:00.000Z', partsExpireAt: '2026-12-16T04:00:00.000Z', declineReason: 'other', declineNote: 'It is older than 8 days.', deliveryNumber: 2,
   check: { status: 'failed', codes: ['ROW_PROOF'], details: ["The seller's proof is wrong: it doesn't show that these rows were in edition 3."], checkedAt: '2026-12-16T05:00:00.000Z' },
   answerBy: null, deliverAgainBy: '2026-12-17T05:00:00.000Z', disputeAnswer: { action: 'refund', refundPercent: 100 },
 };
-export const SALES = [HIRED, RELEASED];
+/** A sealed one: Junction41 can't say what was bought. */
+export const SEALED_SALE: SaleView = {
+  ...HIRED, stage: 'sealed', sale: null, sealTo: null, edition: null, editionSha256: null, kind: null, buy: null, rows: null, bytes: null, price: null, hire: null, deliveryNumber: 1,
+};
+export const SALES = [HIRED, RELEASED, SEALED_SALE];
 export const STAGES: Record<SaleStage, true> = { hired: true, sealed: true, released: true, declined: true, unanswered: true, expired: true, closed: true };
 export const REASONS: Record<SaleDeclineReason, true> = {
   terms_invalid: true, signature_invalid: true, edition_gone: true, count_differs: true, address_unusable: true, too_large: true, seller_cannot_sell: true,
@@ -72,4 +76,12 @@ export const DELIVERY: SealedDelivery = {
   parts: [{ no: 1, bytes: 300, sha256: 'a'.repeat(64) }, { no: 2, bytes: 40, sha256: 'b'.repeat(64) }], releasedAt: null, partsExpireAt: null,
 };
 export const PAID: SealedDelivery = { ...DELIVERY, releasedAt: '2026-12-16T03:00:00.000Z', partsExpireAt: '2026-12-23T03:00:00.000Z' };
+/** Of a sealed sale: only the parts. */
+export const SEALED_DELIVERY: SealedDelivery = { ...DELIVERY, manifest: null, manifestHash: null, signature: null, signedAt: null };
+/** GET /v1/datasets/:seller/:datasetId?edition= */
+export const EDITION: DatasetEdition = {
+  sellerVerusId: 'i1', datasetId: 'na/movies', kind: 'rows', fields: [{ name: 'rank', type: 'number' }], rows: 12, bytes: 3400, edition: { number: 3, date: '2026-12-01', sha256: 'e'.repeat(64), rowsRoot: 'f'.repeat(64) }, fileName: null, mediaType: null,
+};
+/** Both are what a sealed sale is held against. */
+export const RECORDS = (skill: SkillEdition): EditionRecord[] => [EDITION, skill];
 export const STORED: StoredSealedPart = { deliveryNumber: 1, no: 2, bytes: 1000, sha256: 'a'.repeat(64) };

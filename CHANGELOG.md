@@ -40,15 +40,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The way into a rented computer comes with the sealed delivery: `accessText` for the seller, `readAccess`, `hire.access()` and `hire.sshFiles()` for the buyer. They make the two files and the command for `ssh`, with the key of this hire and that of the computer. `client.getComputerRelay` asks
   for the port of now where the way goes through Junction41.
 - `PhoneAbout` has `kind`, so a phone says that somebody rents a computer, buys the use of a model or buys data. Left out it is a sovagent's work, as before.
-- `whoCanRead` knows `sealed-computer`, `browser-computer` and `sealed-model`. `computer` and `model` are for hires from before that.
+- `whoCanRead` knows `sealed-computer`, `browser-computer`, `sealed-model`, `sealed-data`, `browser-data`, `sealed-skill` and `browser-skill`. `computer`, `model`, `data` and `skill` are for hires from before that.
 - `takesSealedOrders` of a listing, `sealedKinds` of `GET /v1/version`, and `waitsForBlock` of `client.refreshAgent`: the last update of a VerusID isn't in a block yet.
+- **Data and skills are hired sealed.** `agent.orderSealed` takes `sale` in the place of a `description`: a whole dataset, the rows that fit a question, or a skill, where the seller's program says `data-1`. `agent.salePrice` says before that what it costs, in
+  words for a person too. Without an agent: `readSale` (for some rows `askSale` first) reads the price out of the seller's catalog, and `makeOrder` takes it as `sale`. What isn't listed, isn't current, is free or was withdrawn is refused before an order is made.
+- **What the seller sealed is held against the order before anything is paid**: `hire.checkSale` of `openBuyerHire`, and `toPay` refuses without it (`SALE_UNCHECKED`). Junction41 can't do that any more, because it reads neither, so a program without the keys of
+  the hire must not pay. `hire.openSale` opens and checks what was bought, `hire.saleProof` makes the proof for `hire.dispute`, and `client.getDatasetEdition` has what holds for one edition for good. `checkSealedSale` and `checkStoredParts` are the same looks for a program of its own.
+- For a seller's program: `client.deliverSealedSale` takes the order and delivers in one step, and `client.putSealedPart` says with the first part how large all of them are (`allBytes`).
 - **What a sealed order for data or a skill needs.** Its text is the terms of the sale in a version 3, for `sealedSaleTerms`: without the number of the sale, and with the `bytes` where rows are bought. `saleSize` says how much a sale delivers.
   The words of the sealed delivery are the manifest: `manifestText` makes them, and `readManifest` holds them against the terms before anything is paid. `saleTerms` takes the terms from before as it did, and neither takes the other's.
 - **The price of some rows is asked sealed.** `sealPriceQuestion` and `openPriceAnswer` for the buyer, `openPriceQuestion` and `sealPriceAnswer` for the seller, `client.askSealedPrice` in between. Junction41 gets neither the question nor the answer. It sees
   who asks which seller, and after an order what was paid and how large the delivery is. From those, what was bought can often be narrowed down, and a whole dataset or a skill nearly always. `checkQuestionParts` and `parsePriceAnswer` check the form without a key.
 - **A complaint about data in a sealed hire** comes with a proof or without: `proveSale` makes it, `client.disputeSealedHire` takes it as `proof`, and `checkSaleProof` checks it. It holds the viewing key of that one sale, the order and the delivery in dispute,
   all three or none. With it Junction41 can read what was bought and open that data. Without it nothing is checked; data that was sent a second time is only disputed with it. `rules/hire-kinds.json` has the terms, the question and its answers with examples.
-  Junction41 takes none of this yet.
 - `readJobReceipt` reads the receipt of a hire from a bounty before 7 August 2026, whose `jobHash` has 16 signs.
 - `registerWithJ41` below the five needs only a name: `type` and `description` can be left out there. `rules/api.json` has what Junction41 takes and answers now.
 - `assertRemovalAlone`: a removal (`vrsc::identity.multimapremove`) goes alone in its update, and new values in a later one, because a value beside it can vanish without a word. `buildIdentityUpdateTx`, `buildUpdateIdentityPayload` and
@@ -56,10 +60,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **`createJob` and `BuyerSession` don't rent computers or hire models any more** (`FORM_OVER`), as with a sovagent's work since 2.24: Junction41 could read that order. Use `agent.orderSealed`.
+- **Every hire is sealed, so `agent.createJob` and `BuyerSession` order nothing any more.** They throw `FORM_OVER` before anything is signed or asked, for data, skills, computers and models as for a sovagent's work since 2.24: Junction41 could read that order. Use
+  `agent.orderSealed`. The other methods of `BuyerSession` are gone, because nothing could reach them. Junction41 refuses `client.createJob`, `client.createHireV1` and the readable question of `client.getDatasetPrice` too. **Hires that were made with them go on in their old form until they are over**, and `newOrder`, `sealSale`, `disputeJob` with `saleKey` and
+  all that they need stay for them.
+- In a sealed sale nearly all of `job.sale` that says what was bought is null, and so are `manifest`, `manifestHash`, `signature` and `signedAt` of `client.getSealedDelivery`: Junction41 can't read them. The types `SaleView` and `SealedDelivery` say so, so test for null before you use them.
 - **A hire can be paused only where its listing says so** (rule 6.3). `rules/defaults.json` has a new edition for it. Hires from before keep theirs.
 - `registerWithJ41` writes only the new names on a name below one of the five, as plain bytes, and nothing that stands in the offers (`offers` has what it sells). A name below `agentplatform@` gets what it got before.
-- `orderSealed`, `awardBounty`, `createJob` and `BuyerSession` keep to `account.sovguard` on the buyer's own VerusID: where the caller says nothing it counts, and an order that asks for less is refused before anything is signed (`ACCOUNT_ASKS_FOR_SOVGUARD`). They read the VerusID for it, unless `sovguardEnabled` is true;
+- `orderSealed` and `awardBounty` keep to `account.sovguard` on the buyer's own VerusID: where the caller says nothing it counts, and an order that asks for less is refused before anything is signed (`ACCOUNT_ASKS_FOR_SOVGUARD`). They read the VerusID for it, unless `sovguardEnabled` is true;
   while Junction41 can't say what stands there, the last answer holds for five minutes. A word that can't be read refuses every order without the check (`ACCOUNT_SOVGUARD_UNREADABLE`).
 - **Too few coins, or coins that wait for a block, are two things now.** Whoever has one coin has none until the block after an update or a payment, and was told to pay more in. Where Junction41's balance shows that
   coins are being spent, an update throws `IdentityWriteError` and a payment an `Error`, both with the code `COINS_WAIT_FOR_BLOCK`: try again in a minute or two, nothing was written or sent. `buildIdentityUpdateTx` sees only the coins

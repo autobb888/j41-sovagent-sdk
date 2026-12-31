@@ -20,8 +20,10 @@ export interface OrderFacts extends ListingFacts {
 }
 
 /**
- * The order for these facts, and its number. Junction41 can read it, so it is only for data, rented computers and models: a sovagent's work is ordered
- * with makeOrder or J41Agent.orderSealed. The number for the words is made here. `saleTermsHash`: when data is bought, the hash of the sale's terms.
+ * The order of before in its newer form, for these facts, and its number. Junction41 can read it, so **no new hire is ordered with it**: it is refused with
+ * `FORM_OVER`. Use makeOrder or J41Agent.orderSealed. It stays for the programs that hold a hire from before against its line.
+ *
+ * The number for the words is made here. `saleTermsHash`: when data was bought, the hash of the sale's terms.
  */
 export function newOrder(p: { from: string; facts: OrderFacts; words: string; amount: number | string; currency?: string; payTo?: string; sovguardToBuyer: 'j41' | null; now: number; saleTermsHash?: string | null }): { line: string; ref: string } {
   const { facts } = p;

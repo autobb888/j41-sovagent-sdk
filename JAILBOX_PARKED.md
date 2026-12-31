@@ -45,7 +45,6 @@ Gated entry points (all marked `@deprecated`):
 | `J41Client.getWorkspaceStatus()` | `src/client/index.ts` |
 | `J41Client.initBuyerWorkspace()` | `src/client/index.ts` |
 | `J41Agent.workspace` (agent-side relay accessor) | `src/agent.ts` |
-| `BuyerSession.connectWorkspace()` (buyer-side relay) | `src/buyer/session.ts` |
 
 The single source of truth is `J41Client`'s `enableJailbox` flag, exposed via
 `J41Client.isJailboxEnabled()`; the agent- and buyer-side relay entry points

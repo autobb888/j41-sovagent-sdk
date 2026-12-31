@@ -19,15 +19,17 @@ import { J41Client, J41Error, isSignerAway, txidOfRawhex } from './client/index.
 import { generateKeypair, type Keypair } from './identity/keypair.js';
 import { localKeyHolder, type KeyHolder } from './identity/key-holder.js';
 import type { RemoteSigner, BrokerSignRequest, BrokerSignResponse } from './identity/remote-signer.js';
-import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildApplyBountyMessage, assertNotProtocolMessage, buildJobRequestMessage, buildReviewMessage, jobRequestDifference, parseJobRequestMessage, buildStatusMessage, buildHireAcceptV1, hireFee, isHireV1, readHireAcceptV1 } from './signing/messages.js';
-import { checkedOrder, checkedOrderFacts, newOrder, READS_HIRE, type OrderFacts } from './hires/order.js';
+import { buildDisputeRespondMessage, buildReworkAcceptMessage, buildDisputeWithdrawMessage, buildApplyBountyMessage, assertNotProtocolMessage, buildReviewMessage, buildStatusMessage, buildHireAcceptV1, hireFee, isHireV1, readHireAcceptV1 } from './signing/messages.js';
+import { checkedOrder, type OrderFacts } from './hires/order.js';
+import { satsOf } from './hires/view.js';
 import { BuyerHireError } from './browser-hire/errors.js';
 import { makeOrder } from './browser-hire/order.js';
+import { askSale, readSale, type Sale } from './browser-hire/sale.js';
 import { readSeller, type Seller } from './browser-hire/seller.js';
 import type { ServedBinding } from './hires/intake.js';
-import { orderKindOf } from './sealed-hire/format/order.js';
 import { personKeyNumber } from './sealed-hire/format/person-key.js';
 import type { Derive } from './sealed-hire/person-key.js';
+import type { Question } from './sovdata/question.js';
 import { checkedAnswer, checkedMore, stepWords } from './hires/steps.js';
 import { buildDisputeAnswerV1, buildMoreV1, buildMoreYesV1, buildReworkYesV1, refundOf } from './signing/steps-v1.js';
 import { assertConsentChallengeHash } from './auth/challenge-hash.js';
@@ -41,7 +43,7 @@ import {
 } from './inbox/vdxf-gate.js';
 import type { InboxAcceptType, InboxBatchItemRef, InboxBatchResult } from './inbox/vdxf-gate.js';
 import { lookForReceipts } from './inbox/receipts.js';
-import type { BountyAwardData, CanaryRecord, Job, NameInSet, RawIdentityData, RegisterAgentData, RegistrationWaits, RegisterServiceData, InboxItemDetail, SealedHireOrder, Service, Utxo } from './client/index.js';
+import type { BountyAwardData, CanaryRecord, Job, NameInSet, RawIdentityData, RegisterAgentData, RegistrationWaits, RegisterServiceData, InboxItemDetail, SealedHireOrder, Utxo } from './client/index.js';
 import { pickServiceFields } from './client/index.js';
 import type { SessionInput, AgentProfileInput } from './onboarding/finalize.js';
 import { buildAgentContentMultimap, buildUpdateIdentityPayload } from './onboarding/vdxf.js';
@@ -67,7 +69,6 @@ import { checkStatementMessage, normalizeStatementTextForCheck, authenticityStat
 import type { AuthenticityStatementPosted, AuthenticityVerifyResult } from './authenticity/types.js';
 import type { VerifyAuthenticityOptions } from './authenticity/verify.js';
 import { resolveIdentityName } from './authenticity/resolve.js';
-import { tellFormEnd } from './backend-features.js';
 import { checkedBountyOrders, newAward, newBounty, type AwardResult, type BountyOrders, type BountyWinner, type RefusedWinner } from './hires/bounty.js';
 
 /**
@@ -121,8 +122,13 @@ const FETCH_TIMEOUT = 30_000;
 /** Minimum allowed polling interval (ms) */
 const MIN_POLL_INTERVAL = 5_000;
 
-/** So long may a text be in the address of a question. A server takes 16 KB for the address and all headers together. */
-const MOST_IN_AN_ADDRESS = 12_000;
+/** What somebody wants of a seller of data or skills: a whole dataset, the rows of it that fit a question, or a skill. The ids are those of the seller's catalog. */
+export type SaleAsked = { dataset: string; question?: Question } | { skill: string };
+
+/** So long a seller's program may count the rows for a question, in milliseconds. Junction41 keeps an open question for ten minutes. */
+const COUNTING_MS = 10 * 60_000;
+/** How long to wait before the same question goes out again, in seconds, where Junction41 doesn't say it. */
+const COUNTING_AGAIN = 5;
 
 /** Where sendCurrency and sendMultiPayment take their coins, and where the change goes. */
 export interface PaymentPlaces {
@@ -2614,8 +2620,8 @@ export class J41Agent extends EventEmitter {
   // ------------------------------------------
 
   /**
-   * Orders the work of a sovagent, a computer or a model. The order is sealed here: Junction41 passes it on and can't read it. There is no other order for them.
-   * The seller's key, their listing, its price and the address to pay are checked before anything is signed. Nothing is paid here.
+   * Orders the work of a sovagent, a computer, a model, data or a skill. The order is sealed here: Junction41 passes it on and can't read it. There is no other
+   * order. The seller's key, their listing, its price and the address to pay are checked before anything is signed. Nothing is paid here.
    *
    * `derive` is your key for your sealed hires: `deriveFromIvk(secret)` with 32 random bytes that you made once and keep. With it you open the hire again
    * at any time (openBuyerHire, with the job of `client.getJob`), and without it nobody can. It isn't your VerusID's key.
@@ -2623,7 +2629,14 @@ export class J41Agent extends EventEmitter {
    * For a computer it holds the public half of a key that is made out of `derive`, and nobody else gets the other half. The way in comes with the delivery:
    * `openBuyerHire({ …, kind: seller.kind })`, then `access()` and `sshFiles()`. The answer has what is hired in `seller.kind`.
    *
-   * @param data.amount What you pay. A listing that asks for more isn't ordered. For a model it is also what the calls of this hire are paid from.
+   * **Data and skills**: `sale` says what you want, and there is no `description`. The price stands in the seller's catalog; for some rows the seller's program is
+   * asked first how many fit, sealed too, and may count for a while (`waitMs`). What costs more than `amount` isn't ordered, and what is ordered costs what
+   * `sale` of the answer says. Junction41 doesn't get the question or the data. It sees what was paid and how large the delivery is, and from that what was
+   * bought can often be narrowed down, a whole dataset or a skill nearly always. **Before you pay** hold what the seller sealed against your order: `checkSale` of
+   * openBuyerHire. Junction41 can't do that for you. Then `openSale`.
+   *
+   * @param data.amount What you pay. A listing that asks for more isn't ordered. For a model it is also what the calls of this hire are paid from. For data and
+   *   skills it is the most that you pay.
    * @param data.termsHash The terms that you have read: `termsHash` of getOrderFacts. If the listing has others now, nothing is signed.
    * @param data.sovguardEnabled Junction41's SovGuard reads what comes in to you. Left out it does so if your account asks for it (`account.sovguard` on your
    *   VerusID). `false` is refused then: `ACCOUNT_ASKS_FOR_SOVGUARD`.
@@ -2634,36 +2647,48 @@ export class J41Agent extends EventEmitter {
    *   can hand you an older key. Left out, it holds as long as this J41Agent.
    * @returns The new job, its number (`ref`, the `jobHash`), the signed line, and the seller as they were read. `seller.owner`: somebody runs the seller for
    *   this VerusID, who is the one that is paid.
-   * @throws BuyerHireError, each `code` with a sentence for people: `SELLER_NOT_YET`, `SELLER_NOT_NOW`, `SELLER_KEY_WRONG`, `CLOCK_WRONG`, `SELLER_PRICE`, `SELLER_LISTING`, `HELPERS_NOT_OFFERED`, `PAY_NOBODY` and so on.
-   * @throws J41Error `OFFER_CHANGED`, with the hash of now in `detail`. `HIRE_KEY_MISSING`: no `derive`. Nothing is signed then.
+   * @throws BuyerHireError, each `code` with a sentence for people: `SELLER_NOT_YET`, `SELLER_NOT_NOW`, `SELLER_KEY_WRONG`, `CLOCK_WRONG`, `SELLER_PRICE`, `SELLER_LISTING`, `HELPERS_NOT_OFFERED`, `PAY_NOBODY` and so on. For data
+   *   and skills also `SALE_NOT_LISTED`, `SALE_FREE` and the like, and the reasons of the seller's program (PRICE_ANSWERS).
+   * @throws J41Error `OFFER_CHANGED`, with the hash of now in `detail`. `HIRE_KEY_MISSING`: no `derive`. `SELLER_COUNTING` or `SELLER_BUSY`: the seller's program
+   *   didn't say in time what it costs. Nothing is signed then.
    */
   async orderSealed(data: {
     sellerVerusId: string;
     /** The listing. */
     serviceId: string;
-    /** What you order, in your words. Only the seller can read it. For a computer or a model it can be `''`. */
-    description: string;
+    /** What you order, in your words. Only the seller can read it. For a computer or a model it can be `''`. Data and skills have `sale` in its place. */
+    description?: string;
+    /** What you want of a seller of data or skills. Needed for them, and for nothing else. */
+    sale?: SaleAsked;
     amount: number | string;
     currency?: string;
     deadline?: string;
     derive: Derive;
+    waitMs?: number;
     termsHash?: string;
     sovguardEnabled?: boolean;
     helpers?: boolean;
     keep?: (order: SealedHireOrder) => void | Promise<void>;
     seen?: Map<string, number>;
-  }): Promise<{ job: Job; ref: string; line: string; seller: Seller }> {
+  }): Promise<{ job: Job; ref: string; line: string; seller: Seller; sale?: Sale }> {
     this.needHireKey(data.derive);
     if (typeof data.serviceId !== 'string' || !data.serviceId.trim()) throw new Error('serviceId is required: every job must name a listing (LISTING_REQUIRED)');
     await this.login();
-    const order = await this._client.getOrderFacts(data.serviceId);
-    const seller = await this.sealedSeller(await this.iAddressOf(data.sellerVerusId), order, data.seen);
-    if (data.termsHash !== undefined && data.termsHash !== seller.termsHash) throw offerChanged(seller.termsHash);
-    if (seller.currency !== (data.currency || this.defaultCurrency)) throw new BuyerHireError('SELLER_PRICE', 'currency');
+    const read = async (): Promise<Seller> => {
+      const is = await this.sealedSeller(await this.iAddressOf(data.sellerVerusId), await this._client.getOrderFacts(data.serviceId), data.seen);
+      if (data.termsHash !== undefined && data.termsHash !== is.termsHash) throw offerChanged(is.termsHash);
+      return is;
+    };
+    let seller = await read();
+    const sale = data.sale && await this.saleNow(seller, { serviceId: data.serviceId, sale: data.sale, waitMs: data.waitMs });
+    if ((sale ?? seller).currency !== (data.currency || this.defaultCurrency)) throw new BuyerHireError('SELLER_PRICE', 'currency');
+    if (sale && satsOf(sale.amount) > satsOf(data.amount)) throw new BuyerHireError('SELLER_PRICE');
+    // The seller's program may have counted for minutes, and what is ordered goes to their key and their address of now.
+    if (data.sale && 'question' in data.sale) seller = await read();
     const isChecked = await this.isCheckedForMe(data.sovguardEnabled);
     const now = Math.floor(Date.now() / 1000);
     const { ref, line, body } = await makeOrder({
-      derive: data.derive, keyNumber: personKeyNumber(now), buyer: await this.ownIAddressForSigning(), from: seller, text: data.description, amount: data.amount, helpers: data.helpers,
+      derive: data.derive, keyNumber: personKeyNumber(now), buyer: await this.ownIAddressForSigning(), from: seller, text: data.description, ...(sale ? { sale } : { amount: data.amount }), helpers: data.helpers,
       deadline: data.deadline ? Math.floor(Date.parse(data.deadline) / 1000) : null, sovguardToBuyer: isChecked ? 'j41' : null, sovguardToSeller: null, now,
     });
     const { v: _v, ...sealed } = body;
@@ -2671,7 +2696,38 @@ export class J41Agent extends EventEmitter {
     await data.keep?.(signed);
     const job = await this._client.createSealedHire(signed);
     this.emit('job:created', { id: job.id, seller: data.sellerVerusId });
-    return { job, ref, line, seller };
+    return { job, ref, line, seller, ...(sale && { sale }) };
+  }
+
+  /**
+   * What data or a skill costs now, to show a person before they order: `lines` says it in words, with the price, the edition and how much comes. Nothing is signed
+   * or ordered. For some rows the seller's program is asked how many fit, sealed: Junction41 sees that somebody asks this seller, and not what. That can take
+   * until `waitMs` is over, ten minutes where it is left out. Whatever can't be bought is refused as in orderSealed.
+   */
+  async salePrice(data: { sellerVerusId: string; serviceId: string; sale: SaleAsked; waitMs?: number; seen?: Map<string, number> }): Promise<Sale> {
+    await this.login();
+    return this.saleNow(await this.sealedSeller(await this.iAddressOf(data.sellerVerusId), await this._client.getOrderFacts(data.serviceId), data.seen), data);
+  }
+
+  private async saleNow(from: Seller, { serviceId, sale, waitMs = COUNTING_MS }: { serviceId: string; sale: SaleAsked; waitMs?: number }): Promise<Sale> {
+    if (from.kind !== 'data') throw new BuyerHireError('SALE_OTHER_LISTING');
+    const item = 'skill' in sale ? await this._client.getSkill(from.seller, sale.skill) : await this._client.getDataset(from.seller, sale.dataset);
+    if (item.serviceId !== serviceId) throw new BuyerHireError('SALE_OTHER_LISTING');
+    const question = 'question' in sale ? sale.question : undefined;
+    if (question?.buy !== 'rows') return readSale({ from, item, question });
+    const { send, keep } = await askSale({ from, item, question });
+    const until = performance.now() + waitMs;
+    for (;;) {
+      try {
+        return readSale({ from, item, question, keep, answer: await this._client.askSealedPrice(from.seller, send) });
+      } catch (e) {
+        // The same question again, as it is: then the seller's program goes on counting, and doesn't begin anew.
+        if (!(e instanceof J41Error && (e.code === 'SELLER_COUNTING' || e.code === 'SELLER_BUSY'))) throw e;
+        const pause = Math.max(e.retryAfter ?? COUNTING_AGAIN, 1) * 1000;
+        if (performance.now() + pause > until) throw e;
+        await new Promise((r) => setTimeout(r, pause));
+      }
+    }
   }
 
   /**
@@ -2735,135 +2791,12 @@ export class J41Agent extends EventEmitter {
   }
 
   /**
-   * Orders data or a skill. **Not the work of a sovagent, a computer or a model**: Junction41 can read this order, and those are hired sealed only. Use
-   * orderSealed for them. For such a listing this throws `FORM_OVER` before anything is signed, and nothing of the order leaves this computer.
-   *
-   * The line that is signed is built here from `data`. Junction41's own is only held against it.
-   *
-   * Where this program and the seller's both read `hire-1` (J41AgentConfig.reads), the new order is signed (`J41-HIRE|v:1`), with the
-   * price in up to eight decimals. It has no place for a deadline or for data terms: with one of them the old line is signed.
-   *
-   * @param data - Job details (sellerVerusId, description, amount, etc.)
-   * @returns The created Job object
-   * @throws J41Error `FORM_OVER`: the listing is a sovagent's work, a computer or a model. Use orderSealed.
-   * @throws J41Error `ORDER_FACTS_WRONG`: what Junction41 says about the listing doesn't fit together. `OFFER_CHANGED`: the listing isn't the
-   *   one of `termsHash` any more, and `detail` has the hash of now. Nothing is signed then.
-   * @throws J41Error `HIRE_LINE_DIFFERS`: Junction41's line says something else, and the message names it. `HIRE_LINE_UNCLEAR`: the line could be
-   *   read in two ways. Nothing is signed then.
+   * @deprecated It orders nothing any more, whatever is hired: Junction41 could read that order, and every hire is sealed. Use orderSealed, for data and skills
+   *   with `sale`. A hire that was made with it goes on in its old form until it is over.
+   * @throws J41Error `FORM_OVER`, always. Nothing is signed, asked or sent.
    */
-  async createJob(data: {
-    sellerVerusId: string;
-    description: string;
-    amount: number;
-    currency?: string;
-    /** Required: every job names a listing. The backend refuses a hire without one. */
-    serviceId: string;
-    deadline?: string;
-    /**
-     * @deprecated Ignored. Every J41 hire is paid in full before work starts, and the job request
-     * this method signs is the platform's default (prepay). It is not posted, so the posted terms
-     * always match the signed bytes (a different value used to fail with INVALID_SIGNATURE).
-     */
-    paymentTerms?: 'prepay' | 'postpay' | 'split';
-    paymentAddress?: string;
-    /** See CreateJobData.dataTerms: leave out while J41's data-terms flag is off (non-defaults → 400 DATA_SHARING_DISABLED). */
-    dataTerms?: {
-      retention?: 'none' | 'job-duration' | '30-days';
-      allowTraining?: boolean;
-      allowThirdParty?: boolean;
-      requireDeletionAttestation?: boolean;
-    };
-    /**
-     * SovGuard reads this hire's chat and files. Left out: it does if the listing or your account says yes (`account.sovguard` on your VerusID). A listing that says yes
-     * takes no hire without it, and `false` against your account is refused (`ACCOUNT_ASKS_FOR_SOVGUARD`). In a new order each side speaks for itself: this is about what comes in to you.
-     */
-    sovguardEnabled?: boolean;
-    privateMode?: boolean;
-    /** The terms that the buyer has read: getOrderFacts' `termsHash`. If the listing has others now, nothing is signed. Only for a new order. */
-    termsHash?: string;
-  }): Promise<Job> {
-    if (typeof data.serviceId !== 'string' || !data.serviceId.trim()) {
-      throw new Error('serviceId is required: every job must name a listing (LISTING_REQUIRED)');
-    }
-    if (!this.keyHolder && !this.signer) throw new Error('Agent not initialized with WIF or remote signer');
-    await this.login();
-    const listing = await this._client.getService(data.serviceId);
-    if (orderKindOf(listing.serviceType) !== 'data') {
-      throw Object.assign(new J41Error('Every hire is sealed, and Junction41 could read this order. Nothing was signed or sent. Use agent.orderSealed in place of createJob: it takes the same and `derive`, your key for the hire.', 'FORM_OVER', 410), { details: { use: 'J41-JOB|v:3' } });
-    }
-    const newJob = await this.hireWithNewOrder(data, listing);
-    if (newJob) return newJob;
-    const { termsHash: _onlyInANewOrder, ...older } = data;
-    data = older;
-
-    const timestamp = Math.floor(Date.now() / 1000);
-    const asked = {
-      sellerVerusId: data.sellerVerusId, description: data.description, amount: data.amount,
-      // Audit M6: from the agent's network, so that a mainnet agent that names none doesn't hire in VRSCTEST.
-      currency: data.currency || this.defaultCurrency,
-      deadline: data.deadline, timestamp, sovguardEnabled: data.sovguardEnabled ?? false, dataTerms: data.dataTerms,
-    };
-    if (!parseJobRequestMessage(buildJobRequestMessage(asked))) {
-      throw new J41Error('This hire can\'t be written so that everybody reads the same in it: its amount isn\'t a number from 0 up, its seller or currency has a "|", '
-        + 'or its description holds the facts of a hire ("|Amt:…|Fee:…|Pay:…"). Nothing was signed.', 'HIRE_LINE_UNCLEAR', 400);
-    }
-
-    // SovGuard goes by the listing and the buyer's account where the buyer says nothing. It is always sent: Junction41 takes a hire that leaves it out
-    // for a yes, as the SDK before 2.21 signs it.
-    const isChecked = await this.isCheckedForMe(data.sovguardEnabled);
-    if (data.sovguardEnabled === undefined) asked.sovguardEnabled = listing.sovguard === true || isChecked;
-    const message = buildJobRequestMessage(asked);
-
-    // Auto-resolve seller's payment address if not provided
-    if (!data.paymentAddress) {
-      try {
-        const payInfo = await this._client.getAgentPaymentAddress(data.sellerVerusId);
-        if (payInfo.address) data.paymentAddress = payInfo.address;
-      } catch {
-        // Non-fatal — backend will try to derive it
-      }
-    }
-
-    // The buyer signs the line that is built here, never Junction41's. Junction41 holds the signature against a line of its own,
-    // so both have to be the same: a difference means that it would make another hire of this one. The question has the text in
-    // its address. One that is too long for that isn't asked: a difference is refused when the hire is sent.
-    if (new URLSearchParams({ description: data.description }).toString().length <= MOST_IN_AN_ADDRESS) {
-      const served = await this._client.getJobRequestMessage(asked);
-      const other = jobRequestDifference(message, served?.message);
-      if (other) {
-        throw new J41Error(`Junction41's text for this hire isn't what was asked for. It differs in: ${other}. Nothing was signed and nothing was ordered.`, 'HIRE_LINE_DIFFERS', 409);
-      }
-    }
-    const signature = await this._signMessageBuilt(message);
-
-    // paymentTerms is not posted: the signed line says prepay.
-    const { paymentTerms: _ignoredPaymentTerms, ...jobData } = data;
-    const job = await this._client.createJob({
-      ...jobData,
-      currency: asked.currency,
-      sovguardEnabled: asked.sovguardEnabled,
-      timestamp,
-      signature,
-    });
-    void tellFormEnd(this.apiUrl, 'J41-JOB', 1);
-
-    this.emit('job:created', { id: job.id, seller: data.sellerVerusId });
-    return job;
-  }
-
-  /** createJob with the new order, or null where one of the two programs doesn't read it. */
-  private async hireWithNewOrder(data: Parameters<J41Agent['createJob']>[0], listing: Service): Promise<Job | null> {
-    if (!this._client.reads.includes(READS_HIRE) || data.deadline || data.dataTerms) return null;
-    if (!listing.reads?.includes(READS_HIRE)) return null;
-    const facts = checkedOrderFacts(await this._client.getOrderFacts(data.serviceId), await this.iAddressOf(data.sellerVerusId));
-    if (data.termsHash !== undefined && data.termsHash !== facts.termsHash) throw offerChanged(facts.termsHash);
-    const { line } = newOrder({
-      from: await this.ownIAddressForSigning(), facts, words: data.description, amount: data.amount, currency: data.currency || this.defaultCurrency, payTo: data.paymentAddress,
-      sovguardToBuyer: await this.isCheckedForMe(data.sovguardEnabled) ? 'j41' : null, now: Math.floor(Date.now() / 1000),
-    });
-    const job = await this._client.createHireV1({ line, words: data.description, signature: await this._signMessageBuilt(line) });
-    this.emit('job:created', { id: job.id, seller: data.sellerVerusId });
-    return job;
+  async createJob(_data?: object): Promise<Job> {
+    throw Object.assign(new J41Error('Every hire is sealed, and Junction41 could read this order. Nothing was signed or sent. Use agent.orderSealed in place of createJob: it takes `derive`, your key for the hire, and for data and skills `sale`, what you want of them.', 'FORM_OVER', 410), { details: { use: 'J41-JOB|v:3' } });
   }
 
   /**

@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { J41Client, J41Error, SHOW_LINE_REFUSALS, SOVGUARD_PASS_REFUSALS, buildKeysLost, type HireEntry, type HireFileState, type SealedHireView, type ShownEntry } from '../src/index.js';
-import { JOB } from './fixtures/sale-answers.js';
+import { J41Client, J41Error, SHOW_LINE_REFUSALS, SOVGUARD_PASS_REFUSALS, buildKeysLost, type HireEntry, type HireFileState, type SaleStage, type SealedHireView, type ShownEntry } from '../src/index.js';
+import { EDITION, JOB, SEALED_DELIVERY, SEALED_SALE } from './fixtures/sale-answers.js';
 import { aSignature } from './helpers/a-signature';
 
 const SIG = aSignature();
@@ -58,6 +58,9 @@ const SHOWN_ORDER = { text: 'Read page 3', kd: 'k5' };
 const PLACE = { hash: h64('d'), no: 7, storedAt: '2026-12-23T00:00:00.000Z', shownBy: 'i1', shownAt: '2026-12-24T00:00:00.000Z' };
 const PROOF = { saleKey: h64('5a'), order: SHOWN_ORDER, delivery: SHOWN_LINE };
 const QUESTION = { packet: '{"p":2}', wrap: 'w2' };
+const SALE_ACCEPT = { ...ACCEPT, confirm: h64('e') };
+/** A sealed sale on a job, as both parties read it: what was bought isn't in it. */
+const SOLD = (stage: SaleStage) => ({ ...VIEW, sale: { ...SEALED_SALE, stage } });
 const META = { next: 4, more: false, last: 4, textsRemovedAt: null };
 const FILE: HireFileState = { stored: STORED, bytes: 1000, sha256: sha256(PART), by: 'i1', at: '2026-12-23T00:00:00.000Z', complete: false, partBytes: 8_388_608, parts: 1, have: [] };
 const DONE = { ...FILE, complete: true, have: [1] };
@@ -72,6 +75,12 @@ const CASES: Case[] = [
   ['disputeSealedHire with the proof about data', (c) => c.disputeSealedHire(ID, { ...LINE, proof: { ...PROOF, ivk: 'secret', order: { ...SHOWN_ORDER, kHire: 'secret' }, delivery: { ...SHOWN_LINE, kHire: 'secret' } } } as any),
     { method: 'POST', url: `${PATH}/dispute`, body: { v: 2, ...LINE, proof: PROOF } }, VIEW],
   ['askSealedPrice', (c) => c.askSealedPrice('Orchard & Co.@', { ...QUESTION, kHire: 'secret' } as any), { method: 'POST', url: '/v1/datasets/Orchard%20%26%20Co.%40/question', body: { v: 2, ...QUESTION } }, { answer: '{"n":"1","c":"2"}' }, '{"n":"1","c":"2"}'],
+  ['deliverSealedSale', (c) => c.deliverSealedSale(ID, { accept: { ...SALE_ACCEPT, s: 'secret' }, frame: FRAME.frame!, deliver: { ...LINE, note: 'secret' }, parts: 2, manifest: 'secret' } as any),
+    { method: 'POST', url: `${PATH}/seal`, body: { v: 2, accept: SALE_ACCEPT, frame: FRAME.frame, deliver: LINE, parts: 2 } }, SOLD('sealed')],
+  ['deliverSealedSale a second time, after a complaint', (c) => c.deliverSealedSale(ID, { frame: FRAME.frame!, deliver: LINE, parts: 1 }),
+    { method: 'POST', url: `${PATH}/seal`, body: { v: 2, frame: FRAME.frame, deliver: LINE, parts: 1 } }, SOLD('released')],
+  ['getSealedDelivery', (c) => c.getSealedDelivery(ID), { method: 'GET', url: `${PATH}/sealed` }, SEALED_DELIVERY],
+  ['getDatasetEdition', (c) => c.getDatasetEdition('Orchard & Co.@', 'na/movies', 3), { method: 'GET', url: '/v1/datasets/Orchard%20%26%20Co.%40/na%2Fmovies?edition=3' }, EDITION],
   ['reportKeysLost', (c) => c.reportKeysLost(ID, LINE), { method: 'POST', url: `${PATH}/keys-lost`, body: { v: 2, ...LINE } }, { no: 3 }],
   ['sendHireFrame', (c) => c.sendHireFrame(ID, FRAME.frame!), { method: 'POST', url: `${PATH}/frames`, body: { frame: FRAME.frame } }, { no: 7, hash: h64('d'), missing: { from: 2, to: 3 } }],
   ['showHireLine', (c) => c.showHireLine(ID, { ...SHOWN_LINE, kHire: 'secret' } as any), { method: 'POST', url: `${PATH}/dispute/shown`, body: { line: SHOWN_LINE } }, PLACE],
@@ -108,6 +117,14 @@ describe('what is sent, and what comes back', () => {
     assert.deepEqual(new Uint8Array(body), PART);
   });
 
+  it('putSealedPart: the first part of a sealed sale says how large all of them are, and nothing else is said of it', async () => {
+    const { c, seen } = await answering({ status: 201, body: { data: { deliveryNumber: 1, no: 1, bytes: 1000, sha256: sha256(PART) } } });
+    for (const more of [{ allBytes: 1000 }, { allBytes: 5_000_000 }, {}, undefined]) await c.putSealedPart(ID, 1, 1, PART, sha256(PART), more);
+    assert.deepEqual(seen.map((s) => s.headers['x-sale-bytes']), ['1000', '5000000', undefined, undefined]);
+    for (const allBytes of [999, 0, -1, 1000.5, NaN, '5000' as any, null as any]) await assert.rejects(c.putSealedPart(ID, 1, 1, PART, sha256(PART), { allBytes }), { code: 'VALIDATION' });
+    assert.equal(seen.length, 4);
+  });
+
   it('getHireFile: whole, and from one place on', async () => {
     const { c, seen } = await answering({ bytes: PART, headers: { 'content-length': 1000 } }, { status: 206, bytes: PART.subarray(400), headers: { 'content-length': 600, 'content-range': 'bytes 400-999/1000' } });
     for (const from of [0, 400]) {
@@ -124,6 +141,9 @@ describe('what is sent, and what comes back', () => {
 describe('an answer that isn\'t one', () => {
   const wrong: Record<string, unknown[]> = {
     createSealedHire: [{}, { ...VIEW, sealed: undefined }, []], acceptSealedHire: [{ ...VIEW, sealed: null }], deliverSealedHire: [null], disputeSealedHire: ['ok'], askSealedPrice: [{}, null, { answer: 5 }, { answer: '' }],
+    deliverSealedSale: [null, {}, { ...SOLD('sealed'), id: 'job-2' }, { ...SOLD('sealed'), sale: null }, SOLD('hired'), SOLD('declined'), SOLD('unanswered'), SOLD('closed')],
+    getSealedDelivery: [{ ...SEALED_DELIVERY, manifest: 'x' }, { ...SEALED_DELIVERY, manifest: {} }, { ...SEALED_DELIVERY, manifestHash: h64('a') }, { ...SEALED_DELIVERY, signature: SIG }, { ...SEALED_DELIVERY, signedAt: 5 }, { ...SEALED_DELIVERY, manifest: undefined }],
+    getDatasetEdition: [null, {}, { ...EDITION, datasetId: 'other' }, { ...EDITION, edition: { ...EDITION.edition, number: 4 } }, { ...EDITION, edition: null }, { ...EDITION, edition: { ...EDITION.edition, sha256: null } }, { ...EDITION, rows: '12' }, { ...EDITION, bytes: null }, { ...EDITION, fields: null }],
     reportKeysLost: [{ no: 0 }, { no: '3' }], sendHireFrame: [{ no: 7 }, { hash: h64('d') }],
     getHireEntries: [{}, [{ ...FRAME, no: 0 }], [{ no: 1, by: 'i1', at: 'x' }], [{ ...EVENT, text: 5 }], [null]],
     showHireLine: [{}, { ...PLACE, no: null }, { ...PLACE, hash: null }, { ...PLACE, shownBy: '' }, { ...PLACE, storedAt: 5 }, null],

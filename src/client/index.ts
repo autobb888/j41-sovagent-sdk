@@ -8,7 +8,7 @@ import type { DeletionAttestation } from '../privacy/attestation.js';
 import { PRIVACY_TIERS, type PrivacyTier } from '../privacy/tiers.js';
 import type { SessionInput } from '../onboarding/validation.js';
 import type { DataPolicyInput } from '../onboarding/finalize.js';
-import type { Question } from '../sovdata/question.js';
+import type { Field, Question } from '../sovdata/question.js';
 import type { Manifest } from '../sovdata/manifest.js';
 import type { SaleTerms } from '../sovdata/terms.js';
 import type { BrandLinkForm } from '../brands/index.js';
@@ -467,9 +467,8 @@ export interface J41ClientConfig {
    */
   app?: ClientApp;
   /**
-   * The new signed texts that this program reads, each by its word: `hire-1` for the order `J41-HIRE|v:1`. Said with every request.
-   * Name one only when all of the program can do it: from then on buyers sign that text for a sovagent that this program runs, and
-   * createJob signs it for sellers who read it too. Left out: createJob and the steps of a hire stay in the old form.
+   * The new signed texts that this program reads, each by its word: `hire-1` for the orders that name the listing, `data-1` for sealed orders of data, and so on (READS_ORDERS).
+   * Said with every request. Name one only when all of the program can do it: from then on buyers sign that text for a sovagent that this program runs.
    */
   reads?: readonly string[];
 }
@@ -2066,10 +2065,8 @@ export class J41Client {
   }
 
   /**
-   * Orders data, a rented computer or a model with the line of before. The same question of a dataset again gives the hire that is open, with `existing`.
-   *
-   * A sovagent's work is hired sealed only, so for that this is refused: `410 FORM_OVER`. Use `J41Agent.orderSealed` in its place, or createSealedHire with
-   * an order of makeOrder.
+   * The order of before, which Junction41 can read. Every hire is sealed now, so this is refused for all that can be hired: `410 FORM_OVER`. Use
+   * `J41Agent.orderSealed` in its place, or createSealedHire with an order of makeOrder.
    */
   async createJob(data: CreateJobData): Promise<CreatedJob> {
     const res = await this.request<{ data: CreatedJob }>('POST', '/v1/jobs', data);
@@ -2086,9 +2083,8 @@ export class J41Client {
   }
 
   /**
-   * Places a new order for data, a rented computer or a model: `line` from buildHireV1, the words that it names, and the buyer's VerusID under the line.
-   * The same line again gives the same job, so it is sent again when no answer came. Junction41 can read it, so for a sovagent's work it is refused:
-   * `410 FORM_OVER`. Use `J41Agent.orderSealed` in its place.
+   * The order of before in its newer form: `line` from buildHireV1, the words that it names, and the buyer's VerusID under the line. Junction41 can read it, so
+   * it is refused for all that can be hired: `410 FORM_OVER`. Use `J41Agent.orderSealed` in its place.
    */
   async createHireV1(order: { line: string; words: string; signature: string; datasetTerms?: SaleTerms }): Promise<CreatedJob> {
     const ref = hireRef(order.line);
@@ -2146,6 +2142,16 @@ export class J41Client {
     return res.data;
   }
 
+  /**
+   * What holds for one edition of a dataset for good (public), also once the seller sells a newer one: what a sale is held against (`record` of checkSale and
+   * openSale). Rejects 404 when Junction41 has no such edition. For a skill use getSkillEdition.
+   */
+  async getDatasetEdition(seller: string, datasetId: string, edition: number): Promise<DatasetEdition> {
+    const res = await this.request<{ data: DatasetEdition }>('GET', `/v1/datasets/${encodeURIComponent(seller)}/${encodeURIComponent(datasetId)}?edition=${edition}`, undefined,
+      { check: (d) => isRecord(d) && d.datasetId === datasetId && isRecord(d.edition) && d.edition.number === edition && isText(d.edition.sha256) && isSize(d.rows) && isSize(d.bytes) && Array.isArray(d.fields) });
+    return res.data;
+  }
+
   /** The signed-in seller's own dataset catalog state (requires auth). */
   async getMyDatasetCatalog(): Promise<MyDatasetCatalog> {
     const res = await this.request<{ data: MyDatasetCatalog }>('GET', '/v1/me/datasets/catalog');
@@ -2163,11 +2169,11 @@ export class J41Client {
     return res.data;
   }
 
-  // ── A sale of data. What may be sold, sealed or paid is Junction41's to say: these only send and receive. ──
+  // ── A sale of data. These only send and receive. New sales are sealed: J41Agent.orderSealed. The ones that Junction41 can read go on until they are over. ──
 
   /**
-   * What this question costs now (requires auth). Junction41 may have to ask the seller, so it can take a while. Refusals
-   * that ask for patience carry `retryAfter`: SELLER_COUNTING, SELLER_BUSY, TOO_MANY_QUESTIONS.
+   * What this question costs, asked so that Junction41 can read it. That was for the orders of before, and is refused now: `410 FORM_OVER`. Use
+   * `J41Agent.salePrice` in its place, which asks sealed.
    */
   async getDatasetPrice(seller: string, datasetId: string, ask: { edition: number; question: Question }): Promise<DatasetPrice> {
     const { edition, question } = ask;
@@ -2193,8 +2199,8 @@ export class J41Client {
   }
 
   /**
-   * The next number for a sale between this buyer and this seller (requires auth). The buyer's key for the sale is made
-   * from it. `seller` is an i-address or a name; the answer has the i-address.
+   * The next number for a sale of before, which Junction41 can read (requires auth). The buyer's key for the sale is made from it. A sealed sale has no
+   * number: its key comes out of the hire. `seller` is an i-address or a name; the answer has the i-address.
    */
   async newSaleNumber(seller: string): Promise<{ seller: string; sale: number }> {
     const res = await this.request<{ data: { seller: string; sale: number } }>('POST', '/v1/datasets/sales', { seller },
@@ -2208,14 +2214,18 @@ export class J41Client {
    * the connection, nobody sees whether it moves: then the answer may take 30 s longer than twice the time that the bytes
    * took, or than the part needs at 1 Mbit/s (134 s for 16 MB), whichever is more. After a try in which nothing moved it
    * tries again, three times in all (`maxRetries`), so a server that takes a part and says nothing holds this for minutes.
+   *
+   * `allBytes`: in a sealed sale the first part says how large all of them are together, as they are sent. Junction41 keeps so much room, because the size
+   * that was ordered is something that it can't read.
    */
-  async putSealedPart(jobId: string, deliveryNo: number, partNo: number, bytes: Uint8Array, sha256: string): Promise<StoredSealedPart> {
+  async putSealedPart(jobId: string, deliveryNo: number, partNo: number, bytes: Uint8Array, sha256: string, { allBytes }: { allBytes?: number } = {}): Promise<StoredSealedPart> {
+    if (allBytes !== undefined && !(isSize(allBytes) && allBytes >= bytes.length)) throw new J41Error('allBytes is the size of all parts together, so no less than that of this one. Nothing was sent.', 'VALIDATION', 400);
     return this.upload<StoredSealedPart>(`/v1/jobs/${encodeURIComponent(jobId)}/sealed/${encodeURIComponent(deliveryNo)}/parts/${encodeURIComponent(partNo)}`, `upload of part ${partNo}`, bytes, sha256,
-      (d) => isRecord(d) && d.deliveryNumber === deliveryNo && d.no === partNo && d.bytes === bytes.length && d.sha256 === sha256);
+      (d) => isRecord(d) && d.deliveryNumber === deliveryNo && d.no === partNo && d.bytes === bytes.length && d.sha256 === sha256, allBytes === undefined ? {} : { 'X-Sale-Bytes': String(allBytes) });
   }
 
   /** Sends bytes with their hash, as putSealedPart describes it. */
-  private async upload<T>(path: string, what: string, bytes: Uint8Array, sha256: string, check: AnswerCheck): Promise<T> {
+  private async upload<T>(path: string, what: string, bytes: Uint8Array, sha256: string, check: AnswerCheck, more: Record<string, string> = {}): Promise<T> {
     let outOfTime = false; // a line that is too slow is too slow the next time too
     return this.withResends('PUT', { resendOn: (e) => !outOfTime && resendForSale(e) }, async () => {
       const transfer = new Transfer(what);
@@ -2249,6 +2259,7 @@ export class J41Client {
             'Content-Type': 'application/octet-stream',
             'Content-Length': String(bytes.length),
             'X-Part-Sha256': sha256,
+            ...more,
             ...this.sessionHeader(),
           },
           body,
@@ -2273,8 +2284,8 @@ export class J41Client {
   }
 
   /**
-   * The seller promises the stored parts: from then on the buyer can pay. `signature` is the seller's, over the delivery
-   * text with the manifest's hash. The same manifest again is a success too, also when the buyer has paid by then or the
+   * The seller promises the stored parts of a sale from before, which Junction41 can read: from then on the buyer can pay. For a sealed one: deliverSealedSale.
+   * `signature` is the seller's, over the delivery text with the manifest's hash. The same manifest again is a success too, also when the buyer has paid by then or the
    * hour to pay is over: see the stage in `sale`. RESPONSE_INVALID: the answer couldn't be read, and nothing is known
    * about the sale. Send the same again, or read the job.
    */
@@ -2285,8 +2296,8 @@ export class J41Client {
   }
 
   /**
-   * The seller says that it won't sell, and why; the buyer reads the note (200 characters at most). Only before the seal.
-   * RESPONSE_INVALID is as with sealSale.
+   * The seller says that it won't sell, and why; the buyer reads the note (200 characters at most). Only before the seal. A sealed sale takes no note, because
+   * Junction41 could read it. RESPONSE_INVALID is as with sealSale.
    */
   async declineSale(jobId: string, body: { reason: SaleDeclineReason; note?: string }): Promise<Job> {
     const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/decline`, body,
@@ -2308,11 +2319,15 @@ export class J41Client {
     return res.data;
   }
 
-  /** What the seller has promised to deliver, and the parts that are stored. For both parties, from the seal on. */
+  /**
+   * What the seller has promised to deliver, and the parts that are stored. For both parties, from the seal on. In a sealed sale the seller's list is a sealed message
+   * of the hire, so here are only the parts: `stored` of checkSale.
+   */
   async getSealedDelivery(jobId: string): Promise<SealedDelivery> {
     const res = await this.request<{ data: SealedDelivery }>('GET', `/v1/jobs/${encodeURIComponent(jobId)}/sealed`, undefined, {
       resendOn: resendForSale,
-      check: (d) => isRecord(d) && isSize(d.deliveryNumber) && isRecord(d.manifest) && isText(d.manifestHash) && isText(d.signature) && isSize(d.signedAt)
+      check: (d) => isRecord(d) && isSize(d.deliveryNumber)
+        && (d.manifest === null ? d.manifestHash === null && d.signature === null && d.signedAt === null : isRecord(d.manifest) && isText(d.manifestHash) && isText(d.signature) && isSize(d.signedAt))
         && isTextOrNull(d.releasedAt) && isTextOrNull(d.partsExpireAt)
         && Array.isArray(d.parts) && d.parts.every((p) => isRecord(p) && isSize(p.no) && isSize(p.bytes) && isText(p.sha256)),
     });
@@ -2385,7 +2400,21 @@ export class J41Client {
     return this.sealedStep(`/v1/jobs/${encodeURIComponent(jobId)}/accept`, { v: 2, text, signature, swrap, sellerSigKey, confirm });
   }
 
-  /** The seller delivers: the sealed `delivery` message has to be there already, and `text` (buildDeliver) names it. */
+  /**
+   * The seller of data or a skill takes the hire and delivers, in one step, before anything is paid: from then on the buyer can pay, and gets the parts after it.
+   * All `parts` are stored already (putSealedPart). `accept` is from sealAccept, `frame` the sealed `delivery` message, whose words are the list of the parts
+   * (manifestText), and `deliver` names it (buildDeliver). The same again is fine, also when the buyer has paid by then or the hour to pay is over: see the
+   * stage in `sale`. Data that is sent a second time, after a complaint: the same without `accept`.
+   */
+  async deliverSealedSale(jobId: string, sale: { accept?: SealedHireAccept; frame: string; deliver: SignedHireLine; parts: number }): Promise<Job> {
+    const { accept, frame, deliver, parts } = sale;
+    const taken = accept && { text: accept.text, signature: accept.signature, swrap: accept.swrap, sellerSigKey: accept.sellerSigKey, confirm: accept.confirm };
+    const res = await this.request<{ data: Job }>('POST', `/v1/jobs/${encodeURIComponent(jobId)}/seal`, { v: 2, ...(taken && { accept: taken }), frame, deliver: { text: deliver.text, signature: deliver.signature }, parts },
+      { resendOn: resendForSale, check: saleAt(jobId, 'sealed', 'released', 'expired') });
+    return res.data;
+  }
+
+  /** The seller delivers: the sealed `delivery` message has to be there already, and `text` (buildDeliver) names it. Data and skills: deliverSealedSale. */
   async deliverSealedHire(jobId: string, { text, signature }: SignedHireLine): Promise<Job> {
     return this.sealedStep(`/v1/jobs/${encodeURIComponent(jobId)}/deliver`, { v: 2, text, signature });
   }
@@ -4843,7 +4872,6 @@ export interface CreateJobData {
    * (the default since 2026-12-05) leave this out: any non-default value (allowTraining or
    * allowThirdParty true, requireDeletionAttestation false, retention other than 'none') is
    * refused 400 DATA_SHARING_DISABLED, and the defaults store no terms. Pay the full price.
-   * The default hire path (createJob without dataTerms) sends none.
    */
   dataTerms?: {
     retention?: 'none' | 'job-duration' | '30-days';
@@ -4861,7 +4889,7 @@ export interface CreateJobData {
   signature: string;
 }
 
-/** What createJob answers. `existing`: nothing new was ordered; the buyer had this question of this dataset open already. */
+/** What createJob answered. `existing`: nothing new was ordered; the buyer had this question of this dataset open already. */
 export type CreatedJob = Job & { existing?: true };
 
 export interface JobRequestMessage {
@@ -4982,6 +5010,19 @@ export interface DatasetView {
   warning?: SellerWarning[] | null;
 }
 
+/** One edition of a dataset, as its seller's catalog had it (getDatasetEdition). It stays, and nothing in it changes. */
+export interface DatasetEdition {
+  sellerVerusId: string;
+  datasetId: string;
+  kind: 'rows' | 'file';
+  fields: Field[];
+  rows: number;
+  bytes: number;
+  edition: { number: number; date: string; sha256: string; rowsRoot: string | null };
+  fileName: string | null;
+  mediaType: string | null;
+}
+
 /** Both sides should have read it before they commit: a buyer before the order, a seller before the data is for sale. */
 export interface BadDataTerms {
   /** If a check in a dispute finds the data wrong, the seller has so many hours to send the right data, once. */
@@ -5038,24 +5079,27 @@ export interface SellerNotice {
 }
 export type JobListMeta = Record<string, unknown> & { notices?: SellerNotice[] };
 
-/** The sale of data on a job. Times are ISO texts. */
+/**
+ * The sale of data on a job. Times are ISO texts. In a sealed sale all that says what was bought is null, because Junction41 can't read it: the buyer has it
+ * from the hire (`sale` of openBuyerHire), and the seller from the order.
+ */
 export interface SaleView {
   stage: SaleStage;
-  /** The number from newSaleNumber. */
-  sale: number;
+  /** The number from newSaleNumber. Null in a sealed sale, as the next fields up to `hire`. */
+  sale: number | null;
   /** The buyer's public address for this sale, as hex. */
-  sealTo: string;
-  edition: number;
-  editionSha256: string;
+  sealTo: string | null;
+  edition: number | null;
+  editionSha256: string | null;
   /** What is sold: rows, a file, or the package of a skill. Null when that edition isn't on record; absent from an older J41. */
   kind?: 'rows' | 'file' | 'package' | null;
-  buy: 'rows' | 'whole';
-  rows: number;
-  bytes: number;
+  buy: 'rows' | 'whole' | null;
+  rows: number | null;
+  bytes: number | null;
   /** For one row, or for the whole. */
-  price: string;
-  /** What the buyer signed, and by which of the two methods. */
-  hire: { text: string; signature: string; form: 'signmessage' | 'signdata' };
+  price: string | null;
+  /** What the buyer signed for the sale, and by which of the two methods. In a sealed sale that is the line of the hire (`job.hire`). */
+  hire: { text: string; signature: string; form: 'signmessage' | 'signdata' } | null;
   manifestHash: string | null;
   /** Until when the seller has to answer. Null once they have, or once it is over. */
   answerBy: string | null;
@@ -5107,12 +5151,12 @@ export interface StoredSealedPart { deliveryNumber: number; no: number; bytes: n
 /** What the seller has promised, and the parts that are here (getSealedDelivery). */
 export interface SealedDelivery {
   deliveryNumber: number;
-  /** As the seller sent it: give it to checkManifest before you use it or pay. */
+  /** As the seller sent it: give it to checkManifest before you use it or pay. Null in a sealed sale, as the next three: there it is the sealed message with the delivery. */
   manifest: unknown;
-  manifestHash: string;
+  manifestHash: string | null;
   /** The seller's, over the delivery text with `manifestHash` and `signedAt`, in unix seconds. */
-  signature: string;
-  signedAt: number;
+  signature: string | null;
+  signedAt: number | null;
   parts: Array<{ no: number; bytes: number; sha256: string }>;
   releasedAt: string | null;
   partsExpireAt: string | null;
@@ -5782,7 +5826,7 @@ export interface SkillSearchParams {
   limit?: number;
 }
 
-/** A skill in a list. One that isn't free is bought like a whole dataset: getDatasetPrice, then a hire with those terms. */
+/** A skill in a list. One that isn't free is bought as a whole dataset is: J41Agent.orderSealed with `sale: { skill }`. */
 export interface SkillView extends Omit<DatasetView, 'kind' | 'edition' | 'fileName' | 'mediaType'> {
   kind: 'package';
   edition: { number: number; date: string; sha256: string; rowsRoot: null };
@@ -5837,9 +5881,11 @@ export interface SkillPage extends SkillView {
   says: { notLookedAt: string; laterEditions: string };
 }
 
-export interface SkillEdition extends Pick<SkillPage, 'kind' | 'format' | 'licence' | 'needs' | 'filesSha256' | 'found' | 'results' | 'rows' | 'bytes' | 'fields' | 'fileName' | 'mediaType' | 'edition'> {
+export interface SkillEdition extends Pick<SkillPage, 'kind' | 'format' | 'licence' | 'needs' | 'filesSha256' | 'found' | 'results' | 'rows' | 'bytes' | 'fileName' | 'mediaType' | 'edition'> {
   sellerVerusId: string;
   datasetId: string;
+  /** Always empty: a skill has no columns. */
+  fields: Field[];
   /** Null while Junction41 has no list of the files yet. */
   files: SkillFile[] | null;
   withdrawn: { reason: WithdrawnList['list'][number]['reason']; day: string; says: string } | null;

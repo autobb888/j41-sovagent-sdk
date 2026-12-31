@@ -6,6 +6,9 @@ import { clearBackendFeatureCache } from '../src/backend-features.js';
 import { J41Client, J41Error } from '../src/client/index.js';
 import { accessText, deriveFromIvk, jobRef, keyAddress, offerHash, openBuyerHire, parseHireLine, signMessage, sshPublicKey } from '../src/index';
 import { fixedRandom } from './sealed-hire/helper';
+import { BuyerSession } from '../src/buyer/session';
+import { packageFault } from '../src/sovskills/index';
+import { CONTENT, DataMarket, H, pageOf } from './browser-hire/data-market';
 import { all, words } from './browser-hire/hires';
 import { Market, memoryLock, memoryStore } from './browser-hire/market';
 import { person } from './browser-hire/people';
@@ -15,8 +18,8 @@ const TEXT = 'Translate this page. | Nobody else may read it.';
 const refused = (code: string, field?: string) => (e: any) => { assert.equal(e.code, code, String(e.stack)); if (field) assert.equal(e.field, field); return true; };
 
 /** A program, and a Junction41 with one seller. What it answers can be changed with `answers`. */
-async function world({ answers = {} as Record<string, any>, serviceType = 'agent' as string | null } = {}) {
-  const m = await new Market('program').open();
+async function world({ answers = {} as Record<string, any>, market = new Market('program') as Market } = {}) {
+  const m = await market.open();
   m.now = Math.floor(Date.now() / 1000);
   const agent = new J41Agent({ apiUrl: 'https://api.example.test', network: 'verustest', identityName: 'bea@', iAddress: m.buyer.id, wif: m.buyer.wif });
   const a = agent as any;
@@ -35,7 +38,6 @@ async function world({ answers = {} as Record<string, any>, serviceType = 'agent
       return { data: m.job() };
     }
     if (path === '/v1/services/s-1/order') return { data: m.order() };
-    if (path === '/v1/services/s-1') return { data: { id: 's-1', serviceType, reads: ['hire-1'] } };
     if (path.startsWith('/v1/keys/bindings/')) return { data: m.binding() };
     if (path.startsWith('/v1/identity/')) return { data: { ...m.seller.keys, cachedAt: new Date().toISOString() } };
     if (path === '/v1/me/identity/raw') return { data: { identity: { contentmultimap: {} } } };
@@ -267,17 +269,121 @@ test('where the way into a computer goes through Junction41, it says host and po
   await assert.rejects(agent.client.getComputerRelay('job-1'), refused('FORBIDDEN'));
 });
 
-test('createJob orders no work, no computer and no model: nothing is signed, and nothing of the order leaves the program', async () => {
-  for (const serviceType of ['agent', null, 'gpu-rental', 'api-endpoint', 'a word of tomorrow']) {
-    const { m, agent, asked } = await world({ serviceType });
-    (agent as any)._signMessageBuilt = async () => { throw new Error('it was signed'); };
-    await assert.rejects(agent.createJob({ sellerVerusId: m.seller.id, serviceId: 's-1', description: TEXT, amount: 3.5 }), (e: any) => {
+test('the ways of before order nothing any more, whatever is hired: nothing is signed, and nothing of the order leaves the program', async () => {
+  const { m, agent, asked } = await world();
+  (agent as any)._signMessageBuilt = async () => { throw new Error('it was signed'); };
+  const order = { sellerVerusId: m.seller.id, serviceId: 's-1', description: TEXT, amount: 3.5 };
+  for (const way of [() => agent.createJob(order), () => new BuyerSession({ agent, ...order }).start()]) {
+    await assert.rejects(way(), (e: any) => {
       assert.deepEqual([e.code, e.statusCode, e.details], ['FORM_OVER', 410, { use: 'J41-JOB|v:3' }]);
       assert.match(e.message, /agent\.orderSealed/);
       return true;
     });
-    assert.deepEqual(asked, ['GET /v1/services/s-1']);
   }
+  assert.deepEqual(asked, []);
+});
+
+/** The same Junction41 with a seller of data, and their program behind it that counts. */
+async function shop(answers: Record<string, any> = {}) {
+  const w = await world({ answers, market: new DataMarket('shop') });
+  const m = w.m as DataMarket;
+  const facts = m.order.bind(m);
+  m.order = (part) => facts({ reads: ['hire-1', 'data-1'], ...part });
+  for (const [path, id] of [['datasets', 'movies'], ['datasets', 'guide'], ['skills', 'tidy-notes']] as const) answers[`/v1/${path}/${m.seller.id}/${id}`] ??= () => pageOf(m.seller.id, id);
+  return { ...w, m, sale: { serviceId: 's-1', sellerVerusId: m.seller.id, derive, amount: 3 } };
+}
+const TOP = { buy: 'rows' as const, where: [{ field: 'rank', op: 'lte' as const, value: 7 }], limit: 5 };
+
+test('a dataset, a skill and some rows are ordered with the same call: what they cost, and not more than was said', async () => {
+  const { m, agent, asked, posted, sale } = await shop();
+  for (const [what, amount, lines] of [[{ dataset: 'guide' }, '2.5', 'Dataset: guide'], [{ skill: 'tidy-notes' }, '2.5', 'Skill: tidy-notes'], [{ dataset: 'movies', question: { buy: 'whole' } }, '2.5', 'Buy: the whole dataset']] as const) {
+    const shown = await agent.salePrice({ ...sale, sale: what });
+    const got = await agent.orderSealed({ ...sale, sale: what });
+    assert.deepEqual([shown.amount, got.sale!.amount, parseHireLine(got.line).amount, got.seller.kind, got.sale!.lines], [amount, amount, amount, 'data', shown.lines]);
+    assert.ok(shown.lines.includes(lines));
+    assert.ok(!JSON.stringify(posted.at(-1)!.body).includes(Object.values(what)[0] as string));
+  }
+  assert.equal(posted.length, 3);
+  assert.ok(!asked.some((a) => a.startsWith('POST /v1/datasets')), 'the whole of something needs no question');
+
+  await assert.rejects(agent.orderSealed({ ...sale, sale: { dataset: 'guide' }, amount: '2.49999999' }), refused('SELLER_PRICE'));
+  for (const amount of [undefined, NaN, 'all of it', -3, '', null]) await assert.rejects(agent.orderSealed({ ...sale, sale: { dataset: 'guide' }, amount: amount as any }), refused('HIRE_VALUE', 'amount'), String(amount));
+  await assert.rejects(agent.orderSealed({ ...sale, sale: { dataset: 'guide' }, currency: 'tUSD' }), refused('SELLER_PRICE', 'currency'));
+  await assert.rejects(agent.orderSealed({ ...sale, sale: { dataset: 'guide' }, description: 'The guide' }), refused('HIRE_VALUE', 'text'));
+  await assert.rejects(agent.orderSealed({ ...sale, description: 'The guide' }), refused('SALE_OTHER_LISTING'));
+  await assert.rejects(agent.orderSealed({ ...sale, serviceId: 's-2', sale: { dataset: 'guide' } }), /nobody serves/);
+  assert.equal(posted.length, 3);
+  const work = await world();
+  await assert.rejects(work.agent.orderSealed({ ...ORDER, sellerVerusId: work.m.seller.id, sale: { dataset: 'guide' } }), refused('SALE_OTHER_LISTING'));
+  assert.deepEqual(work.posted, []);
+});
+
+test('the coin of a sale is that of the chain, however the listing spells it', async () => {
+  const { m, agent, sale } = await shop();
+  const facts = m.order;
+  m.order = (part) => ({ ...facts(part), currency: 'VRSC' });
+  const got = await agent.orderSealed({ ...sale, sale: { dataset: 'guide' } });
+  assert.deepEqual([got.seller.currency, got.sale!.currency, parseHireLine(got.line).currency], ['VRSC', 'VRSCTEST', 'VRSCTEST']);
+});
+
+test('a dataset of another listing of this seller isn\'t ordered with this one', async () => {
+  const { id } = person('Sam');
+  for (const serviceId of ['s-9', null]) {
+    const { agent, posted, sale } = await shop({ [`/v1/datasets/${id}/guide`]: () => pageOf(id, 'guide', { serviceId }) });
+    await assert.rejects(agent.orderSealed({ ...sale, sale: { dataset: 'guide' } }), refused('SALE_OTHER_LISTING'));
+    assert.deepEqual(posted, []);
+  }
+});
+
+test('for some rows the same sealed question goes out until the seller\'s program has counted, and the order goes to their key of then', async (t) => {
+  const given: Record<string, any> = {};
+  const { m, agent, asked, posted, sale } = await shop(given);
+  const sent: any[] = [];
+  const says = ['SELLER_COUNTING', 'SELLER_BUSY', null];
+  const ask = (agent.client as any).request;
+  (agent.client as any).request = async (method: string, path: string, body: any) => {
+    if (!path.endsWith('/question')) return ask(method, path, body);
+    sent.push(body);
+    const code = says.length ? says.shift() : null;
+    if (code) throw Object.assign(new J41Error('Wait', code, 503), { retryAfter: 1 });
+    return { data: { answer: await m.counts({ packet: body.packet, wrap: body.wrap }) } };
+  };
+  const waits: number[] = [];
+  const real = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (go: () => void, ms: number) => { waits.push(ms); return real(go, 0); });
+  const got = await agent.orderSealed({ ...sale, sale: { dataset: 'movies', question: TOP } });
+  assert.deepEqual([got.sale!.amount, got.sale!.rows, parseHireLine(got.line).amount], ['0.005', 5, '0.005']);
+  assert.equal(sent.length, 3);
+  assert.deepEqual([sent[1], sent[2]], [sent[0], sent[0]], 'the same one, so that nobody counts twice');
+  assert.deepEqual([Object.keys(sent[0]).sort(), sent[0].v], [['packet', 'v', 'wrap'], 2]);
+  assert.ok(!JSON.stringify(sent).includes('movies') && !JSON.stringify(sent).includes('rank'));
+  assert.deepEqual(waits, [1000, 1000]);
+  assert.equal(asked.filter((a) => a === 'GET /v1/services/s-1/order').length, 2, 'the seller is read again after the wait');
+  assert.equal(JSON.parse(await m.taken()).rows, 5);
+
+  // Somebody who has no more time, a reason of the seller, and any other refusal.
+  says.push(...Array(50).fill('SELLER_COUNTING'));
+  await assert.rejects(agent.salePrice({ ...sale, sale: { dataset: 'movies', question: TOP }, waitMs: 500 }), refused('SELLER_COUNTING'));
+  says.length = 0;
+  await assert.rejects(agent.orderSealed({ ...sale, sale: { dataset: 'movies', question: { ...TOP, where: [{ field: 'rank', op: 'gte', value: 1000 }] } } }), refused('DATASET_NO_ROWS'));
+  says.push('SELLER_KEY_CHANGED');
+  await assert.rejects(agent.orderSealed({ ...sale, sale: { dataset: 'movies', question: TOP } }), refused('SELLER_KEY_CHANGED'));
+  assert.equal(posted.length, 1);
+});
+
+test('a program buys data from the order to the open file with nothing but its secret', async () => {
+  const { m, agent, sale } = await shop();
+  const { job, ref } = await agent.orderSealed({ ...sale, sale: { skill: 'tidy-notes' } });
+  const is = await m.seals({ text: await m.taken() });
+  const hire = await openBuyerHire({ network: 'verustest', derive, kind: 'data', job: await agent.client.getJob(job.id), ref, store: memoryStore(), lock: memoryLock(), now: () => m.now });
+  await hire.look(m.job(), m.keys);
+  await all(m, hire);
+  const record = pageOf(m.seller.id, hire.sale!.dataset as 'tidy-notes') as any;
+  await hire.checkSale(m.job(), m.keys, { record, stored: is.stored });
+  assert.equal((await hire.toPay(m.job(), m.keys)).amount, '2.5');
+  m.released();
+  const { content, check } = await hire.openSale(m.job(), m.keys, { record, parts: is.parts, h: H, packageFault });
+  assert.deepEqual([check.ok, Buffer.from(content).equals(Buffer.from(CONTENT['tidy-notes']))], [true, true]);
 });
 
 test('where Junction41 refuses an order that it can read, the error says what a program uses in its place', async () => {

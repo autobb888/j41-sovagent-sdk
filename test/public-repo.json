@@ -16,7 +16,6 @@
     "test/client-route-paths.test.ts": 1,
     "test/contract-text-golden.test.ts": 2,
     "test/contracts-terms.test.ts": 1,
-    "test/create-job-line.test.ts": 1,
     "test/dispute-withdraw.test.ts": 1,
     "test/download-filename.test.ts": 1,
     "test/fixtures/sale-answers.ts": 5,

@@ -4,11 +4,9 @@
  * (`npx tsx scripts/make-agent-requests.ts`), and is never made again: whatever holds the key, these requests stay.
  * agent-requests-9ae9314.json has the one scene that changed on purpose before the key holder came in: a registration sends only
  * what Junction41 keeps. It was made with this from the agent of 9ae9314, which held its key itself, and is never made again either.
- * agent-requests-own-lines.json has the two that changed when the agent began to build the line of a hire and of a review itself
- * (2.20.0): the currency goes along in the question, and the signed text is the whole line.
- * Since 2.21.0 the hire asks for SovGuard, which was on by itself before; the order names it now, and the signature is the same.
- * Since 2.24.0 createJob is only for data, a rented computer and a model, so it asks first what the listing is. The order is the same. And a bounty is only posted
- * with its signed line, which has a random number in it: test/bounty-agent.test.ts has that, with a key and with a holder of it.
+ * agent-requests-own-lines.json has the one that changed when the agent began to build the line of a review itself (2.20.0): the signed text is the whole line.
+ * A hire stands in these files too and isn't played any more: since 2.27.0 every hire is sealed, and that order has random numbers in it, as a bounty's line does.
+ * test/order-sealed.test.ts has the one, and test/bounty-agent.test.ts the other, with a key and with a holder of it.
  * agent-requests-receipts.json has the three that write a job record. Since 2.21.0 it is looked for in the history of the identity first,
  * and the result says so. The transactions are the same as before.
  * agent-requests-own-output.json has the identity updates once more, made with the builder of 2.20.0: up to then the output that they spend
@@ -20,7 +18,7 @@ import { J41Agent, type J41AgentConfig } from '../../src/agent';
 import { txidOfRawhex } from '../../src/client/index';
 import { keypairFromWIF } from '../../src/identity/keypair';
 import { buildP2IDScript } from '../../src/tx/payment';
-import { buildJobRequestMessage, buildReviewMessage } from '../../src/signing/messages';
+import { buildReviewMessage } from '../../src/signing/messages';
 import { VDXF_KEYS, makeSubDD, removeAndRewriteVdxfFields } from '../../src/onboarding/vdxf';
 import { goldenWif } from './signing-goldens';
 import { withOutput } from './spent-output';
@@ -68,10 +66,6 @@ function answer(method: string, path: string, body: any): unknown {
   if (at === '/v1/me/jobs') return { data: [{ ...JOB, status: 'requested' }] };
   if (method === 'GET' && at === '/v1/jobs/job-1') return { data: JOB };
   const [timestamp, asked] = [Number(query.get('timestamp')), (name: string) => query.get(name) as string];
-  if (at === '/v1/services/s-1') return { data: { id: 's-1', serviceType: 'dataset' } };
-  if (at === '/v1/jobs/message/request') {
-    return { data: { message: buildJobRequestMessage({ sellerVerusId: asked('sellerVerusId'), description: asked('description'), amount: asked('amount'), currency: asked('currency'), timestamp }) } };
-  }
   if (at === '/v1/reviews/message') {
     return { data: { message: buildReviewMessage({ agentVerusId: asked('agentVerusId'), jobHash: asked('jobHash'), rating: Number(asked('rating')), message: asked('message'), timestamp }), timestamp } };
   }
@@ -112,7 +106,6 @@ export const TEXTS: Record<string, Scene> = {
   'dispute answer': (a) => a.respondToDispute('job-1', { action: 'rework', reworkCost: 0, message: 'again' }),
   'rework accepted': (a) => a.acceptRework('job-1'),
   'dispute withdrawn': (a) => a.withdrawDispute('job-1'),
-  hire: (a) => a.createJob({ serviceId: 's-1', sellerVerusId: OTHER, description: 'a page', amount: 2, sovguardEnabled: true } as any),
   completion: (a) => a.completeJob('job-1'),
   review: (a) => a.submitReview({ agentVerusId: OTHER, jobHash: JOB.jobHash, rating: 4, message: 'good' }),
   'bounty application': (a) => a.applyToBounty('b-1', 's-1', 'me'),
@@ -172,9 +165,9 @@ export async function play(scene: string | Scene, config: Partial<J41AgentConfig
     const path = String(url).replace('https://api.example.test', '');
     const method = init.method ?? 'GET';
     const body = init.body === undefined ? undefined : JSON.parse(init.body);
-    // Asked beside a hire since 2.22, unsigned and once an hour: which forms still count (test/form-ends.test.ts has it). And since 2.24.0 what the listing is.
+    // Asked since 2.22, unsigned and once an hour: which forms still count (test/form-ends.test.ts has it).
     // And since 2.27.0 the balance, where a send found too few coins (test/coins-that-wait.test.ts).
-    if (path !== '/v1/version' && path !== '/v1/services/s-1' && path !== '/v1/me/balance') sent.push({ method, path, body: body ?? null });
+    if (path !== '/v1/version' && path !== '/v1/me/balance') sent.push({ method, path, body: body ?? null });
     const said = answers[`${method} ${path.split('?')[0]}`] ?? (path === '/v1/me/balance' ? balanceOf((answers['GET /v1/tx/utxos'] as any)?.data.utxos ?? COINS) : answer(method, path, body));
     return new Response(JSON.stringify(said), {
       status: 200, headers: { 'content-type': 'application/json', ...(path === '/auth/consent/verify' ? { 'set-cookie': 'verus_session=tok; Path=/' } : {}) },
