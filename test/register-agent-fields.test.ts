@@ -24,31 +24,22 @@ describe('registerWithJ41 sends what Junction41 keeps, under the names that it r
     return { data: body.data, payload };
   };
 
-  it('the category and a whole data policy arrive flat', async () => {
+  it('the category arrives flat, and nothing about data: Junction41 takes no such declaration any more', async () => {
     const policy = { retention: 'session', allowTraining: false, allowThirdParty: false, requireDeletion: true };
     const { data, payload } = await send({ profile: { category: 'development', tags: ['x'] }, network: { protocols: ['MCP'] }, platformConfig: { datapolicy: policy } });
-    assert.deepStrictEqual(data, { name: 'My Agent', type: 'autonomous', description: 'reviews code', category: 'development', dataPolicy: policy });
+    assert.deepStrictEqual(data, { name: 'My Agent', type: 'autonomous', description: 'reviews code', category: 'development' });
     assert.ok(Object.keys(payload.contentmultimap).length >= 6, 'the rest is in what goes on the identity');
-  });
-
-  it('half a data policy, or a word for one, is not sent: Junction41 would refuse the registration', async () => {
-    const base = { name: 'My Agent', type: 'autonomous', description: 'reviews code' };
-    assert.deepStrictEqual((await send({ platformConfig: { datapolicy: 'ephemeral' } })).data, base);
-    const whole = { retention: 'session', allowTraining: false, allowThirdParty: false, requireDeletion: true };
-    for (const missing of Object.keys(whole)) {
-      const { [missing as keyof typeof whole]: _left, ...rest } = whole;
-      assert.deepStrictEqual((await send({ platformConfig: { datapolicy: rest } })).data, base, `without ${missing}`);
-    }
   });
 });
 
 describe('a name below one of the five parents', () => {
+  let body: any;
   const send = async (data: Record<string, unknown>, identityName = 'alice.sovdata@', isThere = false) => {
     const agent = new J41Agent({ apiUrl: 'https://api.example.com', wif, identityName }) as any;
     const asked: string[] = [];
     agent.login = async () => {};
     agent._client.getChainInfo = async () => { asked.push('height'); return { blockHeight: 1200 }; };
-    agent._client.registerAgent = async () => { asked.push('register'); if (isThere) throw Object.assign(new Error('there'), { statusCode: 409 }); return { agentId: 'a1' }; };
+    agent._client.registerAgent = async (b: any) => { asked.push('register'); body = JSON.parse(JSON.stringify(b)); if (isThere) throw Object.assign(new Error('there'), { statusCode: 409, code: 'ALREADY_EXISTS' }); return { agentId: 'a1' }; };
     let payload: any;
     agent.on('vdxf:payload', (p: any) => { payload = p; });
     const done = agent.registerWithJ41({ name: 'Weather', type: 'tool', description: 'Weather of every day', canary: false, ...data });
@@ -62,6 +53,7 @@ describe('a name below one of the five parents', () => {
       models: ['m-1'], markup: 5, session: { duration: 600 }, platformConfig: { kind: 'data' }, offers: [offer],
     });
     assert.deepStrictEqual(asked, ['height', 'register']);
+    assert.deepStrictEqual(body.data, { name: 'Weather', description: 'Weather of every day' });
     assert.deepStrictEqual(payload.contentmultimap, sellerContent({
       parent: 'alice.sovdata@', since: 1200, status: 'active', name: 'Weather', description: 'Weather of every day', payaddress: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', program: 'https://seller.example', tags: ['weather'], website: 'https://example.org', offers: [offer],
     }, 'verustest'));
@@ -77,6 +69,16 @@ describe('a name below one of the five parents', () => {
     const { payload } = await send({ network: { endpoints: ['https://seller.example'] } }, 'alice.sovdata@', true);
     assert.deepStrictEqual(payload.contentmultimap, sellerContent({ parent: 'alice.sovdata@', name: 'Weather', description: 'Weather of every day', program: 'https://seller.example' }, 'verustest'));
     for (const name of ['listing.since', 'listing.status']) assert.ok(!(keyAddress(name, 'verustest') in payload.contentmultimap), name);
+  });
+
+  it('needs only a name; one below agentplatform@ needs a type and a description too', async () => {
+    const { payload } = await send({ type: undefined, description: undefined });
+    assert.deepStrictEqual(body.data, { name: 'Weather' });
+    assert.deepStrictEqual(payload.contentmultimap, sellerContent({ parent: 'alice.sovdata@', since: 1200, status: 'active', name: 'Weather' }, 'verustest'));
+    for (const left of ['type', 'description']) {
+      const { asked, error } = await send({ [left]: undefined }, 'alice.agentplatform@');
+      assert.deepStrictEqual([asked, (error as any).code], [[], 'VALIDATION_ERROR'], left);
+    }
   });
 
   it('and one below agentplatform@ goes on as before, without a question', async () => {

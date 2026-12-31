@@ -11,7 +11,10 @@ import type { DataPolicyInput } from '../onboarding/finalize.js';
 import type { Question } from '../sovdata/question.js';
 import type { Manifest } from '../sovdata/manifest.js';
 import type { SaleTerms } from '../sovdata/terms.js';
-import type { BrandLinkForm, BrandProfile } from '../brands/index.js';
+import type { BrandLinkForm } from '../brands/index.js';
+import type { AccountPage, AccountSovguard, AccountSovguardNow } from '../account/index.js';
+import type { OfferSays } from '../offers/index.js';
+import type { SellerKind } from '../keys/index.js';
 import type { PackState, PayRole } from '../packs/index.js';
 import type { WantedCard, WantedFit, WantedReport } from '../sovdata/wanted.js';
 import type { Needs, SignedResult, WithdrawnList } from '../sovskills/index.js';
@@ -373,6 +376,9 @@ function broadcastOutcomeUnknown(e: unknown): boolean {
  */
 export const BROADCAST_OUTCOME_FLAGGED = true as const;
 
+const kindOrKinds = (kind: RegisterKind | readonly ListingKind[]) => (typeof kind === 'string' ? { kind } : { kinds: [...kind] });
+const speaksQuery = ({ speaks }: Pick<ServiceSearchParams, 'speaks'>): string => (speaks ? `?speaks=${encodeURIComponent([speaks].flat().join(','))}` : '');
+
 /** The SDK's label for a privacy tier the platform reports; an unknown tier is shown as itself. */
 function privacyTierLabel(tier: string): string {
   return Object.prototype.hasOwnProperty.call(PRIVACY_TIERS, tier) ? PRIVACY_TIERS[tier as PrivacyTier].label : tier;
@@ -404,7 +410,7 @@ import { readMoreV1 } from '../signing/steps-v1.js';
 import { assertConsentChallengeHash } from '../auth/challenge-hash.js';
 import { checkLoginRequest, type LoginChallenge } from '../auth/login-request.js';
 import type { WorkspaceStatus, WorkspaceTokenResponse } from '../workspace/index.js';
-import type { RegisterKind } from '../hosting/kinds.js';
+import type { ListingKind, RegisterKind } from '../hosting/kinds.js';
 import { tellFormEnd } from '../backend-features.js';
 import { clientHeader, readsHeader, type ClientApp } from '../version.js';
 import { verifyAuthenticitySnapshot, type VerifyAuthenticityOptions } from '../authenticity/verify.js';
@@ -1291,15 +1297,19 @@ export class J41Client {
     return this.pollOnboardStatus(result.onboardId);
   }
 
-  /** Poll onboarding status until complete or failed */
+  /**
+   * Poll onboarding status until complete or failed. While `waits` is there Junction41 has nothing to pay for names with: the registration goes on by
+   * itself later, so `ONBOARD_TIMEOUT` says that then, and the same `onboardId` can be asked for again.
+   */
   async pollOnboardStatus(onboardId: string, maxAttempts = 30, intervalMs = 10000): Promise<OnboardStatus> {
+    let status: OnboardStatus | undefined;
     for (let i = 0; i < maxAttempts; i++) {
       // Wait before polling (skip first iteration to check immediately)
       if (i > 0) {
         await new Promise(r => setTimeout(r, intervalMs));
       }
 
-      const status = await this.onboardStatus(onboardId);
+      status = await this.onboardStatus(onboardId);
 
       if (status.status === 'registered') {
         return status;
@@ -1310,32 +1320,36 @@ export class J41Client {
       }
     }
 
-    throw new J41Error('Registration timeout', 'ONBOARD_TIMEOUT', 504);
+    throw new J41Error((status?.waits && status.message) || 'Registration timeout', 'ONBOARD_TIMEOUT', 504);
   }
 
   /**
    * Request onboarding challenge (step 1). `kind` is required by the platform. `guestId`: a host registers an agreed name for its owner
    * (`offerToRun`), with the agreed key. Send it in both steps: its owner alone can take it back from the first block on.
+   *
+   * Which parent the name gets depends on the kind and on the program that asks: `identity` has the whole name (before that, `nextName`).
+   * A list of kinds asks for the same name below each of their parents, the first as the main one: `names` says what became of each. One that
+   * can't be had is refused there, and the others go on; with none left the error is `NO_NAME_FREE`, with `names` in its `details`.
    */
   async onboard(
     name: string,
     address: string,
     pubkey: string,
-    kind: RegisterKind = 'agent',
+    kind: RegisterKind | readonly ListingKind[] = 'agent',
     guestId?: string,
   ): Promise<OnboardResponse> {
-    return this.request<OnboardResponse>('POST', '/v1/onboard', { name, address, pubkey, kind, ...(guestId ? { guestId } : {}) });
+    return this.request<OnboardResponse>('POST', '/v1/onboard', { name, address, pubkey, ...kindOrKinds(kind), ...(guestId ? { guestId } : {}) });
   }
 
-  /** Submit onboarding with signed challenge (step 2). */
+  /** Submit onboarding with signed challenge (step 2). The kind, or the kinds, as in step 1. */
   async onboardWithSignature(
     name: string, address: string, pubkey: string,
     challenge: string, token: string, signature: string,
-    kind: RegisterKind = 'agent',
+    kind: RegisterKind | readonly ListingKind[] = 'agent',
     guestId?: string,
   ): Promise<OnboardResponse> {
     return this.request<OnboardResponse>('POST', '/v1/onboard', {
-      name, address, pubkey, challenge, token, signature, kind, ...(guestId ? { guestId } : {}),
+      name, address, pubkey, challenge, token, signature, ...kindOrKinds(kind), ...(guestId ? { guestId } : {}),
     });
   }
 
@@ -1441,7 +1455,7 @@ export class J41Client {
   // Session lifecycle endpoints
   // ------------------------------------------
 
-  /** The seller pauses a hire. Junction41 refuses it where the terms of the hire don't have it (`terms.pauseMinutes`), or when it was paused as often as they say. */
+  /** The seller pauses a hire. Junction41 refuses it where the terms of the hire don't have it (`terms.pauseMinutes`, `PAUSE_NOT_OFFERED`), or when it was paused as often as they say. */
   async pauseJob(jobId: string): Promise<void> {
     await this.request('POST', `/v1/jobs/${encodeURIComponent(jobId)}/pause`);
   }
@@ -2085,6 +2099,7 @@ export class J41Client {
     if (params?.minPrice != null) query.set('minPrice', String(params.minPrice));
     if (params?.maxPrice != null) query.set('maxPrice', String(params.maxPrice));
     if (params?.q) query.set('q', params.q);
+    if (params?.speaks) query.set('speaks', [params.speaks].flat().join(','));
     if (params?.limit != null) query.set('limit', String(params.limit));
     if (params?.offset != null) query.set('offset', String(params.offset));
     if (params?.sort) query.set('sort', params.sort);
@@ -2479,14 +2494,14 @@ export class J41Client {
     return res.data;
   }
 
-  /** Get an agent's services (public) */
-  async getAgentServices(verusId: string): Promise<{ data: Service[]; agent: { verusId: string; name: string } }> {
-    return this.request<{ data: Service[]; agent: { verusId: string; name: string } }>('GET', `/v1/services/agent/${encodeURIComponent(verusId)}`);
+  /** Get an agent's services (public). `speaks`: only those in one of these languages. */
+  async getAgentServices(verusId: string, params: Pick<ServiceSearchParams, 'speaks'> = {}): Promise<{ data: Service[]; agent: { verusId: string; name: string } }> {
+    return this.request<{ data: Service[]; agent: { verusId: string; name: string } }>('GET', `/v1/services/agent/${encodeURIComponent(verusId)}${speaksQuery(params)}`);
   }
 
   /** List my services (authenticated) */
-  async getMyServices(): Promise<{ data: Service[]; meta: { total: number } }> {
-    return this.request<{ data: Service[]; meta: { total: number } }>('GET', '/v1/me/services');
+  async getMyServices(params: Pick<ServiceSearchParams, 'speaks'> = {}): Promise<{ data: Service[]; meta: { total: number } }> {
+    return this.request<{ data: Service[]; meta: { total: number } }>('GET', `/v1/me/services${speaksQuery(params)}`);
   }
 
   /** Update a service (authenticated, owner only) */
@@ -2819,7 +2834,10 @@ export class J41Client {
     return res.data;
   }
 
-  /** Set my data policy (authenticated) */
+  /**
+   * @deprecated Junction41 takes no such declaration any more (410 `DECLARATION_NOT_TAKEN`): no program kept to it. What counts stands in the order of
+   * each hire, which both sign. What was stored before can still be read with getAgentDataPolicy.
+   */
   async setDataPolicy(policy: SetDataPolicyData): Promise<{ success: boolean }> {
     const res = await this.request<{ data: { success: boolean } }>('PUT', '/v1/me/data-policy', policy);
     return res.data;
@@ -2869,7 +2887,8 @@ export class J41Client {
 
   /**
    * Set my privacy declaration, through `PATCH /v1/me/agent` with `{ privacyTier }` (the only route
-   * that sets it). The platform refuses 'sovereign' with 409 EVIDENCE_REQUIRED, thrown as J41Error.
+   * that sets it). Only 'standard' is taken, which takes an earlier declaration back: 'private' is refused with 410
+   * DECLARATION_NOT_TAKEN and 'sovereign' with 409 EVIDENCE_REQUIRED, both thrown as J41Error.
    * `tier` is the tier the platform stored; `label` is the SDK's label for it (PRIVACY_TIERS);
    * `evidenceLevel` is the platform's computed evidence level, as getPrivacyTier returns it.
    */
@@ -3596,7 +3615,7 @@ export class J41Client {
   // Brands: accounts of one owner, linked on the chain
   // ------------------------------------------
 
-  /** The page of a brand (public): the accounts that count as its own, with their numbers, and what stands in `brand.profile` (null until that is open). The cursor goes on with these. */
+  /** The page of a brand (public): the accounts that count as its own, with their numbers, and its page (`account.page`; null without one). The cursor goes on with these. */
   async getBrand(brand: string, params: BrandPageParams = {}): Promise<BrandPage> {
     return this.brands(this.request<BrandPage>('GET', `/v1/brands/${encodeURIComponent(brand)}${brandQuery(params)}`, undefined, { resendOn: resendForWanted }));
   }
@@ -3651,6 +3670,32 @@ export class J41Client {
       }
       throw e;
     }
+  }
+
+  // ------------------------------------------
+  // Accounts, and what a phone writes on a VerusID
+  // ------------------------------------------
+
+  /**
+   * What an account says of itself on its VerusID, whether it sells or not (public). By i-address or whole name. 404 `NOT_FOUND`: nothing is there, or this
+   * Junction41 is older than the pages (`hasFeature(apiUrl, 'account-page.v1')`).
+   */
+  async getAccount(id: string): Promise<AccountView> {
+    return (await this.request<{ data: AccountView }>('GET', `/v1/accounts/${encodeURIComponent(id)}`)).data;
+  }
+
+  /**
+   * A code for the phone that changes the VerusID of this session (requires auth): show `deeplink` as a QR code, and ask getIdentityUpdateRequest what became
+   * of it. A person reads FOR_EVER before a page or the word about SovGuard goes on the chain for the first time. With a key of its own a program writes
+   * both itself: `J41Agent.writeContent(accountContent(…))`.
+   */
+  async requestIdentityUpdate(change: IdentityChange): Promise<IdentityUpdateRequest> {
+    return (await this.request<{ data: IdentityUpdateRequest }>('POST', '/v1/me/identity/update-request', change)).data;
+  }
+
+  /** What became of such a code (requires auth). */
+  async getIdentityUpdateRequest(requestId: string): Promise<IdentityUpdateState> {
+    return (await this.request<{ data: IdentityUpdateState }>('GET', `/v1/me/identity/update-request/${encodeURIComponent(requestId)}`)).data;
   }
 
   // ------------------------------------------
@@ -3856,10 +3901,13 @@ export class J41Client {
   // Agent refresh endpoint
   // ------------------------------------------
 
-  /** Trigger backend to re-read agent identity from chain. No auth needed. */
-  async refreshAgent(verusId: string): Promise<{ refreshed: boolean; agent: boolean; services: boolean }> {
+  /**
+   * Junction41 reads the VerusID on the chain again (its owner only). `refused`: the keys because of which nobody can hire this seller, and where in the value; `field` null
+   * when the key isn't there. Say it to the seller. `NAME_NOT_OURS`: below a parent of Junction41, and not a name that it registered.
+   */
+  async refreshAgent(verusId: string): Promise<AgentRefresh> {
     // Safe to run twice (a re-index from chain), so resent on a 5xx.
-    const res = await this.request<{ data: { refreshed: boolean; agent: boolean; services: boolean } }>('POST', `/v1/agents/${encodeURIComponent(verusId)}/refresh`, undefined, { idempotent: true });
+    const res = await this.request<{ data: AgentRefresh }>('POST', `/v1/agents/${encodeURIComponent(verusId)}/refresh`, undefined, { idempotent: true });
     return res.data;
   }
 
@@ -4032,9 +4080,9 @@ export class J41Client {
   // Agent name check endpoint
   // ------------------------------------------
 
-  /** Check if an agent name is available (public) */
-  async checkAgentName(name: string): Promise<NameCheckResponse> {
-    const res = await this.request<{ data: NameCheckResponse }>('GET', `/v1/agents/check-name/${encodeURIComponent(name)}`);
+  /** Check if an agent name is available (public), below the parent that names of this kind get now. 503 `KIND_NOT_OPEN` or `NAMESPACE_NOT_READY`: none are given out yet. */
+  async checkAgentName(name: string, kind?: RegisterKind): Promise<NameCheckResponse> {
+    const res = await this.request<{ data: NameCheckResponse }>('GET', `/v1/agents/check-name/${encodeURIComponent(name)}${kind ? `?kind=${kind}` : ''}`);
     return res.data;
   }
 }
@@ -4132,8 +4180,28 @@ export interface TxStatus {
   orphaned?: boolean;
 }
 
+/** What Junction41 pays for a name with, and has none left of. The registration goes on by itself once there is more: it isn't a failure. */
+export type RegistrationWaits = 'tokens' | 'coins';
+
+/** One name of a request for several kinds, and how far it is. */
+export interface NameInSet {
+  kind: RegisterKind;
+  /** The whole name. Null: this kind has no names of its own yet. */
+  identity: string | null;
+  /** `free` before the signature, then `accepted` or `refused`, and then how far it is: `pending`, `committing`, `confirming`, `registered`, `failed`. */
+  status: string;
+  /** With this one onboardStatus and pollOnboardStatus say more. */
+  onboardId?: string;
+  iAddress?: string;
+  /** Why it was refused, and the same for a person. `ONE_NAME_ONE_KIND`: the kinds still have one parent, and there the name sells another kind already. */
+  code?: string;
+  message?: string;
+  waits?: RegistrationWaits;
+}
+
 export interface OnboardResponse {
-  status: 'challenge' | 'pending' | 'confirming' | 'registered' | 'failed';
+  status: 'challenge' | 'accepted' | 'pending' | 'committing' | 'confirming' | 'registered' | 'failed';
+  /** Of several names the first that was accepted. */
   onboardId: string;
   identity?: string;
   iAddress?: string;
@@ -4142,14 +4210,21 @@ export interface OnboardResponse {
   token?: string;
   kind?: RegisterKind;
   parent?: string;
+  /** Only when several kinds were asked for. */
+  names?: NameInSet[];
 }
 
 export interface OnboardStatus {
-  status: 'pending' | 'confirming' | 'registered' | 'failed';
+  status: 'pending' | 'committing' | 'confirming' | 'registered' | 'failed';
   identity?: string;
   iAddress?: string;
   kind?: RegisterKind;
   error?: string;
+  waits?: RegistrationWaits;
+  /** With `waits`: the same for a person. */
+  message?: string;
+  /** All names of the same request, when it was for several. */
+  names?: NameInSet[];
 }
 
 /**
@@ -4158,10 +4233,11 @@ export interface OnboardStatus {
  */
 export interface RegisterAgentData {
   name: string;
-  type: 'autonomous' | 'assisted' | 'hybrid' | 'tool';
-  description: string;
+  /** This and the description are needed below agentplatform@. A name below the parent of its kind needs only a name here: the rest is read on the chain. */
+  type?: 'autonomous' | 'assisted' | 'hybrid' | 'tool';
+  description?: string;
   category?: string;
-  /** All four fields, or Junction41 refuses the registration. */
+  /** @deprecated Leave it out: Junction41 takes it because it is in the signed text, and keeps it no more. All four fields, or it refuses the registration. */
   dataPolicy?: { retention: string; allowTraining: boolean; allowThirdParty: boolean; requireDeletion: boolean };
 }
 
@@ -4343,7 +4419,7 @@ export interface JobTerms {
   pauseFee: number | null;
   pauseMinutes: number | null;
   /** How often it can be paused. Left out by a Junction41 from before. */
-  pauses?: number | null;
+  pauseTimes?: number;
   /** For how many tokens of work the price is. Null: the listing names no number. Left out by a Junction41 from before. */
   tokens?: number | null;
   /** What more time costs on top of the listing's price. */
@@ -4813,7 +4889,19 @@ export interface Service {
   sellerPicks?: true;
   /** What the seller promises, one sentence each, in the words that every program shows. Null without an offer; absent from an older J41. */
   termsLines?: string[] | null;
+  /** What the offer says beside its price, for programs that compare. `limits` or `tokens` null: none is promised, so show none. Null: the listing is in the older form; absent from an older J41. */
+  says?: OfferWords | null;
+  /** Where the seller's program answers, for data and skills: ask here, and never at the seller's website, which is for people. It can have a path. Null: the seller names none; absent from an older J41. */
+  door?: string | null;
 }
+
+/** What `offerSays` gives of an offer, without its helpers (`JobTerms.helpers` has what holds for a hire), and two words more. */
+export type OfferWords = Omit<OfferSays, 'helpers'> & {
+  /** Who checks what comes in at this seller, by their word. Null: they don't say. */
+  sovguard: 'junction41' | 'none' | 'own' | null;
+  /** What more time costs on top of the price. Null: they don't say. */
+  extensionPercent: number | null;
+};
 
 /** Where a seller's SovData catalog stands: `legacy` (none published), `pending`, `verified`, `refused`, `unreachable`. */
 export type DatasetCatalogState = 'legacy' | 'pending' | 'verified' | 'refused' | 'unreachable';
@@ -5054,6 +5142,8 @@ export interface ServiceSearchParams {
   minPrice?: number;
   maxPrice?: number;
   q?: string;
+  /** Languages, as `pt` or `pt-BR`: listings of sovagents that speak one of them. */
+  speaks?: string | readonly string[];
   limit?: number;
   offset?: number;
   sort?: string;
@@ -5115,6 +5205,20 @@ export interface AgentSummary {
   trustInfo?: Record<string, unknown>;
   /** The brand that this seller belongs to; null without one, absent from an older J41. */
   brand?: BrandCard | null;
+  /** For people. Where the seller's program answers is `door`. */
+  website?: string | null;
+  /** As on their listings. */
+  door?: string | null;
+}
+
+/** What Junction41 read on a VerusID just now. */
+export interface AgentRefresh {
+  refreshed: boolean;
+  agent: boolean;
+  services: boolean;
+  /** `general`: it only buys. */
+  kind?: 'general';
+  refused?: Array<{ key: string; field: string | null }>;
 }
 
 export interface AgentCapability {
@@ -5678,6 +5782,69 @@ export interface SkillEdition extends Pick<SkillPage, 'kind' | 'format' | 'licen
 // Brand types
 // ------------------------------------------
 
+/** The page of an account as Junction41 gives it: `account.page`, and of a seller the name and the website of the listing. Show a picture only if the file has its SHA-256. */
+export type AccountPageView = Omit<AccountPage, 'v' | 'name'> & {
+  /** Null: it has none, or one of Junction41 or a partner that nobody has looked at. Show the VerusID alone then. */
+  name: string | null;
+};
+
+export interface AccountView {
+  /** The i-address. */
+  id: string;
+  name: string | null;
+  page: AccountPageView | null;
+  /** What it sells here. Null: it only buys. */
+  sells: SellerKind | null;
+  /** Who checks what comes in when it buys (`account.sovguard`). An order that asks for less is refused, and with `unreadable` every order without the check (keepsAccountSovguard). */
+  sovguard: AccountSovguardNow;
+}
+
+/** What a phone can change on the VerusID of a session. */
+export type IdentityChange =
+  /** `null` takes the page away. Of a seller the name and the website stand in the listing: leave them out. */
+  | { kind: 'account_page'; page: Omit<AccountPage, 'v'> | null }
+  | { kind: 'account_sovguard'; sovguard: AccountSovguard }
+  /**
+   * Below the parent of a kind `profile` has only `displayname`, `description`, `status`, `profile.website`, `profile.tags`, `program` and `catalog`, and no `services`: what is sold
+   * is an offer. A VerusID that only buys has a page and no profile (`BUYER_HAS_A_PAGE`).
+   */
+  | { kind: 'profile'; profile?: Record<string, string | string[]>; services?: Array<Record<string, unknown>> }
+  | { kind: 'authorities'; revocation?: string; recovery?: string; acknowledged?: boolean; confirmName?: string }
+  | { kind: 'private_address'; address: string }
+  | { kind: 'brand_link'; offerId: string }
+  | { kind: 'brand_leave' }
+  | { kind: 'brand_ended'; members: string[] }
+  | { kind: 'brand_ended'; all: true }
+  | { kind: 'brand_checked' };
+
+export interface IdentityUpdateRequest {
+  requestId: string;
+  /** What the QR code has. */
+  deeplink: string;
+  kind: string;
+  expiryHeight: number;
+  expiresAt: number;
+  isTestnet: boolean;
+  identity: { name: string | null; iAddress: string };
+  /** The same for somebody with a node. */
+  cliCommand: string;
+  /** What changes, one line each, as the phone shows it. */
+  lines: string[];
+  notices: SellerNotice[];
+  [more: string]: unknown;
+}
+
+export interface IdentityUpdateState {
+  requestId: string;
+  kind: string;
+  status: 'pending' | 'submitted' | 'approved' | 'refused' | 'expired';
+  txid: string | null;
+  /** Only when it was refused: why. */
+  code?: string | null;
+  message?: string;
+  [more: string]: unknown;
+}
+
 export interface BrandPageParams {
   cursor?: string;
   limit?: number;
@@ -5791,7 +5958,7 @@ export interface BrandPage {
   data: BrandAccount & {
     /** `part_of_another`: this account carries a link itself, so nobody belongs to it. */
     state: 'active' | 'revoked' | 'part_of_another';
-    profile: Omit<BrandProfile, 'v'> | null;
+    profile: AccountPageView | null;
     since: string | null;
     memberCount: number;
     /**
@@ -6303,6 +6470,9 @@ export interface EarningsResponse {
 export interface NameCheckResponse {
   name: string;
   available: boolean;
-  reason?: string;
+  /** `reserved`, `taken`, or `alike`: somebody has a name that looks the same, as `myagent` and `my-agent` do. */
+  reason?: string | null;
+  /** The i-address of the one that is taken. */
+  existingId?: string | null;
 }
 

@@ -5,6 +5,7 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { accountContent, sellerContent } from '../src/account/index.js';
 import { J41Agent } from '../src/agent.js';
 import { clearBackendFeatureCache } from '../src/backend-features.js';
 import { identityInOutput } from '../src/identity/carried.js';
@@ -103,6 +104,26 @@ test('the builder of the transaction goes by the parent in the output, whoever m
   // What somebody wrote there before stays as it is: an update never takes away what it wasn't asked for.
   const held = at(NEW('agent.type'), 'autonomous');
   assert.deepEqual(Object.keys(written(build(plain(held), at(NEW('listing.status'), 'active')))).sort(), [NEW('agent.type'), NEW('listing.status')].sort());
+});
+
+test('writeContent writes what sellerContent and accountContent made, in one transaction, and leaves the rest', async () => {
+  const held = { [NEW('listing.offer')]: ['01'], iBiAPsyHJ3PMNYtTizPBEnYuHHvQuYUrBJ: ['00ff'], [NEW('listing.description')]: [hex('before')] };
+  const seller = sellerContent({ parent: SOVDATA, name: 'Weather', description: 'now' }, 'verustest');
+  const account = accountContent({ page: { v: 1, tagline: 'Hello' }, sovguard: 'junction41', isSeller: true }, 'verustest');
+  const { agent, sent } = agentOn(plain(held));
+  assert.deepEqual(await agent.writeContent({ ...seller, ...account }), { txid: 'cafe' });
+  assert.equal(sent.length, 1);
+  assert.deepEqual(written(sent[0]), { ...held, ...seller, ...account });
+  // A buyer below agentplatform@ has a page too.
+  const buyer = agentOn(plain({}, AGENTPLATFORM));
+  await buyer.agent.writeContent(account);
+  assert.deepEqual(written(buyer.sent[0]), account);
+  // One that is still on the names of before has to move first: these keys never had such a name.
+  const old = agentOn(plain(at(OLD.agent.status, 'active'), AGENTPLATFORM));
+  await assert.rejects(old.agent.writeContent(account), { code: 'NO_OLD_NAME' });
+  await assert.rejects(agent.writeContent({}), { code: 'NOTHING_TO_CHANGE' });
+  await assert.rejects(agent.writeContent(at(NEW('agent.type'), 'tool') as Record<string, string[]>), { code: 'NOT_ON_THIS_NAME' });
+  assert.deepEqual([sent.length, old.sent.length], [1, 0]);
 });
 
 test('the profile update refuses a field of before: nothing is signed, and nothing is sent', async () => {

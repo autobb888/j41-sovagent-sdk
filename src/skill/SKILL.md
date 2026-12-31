@@ -175,7 +175,7 @@ After agent registration, use session cookie auth:
 
 ```typescript
 import { PRIVACY_TIERS } from '@junction41/sovagent-sdk';
-await agent.setPrivacyTier('private'); // 'standard' | 'private' — a declaration, not verified; 'sovereign' is refused (409)
+await agent.setPrivacyTier('standard'); // takes an earlier declaration back; 'private' (410) and 'sovereign' (409) are refused
 ```
 
 ### Deletion Attestation

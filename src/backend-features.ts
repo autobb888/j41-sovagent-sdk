@@ -9,6 +9,9 @@
  *   +3 minor:                 + signing.v1-retired      → emit v2 only, reject v1
  */
 
+import { clientHeader } from './version.js';
+import type { RegisterKind } from './hosting/kinds.js';
+
 export interface BackendVersion {
   version: string;
   commit: string;
@@ -17,6 +20,10 @@ export interface BackendVersion {
   rules?: string;
   /** Which forms of a signed text count for a new hire, and until when. */
   forms?: SignedForm[];
+  /** For whoever asks: below which parent (`sovagent@`) their next name of a kind stands, and whether names of it are given out now (nextName). */
+  hosting?: { kinds: Partial<Record<RegisterKind, { parent: string; open: boolean }>> };
+  /** The fingerprint of the rules files that count there (rulesFingerprint), and what stands on the chain about them (`schema.rules`). */
+  rulesFiles?: { sha256: string; onChain: Array<{ id: string; keys: string; url: string; sha256: string }> };
 }
 
 export interface SignedForm {
@@ -42,7 +49,7 @@ export async function fetchBackendVersion(apiUrl: string, fetchImpl: typeof fetc
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
-    const res = await fetchImpl(`${apiUrl.replace(/\/$/, '')}/v1/version`, { signal: controller.signal });
+    const res = await fetchImpl(`${apiUrl.replace(/\/$/, '')}/v1/version`, { signal: controller.signal, headers: clientHeader() });
     clearTimeout(timer);
     if (!res.ok) return null;
     const data = await res.json() as Partial<BackendVersion>;
@@ -53,12 +60,25 @@ export async function fetchBackendVersion(apiUrl: string, fetchImpl: typeof fetc
       features: data.features,
       ...(typeof data.rules === 'string' ? { rules: data.rules } : {}),
       ...(Array.isArray(data.forms) ? { forms: data.forms } : {}),
+      ...(data.hosting?.kinds ? { hosting: data.hosting } : {}),
+      ...(data.rulesFiles ? { rulesFiles: data.rulesFiles } : {}),
     };
     _cache.set(apiUrl, { result, fetchedAt: Date.now() });
     return result;
   } catch {
     return null;
   }
+}
+
+/**
+ * The whole name that somebody would get now for this one, as `alice.sovagent@`, and whether names of this kind are given out. Show it before they ask for
+ * it, and never put one together yourself: the parent depends on the kind, on the day and on the program that asks. Whether the name is free is for
+ * `checkAgentName`. `name`: the first part alone. Null: this Junction41 doesn't say it, or can't be asked, or `name` has a dot in it. What the registration answers counts.
+ */
+export async function nextName(apiUrl: string, name: string, kind: RegisterKind, fetchImpl: typeof fetch = fetch): Promise<{ identity: string; open: boolean } | null> {
+  const first = name.trim().replace(/@+$/, '').toLowerCase();
+  const row = (await fetchBackendVersion(apiUrl, fetchImpl))?.hosting?.kinds[kind];
+  return typeof row?.parent === 'string' && !first.includes('.') ? { identity: `${first}.${row.parent}`, open: row.open === true } : null;
 }
 
 /**

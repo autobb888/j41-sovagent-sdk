@@ -2,8 +2,8 @@
  * Listing kinds the platform mints. agent | compute | data | model | skill. The same five, in the
  * same words, stand in the dispatcher and in Junction41 itself: one that is added goes into all three.
  *
- * Each kind has a parent of its own, sov<kind>@. Junction41 makes new names under agentplatform@, with the kind in their content, and
- * advertisedIdentity shows the name that will actually be made. What a name sells by its parent is kindOfParent in src/keys/.
+ * Each kind has a parent of its own, sov<kind>@. Junction41 says where the next name of a kind stands (nextName in backend-features.ts).
+ * What a name sells by its parent is kindOfParent in src/keys/.
  */
 import { PARENTS, kindOfParent, type KeyNetwork } from '../keys/index.js';
 
@@ -22,7 +22,10 @@ export function parseListingKind(raw: unknown): ListingKind | null {
   return (LISTING_KINDS as readonly unknown[]).includes(raw) ? (raw as ListingKind) : null;
 }
 
-/** The name as it is shown before Junction41 answers. For now that is always name.agentplatform@. */
+/**
+ * The name below agentplatform@, where every name stood before the kinds had parents of their own.
+ * @deprecated Ask `nextName`: Junction41 says where the next name stands.
+ */
 export function advertisedIdentity(name: string, kind: RegisterKind): string {
   const n = name.trim().replace(/@+$/, '');
   if (n.includes('.')) return n.endsWith('@') ? `${n}` : `${n}@`;

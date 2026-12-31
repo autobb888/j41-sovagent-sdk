@@ -20,7 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The receipt of a hire has a version 2, which names the listing that held (`offer`) and has the amount as text. `jobReceipt` and `readJobReceipt` know both, with the amount as text. A receipt of version 1 stays valid.
 - `schema.rules` says on the chain where the rules of a release are. `readRulesPointer` reads it, `rulesFingerprint` checks the files, and `scripts/rules-pointer.mjs` makes the value. With `--check` it holds the files at that address against the ones here first.
 - `rules/schema.json` has the five parents, every field of `record.*`, the words for the links of a page, and marks what is never written on a name below the five, what nobody writes at all, and what is only planned.
-- `JobTerms` can have `pauses` and `tokens`.
+- `JobTerms` can have `pauseTimes` and `tokens`.
+- **One name for several kinds.** `client.onboard`, `client.onboardWithSignature` and `agent.register` (`kinds`) ask for the same name below several parents, and `names` says what became of each. `nextName` says before that which
+  whole name somebody would get; `fetchBackendVersion` has `hosting` and `rulesFiles`, and says which SDK asks, because the parent depends on it. `checkAgentName` takes the kind.
+- A registration can wait (`waits`) when Junction41 has nothing left to pay for names with. It goes on by itself, and `RegistrationTimeoutError` and `pollOnboardStatus` say so.
+- `client.getAccount`: the page of an account, what it sells, and who checks what comes in when it buys. `client.requestIdentityUpdate` and `client.getIdentityUpdateRequest` write it with a phone; `agent.writeContent` writes it with a key,
+  and everything else that `sellerContent` and `accountContent` make.
+- Listings have `says` (what an offer says beside its price) and `door` (where the seller's program answers), and can be searched by language (`speaks`). `refreshAgent` gives `refused`: the keys because of which nobody can hire.
+- `readJobReceipt` reads the receipt of a hire from a bounty before 7 August 2026, whose `jobHash` has 16 signs.
+- `registerWithJ41` below the five needs only a name: `type` and `description` can be left out there. `rules/api.json` has what Junction41 takes and answers now.
 - `assertRemovalAlone`: a removal (`vrsc::identity.multimapremove`) goes alone in its update, and new values in a later one, because a value beside it can vanish without a word. `buildIdentityUpdateTx`, `buildUpdateIdentityPayload` and
   `buildUpdateIdentityCommand` refuse both together (`REMOVAL_NOT_ALONE`).
 
@@ -38,8 +46,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `data.redo.hours`, because older versions know only the second. The four words are read as before, and a listing can be ended (`retired`) whatever else stands in it.
 - The rules say more: all that Junction41 adds to what stands on a VerusID (1.1), the parent (1.7), how a record is read that was taken out of service (1.8), who checks what comes in when an account buys (12.3 to 12.5), and what stands on an account (part 20).
 
+### Fixed
+
+- `registerWithJ41` took every refusal with 409 for "registered already" and went on. Only `ALREADY_EXISTS` is that; `NAME_NOT_OURS`, `IDENTITY_NOT_INDEXED` and `IDENTITY_CHANGED` are thrown.
+- `setPrivacyTier` of an agent kept a tier that Junction41 had refused.
+
 ### Deprecated
 
+- `client.setDataPolicy`, and `private` for `setPrivacyTier`: Junction41 takes no declaration of how data is handled any more, and `registerWithJ41` sends none. `advertisedIdentity`: ask `nextName`.
 - `readBrandProfile` and `writeBrandProfile`: no account ever had such a page. Every account has `account.page`.
 - `kindFromIdentityName` and `KIND_PARENTS`: ask `whoIs` or `kindOfParent`, and `PARENTS`.
 

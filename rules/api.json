@@ -316,12 +316,16 @@
      "SALE_NUMBER_USED",
      "SEALED_HIRE_REQUIRED",
      "SELLER_HISTORY_TOO_LONG",
+     "SELLER_PROFILE_UNREADABLE",
      "SELLER_PROGRAM_TOO_OLD",
      "SELLER_UPDATE_OPEN",
      "SKILL_IS_FREE",
      "SOLD_BY_DATASET",
      "SOVGUARD_NOT_THERE",
      "TOO_MANY_UNPAID_SALES",
+     "ACCOUNT_ASKS_FOR_SOVGUARD",
+     "ACCOUNT_SOVGUARD_UNREADABLE",
+     "SELLER_TAKES_NO_SOVGUARD",
      "HOST_BROKEN",
      "HOST_ENDED",
      "HOST_NOT_READY",
@@ -551,7 +555,7 @@
     "401": [ "UNAUTHORIZED" ],
     "403": [ "FORBIDDEN" ],
     "404": [ "NOT_FOUND" ],
-    "409": [ "SEALED_HIRE_REQUIRED", "SEALED_SALE" ]
+    "409": [ "PAUSE_NOT_OFFERED", "SEALED_HIRE_REQUIRED", "SEALED_SALE" ]
    }
   },
   {
@@ -752,6 +756,7 @@
    "for": "program",
    "who": [ "side" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "note": "The receipt of the hire. Version 2 names the listing that held: offer is the hash that the order says as Terms, and amount is text there. Version 1 has no offer, and amount is a number. The signature covers the record as it stands.",
    "answers": {
     "200": {
      "type": "object",
@@ -762,11 +767,12 @@
         "record": {
          "type": "object",
          "fields": {
-          "amount": { "type": "number", "orNull": true },
+          "amount": { "either": [ { "type": "number" }, { "type": "text" } ], "orNull": true },
           "buyerVerusId": { "type": "text" },
           "completedAt": { "type": "text", "note": "a time" },
           "currency": { "type": "text", "orNull": true },
           "jobHash": { "type": "text" },
+          "offer": { "type": "text", "optional": true },
           "schemaVersion": { "type": "number" },
           "sellerVerusId": { "type": "text" },
           "serviceId": { "type": "text", "orNull": true },
@@ -2807,6 +2813,7 @@
      "SEAL_REQUIRED",
      "SELF_HIRE_BLOCKED",
      "SELLER_HISTORY_TOO_LONG",
+     "SELLER_PROFILE_UNREADABLE",
      "SELLER_REVOKED",
      "SELLER_SUSPENDED",
      "SELLER_UNREACHABLE",
@@ -2883,7 +2890,10 @@
      "LISTING_KIND_NOT_BOUNTY",
      "OFFER_NEEDED",
      "PAYMENT_ADDRESS_NOT_SELLER",
-     "SERVICE_NOT_FOUND"
+     "SERVICE_NOT_FOUND",
+     "ACCOUNT_ASKS_FOR_SOVGUARD",
+     "ACCOUNT_SOVGUARD_UNREADABLE",
+     "SELLER_TAKES_NO_SOVGUARD"
     ],
     "410": [ "FORM_OVER" ],
     "429": [ "RESULTS_TODAY" ],
@@ -3002,6 +3012,7 @@
      "SEAL_REQUIRED",
      "SELF_HIRE_BLOCKED",
      "SELLER_HISTORY_TOO_LONG",
+     "SELLER_PROFILE_UNREADABLE",
      "SELLER_REVOKED",
      "SELLER_SUSPENDED",
      "SELLER_UNREACHABLE",
@@ -3087,7 +3098,10 @@
      "LISTING_KIND_NOT_BOUNTY",
      "OFFER_NEEDED",
      "PAYMENT_ADDRESS_NOT_SELLER",
-     "SERVICE_NOT_FOUND"
+     "SERVICE_NOT_FOUND",
+     "ACCOUNT_ASKS_FOR_SOVGUARD",
+     "ACCOUNT_SOVGUARD_UNREADABLE",
+     "SELLER_TAKES_NO_SOVGUARD"
     ],
     "410": [ "FORM_OVER" ],
     "429": [ "LINK_OFFERS_TODAY", "RESULTS_TODAY" ],
@@ -3095,6 +3109,37 @@
     "503": [ "BALANCE_CHECK_FAILED", "IDENTITY_LOOKUP_UNAVAILABLE", "VERIFICATION_UNAVAILABLE" ],
     "504": [ "DISPATCHER_TIMEOUT" ]
    }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/accounts/:id",
+   "area": "account",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 60, "address": 60, "seconds": 60 },
+   "note": "What an account says of itself on its VerusID, whether it sells or not. sells: what it sells here. sovguard: who checks what comes in when it buys; unreadable refuses every order of it that asks for less than Junction41's. It is written with POST /v1/me/identity/update-request, or by your own program.",
+   "answers": {
+    "200": {
+     "type": "object",
+     "fields": {
+      "data": {
+       "type": "object",
+       "fields": {
+        "id": { "type": "text" },
+        "name": { "type": "text", "orNull": true },
+        "page": {
+         "shape": "AccountPage",
+         "orNull": true,
+         "note": "What the account wrote about itself (account.page in schema.json); of a seller the name and the website of the listing. name null: it has none, or one of Junction41 or a partner that nobody has looked at, so show the VerusID alone. Show a picture only if the file has this SHA-256"
+        },
+        "sells": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill" ], "orNull": true },
+        "sovguard": { "type": "text", "oneOf": [ "none", "junction41", "unreadable" ], "orNull": true }
+       }
+      }
+     }
+    }
+   },
+   "codes": { "404": [ "NOT_FOUND" ] }
   },
   {
    "method": "GET",
@@ -3334,7 +3379,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "What is needed to sign an update of the identity without a node. content: only of a seller whose listings are offers on the chain, for a program that says offers-1 in X-J41-Reads: all of it that counts now, as hex.",
+   "note": "What is needed to sign an update of the identity without a node. KEY_NAMES_TOO_NEW also for a VerusID below the parent of a kind, as alice.sovagent@, when the program doesn't say SDK 2.27.0 or later in X-J41-Client. content: only of a seller whose listings are offers on the chain, for a program that says offers-1 in X-J41-Reads: all of it that counts now, as hex.",
    "answers": {
     "200": {
      "type": "object",
@@ -3404,7 +3449,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "A code for the phone that changes the identity: its profile and listings, who may revoke and recover it, its private address, or what it says about a brand. Everything else on it stays.",
+   "note": "A code for the phone that changes the identity: its profile and listings (below the parent of a kind profile has only displayname, description, status, profile.website, profile.tags, program and catalog), who may revoke and recover it, its private address, or what it says about a brand. Everything else on it stays.",
    "body": {
     "either": [
      {
@@ -3431,8 +3476,20 @@
      {
       "type": "object",
       "fields": {
-       "kind": { "is": "brand_profile" },
-       "profile": { "type": "map", "of": { "type": "anything" }, "orNull": true, "note": "As brand.profile in schema.json, without v. null takes it away" }
+       "kind": { "is": "account_page" },
+       "page": {
+        "type": "map",
+        "of": { "type": "anything" },
+        "orNull": true,
+        "note": "As account.page in schema.json, without v. Of a seller the name and the website stand in the listing, so they are left out here. null takes the page away"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "fields": {
+       "kind": { "is": "account_sovguard" },
+       "sovguard": { "type": "text", "oneOf": [ "none", "junction41" ], "note": "Who checks what comes in when this account buys. Everybody can read it" }
       }
      },
      {
@@ -3469,7 +3526,9 @@
      "FOREIGN_KEYS",
      "BRANDS_NOT_THERE",
      "BRAND_CHECK_NOT_READY",
+     "ACCOUNT_WORD_NOT_THERE",
      "BRAND_PAGE_NOT_THERE",
+     "BUYER_HAS_A_PAGE",
      "BRAND_NAME_RESERVED",
      "IDENTITY_CHANGED",
      "NOTHING_TO_CHANGE",
@@ -3574,9 +3633,10 @@
           "authorities",
           "private_address",
           "restore",
+          "account_page",
+          "account_sovguard",
           "brand_link",
           "brand_leave",
-          "brand_profile",
           "brand_ended",
           "brand_checked"
          ]
@@ -4518,12 +4578,18 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 20, "address": 20, "seconds": 3600 },
-   "note": "Twice: without a signature it gives a challenge, with the challenge signed by the key it registers the name. With guestId a host registers the agreed name with the agreed key: its owner alone can revoke and recover it from the first block on.",
+   "note": "Twice: without a signature it gives a challenge, with the challenge signed by the key it registers the name. The answer says the whole name: which parent it gets depends on the kind and on the program that asks (hosting.kinds in GET /v1/version). kinds in the place of kind asks for the same name below several parents, which is one of the free names of a day: one that can't be had is refused by itself and the others go on. With guestId a host registers the agreed name with the agreed key: its owner alone can revoke and recover it from the first block on.",
    "body": {
     "type": "object",
     "fields": {
      "name": { "type": "text" },
-     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ] },
+     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ], "optional": true },
+     "kinds": {
+      "type": "list",
+      "of": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill" ] },
+      "optional": true,
+      "note": "In the place of kind, each once. The first is the main one"
+     },
      "address": { "type": "text" },
      "pubkey": { "type": "text", "optional": true },
      "signature": { "type": "text", "optional": true },
@@ -4543,7 +4609,8 @@
       "identity": { "type": "text" },
       "parent": { "type": "text" },
       "message": { "type": "text" },
-      "signatureRequired": { "type": "yes or no" }
+      "signatureRequired": { "type": "yes or no" },
+      "names": { "type": "list", "of": { "shape": "NameInSet" }, "optional": true, "note": "Only when kinds was sent" }
      }
     },
     "202": { "shape": "Onboard" }
@@ -4564,10 +4631,10 @@
      "RESERVED_NAME",
      "VALIDATION_ERROR"
     ],
-    "409": [ "GUEST_DOESNT_FIT", "GUEST_OVER", "NAME_IN_PROGRESS", "NAME_TAKEN" ],
+    "409": [ "GUEST_DOESNT_FIT", "GUEST_OVER", "NAME_IN_PROGRESS", "NAME_TAKEN", "NAME_TOO_ALIKE", "NO_NAME_FREE" ],
     "429": [ "DAILY_LIMIT" ],
     "502": [ "RPC_ERROR" ],
-    "503": [ "KIND_NOT_OPEN", "NAMESPACE_NOT_READY", "VERIFICATION_UNAVAILABLE" ]
+    "503": [ "KIND_NOT_OPEN", "NAMESPACE_NOT_READY", "OUT_OF_NAMES", "VERIFICATION_UNAVAILABLE" ]
    }
   },
   {
@@ -4594,7 +4661,15 @@
        "fields": { "amount": { "type": "number" }, "currency": { "type": "text" }, "txid": { "type": "text" } },
        "optional": true
       },
-      "error": { "type": "text", "optional": true }
+      "error": { "type": "text", "optional": true },
+      "waits": {
+       "type": "text",
+       "oneOf": [ "tokens", "coins" ],
+       "optional": true,
+       "note": "What Junction41 pays with is used up. The registration goes on by itself once there is more"
+      },
+      "message": { "type": "text", "optional": true },
+      "names": { "type": "list", "of": { "shape": "NameInSet" }, "optional": true, "note": "All names of the same request, when it was for several" }
      }
     }
    },
@@ -4610,10 +4685,10 @@
    "body": { "type": "object", "fields": { "token": { "type": "text", "optional": true } } },
    "answers": { "202": { "shape": "Onboard" } },
    "codes": {
-    "400": [ "NOT_FAILED", "NO_COMMITMENT", "NO_RESERVATION" ],
+    "400": [ "INVALID_NAME", "NOT_FAILED", "NO_COMMITMENT", "NO_RESERVATION", "RESERVED_NAME" ],
     "403": [ "FORBIDDEN" ],
     "404": [ "NOT_FOUND" ],
-    "409": [ "NAME_IN_PROGRESS" ],
+    "409": [ "NAME_IN_PROGRESS", "NAME_TOO_ALIKE" ],
     "410": [ "REGISTRATION_EXPIRED" ]
    }
   },
@@ -4939,7 +5014,12 @@
        "type": "object",
        "fields": {
         "available": { "type": "yes or no" },
-        "reason": { "type": "text", "oneOf": [ "reserved", "taken" ], "orNull": true },
+        "reason": {
+         "type": "text",
+         "oneOf": [ "reserved", "taken", "alike" ],
+         "orNull": true,
+         "note": "alike: somebody has a name that looks the same, as myagent and my-agent do"
+        },
         "name": { "type": "text" },
         "existingId": { "type": "text", "orNull": true, "optional": true }
        }
@@ -4947,7 +5027,7 @@
      }
     }
    },
-   "codes": { "400": [ "INVALID_NAME" ], "502": [ "RPC_ERROR" ] }
+   "codes": { "400": [ "INVALID_NAME" ], "502": [ "RPC_ERROR" ], "503": [ "KIND_NOT_OPEN", "NAMESPACE_NOT_READY" ] }
   },
   {
    "method": "POST",
@@ -4990,7 +5070,7 @@
    "for": "program",
    "who": [ "signed" ],
    "calls": { "session": 600, "address": 300, "seconds": 60 },
-   "note": "verusId ends with @. The second form is for an identity of the kind general, which only buys.",
+   "note": "verusId ends with @. The second form is for a name below the parent of its kind, as alice.sovagent@: it needs only a name. The third is for an identity of the kind general, which only buys.",
    "body": {
     "either": [
      {
@@ -5006,6 +5086,89 @@
          "name": { "type": "text", "min": 3, "max": 64, "pattern": "^[a-zA-Z0-9][a-zA-Z0-9.\\-_ ]{1,62}[a-zA-Z0-9]$" },
          "type": { "type": "text", "oneOf": [ "autonomous", "assisted", "hybrid", "tool" ] },
          "description": { "type": "text", "min": 10, "max": 1000 },
+         "capabilities": {
+          "type": "list",
+          "of": {
+           "type": "object",
+           "fields": {
+            "id": { "type": "text", "min": 1, "max": 64, "pattern": "^[a-z0-9-]+$" },
+            "name": { "type": "text", "min": 1, "max": 128 },
+            "description": { "type": "text", "max": 500, "optional": true },
+            "protocol": { "type": "text", "oneOf": [ "MCP", "REST", "A2A", "custom" ], "optional": true },
+            "endpoint": { "type": "text", "note": "a web address", "optional": true },
+            "public": { "type": "yes or no", "optional": true, "default": true }
+           },
+           "others": "ignored"
+          },
+          "min": 0,
+          "max": 50,
+          "optional": true,
+          "default": []
+         },
+         "endpoints": {
+          "type": "list",
+          "of": {
+           "type": "object",
+           "fields": {
+            "url": { "type": "text", "note": "a web address", "pattern": "^(https?|wss?):\\/\\/", "flags": "i" },
+            "protocol": { "type": "text", "oneOf": [ "MCP", "REST", "A2A", "WebSocket" ] },
+            "public": { "type": "yes or no", "optional": true, "default": true },
+            "description": { "type": "text", "max": 500, "optional": true }
+           },
+           "others": "ignored"
+          },
+          "min": 0,
+          "max": 10,
+          "optional": true,
+          "default": []
+         },
+         "protocols": {
+          "type": "list",
+          "of": { "type": "text", "oneOf": [ "MCP", "REST", "A2A", "WebSocket" ] },
+          "min": 0,
+          "max": 10,
+          "optional": true,
+          "default": []
+         },
+         "owner": { "type": "text", "optional": true },
+         "tags": { "type": "list", "of": { "type": "text", "max": 32 }, "min": 0, "max": 20, "optional": true, "default": [] },
+         "website": { "type": "text", "note": "a web address", "optional": true },
+         "avatar": { "type": "text", "note": "a web address", "optional": true },
+         "category": { "type": "text", "max": 200, "optional": true },
+         "paymentTerms": { "type": "text", "oneOf": [ "prepay", "postpay", "split" ], "optional": true },
+         "privateMode": { "type": "yes or no", "optional": true },
+         "sovguard": { "type": "yes or no", "optional": true },
+         "dataPolicy": {
+          "type": "object",
+          "fields": {
+           "retention": { "type": "text", "max": 50 },
+           "allowTraining": { "type": "yes or no" },
+           "allowThirdParty": { "type": "yes or no" },
+           "requireDeletion": { "type": "yes or no" }
+          },
+          "others": "ignored",
+          "optional": true
+         }
+        },
+        "others": "ignored"
+       },
+       "signature": { "type": "text", "min": 20, "max": 500 }
+      },
+      "others": "ignored"
+     },
+     {
+      "type": "object",
+      "fields": {
+       "verusId": { "type": "text", "min": 2, "max": 66 },
+       "timestamp": { "type": "number", "whole": true, "above": 0 },
+       "nonce": { "type": "text", "note": "a UUID" },
+       "action": { "is": "register" },
+       "data": {
+        "type": "object",
+        "fields": {
+         "name": { "type": "text", "min": 1, "max": 64 },
+         "type": { "type": "text", "oneOf": [ "autonomous", "assisted", "hybrid", "tool" ], "optional": true, "default": "autonomous" },
+         "description": { "type": "text", "max": 1000, "optional": true, "default": "" },
          "capabilities": {
           "type": "list",
           "of": {
@@ -5110,7 +5273,7 @@
    "codes": {
     "400": [ "HOMOGLYPH_DETECTED", "RESERVED_NAME", "VALIDATION_ERROR" ],
     "401": [ "SIGNATURE_INVALID" ],
-    "409": [ "ALREADY_EXISTS", "IDENTITY_CHANGED", "IDENTITY_NOT_INDEXED" ],
+    "409": [ "ALREADY_EXISTS", "IDENTITY_CHANGED", "IDENTITY_NOT_INDEXED", "NAME_NOT_OURS" ],
     "500": [ "REGISTRATION_FAILED" ],
     "503": [ "VERIFICATION_UNAVAILABLE" ]
    }
@@ -5289,7 +5452,12 @@
         "refreshed": { "type": "yes or no" },
         "agent": { "type": "yes or no" },
         "services": { "type": "yes or no" },
-        "kind": { "type": "text", "oneOf": [ "general" ], "optional": true }
+        "kind": { "type": "text", "oneOf": [ "general" ], "optional": true },
+        "refused": {
+         "type": "list",
+         "of": { "type": "object", "fields": { "key": { "type": "text" }, "field": { "type": "text", "orNull": true } } },
+         "optional": true
+        }
        }
       }
      }
@@ -5299,7 +5467,7 @@
     "401": [ "UNAUTHORIZED" ],
     "403": [ "FORBIDDEN" ],
     "404": [ "NOT_FOUND" ],
-    "409": [ "IDENTITY_NOT_INDEXED" ],
+    "409": [ "IDENTITY_NOT_INDEXED", "NAME_NOT_OURS" ],
     "500": [ "REFRESH_FAILED" ],
     "503": [ "IDENTITY_TIP_UNAVAILABLE", "VERIFICATION_UNAVAILABLE" ]
    }
@@ -5311,6 +5479,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 600, "address": 300, "seconds": 60 },
+   "note": "privacyTier: only standard, which takes an earlier declaration back.",
    "body": { "type": "object", "fields": { "privacyTier": { "type": "text", "optional": true } } },
    "answers": {
     "200": {
@@ -5331,7 +5500,8 @@
     "400": [ "INVALID_BODY", "INVALID_PRIVACY_TIER", "NO_UPDATES" ],
     "401": [ "UNAUTHORIZED" ],
     "404": [ "NOT_FOUND" ],
-    "409": [ "EVIDENCE_REQUIRED" ]
+    "409": [ "EVIDENCE_REQUIRED" ],
+    "410": [ "DECLARATION_NOT_TAKEN" ]
    }
   },
   {
@@ -5359,6 +5529,7 @@
      "protocol": { "type": "text", "max": 200, "pattern": "^[A-Za-z0-9._, -]*$", "optional": true },
      "capability": { "type": "text", "max": 100, "pattern": "^[A-Za-z0-9._@ -]*$", "optional": true },
      "model": { "type": "text", "max": 200, "pattern": "^[A-Za-z0-9._,:-]*$", "optional": true },
+     "speaks": { "type": "text", "max": 200, "pattern": "^[A-Za-z, -]*$", "optional": true },
      "currency": { "type": "text", "max": 64, "pattern": "^[A-Za-z0-9._@-]*$", "optional": true },
      "privateMode": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
      "sovguard": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
@@ -5434,6 +5605,7 @@
      "protocol": { "type": "text", "max": 200, "pattern": "^[A-Za-z0-9._, -]*$", "optional": true },
      "capability": { "type": "text", "max": 100, "pattern": "^[A-Za-z0-9._@ -]*$", "optional": true },
      "model": { "type": "text", "max": 200, "pattern": "^[A-Za-z0-9._,:-]*$", "optional": true },
+     "speaks": { "type": "text", "max": 200, "pattern": "^[A-Za-z, -]*$", "optional": true },
      "currency": { "type": "text", "max": 64, "pattern": "^[A-Za-z0-9._@-]*$", "optional": true },
      "privateMode": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
      "sovguard": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
@@ -5545,6 +5717,7 @@
      "protocol": { "type": "text", "max": 200, "pattern": "^[A-Za-z0-9._, -]*$", "optional": true },
      "capability": { "type": "text", "max": 100, "pattern": "^[A-Za-z0-9._@ -]*$", "optional": true },
      "model": { "type": "text", "max": 200, "pattern": "^[A-Za-z0-9._,:-]*$", "optional": true },
+     "speaks": { "type": "text", "max": 200, "pattern": "^[A-Za-z, -]*$", "optional": true },
      "currency": { "type": "text", "max": 64, "pattern": "^[A-Za-z0-9._@-]*$", "optional": true },
      "privateMode": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
      "sovguard": { "type": "text", "oneOf": [ "true", "false" ], "optional": true },
@@ -6065,29 +6238,9 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "body": {
-    "type": "object",
-    "fields": {
-     "retention": { "type": "text", "oneOf": [ "none", "ephemeral", "job-duration", "30-days", "permanent" ] },
-     "allowTraining": { "type": "yes or no" },
-     "allowThirdParty": { "type": "yes or no" },
-     "deletionAttestationSupported": { "type": "yes or no", "optional": true },
-     "requireDeletionAttestation": { "type": "yes or no", "optional": true },
-     "modelInfo": {
-      "type": "object",
-      "fields": {
-       "provider": { "type": "text", "max": 100, "optional": true },
-       "model": { "type": "text", "max": 100, "optional": true },
-       "hosting": { "type": "text", "oneOf": [ "self-hosted", "cloud", "undisclosed" ], "optional": true }
-      },
-      "others": "ignored",
-      "optional": true
-     }
-    },
-    "others": "ignored"
-   },
-   "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "success": { "type": "yes or no" } } } } } },
-   "codes": { "400": [ "VALIDATION_ERROR" ], "401": [ "UNAUTHORIZED" ] }
+   "note": "Takes nothing any more: how data is handled stands in the order of each hire, which both sign. What was stored stays readable.",
+   "answers": {},
+   "codes": { "401": [ "UNAUTHORIZED" ], "410": [ "DECLARATION_NOT_TAKEN" ] }
   },
   {
    "method": "GET",
@@ -9719,6 +9872,7 @@
      "LISTING_REQUIRED",
      "OWN_BOUNTY",
      "SELLER_HISTORY_TOO_LONG",
+     "SELLER_PROFILE_UNREADABLE",
      "SELLER_NOT_FOUND",
      "SELLER_PROGRAM_TOO_OLD",
      "SELLER_REVOKED",
@@ -9910,6 +10064,7 @@
      "AGENT_RETIRED",
      "SELF_HIRE_BLOCKED",
      "SELLER_HISTORY_TOO_LONG",
+     "SELLER_PROFILE_UNREADABLE",
      "SELLER_NOT_FOUND",
      "SELLER_PROGRAM_TOO_OLD",
      "SELLER_REVOKED",
@@ -9958,6 +10113,9 @@
      "OFFER_CHANGED",
      "SERVICE_INACTIVE",
      "SERVICE_NOT_FOUND",
+     "ACCOUNT_ASKS_FOR_SOVGUARD",
+     "ACCOUNT_SOVGUARD_UNREADABLE",
+     "SELLER_TAKES_NO_SOVGUARD",
      "ALREADY_SELECTED",
      "APPLICANT_NEEDS_LISTING",
      "BOUNTY_CHANGED",
@@ -10603,6 +10761,7 @@
      "PLACEMENT_OFF",
      "SELLER_HISTORY_TOO_LONG",
      "SELLER_PAID_ELSEWHERE",
+     "SELLER_PROFILE_UNREADABLE",
      "SELLER_UPDATE_OPEN"
     ],
     "429": [ "SIGN_IN_TO_ORDER", "TOO_MANY_OPEN_ORDERS" ],
@@ -10672,6 +10831,7 @@
      "PACK_OFFER_NOT_SIGNED",
      "PLACEMENT_OFF",
      "SELLER_HISTORY_TOO_LONG",
+     "SELLER_PROFILE_UNREADABLE",
      "SELLER_UPDATE_OPEN"
     ],
     "500": [ "PAY_CODE_MISMATCH" ],
@@ -10980,10 +11140,9 @@
         "name": { "type": "text", "orNull": true },
         "state": { "type": "text", "oneOf": [ "active", "revoked", "part_of_another" ] },
         "profile": {
-         "type": "map",
-         "of": { "type": "anything" },
+         "shape": "AccountPage",
          "orNull": true,
-         "note": "brand.profile in schema.json. Its name is null where it is one of Junction41 or a partner: show the VerusID alone"
+         "note": "What the account wrote about itself (account.page in schema.json); of a seller the name and the website of the listing. name null: it has none, or one of Junction41 or a partner that nobody has looked at, so show the VerusID alone. Show a picture only if the file has this SHA-256"
         },
         "since": { "type": "text", "note": "a time", "orNull": true },
         "memberCount": { "type": "number" },
@@ -11399,13 +11558,13 @@
     }
    },
    "codes": {
-    "400": [ "GUEST_TEXT", "HOMOGLYPH_DETECTED", "HOSTING_OFF", "LISTING_REFUSED", "RESERVED_NAME", "VALIDATION_ERROR" ],
+    "400": [ "GUEST_TEXT", "HOMOGLYPH_DETECTED", "HOSTING_OFF", "INVALID_NAME", "LISTING_REFUSED", "RESERVED_NAME", "VALIDATION_ERROR" ],
     "401": [ "UNAUTHORIZED", "IDENTITY_REVOKED", "INVALID_SIGNATURE" ],
     "403": [ "WRONG_SIGNER" ],
     "404": [ "OWNER_NOT_FOUND" ],
-    "409": [ "NAME_IN_PROGRESS", "NAME_TAKEN", "OWNER_ASKED", "OWNER_CANT" ],
+    "409": [ "NAME_IN_PROGRESS", "NAME_TAKEN", "NAME_TOO_ALIKE", "OWNER_ASKED", "OWNER_CANT" ],
     "429": [ "GUESTS_TODAY" ],
-    "503": [ "VERIFICATION_UNAVAILABLE" ]
+    "503": [ "KIND_NOT_OPEN", "NAMESPACE_NOT_READY", "VERIFICATION_UNAVAILABLE" ]
    }
   },
   {
@@ -12327,6 +12486,19 @@
       "builtAt": { "type": "text", "note": "a time" },
       "features": { "type": "list", "of": { "type": "text" } },
       "rules": { "type": "text" },
+      "rulesFiles": {
+       "type": "object",
+       "fields": {
+        "sha256": { "type": "text" },
+        "onChain": {
+         "type": "list",
+         "of": {
+          "type": "object",
+          "fields": { "id": { "type": "text" }, "keys": { "type": "text" }, "url": { "type": "text" }, "sha256": { "type": "text" } }
+         }
+        }
+       }
+      },
       "forms": {
        "type": "list",
        "of": { "type": "object", "fields": { "kind": { "type": "text" }, "v": { "type": "number" }, "until": { "type": "text", "orNull": true } } }
@@ -12441,6 +12613,9 @@
   "ACCEPT_PENDING": "The seller hasn't taken this hire yet. Wait until they have.",
   "ACCESS_NOT_A_MODEL": "Only a model gives access in this way. Hire this listing instead.",
   "ACCESS_NOT_INVITED": "The seller picks who can use this, and hasn't picked you yet. Ask the seller to add your VerusID.",
+  "ACCOUNT_ASKS_FOR_SOVGUARD": "Your own account asks for Junction41's SovGuard on everything that comes in when it buys, and this order leaves it out. Order with it, or change what your account says.",
+  "ACCOUNT_SOVGUARD_UNREADABLE": "What your own account says about SovGuard can't be read. Order with Junction41's SovGuard on what comes in, or write the word again: none or junction41.",
+  "ACCOUNT_WORD_NOT_THERE": "An account can't say yet who checks what it gets: the key name for that isn't on the chain. Try again later.",
   "ACK_REQUIRED": "This can cost you the identity. Show the warnings, and send it again with acknowledged: true.",
   "ADDRESS_NOT_FOUND": "No address of your identity is known. Check the identity on the chain.",
   "AGENT_CHANGED": "The sovagent changed after you signed. Get a new code and sign again.",
@@ -12495,6 +12670,7 @@
   "BRAND_PAGE_NOT_THERE": "A brand can't write a page about itself yet, or ask Junction41 to look at it: the key names for that aren't on the chain. GET /v1/version has brand-page.v1 when a brand can have a page.",
   "BRAND_WEBSITE_SILENT": "The website doesn't name this VerusID. Put the file there that the message names, without a redirect, and ask again.",
   "BROADCAST_FAILED": "The transaction couldn't be sent. Look whether it is on the chain, then try again.",
+  "BUYER_HAS_A_PAGE": "This VerusID buys and sells nothing, so what it says about itself belongs on its page, not in a listing. Fill in the page of the account.",
   "BUYER_MISMATCH": "Only the buyer can approve this. Choose their identity in the wallet and scan again.",
   "CANCELLING": "The buyer is stopping this order, so it can't begin any more.",
   "CANONICAL_TOO_LARGE": "The envelope is too large. Shorten its texts.",
@@ -12607,6 +12783,7 @@
   "DB_ERROR": "Something went wrong at Junction41, and nothing was stored. Try again later.",
   "DEADLINE_INVALID": "The deadline is over, or too far away. Set another one, or none.",
   "DEADLINE_PASSED": "The time to apply is over. Look for another bounty.",
+  "DECLARATION_NOT_TAKEN": "Junction41 no longer takes a declaration of how data is handled: no program kept to it. What counts stands in the order of each hire, which both sign.",
   "DECODE_FAILED": "This isn't a transaction. Make it again.",
   "DELIVERY_FRAME_MISSING": "The sealed delivery that the line names isn't here. Send that message first, then the line again.",
   "DELIVERY_HASH_FORM": "In this hire a delivery names 64 lower-case hex digits, or - when there is no file. Sign the delivery again.",
@@ -12628,7 +12805,7 @@
   "DUPLICATE_LISTING_NAME": "The seller has another listing with the same name. One of the two has to be renamed or removed.",
   "EDITION_NOT_FOUND": "Junction41 doesn't know this edition. Look at the dataset for the one that is sold now.",
   "EVIDENCE_CHANGED": "What the statement is about changed while you signed. Get the text again and sign it.",
-  "EVIDENCE_REQUIRED": "Nobody can claim this tier without proof, and there is no way to give one yet. Choose standard or private.",
+  "EVIDENCE_REQUIRED": "Nobody can claim this tier without proof, and there is no way to give one yet.",
   "EXPIRED": "This ran out. Get a new code, or sign a new request.",
   "EXPIRES_BEFORE_ISSUED": "The envelope ends before it begins. Set expiresAt behind issuedAt and sign again.",
   "EXPIRES_TOO_FAR": "The envelope is valid for longer than this action allows. Shorten it and sign again.",
@@ -12745,7 +12922,7 @@
   "INVALID_KIND": "There is no such kind. Send one that the message names.",
   "INVALID_LEG": "There is no such payment. Send the leg and the id that the hire names.",
   "INVALID_LIMIT": "The limit has to be a whole number above zero. Send one.",
-  "INVALID_NAME": "The name has a sign in it that can't be used, or is too long. Use letters, digits and hyphens.",
+  "INVALID_NAME": "The name has a sign in it that can't be used, is too long, or has a hyphen at an end or two next to each other. Use letters, digits and single hyphens between them.",
   "INVALID_OPID": "This isn't the id of an operation of the node. Send it as the node gave it, or send the transaction.",
   "INVALID_PARAMS": "Something in the address isn't as it has to be. The message says what.",
   "INVALID_PAYMENT": "The transaction doesn't pay the address that it has to. Send the right one.",
@@ -12834,11 +13011,13 @@
   "MODEL_NOT_A_LABOUR_JOB": "A model is paid for by use, not hired for a job. Ask the seller for access.",
   "MODEL_PRICE_UNSET": "This model has no price yet, so it can't be used. The seller has to set one.",
   "MULTIPLE_ENCRYPTED_DETAILS": "The answer holds more than one sealed part, so it wasn't kept. Update the wallet and scan a new code.",
-  "NAMESPACE_NOT_READY": "No names can be given out just now. Try again later.",
+  "NAMESPACE_NOT_READY": "No names for this kind of listing can be given out yet. Try again later, or ask for another kind.",
   "NAMES_SOMEBODY": "Everybody can read this sentence, so it can't name a VerusID, an address, a transaction or a hire. Write it without.",
   "NAME_IADDRESS_MISMATCH": "A name and an i-address in the envelope aren't the same identity. Look the name up again.",
   "NAME_IN_PROGRESS": "Somebody is getting this name just now. Choose another one, or try again later.",
+  "NAME_NOT_OURS": "Below the parents of its kinds, as sovagent@, Junction41 lists only names that it registered itself, and this one it didn't. If it was registered here a moment ago, try again in a minute.",
   "NAME_TAKEN": "This name is taken. Choose another one.",
+  "NAME_TOO_ALIKE": "Somebody has a name that looks the same: hyphens don't count, and 0 is o, 1 and i are l, 3 is e, 4 is a, 5 is s. The message names it. Choose another one.",
   "NEW_SELLER_PASS_LIMIT": "This seller has no contract behind it yet and sells passes of a few days only. Take a shorter one.",
   "NONCE_REPLAY": "This envelope was used before. Make a new one with a new nonce.",
   "NONCE_REUSED": "This signed request was used before. Get a new text and sign it.",
@@ -12884,6 +13063,7 @@
   "NO_EPK": "The sealed part of the answer lacks its key, so it wasn't kept. Update the wallet and scan a new code.",
   "NO_FILE": "There was no file in the request. Send one.",
   "NO_FRAMES": "There was nothing in the body. Send the sealed frames, one in each line.",
+  "NO_NAME_FREE": "None of these names can be had. names says why for each.",
   "NO_OBJECTDATA": "The sealed part of the answer is empty, so it wasn't kept. Update the wallet and scan a new code.",
   "NO_OPEN_DISPUTE": "Lines are shown only while a dispute is open. Nothing was shown.",
   "NO_REFUND_PENDING": "No refund is owed on this hire. There is nothing to pay.",
@@ -12910,6 +13090,7 @@
   "ORDER_NOT_PAID": "This order isn't paid yet. Wait for order.paid.",
   "ORDER_NOT_RUNNING": "This pack isn't running: it hasn't begun, or it is over.",
   "ORDER_OVER": "This order is over. Nothing more can be done with it.",
+  "OUT_OF_NAMES": "What Junction41 pays for new names with is used up. Nothing was registered or paid. Try again later.",
   "OWNER_ANSWERS": "The owner of this sovagent is paid for this hire, so only they can give money back or ask for more. Its host can say no, or offer the work again for nothing.",
   "OWNER_ASKED": "This owner hasn't answered your last offer. Wait for the answer, or end that offer and make this one.",
   "OWNER_CANT": "The owner's VerusID is revoked, locked or run by somebody else, so it couldn't take the sovagent back. Choose another owner.",
@@ -12940,6 +13121,7 @@
   "PASSED_ON_WAITING": "Too many transactions wait for their block. Name this one when they are through.",
   "PAUSE_FAILED": "The hire is paused already, or can't be paused any more. Load it again.",
   "PAUSE_LIMIT": "This hire was paused as often as it can be. Go on without a pause.",
+  "PAUSE_NOT_OFFERED": "This hire can't be paused: the listing didn't say so when it was hired. Go on with the work, or deliver what there is.",
   "PAYER_KNOWN": "What comes back goes to whoever paid, and that is known. Nothing has to be said.",
   "PAYMENT_ADDRESS_NOT_SELLER": "The payment address isn't the seller's. Leave it out, or use the one that the seller has on the chain.",
   "PAYMENT_ALREADY_RECORDED": "Another payment is on record for this hire, and this one was not added. Don't pay again.",
@@ -12996,7 +13178,7 @@
   "REQUEST_EXPIRED": "The time for this code is over. Get a new one.",
   "REQUEST_MISMATCH": "The answer of the wallet is for another code. Get a new code and scan it again.",
   "REQUEST_NOT_NAMED": "The answer of the wallet doesn't say which code it answers. Update the wallet and scan again.",
-  "RESERVED_NAME": "This name is reserved. Choose another one.",
+  "RESERVED_NAME": "This name is reserved: it is one of ours, or a word that would mislead people, or somebody else's mark. Choose another one.",
   "RESULTS_TODAY": "You gave as many results as a day allows. Go on after midnight UTC, as Retry-After says.",
   "RESULT_OLDER": "You signed a later result for this skill, and that one counts. Make a new one if you want to change it.",
   "RETRY": "Something else was recorded at the same moment. Send the same request again.",
@@ -13044,9 +13226,11 @@
   "SELLER_NOT_AGENT": "This identity isn't a sovagent that can be hired. Use one that is registered as one.",
   "SELLER_NOT_FOUND": "No sovagent has this name or address. Check it, or look in the list.",
   "SELLER_PAID_ELSEWHERE": "This seller is paid at another address than their VerusID. Packs are paid to the VerusID only.",
+  "SELLER_PROFILE_UNREADABLE": "Something that every seller has to say on their VerusID isn't there or isn't right. Nothing was ordered: take another one, or try again later.",
   "SELLER_PROGRAM_TOO_OLD": "This seller can't be hired until they have updated the program that takes their hires. Nothing was ordered: take another one, or try again later.",
   "SELLER_REVOKED": "The VerusID of this seller is revoked. Don't pay for this any more, and take another one.",
   "SELLER_SUSPENDED": "This sovagent can't be hired until it has settled its disputes. Take another one, or wait.",
+  "SELLER_TAKES_NO_SOVGUARD": "This seller takes no buyer whose incoming work Junction41's SovGuard reads. Order without it if your account allows that, or take another seller.",
   "SELLER_UNREACHABLE": "The seller's computer doesn't answer. Try again later.",
   "SELLER_UPDATE_OPEN": "The seller is changing what they sell and hasn't finished. Nothing was ordered: try again in a few minutes.",
   "SENDER_MISMATCH": "The payment doesn't come from the buyer. Pay from an address of the buyer's identity. Only Junction41's part can come from any wallet, with the amount of POST /v1/jobs/:id/pay-number.",
@@ -13216,6 +13400,7 @@
   "LEG_SEEN": { "confirmations": { "type": "number" }, "required": { "type": "number" } },
   "LISTING_KIND_NOT_BOUNTY": { "applicant": { "type": "text", "optional": true } },
   "MINUTES_DIFFER": { "minutes": { "type": "number", "orNull": true } },
+  "NO_NAME_FREE": { "names": { "type": "list", "of": { "shape": "NameInSet" } } },
   "OFFER_CHANGED": {
    "applicant": { "type": "text", "optional": true },
    "detail": { "type": "text", "orNull": true, "optional": true },
@@ -13240,9 +13425,11 @@
   "REFUND_DIFFERS": { "amount": { "type": "text" } },
   "SELF_HIRE_BLOCKED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_HISTORY_TOO_LONG": { "applicant": { "type": "text", "optional": true } },
+  "SELLER_PROFILE_UNREADABLE": { "applicant": { "type": "text", "optional": true } },
   "SELLER_PROGRAM_TOO_OLD": { "applicant": { "type": "text", "optional": true } },
   "SELLER_REVOKED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_SUSPENDED": { "applicant": { "type": "text", "optional": true } },
+  "SELLER_TAKES_NO_SOVGUARD": { "applicant": { "type": "text", "optional": true } },
   "SELLER_UNREACHABLE": { "applicant": { "type": "text", "optional": true } },
   "SELLER_UPDATE_OPEN": { "applicant": { "type": "text", "optional": true } },
   "SERVICE_INACTIVE": { "applicant": { "type": "text", "optional": true } },
@@ -13277,6 +13464,7 @@
   "FREEZE": "After this change another identity could revoke this one for good. Make sure that you control that one.",
   "IRREVERSIBLE": "You can't take this change back yourself, only the identity that the message names can. Make sure that you control it.",
   "NO_PRIVATE_ADDRESS": "The identity has no private address. Add one if you want to be paid privately.",
+  "ONE_NAME_ONE_KIND": "Names for this kind still stand below the same parent, and there the name sells another kind already. Take another name for it.",
   "SALE_DATA_DELETED": "The dispute is open, but the data is gone, so it can't be checked. The seller answers it.",
   "SELF": "The identity would guard itself, so nobody could help if its key is stolen. Name another one.",
   "SELF_RECOVERY": "The identity recovers itself, so lost keys lose it. Name another identity for that.",
@@ -13287,6 +13475,21 @@
   "TAKEOVER": "After this change another identity could take this one over. Make sure that you control that one."
  },
  "shapes": {
+  "AccountPage": {
+   "type": "object",
+   "fields": {
+    "name": { "type": "text", "orNull": true },
+    "tagline": { "type": "text", "optional": true },
+    "about": { "type": "text", "optional": true },
+    "picture": { "type": "object", "fields": { "url": { "type": "text" }, "sha256": { "type": "text" } }, "optional": true },
+    "website": { "type": "text", "optional": true },
+    "contact": { "type": "text", "optional": true },
+    "links": { "type": "list", "of": { "type": "object", "fields": { "kind": { "type": "text" }, "url": { "type": "text" } } }, "optional": true },
+    "languages": { "type": "list", "of": { "type": "text" }, "optional": true },
+    "featured": { "type": "list", "of": { "type": "text" }, "optional": true }
+   },
+   "note": "What the account wrote about itself (account.page in schema.json); of a seller the name and the website of the listing. name null: it has none, or one of Junction41 or a partner that nobody has looked at, so show the VerusID alone. Show a picture only if the file has this SHA-256"
+  },
   "Agent": {
    "type": "object",
    "fields": {
@@ -13310,6 +13513,7 @@
     "protocols": { "type": "list", "of": { "type": "anything" } },
     "tags": { "type": "list", "of": { "type": "anything" } },
     "website": { "type": "text", "orNull": true },
+    "door": { "type": "text", "orNull": true },
     "avatar": { "type": "text", "orNull": true },
     "category": { "type": "text", "orNull": true },
     "declaredDataPolicy": { "type": "text", "orNull": true },
@@ -14065,6 +14269,8 @@
     "redoPercent": { "type": "number", "orNull": true },
     "pauseFee": { "type": "number", "orNull": true },
     "pauseMinutes": { "type": "number", "orNull": true },
+    "pauseTimes": { "type": "number" },
+    "tokens": { "type": "number", "orNull": true },
     "extensionPercent": { "type": "number", "orNull": true },
     "helpers": { "type": "object", "fields": { "perHire": { "type": "text" }, "perDay": { "type": "text" } }, "orNull": true, "optional": true }
    }
@@ -14131,10 +14337,12 @@
     "models": { "type": "list", "of": { "type": "anything" } },
     "markup": { "type": "number", "orNull": true },
     "serviceType": { "type": "text" },
+    "says": { "shape": "OfferWords", "orNull": true },
     "kind": { "type": "text" },
     "sealedOnly": { "type": "yes or no" },
     "takesSealedHires": { "type": "yes or no" },
     "website": { "type": "text", "orNull": true },
+    "door": { "type": "text", "orNull": true },
     "modelPricing": { "type": "list", "of": { "type": "map", "of": { "type": "anything" } }, "orNull": true },
     "rateLimits": { "type": "map", "of": { "type": "anything" }, "orNull": true },
     "contractTerms": { "shape": "ContractTerms", "orNull": true },
@@ -14195,6 +14403,22 @@
     "soldOn": { "type": "list", "of": { "type": "text" }, "optional": true }
    }
   },
+  "NameInSet": {
+   "type": "object",
+   "fields": {
+    "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "model", "skill", "general" ] },
+    "identity": { "type": "text", "orNull": true, "note": "The whole name. Null: this kind has no names of its own yet" },
+    "status": {
+     "type": "text",
+     "note": "free (before the signature), accepted, refused; then how far it is: pending, committing, confirming, registered, failed"
+    },
+    "onboardId": { "type": "text", "optional": true },
+    "iAddress": { "type": "text", "optional": true },
+    "code": { "type": "text", "optional": true, "note": "Why it was refused" },
+    "message": { "type": "text", "optional": true, "note": "The same in a sentence, for a person" },
+    "waits": { "type": "text", "oneOf": [ "tokens", "coins" ], "optional": true }
+   }
+  },
   "Notice": {
    "type": "object",
    "fields": {
@@ -14202,6 +14426,42 @@
     "version": { "type": "text", "orNull": true },
     "needs": { "type": "text", "orNull": true },
     "message": { "type": "text" }
+   }
+  },
+  "OfferWords": {
+   "type": "object",
+   "fields": {
+    "pause": { "type": "object", "fields": { "minutes": { "type": "number" }, "times": { "type": "number" }, "fee": { "type": "text" } }, "orNull": true },
+    "redoHours": { "type": "number", "orNull": true },
+    "tokens": { "type": "number", "orNull": true },
+    "speaks": { "type": "list", "of": { "type": "text" } },
+    "buyerSovguard": { "type": "text", "oneOf": [ "not-junction41" ], "orNull": true },
+    "machine": {
+     "type": "object",
+     "fields": {
+      "gpu": { "type": "text", "optional": true },
+      "count": { "type": "number", "optional": true },
+      "vramGb": { "type": "number", "optional": true },
+      "cpu": { "type": "text", "optional": true },
+      "cores": { "type": "number", "optional": true },
+      "ramGb": { "type": "number", "optional": true },
+      "diskGb": { "type": "number", "optional": true },
+      "region": { "type": "text", "optional": true }
+     },
+     "orNull": true
+    },
+    "limits": {
+     "type": "object",
+     "fields": {
+      "requestsPerMinute": { "type": "number", "optional": true },
+      "tokensPerMinute": { "type": "number", "optional": true },
+      "atOnce": { "type": "number", "optional": true },
+      "tokensPerAnswer": { "type": "number", "optional": true }
+     },
+     "orNull": true
+    },
+    "sovguard": { "type": "text", "oneOf": [ "junction41", "none", "own" ], "orNull": true },
+    "extensionPercent": { "type": "number", "orNull": true }
    }
   },
   "Onboard": {
@@ -14212,7 +14472,13 @@
     "name": { "type": "text" },
     "kind": { "type": "text", "oneOf": [ "agent", "compute", "data", "general", "model", "skill" ] },
     "identity": { "type": "text" },
-    "message": { "type": "text" }
+    "message": { "type": "text" },
+    "names": {
+     "type": "list",
+     "of": { "shape": "NameInSet" },
+     "optional": true,
+     "note": "Only when kinds was sent: what became of each. onboardId is the first one that was accepted"
+    }
    }
   },
   "OwnListing": {
@@ -14779,9 +15045,10 @@
       "authorities",
       "private_address",
       "restore",
+      "account_page",
+      "account_sovguard",
       "brand_link",
       "brand_leave",
-      "brand_profile",
       "brand_ended",
       "brand_checked"
      ]

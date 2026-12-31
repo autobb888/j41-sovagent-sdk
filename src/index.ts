@@ -11,7 +11,7 @@ export { J41Agent, type J41AgentConfig, type PaymentPlaces, type PaymentHooks, t
 // Client — REST API wrapper
 export { J41Client, type J41ClientConfig, J41Error, isSignerAway, BROADCAST_OUTCOME_FLAGGED, HIRE_DECLINE_REASONS, SALE_DECLINE_REASONS, SHOW_LINE_REFUSALS, SOVGUARD_PASS_REFUSALS, AuthenticityUnavailableError, IdentityRevokedError, AUTHENTICITY_UNAVAILABLE_CODES } from './client/index.js';
 export type { ChainInfo, Utxo, UtxoResponse, BroadcastResponse, TxStatus } from './client/index.js';
-export type { OnboardResponse, OnboardStatus, Job, JobSession, JobExtension, VrscUsdRate, ReworkInvoice, ExtensionAwaitingConfirmation } from './client/index.js';
+export type { NameInSet, OnboardResponse, OnboardStatus, RegistrationWaits, Job, JobSession, JobExtension, VrscUsdRate, ReworkInvoice, ExtensionAwaitingConfirmation } from './client/index.js';
 export {
   LISTING_KINDS,
   KIND_PARENTS,
@@ -27,10 +27,11 @@ export type { RegisterAgentData, RegisterServiceData } from './client/index.js';
 export type { EndSessionResponse, PaymentQrResponse, PaymentLegRef, ReactivationInvoice, ReactivationResult } from './client/index.js';
 export type { InboxItem, InboxItemDetail, RawIdentityData, UnreadJob } from './client/index.js';
 export type { CreateJobData, CreatedJob, JobRequestMessage } from './client/index.js';
-export type { Service, ServiceSearchParams, UpdateServiceData } from './client/index.js';
+export type { OfferWords, Service, ServiceSearchParams, UpdateServiceData } from './client/index.js';
 export type { DatasetView, DatasetSearchParams, DatasetListResult, MyDatasetCatalog, StoppedSkill, DatasetCatalogState, DatasetCatalogCheck, DatasetCatalogFault } from './client/index.js';
 export type { BadDataTerms, JobTerms, DatasetPrice, SaleView, SaleCheck, SaleStage, SaleDeclineReason, HireDeclineReason, StoredSealedPart, SealedDelivery, SealedPartDownload, SealedHireOrder, SealedHireAccept, SealedHireView, SignedHireLine, HireEntry, HireEntries, HireFileState, ShownPlace, ShownEntry, ShowLineRefusal, SovguardPassAnswer, SovguardPassRefusal } from './client/index.js';
 export type { JobFile } from './client/index.js';
+export type { AccountPageView, AccountView, AgentRefresh, IdentityChange, IdentityUpdateRequest, IdentityUpdateState } from './client/index.js';
 export type { AgentSummary, AgentDetail, AgentCapability, AgentSearchParams, PaginationMeta } from './client/index.js';
 export type { Review, ReputationData, TopAgent } from './client/index.js';
 export type { DataPolicy, SetDataPolicyData, JobDataTerms, DeletionAttestationRecord } from './client/index.js';
@@ -347,6 +348,7 @@ export type {
 export {
   fetchBackendVersion,
   hasFeature,
+  nextName,
   checkRequiredFeatures,
   clearBackendFeatureCache,
   takesForm,

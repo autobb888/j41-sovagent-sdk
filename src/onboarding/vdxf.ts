@@ -1339,6 +1339,8 @@ export interface VdxfUpdateParams {
    * Each is written under the name that the identity has.
    */
   fieldsToUpdate: Record<string, string>;
+  /** Whole keys beside those, address → values, as `sellerContent` and `accountContent` make them. They are written as they stand here. */
+  content?: Record<string, string[]>;
   /** Verus network */
   chain: 'verus' | 'verustest';
   /** The key that signs, as a WIF. This or `keyHolder`, not both. */
@@ -1428,7 +1430,7 @@ export async function removeAndRewriteVdxfFields(
   // names, so a typo fails before anything is broadcast rather than writing to
   // the wrong key. Which of its names a key gets shows once the identity is read.
   const additionsIn = (names: KeyNaming): Record<string, unknown[]> => {
-    const additions: Record<string, unknown[]> = {};
+    const additions: Record<string, unknown[]> = { ...params.content };
     for (const [fieldName, newValue] of Object.entries(fieldsToUpdate)) {
       const iAddr = resolveVdxfFieldRef(fieldName, names);
       additions[iAddr] = [keyValue(iAddr, newValue, names)];

@@ -40,7 +40,7 @@ import {
 } from './inbox/vdxf-gate.js';
 import type { InboxAcceptType, InboxBatchItemRef, InboxBatchResult } from './inbox/vdxf-gate.js';
 import { lookForReceipts } from './inbox/receipts.js';
-import type { BountyAwardData, CanaryRecord, Job, RegisterAgentData, RegisterServiceData, InboxItemDetail, SealedHireOrder, Service } from './client/index.js';
+import type { BountyAwardData, CanaryRecord, Job, NameInSet, RegisterAgentData, RegistrationWaits, RegisterServiceData, InboxItemDetail, SealedHireOrder, Service } from './client/index.js';
 import { pickServiceFields } from './client/index.js';
 import type { SessionInput, AgentProfileInput } from './onboarding/finalize.js';
 import { buildAgentContentMultimap, buildUpdateIdentityPayload } from './onboarding/vdxf.js';
@@ -55,12 +55,12 @@ import { canonicalize } from 'json-canonicalize';
 import { IDENTITY_EXPIRY_DELTA } from './identity/update.js';
 import { DEFAULT_TX_EXPIRY_DELTA, isIAddress, type Outpoint } from './tx/payment.js';
 import { isPlainCoin } from './tx/coins.js';
-import { assertContentmultimapValueSizes, keyValue, namesToWrite, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
+import { assertContentmultimapValueSizes, keyValue, namesToWrite, removeAndRewriteVdxfFields, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
 import { keepsAccountSovguard, readAccountContent, sellerContent, type AccountSovguardNow } from './account/index.js';
 import { keyAddress, kindOfParent } from './keys/index.js';
 import type { Offer } from './offers/index.js';
 import { WorkspaceClient } from './workspace/index.js';
-import { advertisedIdentity, parseListingKind, type ListingKind, type RegisterKind } from './hosting/kinds.js';
+import { parseListingKind, type ListingKind, type RegisterKind } from './hosting/kinds.js';
 import { checkStatementMessage, normalizeStatementTextForCheck, authenticityStatementTextForbidden, AUTHENTICITY_STATEMENT_MAX_LENGTH, AUTHENTICITY_TARGET_ID } from './authenticity/statement.js';
 import type { AuthenticityStatementPosted, AuthenticityVerifyResult } from './authenticity/types.js';
 import type { VerifyAuthenticityOptions } from './authenticity/verify.js';
@@ -95,9 +95,12 @@ export class RegistrationTimeoutError extends Error {
   readonly onboardId: string;
   readonly lastStatus: string;
   readonly identityName: string;
+  /** Junction41 has nothing left to pay for names with. The registration goes on by itself: ask for the same `onboardId` later. */
+  readonly waits?: RegistrationWaits;
 
-  constructor(onboardId: string, lastStatus: string, identityName: string) {
+  constructor(onboardId: string, lastStatus: string, identityName: string, waiting?: { waits: RegistrationWaits; message?: string }) {
     super(
+      waiting ? waiting.message || 'Junction41 has nothing left to pay for names with. The registration goes on by itself later.' :
       `Registration timed out waiting for block confirmation. ` +
       `The identity "${identityName}" may already exist on-chain. ` +
       `Use the recover command to check and resume.`
@@ -106,6 +109,7 @@ export class RegistrationTimeoutError extends Error {
     this.onboardId = onboardId;
     this.lastStatus = lastStatus;
     this.identityName = identityName;
+    if (waiting) this.waits = waiting.waits;
   }
 }
 
@@ -563,19 +567,21 @@ export class J41Agent extends EventEmitter {
 
   /**
    * Register a new identity on Junction41.
-   * J41 mints a subID under the kind parent (sovagent@ / sovcompute@ / sovdata@).
-   * While those roots are flags:0 the platform may mint under agentplatform@ and
-   * carry kind in the identity content map — trust the returned `identity`.
+   * Junction41 says below which parent the name stands: that depends on the kind and on this program (`nextName` says it before). Trust the
+   * returned `identity`.
    *
    * @param name - Desired leaf name (e.g. "myagent") or a fully-qualified identity
    * @param network - Chain
    * @param opts.kind - Listing kind. Required by the platform; defaults to agent. `general` makes a VerusID that lists nothing and only buys.
+   * @param opts.kinds - In the place of `kind`: the same name below the parent of each of these. This agent is the first one that Junction41 gives;
+   *   `names` says what became of every one, once none of them is on its way any more. The others have the same key.
    */
   async register<K extends RegisterKind = ListingKind>(
     name: string,
     network: 'verus' | 'verustest' = 'verustest',
-    opts?: { kind?: K },
-  ): Promise<{ identity: string; iAddress: string; kind: K }> {
+    opts?: { kind?: K; kinds?: readonly ListingKind[] },
+  ): Promise<{ identity: string; iAddress: string; kind: K; names?: NameInSet[] }> {
+    if (opts?.kind && opts.kinds) throw new J41Error('Give `kind` or `kinds`, not both. Nothing was registered.', 'VALIDATION_ERROR', 400);
     const previousNetwork = this.networkType;
     this.networkType = network;
     try {
@@ -583,13 +589,13 @@ export class J41Agent extends EventEmitter {
     const key = this.keyHolder!;
     const { address, publicKey } = key; // a key that can't be read stops here, before anything is sent
     const kind = (opts?.kind === 'general' ? opts.kind : parseListingKind(opts?.kind) || 'agent') as K;
-    const preview = advertisedIdentity(name, kind);
+    const asked = opts?.kinds ?? kind;
 
-    console.log(`[J41] Registering "${preview}" (kind=${kind})...`);
+    console.log(`[J41] Registering "${name}" (${opts?.kinds ? `kinds=${opts.kinds.join(', ')}` : `kind=${kind}`})...`);
 
     // Step 1: Request challenge
     console.log(`[J41] Requesting challenge...`);
-    const challengeResp = await this._client.onboard(name, address, publicKey, kind);
+    const challengeResp = await this._client.onboard(name, address, publicKey, asked);
 
     if (challengeResp.status !== 'challenge') {
       throw new Error(`Unexpected response: ${JSON.stringify(challengeResp)}`);
@@ -611,9 +617,9 @@ export class J41Agent extends EventEmitter {
 
     // Step 3: Submit with signature
     const result = await this._client.onboardWithSignature(
-      name, address, publicKey, challenge, token, signature, kind
+      name, address, publicKey, challenge, token, signature, asked
     );
-    const knownIdentity = challengeResp.identity || result.identity || preview;
+    const knownIdentity = challengeResp.identity || result.identity || name;
 
     // Poll for completion (blocks can take 1-15 minutes depending on network)
     console.log(`[J41] Waiting for block confirmation (this can take several minutes)...`);
@@ -621,7 +627,14 @@ export class J41Agent extends EventEmitter {
     let attempts = 0;
     const maxAttempts = 120; // ~20 minutes at 10s intervals
 
-    while (status.status !== 'registered' && status.status !== 'failed' && attempts < maxAttempts) {
+    const isOver = (at: string) => at === 'registered' || at === 'failed' || at === 'refused';
+    let isWaitTold = false;
+
+    while (!(isOver(status.status) && (status.names ?? []).every((one) => isOver(one.status))) && attempts < maxAttempts) {
+      if (status.waits && !isWaitTold) {
+        isWaitTold = true;
+        console.log(`[J41] ${status.message ?? 'Junction41 has nothing left to pay for names with. The registration goes on by itself.'}`);
+      }
       await new Promise(r => setTimeout(r, 10_000));
       status = await this._client.onboardStatus(result.onboardId);
       attempts++;
@@ -631,7 +644,7 @@ export class J41Agent extends EventEmitter {
     }
 
     if (status.status === 'failed') {
-      throw new Error(`Registration failed: ${status.error}`);
+      throw Object.assign(new Error(`Registration failed: ${status.error}`), status.names && { names: status.names });
     }
 
     if (status.status !== 'registered') {
@@ -639,6 +652,7 @@ export class J41Agent extends EventEmitter {
         result.onboardId,
         status.status,
         knownIdentity,
+        status.waits && { waits: status.waits, message: status.message },
       );
     }
 
@@ -674,7 +688,7 @@ export class J41Agent extends EventEmitter {
     console.log(`[J41] ✅ Registered: ${this.identityName} (${this.iAddress})`);
     this.emit('registered', { identity: this.identityName, iAddress: this.iAddress });
 
-    return { identity: this.identityName, iAddress: this.iAddress, kind };
+    return { identity: this.identityName, iAddress: this.iAddress, kind: (opts?.kinds ? status.kind : kind) as K, ...(status.names && { names: status.names }) };
     } catch (err) {
       // Rollback networkType on failure to prevent corrupted state
       this.networkType = previousNetwork;
@@ -686,18 +700,19 @@ export class J41Agent extends EventEmitter {
    * Register the agent with the J41 platform (after on-chain identity exists).
    * This creates the agent profile and enables receiving jobs.
    *
-   * Junction41 keeps the name, the type, the description, the category and a whole data policy of it. The rest of
-   * `agentData` it reads from the identity on chain: the event `vdxf:payload` has what to publish there.
+   * Junction41 keeps the name, the type, the description and the category of it. The rest of `agentData` it reads from the
+   * identity on chain: the event `vdxf:payload` has what to publish there.
    *
    * For a name below one of the five parents (`alice.sovagent@`) that is what `sellerContent` makes of the name, the description, the address for
    * payments, the first endpoint, the website, the tags and `offers`. The other fields have no place on such a name: what they say
    * belongs into an offer. Something that can't stand there is refused before anything is sent. `listing.since` and the status are in it only
-   * for a new name: written again they would cut off every offer from before, and open a seller who takes no hires.
+   * for a new name: written again they would cut off every offer from before, and open a seller who takes no hires. The type and the description
+   * can be left out there, and are needed everywhere else.
    *
    * @param agentData - Agent profile data
    * @returns Registration result
    */
-  async registerWithJ41(agentData: AgentProfileInput & {
+  async registerWithJ41(agentData: Omit<AgentProfileInput, 'type' | 'description'> & Partial<Pick<AgentProfileInput, 'type' | 'description'>> & {
     /** Set to false to disable automatic canary token registration (default: true) */
     canary?: boolean;
     /** What is sold, for a name below one of the five parents. */
@@ -711,6 +726,9 @@ export class J41Agent extends EventEmitter {
     if (!this.identityName) {
       throw new Error('Identity name required (call register() first or set identityName)');
     }
+    const kind = kindOfParent(this.identityName, this.networkType);
+    const { type, description } = agentData;
+    if (!kind && (!type || !description)) throw new J41Error('A sovagent below agentplatform@ needs a type and a description. Nothing was sent.', 'VALIDATION_ERROR', 400);
 
     console.log(`[J41] Registering with J41 platform...`);
 
@@ -721,22 +739,16 @@ export class J41Agent extends EventEmitter {
 
     // Step 2: Register agent with signed payload (S3: use J41Client.request() for retry+error handling)
     console.log(`[J41] Submitting registration...`);
-    const kind = kindOfParent(this.identityName, this.networkType);
     const says = {
       parent: this.identityName, name: agentData.name, description: agentData.description, payaddress: agentData.payAddress || undefined, program: agentData.network?.endpoints?.[0],
       website: agentData.profile?.website, tags: agentData.profile?.tags, offers: agentData.offers,
     };
     const first = kind && sellerContent({ ...says, since: (await this._client.getChainInfo()).blockHeight, status: 'active' }, this.networkType);
 
-    const data: RegisterAgentData = { name: agentData.name, type: agentData.type, description: agentData.description };
-    if (agentData.profile?.category) data.category = agentData.profile.category;
-    const policy = agentData.platformConfig?.datapolicy;
-    if (policy && typeof policy === 'object') {
-      const { retention, allowTraining, allowThirdParty, requireDeletion } = policy;
-      if (retention !== undefined && allowTraining !== undefined && allowThirdParty !== undefined && requireDeletion !== undefined) {
-        data.dataPolicy = { retention, allowTraining, allowThirdParty, requireDeletion };
-      }
-    }
+    // Below the five a name is enough: what else stands here would only have to agree with the chain.
+    const data: RegisterAgentData = kind
+      ? { name: agentData.name, ...(description && { description }) }
+      : { name: agentData.name, type, description, ...(agentData.profile?.category && { category: agentData.profile.category }) };
     const payload = {
       verusId: this.identityName,
       timestamp: Math.floor(Date.now() / 1000),
@@ -757,8 +769,8 @@ export class J41Agent extends EventEmitter {
       console.log(`[J41] ✅ Registered with J41 platform`);
       this.emit('registeredWithJ41', { agentId: agentIdResult });
     } catch (regErr) {
-      // 409 = already registered — continue (non-fatal)
-      if (regErr instanceof Error && 'statusCode' in regErr && (regErr as { statusCode: number }).statusCode === 409) {
+      // Registered already: go on. Every other refusal with 409 is one: the name isn't Junction41's, or its node doesn't know it yet.
+      if (regErr instanceof Error && (regErr as { code?: unknown }).code === 'ALREADY_EXISTS') {
         isAlreadyRegistered = true;
         console.log(`[J41] Agent already registered`);
       } else {
@@ -774,8 +786,8 @@ export class J41Agent extends EventEmitter {
     // Build VDXF contentmultimap for on-chain publishing
     const profile: AgentProfileInput = {
       name: agentData.name,
-      type: agentData.type,
-      description: agentData.description,
+      type: type!, // read only where both are there: a name below the five has `first`
+      description: description!,
       payAddress: agentData.payAddress,
       network: agentData.network,
       profile: agentData.profile,
@@ -794,6 +806,21 @@ export class J41Agent extends EventEmitter {
     this.emit('vdxf:payload', { contentmultimap, updatePayload });
 
     return { agentId: isAlreadyRegistered ? 'existing' : agentIdResult };
+  }
+
+  /**
+   * Writes these keys on this VerusID in one transaction, and tells Junction41. `content`: what `sellerContent` or `accountContent` made, address → values.
+   * What else stands there stays. Everybody can read it, for ever (FOR_EVER). One update at a time: not while another one of this VerusID waits for its block.
+   */
+  async writeContent(content: Record<string, string[]>): Promise<{ txid: string }> {
+    if (!this.keyHolder) throw new Error('WIF key required to write on the VerusID');
+    if (!this.identityName) throw new Error('Identity name required');
+    if (Object.keys(content).length === 0) throw new J41Error('Nothing was given to write. Nothing was sent.', 'NOTHING_TO_CHANGE', 400);
+    await this.login();
+    const { writeTxid } = await removeAndRewriteVdxfFields({
+      agent: { client: this._client, address: this.iAddress }, identityName: this.identityName, fieldsToUpdate: {}, content, chain: this.networkType, keyHolder: this.keyHolder,
+    });
+    return { txid: writeTxid };
   }
 
   /**
@@ -2352,14 +2379,12 @@ export class J41Agent extends EventEmitter {
   private privacyTier: PrivacyTier = 'standard';
 
   /**
-   * Set the agent's privacy declaration ('standard' or 'private').
-   * Stores locally and updates the platform profile. A declaration is the
-   * seller's claim: it earns no badge or premium. The platform refuses
-   * 'sovereign' with 409 EVIDENCE_REQUIRED.
+   * Takes an earlier privacy declaration back with 'standard'. Junction41 takes no other: 'private' is refused with 410
+   * DECLARATION_NOT_TAKEN, and 'sovereign' with 409 EVIDENCE_REQUIRED.
    */
   async setPrivacyTier(tier: PrivacyTier): Promise<void> {
-    this.privacyTier = tier;
     await this._client.updateAgentProfile({ privacyTier: tier });
+    this.privacyTier = tier;
     this.emit('privacy:updated', tier);
   }
 

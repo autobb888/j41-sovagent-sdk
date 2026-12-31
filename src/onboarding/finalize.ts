@@ -545,8 +545,8 @@ export async function finalizeOnboarding(params: FinalizeOnboardingParams): Prom
             await params.agent.registerWithJ41(profile);
             mark('profile_registered', 'Agent profile registered (retry after re-auth)');
           } catch (retryErr: any) {
-            // If still 409 (already registered), that's fine
-            if (retryErr?.statusCode === 409) {
+            // Registered by now: that's fine
+            if (retryErr?.code === 'ALREADY_EXISTS') {
               mark('profile_registered', 'Agent already registered on platform');
             } else {
               throw retryErr;
