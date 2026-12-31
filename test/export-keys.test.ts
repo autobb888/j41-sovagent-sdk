@@ -18,10 +18,10 @@ test('export-keys copies src/keys, checks a copy, and never writes over the othe
     return { status: r.status, text: r.stdout + r.stderr };
   };
 
-  assert.deepEqual(run('export-keys.mjs', 'keys'), { status: 0, text: '2 files written to keys\n' });
-  assert.deepEqual(fs.readdirSync(path.join(tmp, 'keys')).sort(), ['SOURCE.json', 'index.ts', 'table.ts']);
+  assert.deepEqual(run('export-keys.mjs', 'keys'), { status: 0, text: '3 files written to keys\n' });
+  assert.deepEqual(fs.readdirSync(path.join(tmp, 'keys')).sort(), ['SOURCE.json', 'index.ts', 'parents.ts', 'table.ts']);
   const files: Record<string, string> = {};
-  for (const name of ['index.ts', 'table.ts']) {
+  for (const name of ['index.ts', 'parents.ts', 'table.ts']) {
     const bytes = fs.readFileSync(path.join(SOURCE, name));
     assert.ok(fs.readFileSync(path.join(tmp, 'keys', name)).equals(bytes), name);
     files[name] = createHash('sha256').update(bytes).digest('hex');

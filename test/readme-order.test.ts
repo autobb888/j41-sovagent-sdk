@@ -29,6 +29,7 @@ test('the example orders, waits for the seller, pays what was signed, talks, rea
     if (path === '/v1/services/the%20id%20of%20its%20listing/order') return { data: m.order() };
     if (path.startsWith('/v1/keys/bindings/')) return { data: m.binding() };
     if (path.startsWith('/v1/identity/')) return { data: { ...m.seller.keys, cachedAt: new Date().toISOString() } };
+    if (path === '/v1/me/identity/raw') return { data: { identity: { contentmultimap: {} } } };
     if (method === 'POST' && path === '/v1/jobs') { const { signature: _s, ...sealed } = body; m.take(sealed); return { data: m.job() }; }
     if (method === 'POST' && path.endsWith('/payment-combined')) { steps.push(`recorded ${body.txid.slice(0, 4)}`); m.paid(); return { data: m.job(), meta: {} }; }
     if (method === 'POST' && path.endsWith('/frames')) return { data: await m.post(body.frame) };
