@@ -885,6 +885,9 @@
   "something that is looked at and not kept": [
    "POST /v1/authenticity/verify",
    "POST /v1/me/datasets/catalog/check"
+  ],
+  "nothing is taken there any more: what an older program still sends is refused, and neither looked at nor kept": [
+   "POST /v1/proxy/:sellerVerusId/v1/chat/completions"
   ]
  }
 }

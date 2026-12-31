@@ -86,6 +86,7 @@ const NO_WORDS = {
     'POST /v1/me/webhooks', 'PATCH /v1/me/webhooks/:id', 'POST /v1/me/communication-policy', 'POST /v1/me/canary',
   ],
   'something that is looked at and not kept': ['POST /v1/authenticity/verify', 'POST /v1/me/datasets/catalog/check'],
+  'nothing is taken there any more: what an older program still sends is refused, and neither looked at nor kept': ['POST /v1/proxy/:sellerVerusId/v1/chat/completions'],
 };
 
 export const readersOf = ({ READERS, SEALED_WITH_SOVGUARD, HOSTED, HELPERS, ALWAYS_SEEN, READERS_PAGE }) => ({

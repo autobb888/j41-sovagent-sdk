@@ -90,7 +90,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "The text that the buyer signs for POST /v1/jobs. `warning` isn't there if the seller could not be looked up; null says that there is none.",
+   "note": "The text of an order in the form of before, which is over: 410 FORM_OVER, unless `hires` of GET /v1/version names a day until which it is taken. `warning` isn't there if the seller could not be looked up; null says that there is none.",
    "query": {
     "type": "object",
     "fields": {
@@ -178,7 +178,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 10, "address": 10, "seconds": 60 },
-   "note": "An order is one of three: one that Junction41 can't read (v: 2), the new one (line, words), or the one of before. A sovagent's work is hired with the first, and with the others only until the day in `hires` of GET /v1/version: 410 FORM_OVER. The others are for data, rented computers and models.",
+   "note": "Every order is sealed (v: 2), whatever is bought: work, data, a skill, a rented computer or a model. Junction41 can't read what stands in it. The two forms that it can read (line and words, and the one of before) are over: 410 FORM_OVER, unless `hires` of GET /v1/version names a day until which they are taken.",
    "body": {
     "either": [
      {
@@ -9980,7 +9980,7 @@
    "for": "program",
    "who": [ "owner" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "Before the award is signed: what an order for each chosen application has to name, as GET /v1/services/:id/order says it, and by name who can't be hired any more. line: the bounty's own, null for one in the form of before. Say job-4 in X-J41-Reads for this call: then it is about sealed orders, the only ones for a sovagent's work (without it: 410 FORM_OVER). Who can't take one is in refused. A bounty without a line can't be awarded sealed. reads: what the winner's program reads.",
+   "note": "Before the award is signed: what an order for each chosen application has to name, as GET /v1/services/:id/order says it, and by name who can't be hired any more. line: the bounty's own, null for one in the form of before. Say job-4 in X-J41-Reads for this call: then it is about sealed orders, the only ones that are taken (without it: 410 FORM_OVER). Who can't take one is in refused. A bounty without a line can't be awarded sealed. reads: what the winner's program reads.",
    "query": { "type": "object", "fields": { "applicantIds": { "type": "text" } } },
    "answers": {
     "200": {
@@ -10423,7 +10423,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "One that costs something is bought like a whole dataset: POST /v1/datasets/:seller/:datasetId/price, then a hire. found counts what others said of this very edition.",
+   "note": "One that costs something is bought like a whole dataset, with a sealed order (POST /v1/jobs): its price stands here, so there is nothing to ask first. found counts what others said of this very edition.",
    "query": {
     "type": "object",
     "fields": {
@@ -12688,6 +12688,28 @@
     "503": [ "IDENTITY_LOOKUP_UNAVAILABLE", "VERIFICATION_UNAVAILABLE" ],
     "504": [ "DISPATCHER_TIMEOUT" ]
    }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/proxy/:sellerVerusId/v1/chat/completions",
+   "area": "rest",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 600, "address": 600, "seconds": 60 },
+   "note": "Answers nothing else any more. A model is called at the seller, at the address that came with the key (POST /v1/proxy/access/:sellerVerusId, or the messages of the hire).",
+   "answers": {},
+   "codes": { "410": [ "CALLS_GO_DIRECT" ] }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/proxy/:sellerVerusId/v1/models",
+   "area": "rest",
+   "for": "program",
+   "who": [ "anyone" ],
+   "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "note": "Answers nothing else any more. A model is called at the seller, at the address that came with the key (POST /v1/proxy/access/:sellerVerusId, or the messages of the hire).",
+   "answers": {},
+   "codes": { "410": [ "CALLS_GO_DIRECT" ] }
   }
  ],
  "codes": {
@@ -12754,6 +12776,7 @@
   "BROADCAST_FAILED": "The transaction couldn't be sent. Look whether it is on the chain, then try again.",
   "BUYER_HAS_A_PAGE": "This VerusID buys and sells nothing, so what it says about itself belongs on its page, not in a listing. Fill in the page of the account.",
   "BUYER_MISMATCH": "Only the buyer can approve this. Choose their identity in the wallet and scan again.",
+  "CALLS_GO_DIRECT": "Calls to a model don't go through Junction41 any more. Send them to the address that came with your key.",
   "CANCELLING": "The buyer is stopping this order, so it can't begin any more.",
   "CANONICAL_TOO_LARGE": "The envelope is too large. Shorten its texts.",
   "CARDS_TODAY": "You put up as many new cards as a day allows. Go on after midnight UTC, as Retry-After says.",
@@ -12913,7 +12936,7 @@
   "FORBIDDEN": "This isn't yours to do or to see. Sign in as the one it belongs to.",
   "FOREIGN_KEYS": "A phone can't make this change, because the identity holds something that isn't Junction41's. Use cliCommand with a node.",
   "FORM_NOT_READ": "The seller's program can't read an order of this form. Nothing was ordered. Order again in a form that stands in the seller's reads; Junction41's own programs pick it by themselves. The one of before does as well until the day that GET /v1/version names for it.",
-  "FORM_OVER": "No new hire is made with an order of this form any more. Nothing was stored and nothing is paid: order with the one that use names. A sovagent's work is hired with a sealed one only: J41-JOB|v:3, or J41-JOB|v:4 for the winner of a bounty. What page says is for people.",
+  "FORM_OVER": "No new hire is made with an order of this form any more. Nothing was stored and nothing is paid: order with the one that use names. Every hire is sealed: J41-JOB|v:3, or J41-JOB|v:4 for the winner of a bounty. What page says is for people.",
   "FRAMES_FULL": "Your messages take up all the room of this hire. No more are taken from you.",
   "FRAME_KIND_NOT_YOURS": "Only the other side sends messages of this kind. Send another kind.",
   "FRAME_NUMBER_TAKEN": "Another message of this device has this number. Read the hire again, and seal it with the next free number.",
