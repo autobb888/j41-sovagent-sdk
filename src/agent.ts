@@ -29,6 +29,7 @@ import { readSeller, type Seller } from './browser-hire/seller.js';
 import type { ServedBinding } from './hires/intake.js';
 import { personKeyNumber } from './sealed-hire/format/person-key.js';
 import type { Derive } from './sealed-hire/person-key.js';
+import { CATALOG_MAX_DATASETS } from './sovdata/catalog.js';
 import type { Question } from './sovdata/question.js';
 import { checkedAnswer, checkedMore, stepWords } from './hires/steps.js';
 import { buildDisputeAnswerV1, buildMoreV1, buildMoreYesV1, buildReworkYesV1, refundOf } from './signing/steps-v1.js';
@@ -43,7 +44,7 @@ import {
 } from './inbox/vdxf-gate.js';
 import type { InboxAcceptType, InboxBatchItemRef, InboxBatchResult } from './inbox/vdxf-gate.js';
 import { lookForReceipts } from './inbox/receipts.js';
-import type { BountyAwardData, CanaryRecord, Job, NameInSet, RawIdentityData, RegisterAgentData, RegistrationWaits, RegisterServiceData, InboxItemDetail, SealedHireOrder, Utxo } from './client/index.js';
+import type { BountyAwardData, CanaryRecord, DatasetView, Job, NameInSet, RawIdentityData, RegisterAgentData, RegistrationWaits, RegisterServiceData, InboxItemDetail, SealedHireOrder, Utxo } from './client/index.js';
 import { pickServiceFields } from './client/index.js';
 import type { SessionInput, AgentProfileInput } from './onboarding/finalize.js';
 import { buildAgentContentMultimap, buildUpdateIdentityPayload } from './onboarding/vdxf.js';
@@ -2632,8 +2633,9 @@ export class J41Agent extends EventEmitter {
    * **Data and skills**: `sale` says what you want, and there is no `description`. The price stands in the seller's catalog; for some rows the seller's program is
    * asked first how many fit, sealed too, and may count for a while (`waitMs`). What costs more than `amount` isn't ordered, and what is ordered costs what
    * `sale` of the answer says. Junction41 doesn't get the question or the data. It sees what was paid and how large the delivery is, and from that what was
-   * bought can often be narrowed down, a whole dataset or a skill nearly always. **Before you pay** hold what the seller sealed against your order: `checkSale` of
-   * openBuyerHire. Junction41 can't do that for you. Then `openSale`.
+   * bought can often be narrowed down, a whole dataset or a skill nearly always. It also sees which skill this asks about. For a dataset the seller's whole list is
+   * read. **Before you pay** hold what the seller sealed against your order: `checkSale` of openBuyerHire. Junction41 can't do that for you. Then `openSale`.
+   * Both need `sale.record`: keep it with the hire.
    *
    * @param data.amount What you pay. A listing that asks for more isn't ordered. For a model it is also what the calls of this hire are paid from. For data and
    *   skills it is the most that you pay.
@@ -2711,7 +2713,7 @@ export class J41Agent extends EventEmitter {
 
   private async saleNow(from: Seller, { serviceId, sale, waitMs = COUNTING_MS }: { serviceId: string; sale: SaleAsked; waitMs?: number }): Promise<Sale> {
     if (from.kind !== 'data') throw new BuyerHireError('SALE_OTHER_LISTING');
-    const item = 'skill' in sale ? await this._client.getSkill(from.seller, sale.skill) : await this._client.getDataset(from.seller, sale.dataset);
+    const item = 'skill' in sale ? await this._client.getSkill(from.seller, sale.skill) : await this.datasetOf(from.seller, sale.dataset);
     if (item.serviceId !== serviceId) throw new BuyerHireError('SALE_OTHER_LISTING');
     const question = 'question' in sale ? sale.question : undefined;
     if (question?.buy !== 'rows') return readSale({ from, item, question });
@@ -2728,6 +2730,24 @@ export class J41Agent extends EventEmitter {
         await new Promise((r) => setTimeout(r, pause));
       }
     }
+  }
+
+  /**
+   * A dataset out of the seller's whole list, read to its end: asked for by itself, Junction41 would know which one is bought. That somebody reads the list of this
+   * seller says no more than the order does. A skill has more that a buyer needs than its list says, so its own page is read.
+   */
+  private async datasetOf(seller: string, datasetId: string): Promise<DatasetView> {
+    let found: DatasetView | undefined;
+    let cursor: string | undefined;
+    for (let read = 0; read < CATALOG_MAX_DATASETS;) {
+      const { data, nextCursor } = await this._client.getDatasets({ seller, cursor, limit: 100 });
+      found ??= data.find((d) => d.datasetId === datasetId);
+      if (!nextCursor || data.length === 0) break;
+      cursor = nextCursor;
+      read += data.length;
+    }
+    if (!found) throw new J41Error('This seller has no such dataset for sale.', 'DATASET_NOT_FOUND', 404);
+    return found;
   }
 
   /**

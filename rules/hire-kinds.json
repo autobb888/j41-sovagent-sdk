@@ -381,7 +381,7 @@
       "text": "j41-89f1f781 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\n"
      },
      "protect": "chmod 600 j41-89f1f781.key",
-     "command": "ssh -i j41-89f1f781.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-89f1f781.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-89f1f781 -p 2222 renter@gpu.example.org",
+     "command": "ssh -F none -o IdentityFile=j41-89f1f781.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-89f1f781.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-89f1f781 -p 2222 renter@gpu.example.org",
      "host": "gpu.example.org",
      "port": 2222,
      "user": "renter",
@@ -410,7 +410,7 @@
       "text": "j41-89f1f781 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgfho5+yLh6KT6V+Zx3PRW4EKfhYdX6iDt4jY3/cHnt\n"
      },
      "protect": "chmod 600 j41-89f1f781.key",
-     "command": "ssh -i j41-89f1f781.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-89f1f781.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-89f1f781 -p 40001 renter@relay.example.org",
+     "command": "ssh -F none -o IdentityFile=j41-89f1f781.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-89f1f781.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-89f1f781 -p 40001 renter@relay.example.org",
      "host": "relay.example.org",
      "port": 40001,
      "user": "renter",
@@ -1094,6 +1094,633 @@
     "record": "orchard-2026",
     "given": [],
     "why": "The terms must be an object."
+   }
+  ]
+ },
+ "saleOrders": {
+  "what": "What the program of the seller says to a sealed order of data or a skill, before it takes it (checkSaleOrder). It delivers before the buyer pays, and Junction41 gives the data out for the amount of the line, whatever was ordered: only the seller can hold the two against each other. `records` names what the seller sells, with the prices and the edition. `found` is what the own copy of the seller gives for the order, the rows and their bytes; null: the order is refused before anybody counts. In a good answer `hash` is `terms` of the manifest. `reason` is the word for POST /v1/jobs/{jobId}/decline, and `field` is for the log of the seller alone. The signature under the line, and whether it names this seller, the listing and the address to pay, are looked at before. The hashes in the lines are made up.",
+  "records": {
+   "prices": {
+    "datasetId": "city-prices",
+    "kind": "rows",
+    "fields": [
+     {
+      "name": "city",
+      "type": "string"
+     },
+     {
+      "name": "price",
+      "type": "number"
+     }
+    ],
+    "rows": 25000,
+    "bytes": 900000,
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.001"
+    },
+    "wholePrice": {
+     "currency": "VRSCTEST",
+     "amount": "12.5"
+    },
+    "status": "active",
+    "edition": {
+     "number": 4,
+     "sha256": "899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5",
+     "rowsRoot": "653c63644e7ec7d43b2435acf3e07dddd927fef5114529575db68e6a04bea6de"
+    }
+   },
+   "prices, dearer": {
+    "datasetId": "city-prices",
+    "kind": "rows",
+    "fields": [
+     {
+      "name": "city",
+      "type": "string"
+     },
+     {
+      "name": "price",
+      "type": "number"
+     }
+    ],
+    "rows": 25000,
+    "bytes": 900000,
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.002"
+    },
+    "wholePrice": {
+     "currency": "VRSCTEST",
+     "amount": "12.5"
+    },
+    "status": "active",
+    "edition": {
+     "number": 4,
+     "sha256": "899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5",
+     "rowsRoot": "653c63644e7ec7d43b2435acf3e07dddd927fef5114529575db68e6a04bea6de"
+    }
+   },
+   "prices, too large": {
+    "datasetId": "city-prices",
+    "kind": "rows",
+    "fields": [
+     {
+      "name": "city",
+      "type": "string"
+     },
+     {
+      "name": "price",
+      "type": "number"
+     }
+    ],
+    "rows": 25000,
+    "bytes": 104857601,
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.001"
+    },
+    "wholePrice": {
+     "currency": "VRSCTEST",
+     "amount": "12.5"
+    },
+    "status": "active",
+    "edition": {
+     "number": 4,
+     "sha256": "899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5",
+     "rowsRoot": "653c63644e7ec7d43b2435acf3e07dddd927fef5114529575db68e6a04bea6de"
+    }
+   },
+   "prices, off sale": {
+    "datasetId": "city-prices",
+    "kind": "rows",
+    "fields": [
+     {
+      "name": "city",
+      "type": "string"
+     },
+     {
+      "name": "price",
+      "type": "number"
+     }
+    ],
+    "rows": 25000,
+    "bytes": 900000,
+    "pricing": {
+     "currency": "VRSCTEST",
+     "amount": "0.001"
+    },
+    "wholePrice": {
+     "currency": "VRSCTEST",
+     "amount": "12.5"
+    },
+    "status": "retired",
+    "edition": {
+     "number": 4,
+     "sha256": "899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5",
+     "rowsRoot": "653c63644e7ec7d43b2435acf3e07dddd927fef5114529575db68e6a04bea6de"
+    }
+   },
+   "guide": {
+    "datasetId": "guide",
+    "kind": "file",
+    "fields": [],
+    "rows": 0,
+    "bytes": 5000,
+    "wholePrice": {
+     "currency": "VRSCTEST",
+     "amount": "2"
+    },
+    "status": "active",
+    "edition": {
+     "number": 1,
+     "sha256": "7365d029861e32c521f8089b00a6fb32daf0615025b69b599d1ce53501b845c2",
+     "rowsRoot": null
+    }
+   },
+   "skill": {
+    "datasetId": "tidy-notes",
+    "kind": "package",
+    "fields": [],
+    "rows": 0,
+    "bytes": 700,
+    "wholePrice": {
+     "currency": "VRSCTEST",
+     "amount": "1.5"
+    },
+    "status": "active",
+    "format": "skill-md",
+    "filesSha256": "7078cf16851e1501be3b60d6bc76ad400ae9bac332b2c52b50781480b96f31dd",
+    "edition": {
+     "number": 2,
+     "sha256": "c0cd5ccfdb563a59366e33e73001b78fdb8cca5a6c48e2f90fffcde44b81f1f6",
+     "rowsRoot": null
+    }
+   }
+  },
+  "cases": [
+   {
+    "what": "some rows",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": {
+     "rows": 100,
+     "bytes": 4000
+    },
+    "gives": {
+     "ok": true,
+     "record": "prices",
+     "hash": "4dc05a1ca59e7a328ffb57b86f9060a2399a9137b0bd4b817da96eebf1a35f66",
+     "rows": 100,
+     "bytes": 4000,
+     "amount": "0.1"
+    }
+   },
+   {
+    "what": "the whole dataset",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:12.5 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"whole\",\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"12.5\",\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": {
+     "rows": 25000,
+     "bytes": 900000
+    },
+    "gives": {
+     "ok": true,
+     "record": "prices",
+     "hash": "4eb631eff0016e54f1dcd0750918e839ae54464567a371f47afb057c64988fd5",
+     "rows": 25000,
+     "bytes": 900000,
+     "amount": "12.5"
+    }
+   },
+   {
+    "what": "a file",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:2 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"whole\",\"dataset\":\"guide\",\"edition\":1,\"editionSha256\":\"7365d029861e32c521f8089b00a6fb32daf0615025b69b599d1ce53501b845c2\",\"price\":\"2\",\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": {
+     "rows": 0,
+     "bytes": 5000
+    },
+    "gives": {
+     "ok": true,
+     "record": "guide",
+     "hash": "136733ff35923dc6afe02a2611ff979ae58fe0af365f153fae8da5bc1917675d",
+     "rows": 0,
+     "bytes": 5000,
+     "amount": "2"
+    }
+   },
+   {
+    "what": "a skill",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:1.5 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"whole\",\"dataset\":\"tidy-notes\",\"edition\":2,\"editionSha256\":\"c0cd5ccfdb563a59366e33e73001b78fdb8cca5a6c48e2f90fffcde44b81f1f6\",\"price\":\"1.5\",\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": {
+     "rows": 0,
+     "bytes": 700
+    },
+    "gives": {
+     "ok": true,
+     "record": "skill",
+     "hash": "5ebbf9a79d1ef885262f1f218e5a6dcb1b4857713e62f5c56c8ca18318109f91",
+     "rows": 0,
+     "bytes": 700,
+     "amount": "1.5"
+    }
+   },
+   {
+    "what": "the price went up while the order was on its way, and the seller still gives both records",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices, dearer",
+     "prices"
+    ],
+    "found": {
+     "rows": 100,
+     "bytes": 4000
+    },
+    "gives": {
+     "ok": true,
+     "record": "prices",
+     "hash": "4dc05a1ca59e7a328ffb57b86f9060a2399a9137b0bd4b817da96eebf1a35f66",
+     "rows": 100,
+     "bytes": 4000,
+     "amount": "0.1"
+    }
+   },
+   {
+    "what": "20,000 rows for the price of one",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.001 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":700000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":20000,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "amount"
+    }
+   },
+   {
+    "what": "the order says one row, and 20,000 answer it",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.001 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":40,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":1,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": {
+     "rows": 20000,
+     "bytes": 700000
+    },
+    "gives": {
+     "ok": false,
+     "reason": "count_differs",
+     "field": "rows"
+    }
+   },
+   {
+    "what": "one byte more than was ordered",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": {
+     "rows": 100,
+     "bytes": 4001
+    },
+    "gives": {
+     "ok": false,
+     "reason": "count_differs",
+     "field": "bytes"
+    }
+   },
+   {
+    "what": "the copy of the seller says nothing",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": {},
+    "gives": {
+     "ok": false,
+     "reason": "count_differs",
+     "field": "rows"
+    }
+   },
+   {
+    "what": "the copy is larger than one order may be",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": {
+     "rows": 25000,
+     "bytes": 104857601
+    },
+    "gives": {
+     "ok": false,
+     "reason": "too_large",
+     "field": "bytes"
+    }
+   },
+   {
+    "what": "a price of its own",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.01 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.0001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "price"
+    }
+   },
+   {
+    "what": "the price for one row, for the whole",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.001 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"whole\",\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "price"
+    }
+   },
+   {
+    "what": "the price of before, and the seller gives only the record of now",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices, dearer"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "price"
+    }
+   },
+   {
+    "what": "a smallest part less than it costs",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.09999999 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "amount"
+    }
+   },
+   {
+    "what": "more than it costs",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.2 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "amount"
+    }
+   },
+   {
+    "what": "an edition that is gone",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":3,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "edition_gone",
+     "field": "edition"
+    }
+   },
+   {
+    "what": "a dataset that nobody sells here",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"films\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "edition_gone",
+     "field": "dataset"
+    }
+   },
+   {
+    "what": "a dataset that was taken off sale",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices, off sale"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "edition_gone",
+     "field": "dataset"
+    }
+   },
+   {
+    "what": "another hash for this edition",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"ae448ac86c4e8e4dec645729708ef41873ae79c6dff84eff73360989487f08e5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "editionSha256"
+    }
+   },
+   {
+    "what": "a whole that is larger than one order may be",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:12.5 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"whole\",\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"12.5\",\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3}",
+    "records": [
+     "prices, too large"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "too_large",
+     "field": "bytes"
+    }
+   },
+   {
+    "what": "a field that the dataset hasn't",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"year\",\"op\":\"eq\",\"value\":2026}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "order"
+    }
+   },
+   {
+    "what": "terms of before",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sale\":1,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":2,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "order"
+    }
+   },
+   {
+    "what": "words",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "All prices of May.",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "order"
+    }
+   },
+   {
+    "what": "an address that nothing can be sealed for",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "address_unusable",
+     "field": "sealTo"
+    }
+   },
+   {
+    "what": "a line that allows helpers (`v:4`)",
+    "line": "J41-JOB|v:4|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Bounty:-|Ask:-|Helpers:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "line"
+    }
+   },
+   {
+    "what": "a line of an award (`v:4`)",
+    "line": "J41-JOB|v:4|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:prepay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Bounty:19a32528762f5c73a68c0991629437179abac4a62cd0afb33e25b34d4b28254d|Ask:-|Helpers:no|Deadline:-|Ts:1798761600|I request this job and agree to pay upfront before work begins.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "line"
+    }
+   },
+   {
+    "what": "paid afterwards",
+    "line": "J41-JOB|v:3|From:iPiVpd42L8USkzhvXNttuQCgioesR3Xf9x|To:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|Svc:data|Form:offer|Terms:347b7d159ad4c388b4bb28db3777e1dc5f3d2cf5ee5eb43519059f3794426e9f|HireNonce:78377b525757b494427f89014f97d79928f3938d14eb51e20fb5dec9834eb304|DescCommit:982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1|Packet:7426afc489d0eef99a0b438def226ad139f752350c25cf2c04900281afbb79e0|Amt:0.1 VRSCTEST|Fee:0.01 VRSCTEST|Pay:postpay|PayTo:iSiGiUzu5kKYtSXTU8QDgZGyqMdSY9P4mR|SG-ToBuyer:-|SG-ToSeller:-|JobSig:2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683|BuyerJobKey:dce8a2e12595cd46e5e1b4d347008407f18559709e664a4dfa396dc8187be439|Wrap:f0a289923ed634acec748941a7fab6a057e5d4a5cb29e5e2b6136d639897c74a|Data:Retain:none,Train:no,3rdParty:no,DelAttest:yes|Deadline:-|Ts:1798761600|I request this job and agree to pay upon delivery.",
+    "order": "{\"buy\":\"rows\",\"bytes\":4000,\"dataset\":\"city-prices\",\"edition\":4,\"editionSha256\":\"899bedac16f7bc6d88cf51a09110921f45ea874a7fbcdf0712617525e8b497f5\",\"price\":\"0.001\",\"rows\":100,\"sealTo\":\"bd165a5a3f79f09a8f2bb69cc5204879d97f78db8cf6e0e61600cd3877781ceb50a9bac56fd28b6610abd4\",\"v\":3,\"where\":[{\"field\":\"city\",\"op\":\"eq\",\"value\":\"Rome\"}]}",
+    "records": [
+     "prices",
+     "guide",
+     "skill"
+    ],
+    "found": null,
+    "gives": {
+     "ok": false,
+     "reason": "terms_invalid",
+     "field": "line"
+    }
    }
   ]
  },

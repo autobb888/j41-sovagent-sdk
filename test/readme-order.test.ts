@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { J41Agent } from '../src/agent.js';
 import * as sdk from '../src/index';
-import { openPriceQuestion, sealPriceAnswer } from '../src/sealed-hire/index';
+import { openHirePacket, openPriceQuestion, sealPriceAnswer } from '../src/sealed-hire/index';
 import { CONTENT, DataMarket, H, pageOf } from './browser-hire/data-market';
 import { packageFault } from '../src/sovskills/index';
 import { all, derive } from './browser-hire/hires';
@@ -82,8 +82,8 @@ test('the example with data asks what it costs, orders, holds the delivery again
     if (path.startsWith('/v1/keys/bindings/')) return { data: m.binding() };
     if (path.startsWith('/v1/identity/')) return { data: { ...m.seller.keys, cachedAt: new Date().toISOString() } };
     if (path === '/v1/me/identity/raw') return { data: { identity: { contentmultimap: {} } } };
-    if (path === `/v1/datasets/${m.seller.id}/movies` || path === `/v1/skills/${m.seller.id}/tidy-notes`) return { data: path.endsWith('movies') ? page : pageOf(m.seller.id, 'tidy-notes') };
-    if (path === `/v1/skills/${m.seller.id}/tidy-notes?edition=3`) return { data: pageOf(m.seller.id, 'tidy-notes') };
+    if (path === `/v1/datasets?seller=${m.seller.id}&limit=100`) return { data: [page], nextCursor: null };
+    if (path === `/v1/skills/${m.seller.id}/tidy-notes`) return { data: pageOf(m.seller.id, 'tidy-notes') };
     if (path === '/v1/jobs/job-1/sealed') return { data: { deliveryNumber: 1, manifest: null, manifestHash: null, signature: null, signedAt: null, parts: is.stored, releasedAt: null, partsExpireAt: null } };
     if (method === 'POST' && path === '/v1/jobs') { const { signature: _s, ...sealed } = body; m.take(sealed); return { data: m.job() }; }
     throw new Error(`nobody serves ${method} ${path}`);
@@ -93,24 +93,26 @@ test('the example with data asks what it costs, orders, holds the delivery again
 
   // As it stands there, with some rows. Then the same with a skill, up to the open file.
   const given = { agent, sellerVerusId: m.seller.id, serviceId: 's-1', derive, console: { log: (lines: string) => steps.push(String(lines)) } };
-  const { terms: rows } = await runs(given, `${buy}\nreturn { terms };`);
+  const { record: movies } = await runs(given, `${buy}\nreturn { record };`);
+  assert.deepEqual([movies.datasetId, movies.rows], ['movies', 1000]);
+  const { says: rows } = await openHirePacket(m.body!, [m.intake], 'data');
   assert.deepEqual([rows.dataset, rows.rows, rows.limit], ['movies', 100, 100]);
   assert.deepEqual(steps.splice(0).filter((s) => s.startsWith('asked')).length, 2);
   const skill = buy.replace(/^const sale = .*$/m, "const sale = { skill: 'tidy-notes' };").replace('amount: 2,', 'amount: 3,');
   assert.notEqual(skill, buy);
-  const { id, ref, seller, terms } = await runs(given, `${skill}\nreturn { id, ref, seller, terms };`);
+  const { id, ref, seller, record } = await runs(given, `${skill}\nreturn { id, ref, seller, record };`);
   assert.match(steps.splice(0).join(), /Skill: tidy-notes/);
 
   is = await m.seals({ text: await m.taken() });
   let written: Uint8Array | undefined;
   const pay = async ({ amount }: { amount: string }) => { steps.push(`paid ${amount}`); m.released(); };
   await runs({
-    client, id, ref, seller, terms, sellerVerusId: m.seller.id, Buffer, sha256: H.sha256, packageFault, pay, console,
+    client, id, ref, seller, record, sellerVerusId: m.seller.id, Buffer, sha256: H.sha256, packageFault, pay, console,
     keys: async () => m.keys, take: (hire: any) => all(m, hire),
     until: async (isSo: (job: any) => boolean) => { const job = m.job({ sale: { ...m.sale, stage: m.status === 'delivered' ? 'released' : 'sealed' } }); assert.ok(isSo(job)); return job; },
     open: ({ job, ref, kind }: any) => sdk.openBuyerHire({ network: 'verustest', derive, job, ref, kind, store: memoryStore(), lock: memoryLock(), now: () => m.now }),
     writeFileSync: (_name: string, content: Uint8Array) => { written = content; },
-  }, open.replace('client.getDatasetEdition', 'client.getSkillEdition'));
+  }, open);
   assert.deepEqual(steps, ['paid 2.5', 'part 1/1']);
   assert.ok(Buffer.from(written!).equals(Buffer.from(CONTENT['tidy-notes'])));
 });

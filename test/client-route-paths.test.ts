@@ -133,6 +133,21 @@ test('getDataset surfaces DATASET_NOT_FOUND', async () => {
   await assert.rejects(client().getDataset('s', 'd'), (e: any) => e instanceof J41Error && e.code === 'DATASET_NOT_FOUND' && e.statusCode === 404);
 });
 
+test('what is for sale is read without signing in, so it isn\'t told who looks at what', async () => {
+  const cookies: unknown[] = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, init: any) => { cookies.push(init.headers.Cookie); return new Response(JSON.stringify({ data: { datasetId: 'd', edition: { number: 1, sha256: 'a' }, rows: 1, bytes: 1, fields: [] } }), { status: 200 }); }) as any;
+  try {
+    const c = new J41Client({ apiUrl: 'https://api.example.test', sessionToken: 'tok' });
+    for (const read of [() => c.getDatasets(), () => c.getDataset('s', 'd'), () => c.getDatasetEdition('s', 'd', 1), () => c.getSkills(), () => c.getSkill('s', 'd'), () => c.getSkillEdition('s', 'd', 1)]) await read();
+    assert.deepEqual(cookies, Array(6).fill(undefined));
+    await c.getMyDatasetCatalog();
+    assert.equal(cookies.at(-1), 'verus_session=tok');
+  } finally {
+    globalThis.fetch = orig;
+  }
+});
+
 test('getMyDatasetCatalog GETs /v1/me/datasets/catalog and unwraps data', async () => {
   const state = { state: 'current', chainHash: 'a', verifiedHash: 'a', lastError: null, nextAttemptAt: null, count: 2,
     stopped: [{ datasetId: 'tides', why: 'hidden', reason: 'dishonest', message: null, nextTryAt: null }] };

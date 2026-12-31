@@ -20,7 +20,9 @@ export {
   openPriceAnswer, openPriceQuestion, PRICE_ANSWERS, sealPriceAnswer, sealPriceQuestion, type AskedPrice, type PriceAnswer, type PriceAnswerCode, type PriceKeys, type PriceQuestion,
 } from './price-question.js';
 export { proveSale } from './sale-proof.js';
-export { checkSealedSale, checkStoredParts, saleOrder, type EditionRecord, type SaleWanted, type StoredPart } from './sale.js';
+export {
+  checkSaleOrder, checkSealedSale, checkStoredParts, saleOrder, type EditionRecord, type SaleOffered, type SaleOrderRefused, type SaleOrderTaken, type SaleWanted, type StoredPart,
+} from './sale.js';
 export { deriveFromIvk, deriveWith, hireSecrets, type Derive } from './person-key.js';
 export {
   openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,

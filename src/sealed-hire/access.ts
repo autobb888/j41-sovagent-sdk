@@ -113,12 +113,13 @@ export function sshFiles({ secret, ref, access, relay }: { secret: Uint8Array; r
   const name = `j41-${ref.slice(0, 8)}`;
   const [keyFile, hostFile] = [{ name: `${name}.key`, text: privateKeyFile(secret, name) }, { name: `${name}.known_hosts`, text: `${name} ${hostKey}\n` }];
   const options = [
-    // Without the first two `ssh` would show the computer every key that the person has.
-    'IdentitiesOnly=yes', 'IdentityAgent=none', 'ForwardAgent=no',
+    // No key of an agent that is running, and none that `ssh` tries by itself. With `-i` it would try those where this file is missing.
+    `IdentityFile=${keyFile.name}`, 'IdentitiesOnly=yes', 'IdentityAgent=none', 'ForwardAgent=no',
     `UserKnownHostsFile=${hostFile.name}`, 'GlobalKnownHostsFile=/dev/null', 'UpdateHostKeys=no', 'StrictHostKeyChecking=yes', 'HostKeyAlgorithms=ssh-ed25519', `HostKeyAlias=${name}`,
   ];
   return {
-    keyFile, hostFile, protect: `chmod 600 ${keyFile.name}`, command: `ssh -i ${keyFile.name} ${options.map((o) => `-o ${o}`).join(' ')} -p ${port} ${user}@${host}`,
+    // `-F none`: a `Host *` in the person's own settings adds to what stands here. Their other keys, their screen and their environment would go along.
+    keyFile, hostFile, protect: `chmod 600 ${keyFile.name}`, command: `ssh -F none ${options.map((o) => `-o ${o}`).join(' ')} -p ${port} ${user}@${host}`,
     host, port, user, fingerprint: `SHA256:${base64(sha256(lp(TYPE, sshKeyBytes(hostKey)!))).replace(/=+$/, '')}`,
   };
 }

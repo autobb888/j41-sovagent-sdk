@@ -113,10 +113,12 @@ export interface OpenedHire<K extends OrderKind = 'work'> {
 /**
  * Opens an order. `intakeKeys` are all of this sovagent's keys that are still kept. Refuses whatever isn't what the line
  * names. Before this, the caller checks the buyer's signature and that the line is one this sovagent takes. `kind` is that of the seller's own
- * listing that the line names (orderKindOf): a text of another kind is refused, and the seller declines.
+ * listing that the line names (orderKindOf): a text of another kind is refused, and the seller declines. So is a `v:4` for anything but work.
  */
 export async function openHirePacket<K extends OrderKind = 'work'>(p: HireParts & { line: string }, intakeKeys: readonly SealKeyPair[], kind: K = 'work' as K): Promise<OpenedHire<K>> {
   const line = checkHireParts(p);
+  // A line that was read has this only as `v:4`: an award, or a yes to helpers. Both are for work.
+  if (kind !== 'work' && line.bountyHash !== undefined) throw new SealedHireError('HIRE_ORDER_FORM', 'line');
   const { intakeKey } = parsePacket(p.packet).header;
   const mine = intakeKeys.find((k) => toHex(k.pub.keyId) === intakeKey);
   if (!mine) throw new SealedHireError('HIRE_OTHER_INTAKE_KEY');

@@ -47,7 +47,7 @@ test('the files and the command: checked values only, and nothing of the person 
   const f = sshFiles({ secret, ref: REF, access: good });
   assert.deepEqual([f.keyFile.name, f.hostFile.name, f.protect], ['j41-0123abcd.key', 'j41-0123abcd.known_hosts', 'chmod 600 j41-0123abcd.key']);
   assert.equal(f.hostFile.text, `j41-0123abcd ${HOST_KEY}\n`);
-  assert.equal(f.command, 'ssh -i j41-0123abcd.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-0123abcd.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no '
+  assert.equal(f.command, 'ssh -F none -o IdentityFile=j41-0123abcd.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no -o UserKnownHostsFile=j41-0123abcd.known_hosts -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no '
     + '-o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-0123abcd -p 2222 renter@gpu.example.org');
   assert.deepEqual([f.host, f.port, f.user], ['gpu.example.org', 2222, 'renter']);
   assert.equal(f.fingerprint, `SHA256:${createHash('sha256').update(Buffer.from(HOST_KEY.split(' ')[1], 'base64')).digest('base64').replace(/=+$/, '')}`);
@@ -79,6 +79,36 @@ test('ssh-keygen reads the key file, and finds the key and the fingerprint that 
     assert.equal(run('-l', '-f', 'host.pub').split(' ')[1], fingerprint);
     assert.match(run('-F', 'j41-0123abcd', '-f', hostFile.name), new RegExp(HOST_KEY.split(' ')[1].replace(/[+/]/g, '\\$&')));
   }
+});
+
+const hasSsh = spawnSync('ssh', ['-V']).error === undefined;
+test('ssh takes nothing out of the person\'s own settings: no other key, no agent, no screen, no environment', { skip: !hasSsh && 'no ssh here' }, (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'j41-ssh-settings-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const settings = path.join(dir, 'config');
+  const own = { identityfile: '/own/id_ed25519', certificatefile: '/own/cert.pub', forwardx11: 'yes', forwardx11trusted: 'yes', sendenv: 'TOKEN', setenv: 'A=b', proxycommand: 'nc %h %p', localforward: '8080 127.0.0.1:80', controlpath: '/own/%C', localcommand: 'date' };
+  fs.writeFileSync(settings, `Host *\n${Object.entries(own).map(([word, value]) => `  ${word} ${value}\n`).join('')}`);
+
+  const { command, keyFile } = sshFiles({ secret: extraKey(fixedRandom('job')(32), 'ssh'), ref: REF, access: good });
+  const words = command.split(' ');
+  // Looked at before ssh is started: without it, this test would read the settings of whoever runs it.
+  assert.deepEqual(words.slice(0, 3), ['ssh', '-F', 'none']);
+  const says = (file: string): Map<string, string[]> => {
+    const r = spawnSync('ssh', ['-G', '-F', file, ...words.slice(3)], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const all = new Map<string, string[]>();
+    for (const line of r.stdout.trim().split('\n')) { const [word, ...value] = line.split(' '); all.set(word, [...all.get(word) ?? [], value.join(' ')]); }
+    return all;
+  };
+  const [bare, withThem] = [says('none'), says(settings)];
+  // The files aren't there: also then `ssh` doesn't take the person's own keys.
+  assert.deepEqual(withThem.get('identityfile'), [keyFile.name, own.identityfile], 'this is what the settings would do');
+  for (const word of ['certificatefile', 'sendenv', 'setenv', 'proxycommand', 'localforward', 'controlpath']) {
+    assert.ok(withThem.has(word), word);
+    assert.ok(!bare.has(word), word);
+  }
+  assert.deepEqual(bare.get('identityfile'), [keyFile.name]);
+  for (const [word, value] of Object.entries({ identitiesonly: 'yes', identityagent: 'none', forwardagent: 'no', forwardx11: 'no', stricthostkeychecking: 'true', updatehostkeys: 'false', globalknownhostsfile: '/dev/null' })) assert.deepEqual(bare.get(word), [value], word);
 });
 
 test('rules/hire-kinds.json: the access and the files for other programs', () => {
