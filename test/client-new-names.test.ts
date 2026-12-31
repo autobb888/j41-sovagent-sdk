@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { J41Agent, RegistrationTimeoutError } from '../src/agent.js';
 import { clearBackendFeatureCache, fetchBackendVersion, nextName } from '../src/backend-features.js';
 import { J41Client, J41Error } from '../src/client/index.js';
+import { PARENTS, keyAddress } from '../src/keys/index.js';
 import { goldenWif } from './helpers/signing-goldens';
 import { ID, play } from './helpers/agent-scenes';
 
@@ -11,6 +12,7 @@ const origFetch = globalThis.fetch;
 beforeEach(() => clearBackendFeatureCache());
 afterEach(() => { globalThis.fetch = origFetch; });
 
+const keyParent = (kind: string) => PARENTS.find((p) => p.kind === kind)!.verustest;
 type Answer = { status?: number; body: unknown };
 /** Answers in turn, the last one again and again. `asked` has each request as [method, address, body]. */
 function client(...answers: Answer[]) {
@@ -144,4 +146,32 @@ test('only ALREADY_EXISTS is a sovagent that is registered: another 409 is a ref
   };
   assert.deepEqual(await register('ALREADY_EXISTS'), { done: { agentId: 'existing' }, given: 1 });
   for (const code of ['NAME_NOT_OURS', 'IDENTITY_NOT_INDEXED', 'IDENTITY_CHANGED']) assert.deepEqual(await register(code), { code, given: 0 });
+});
+
+test('an agent that knows only its i-address learns from the chain what it sells', async () => {
+  const start = (identity: unknown, seen?: any) => {
+    const agent = new J41Agent({ apiUrl: 'https://api.example.test', network: 'verustest', identityName: ID, iAddress: ID, wif: goldenWif() });
+    (agent as any).login = async () => {};
+    const sent: any[] = [], given: any[] = [];
+    Object.assign(agent.client, { getChainInfo: async () => ({ blockHeight: 1200 }), getIdentityRaw: async () => ({ data: { identity } }), registerAgent: async (body: unknown) => { sent.push(body); return { agentId: 'a1' }; } });
+    agent.on('vdxf:payload', (p) => { given.push(p); });
+    return { sent, given, done: agent.registerWithJ41({ name: 'Weather', canary: false }, seen) };
+  };
+  const below = (parent: string) => ({ identityaddress: ID, name: 'weather', parent, contentmultimap: {} });
+  const seller = start(below(keyParent('data')));
+  assert.deepEqual(await seller.done, { agentId: 'a1' });
+  assert.deepEqual(seller.sent.map((b) => [b.verusId, b.data]), [[ID, { name: 'Weather' }]]);
+  assert.deepEqual(seller.given[0].contentmultimap[keyAddress('listing.kind', 'verustest')], [Buffer.from('data').toString('hex')]);
+  assert.deepEqual([seller.given[0].updatePayload.name, seller.given[0].updatePayload.parent], ['weather', keyParent('data')]);
+
+  const seen = start(undefined, { identity: below(keyParent('data')) });
+  assert.deepEqual(await seen.done, { agentId: 'a1' }, 'what the caller has just read isn\'t asked for again');
+
+  const other = start(below('iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq'));
+  await assert.rejects(other.done, { code: 'VALIDATION_ERROR' }); // there a type is needed
+  for (const said of [undefined, {}, { ...below(keyParent('data')), identityaddress: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq' }]) {
+    const unread = start(said);
+    await assert.rejects(unread.done, { code: 'IDENTITY_UNREAD' });
+    assert.deepEqual([unread.sent, unread.given], [[], []]);
+  }
 });

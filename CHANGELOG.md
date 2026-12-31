@@ -26,7 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A registration can wait (`waits`) when Junction41 has nothing left to pay for names with. It goes on by itself, and `RegistrationTimeoutError` and `pollOnboardStatus` say so.
 - `client.getAccount`: the page of an account, what it sells, and who checks what comes in when it buys. `client.requestIdentityUpdate` and `client.getIdentityUpdateRequest` write it with a phone; `agent.writeContent` writes it with a key,
   and everything else that `sellerContent` and `accountContent` make.
-- Listings have `says` (what an offer says beside its price) and `door` (where the seller's program answers), and can be searched by language (`speaks`). `refreshAgent` gives `refused`: the keys because of which nobody can hire.
+- Listings have `says` (what an offer says beside its price) and `door` (where the seller's program answers), and can be searched by language (`speaks`). `refreshAgent` gives `refused`: the keys that a seller has to mend, most of them because nobody can hire until then.
+- **A new `listing.since` cuts off the offers from before it.** `buildIdentityUpdateTx` writes again what stands on a VerusID, and so an old `listing.offer` would have counted on past a new block. Where the update puts another
+  block in the place of one, only the offers that come with it are written. The first block cuts off nothing. And a key that is given without a value (`[]`) is taken away.
+- `RawIdentityData` has `content`: which offers of a seller count now, as Junction41 adds them up.
+- An agent that was started with its i-address learns from the chain what it sells (`registerWithJ41`). `writeContent` and `registerWithJ41` take what the caller has just read of the VerusID, and then don't ask for it again.
+- `hiddenIn` finds a character in a text that nobody can see.
 - `readJobReceipt` reads the receipt of a hire from a bounty before 7 August 2026, whose `jobHash` has 16 signs.
 - `registerWithJ41` below the five needs only a name: `type` and `description` can be left out there. `rules/api.json` has what Junction41 takes and answers now.
 - `assertRemovalAlone`: a removal (`vrsc::identity.multimapremove`) goes alone in its update, and new values in a later one, because a value beside it can vanish without a word. `buildIdentityUpdateTx`, `buildUpdateIdentityPayload` and

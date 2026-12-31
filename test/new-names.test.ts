@@ -121,6 +121,11 @@ test('writeContent writes what sellerContent and accountContent made, in one tra
   // One that is still on the names of before has to move first: these keys never had such a name.
   const old = agentOn(plain(at(OLD.agent.status, 'active'), AGENTPLATFORM));
   await assert.rejects(old.agent.writeContent(account), { code: 'NO_OLD_NAME' });
+  // What the caller has just read isn't asked for again: a second answer could be about something that they never saw.
+  const looked = agentOn(plain(held)), { data } = await looked.agent.client.getIdentityRaw();
+  looked.agent.client.getIdentityRaw = async () => { throw new Error('asked again'); };
+  assert.deepEqual(await looked.agent.writeContent(seller, data), { txid: 'cafe' });
+  assert.deepEqual(written(looked.sent[0]), { ...held, ...seller });
   await assert.rejects(agent.writeContent({}), { code: 'NOTHING_TO_CHANGE' });
   await assert.rejects(agent.writeContent(at(NEW('agent.type'), 'tool') as Record<string, string[]>), { code: 'NOT_ON_THIS_NAME' });
   assert.deepEqual([sent.length, old.sent.length], [1, 0]);

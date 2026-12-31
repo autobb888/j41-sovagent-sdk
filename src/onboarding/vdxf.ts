@@ -1341,6 +1341,8 @@ export interface VdxfUpdateParams {
   fieldsToUpdate: Record<string, string>;
   /** Whole keys beside those, address → values, as `sellerContent` and `accountContent` make them. They are written as they stand here. */
   content?: Record<string, string[]>;
+  /** What `client.getIdentityRaw` has just said (its `data`), where the caller looked at it: then it isn't asked again, and what was written in between lets the update be refused. */
+  identityData?: RawIdentityData;
   /** Verus network */
   chain: 'verus' | 'verustest';
   /** The key that signs, as a WIF. This or `keyHolder`, not both. */
@@ -1441,7 +1443,7 @@ export async function removeAndRewriteVdxfFields(
 
   log(`Writing ${Object.keys(additionsIn({ network: chain, form: 'new' })).length} VDXF field(s) in one transaction...`);
 
-  const rawIdentity = await client.getIdentityRaw();
+  const rawIdentity = params.identityData ?? await client.getIdentityRaw();
   const identityData = rawIdentity.data || rawIdentity; // unwrap { data: { identity, prevOutput } }
   const writeAdditions = additionsIn(await namesToWrite(identityData.identity?.contentmultimap, chain, client, identityData.identity?.parent || identityName));
   const rawUtxos = await client.getUtxos();

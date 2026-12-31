@@ -30,9 +30,9 @@ function inOrder(values: readonly OfferValue[], needsBlock: boolean): Array<{ he
 /** The newest of the values of a key of which only the newest counts, as hex; undefined: none is in a block. For src/account/ as well. `needsBlock`: throws for values without theirs. */
 export const newestOf = (values: readonly OfferValue[], needsBlock = false): string | undefined => inOrder(values, needsBlock).pop()?.hex;
 
-/** The block in one value of `listing.since`, or null when it is no block number. */
+/** The block in one value of `listing.since`, or null when it is no block number. A longer value isn't opened: it is none, and lists in lists would fill the stack. */
 export function readSince(hex: unknown): number | null {
-  const value = jsonIn(hex);
+  const value = typeof hex === 'string' && hex.length <= 40 ? jsonIn(hex) : undefined;
   return Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : null;
 }
 

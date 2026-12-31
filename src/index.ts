@@ -25,7 +25,7 @@ export {
 } from './hosting/kinds.js';
 export type { RegisterAgentData, RegisterServiceData } from './client/index.js';
 export type { EndSessionResponse, PaymentQrResponse, PaymentLegRef, ReactivationInvoice, ReactivationResult } from './client/index.js';
-export type { InboxItem, InboxItemDetail, RawIdentityData, UnreadJob } from './client/index.js';
+export type { InboxItem, InboxItemDetail, OffersContent, RawIdentityData, UnreadJob } from './client/index.js';
 export type { CreateJobData, CreatedJob, JobRequestMessage } from './client/index.js';
 export type { OfferWords, Service, ServiceSearchParams, UpdateServiceData } from './client/index.js';
 export type { DatasetView, DatasetSearchParams, DatasetListResult, MyDatasetCatalog, StoppedSkill, DatasetCatalogState, DatasetCatalogCheck, DatasetCatalogFault } from './client/index.js';
@@ -394,6 +394,9 @@ export {
 export type {
   Coin, CountingOffer, HelperLimits, Machine, ModelLimits, Offer, OfferKind, OfferPack, OfferPrice, OfferPromises, OfferRead, OfferSays, OffersNow, OfferValue, PriceNow, Term, Terms, TermsDefaults, TermsForm,
 } from './offers/index.js';
+
+// What a person can't see in a text and a program reads all the same.
+export { hiddenIn } from './sovskills/hidden.js';
 
 // Accounts: the page that every account can have, who checks what it buys, and everything that a new seller has on its VerusID. Each value with
 // a reader that says what is wrong, and a writer that refuses it.

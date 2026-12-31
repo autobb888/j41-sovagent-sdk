@@ -120,6 +120,10 @@ test('listing.since is a block number and nothing else', () => {
   for (const wrong of ['0', '-1', '1.5', '"12"', '1e3', '0012', 'null', '']) assert.equal(readSince(hex(wrong)), null, wrong);
   assert.equal(readSince(undefined), null);
   const v = (text: string, height?: number | null) => ({ value: hex(text), height });
+  // A block number is short. What is longer isn't even opened: lists in lists by the thousand would end the program.
+  const deep = (n: number) => Buffer.from('['.repeat(n) + ']'.repeat(n)).toString('hex');
+  for (const n of [11, 5000, 20_000]) assert.equal(readSince(deep(n)), null, `${n}`);
+  assert.equal(readSince(Buffer.from(String(Number.MAX_SAFE_INTEGER)).toString('hex')), Number.MAX_SAFE_INTEGER);
   assert.equal(sinceNow([]), undefined, 'never written: nothing is cut off');
   assert.equal(sinceNow([v('250', 100)]), 250);
   assert.equal(sinceNow([v('900', 300), v('250', 100)]), 900, 'the newest by its block');

@@ -106,11 +106,16 @@ test('where a seller\'s program answers', () => {
   assert.equal(text(writeEndpoints({ v: 1, catalog: undefined, program: 'https://seller.example' })), '{"v":1,"program":"https://seller.example"}');
   for (const [field, value] of [
     ['program', { v: 1, program: 'http://seller.example' }], ['program', { v: 1, program: 'https://127.0.0.1:9842' }], ['program', { v: 1, program: `https://seller.example/${'x'.repeat(300)}` }], ['catalog', { v: 1, catalog: 7 }],
+    // What looks like an address, and no program can open it.
+    ['program', { v: 1, program: 'https://seller.example:99999/j41' }], ['program', { v: 1, program: 'https://xn--a.example' }], ['catalog', { v: 1, program: 'https://seller.example', catalog: 'https://seller.example:65536' }],
     ['v', { program: 'https://seller.example' }], ['v', { v: 2, program: 'https://seller.example' }], ['program', { v: 1 }],
   ] as const) {
     assert.deepEqual(readEndpoints(hex(value)), { ok: false, field }, JSON.stringify(value));
     assert.throws(() => writeEndpoints(value as never), refusedAt(field, 'listing.endpoints'));
   }
+  assert.deepEqual(readEndpoints(hex({ v: 1, program: 'https://seller.example:65535/j41' })).ok, true);
+  assert.throws(() => writeEndpoints({ v: 1, program: 'https://seller.example:99999' }), { message: "This can't stand under listing.endpoints on a VerusID: program. No program can open this address. Its port can be 65535 at most, for example." });
+  for (const program of ['http://seller.example', 'seller.example', 'https://seller.example:x']) assert.throws(() => writeEndpoints({ v: 1, program }), { message: "This can't stand under listing.endpoints on a VerusID: program." });
   const own = { v: 1 as const, program: 'https://seller.example' };
   assert.deepEqual((['agent', 'compute', 'data', 'model', 'skill'] as const).map((kind) => [isProgramMissing(kind, null), isProgramMissing(kind, { v: 1, catalog: 'https://data.example/' }), isProgramMissing(kind, own)]),
     [[false, false, false], [false, false, false], [true, true, false], [true, true, false], [true, true, false]]);

@@ -948,7 +948,7 @@
   }
  },
  "endpoints": {
-  "about": "The value under listing.endpoints. The rules for bytes are those of an offer. At least one of the two addresses is there.",
+  "about": "The value under listing.endpoints. The rules for bytes are those of an offer. At least one of the two addresses is there, and a program can open each: one with a port above 65535 is refused.",
   "fields": {
    "v": {
     "form": "1",

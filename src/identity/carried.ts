@@ -40,11 +40,12 @@ const fieldsOf = (identity: Identity) => identity.toJson() as unknown as Fields;
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const privateAddresses = (identity: Identity): string[] => (identity.privateAddresses ?? []).map((a) => a.toAddressString());
 
-/** The keys that differ, but for those in `owned`. */
-function changedByWrite(was: Content, now: Content, owned: ReadonlySet<string>): string[] {
-  const changed = Object.keys(was).filter((key) => !owned.has(key) && key !== MULTIMAPREMOVE_KEY && !same(was[key], now[key]));
+/** The keys that differ, but for those in `owned`; and those of `gone` that are still there. */
+function changedByWrite(was: Content, now: Content, owned: ReadonlySet<string>, gone: readonly string[]): string[] {
+  const changed = Object.keys(was).filter((key) => !owned.has(key) && !gone.includes(key) && key !== MULTIMAPREMOVE_KEY && !same(was[key], now[key]));
+  changed.push(...gone.filter((key) => Object.hasOwn(now, key)).map((key) => `${key} (still there)`));
   for (const key of Object.keys(now)) {
-    if (owned.has(key)) continue;
+    if (owned.has(key) || gone.includes(key)) continue;
     // Written again, a removal instruction would remove what came after it.
     if (key === MULTIMAPREMOVE_KEY) changed.push(`${key} (a removal instruction, written again)`);
     else if (!Object.hasOwn(was, key)) changed.push(`${key} (added)`);
@@ -115,11 +116,11 @@ const CARRIED = ['version', 'flags', 'minimumsignatures', 'primaryaddresses', 'p
   'identityaddress', 'revocationauthority', 'recoveryauthority'];
 
 /**
- * Refuses unless `next` is `prev` but for what the update was asked for: the keys in `keys` and the authorities given, or, with
- * `movedOn`, the move of our old keys to their new names on that network and nothing else.
+ * Refuses unless `next` is `prev` but for what the update was asked for: the keys in `keys`, those in `gone`, which have to be away, and the
+ * authorities given; or, with `movedOn`, the move of our old keys to their new names on that network and nothing else.
  */
 export function assertCarried(prev: Identity, next: Identity, asked: {
-  keys?: string[]; movedOn?: KeyNetwork; revocationauthority?: string; recoveryauthority?: string;
+  keys?: string[]; gone?: string[]; movedOn?: KeyNetwork; revocationauthority?: string; recoveryauthority?: string;
 }): void {
   const [was, now] = [fieldsOf(prev), fieldsOf(next)];
   const wanted: Record<string, unknown> = {
@@ -130,7 +131,7 @@ export function assertCarried(prev: Identity, next: Identity, asked: {
   const changed = CARRIED.filter((field) => !same(wanted[field], now[field]));
   if (!same(privateAddresses(prev), privateAddresses(next))) changed.push('privateaddress');
   const [before, after] = [was.contentmultimap ?? {}, now.contentmultimap ?? {}];
-  changed.push(...(asked.movedOn ? changedByMove(before, after, asked.movedOn) : changedByWrite(before, after, new Set(asked.keys))));
+  changed.push(...(asked.movedOn ? changedByMove(before, after, asked.movedOn) : changedByWrite(before, after, new Set(asked.keys), asked.gone ?? [])));
   if (changed.length > 0) {
     throw new IdentityWriteError('IDENTITY_WRITE_REFUSED', `The update would change what nobody asked for: ${changed.join(', ')}. Nothing was written.`);
   }

@@ -288,7 +288,7 @@ export function schemaOf(sdk) {
       about: 'The values under account.*, on any account. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A page that breaks a rule is no page. Nothing in it is needed, and one that has only fields that you do not know is an empty page.',
       linkWords: LINK_WORDS, values: ACCOUNT,
     },
-    endpoints: { about: 'The value under listing.endpoints. The rules for bytes are those of an offer. At least one of the two addresses is there.', fields: ENDPOINTS },
+    endpoints: { about: 'The value under listing.endpoints. The rules for bytes are those of an offer. At least one of the two addresses is there, and a program can open each: one with a port above 65535 is refused.', fields: ENDPOINTS },
     rules: {
       about: `One value under schema.rules. sha256 is over the fingerprints of ${sdk.RULES_FILES.join(', ')} in that folder. To check it: sha256sum ${sdk.RULES_FILES.join(' ')} | sha256sum. The address is the folder rules/ of the npm package of that version. Every mirror of npm has the same files, and the fingerprint says whether they are the right ones.`, fields: RULES,
     },

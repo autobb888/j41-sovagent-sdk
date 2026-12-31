@@ -15,7 +15,7 @@
  */
 import { sha256 } from '@noble/hashes/sha2.js';
 import { newestOf, type OfferValue } from '../offers/add-up.js';
-import { HASH, HTTPS, I_ADDRESS, LANGUAGE, hexOf, listed, matching, may, need, once, readJson, shaped, text, when, writeJson, type JsonRead } from '../offers/form.js';
+import { HASH, HTTPS, I_ADDRESS, LANGUAGE, hexOf, listed, matching, may, need, once, readJson, shaped, text, when, writeJson, type Check, type JsonRead } from '../offers/form.js';
 import { valueText, type SellerKind } from '../keys/index.js';
 
 export type { JsonRead } from '../offers/form.js';
@@ -29,8 +29,9 @@ export const FOR_EVER = 'Everybody can read this, for ever, also after you have 
  */
 export class AccountError extends Error {
   readonly code = 'ACCOUNT_REFUSED';
-  constructor(readonly key: string, readonly field: string) {
-    super(`This can't stand under ${key} on a VerusID: ${field}.`);
+  /** `why`: said where the place alone doesn't say it. */
+  constructor(readonly key: string, readonly field: string, why = '') {
+    super(`This can't stand under ${key} on a VerusID: ${field}.${why && ` ${why}`}`);
     this.name = 'AccountError';
   }
 }
@@ -87,7 +88,10 @@ const PAGE = shaped({
   links: may(listed(8, shaped({ kind: need(matching(/^[a-z0-9][a-z0-9-]{0,19}$/)), url: need(HTTPS) }))),
   languages: may(once(listed(10, LANGUAGE))), featured: may(once(listed(6, matching(I_ADDRESS)))),
 });
-const ENDPOINTS = shaped({ v: VERSION, program: may(HTTPS), catalog: may(HTTPS) });
+/** Some addresses have the form, and every program throws at them: one with port 99999, for example. */
+const canOpen = (address: string): boolean => { try { return Boolean(new URL(address)); } catch { return false; } };
+const OPENED: Check = (v, at) => HTTPS(v, at) ?? (canOpen(v) ? null : at);
+const ENDPOINTS = shaped({ v: VERSION, program: may(OPENED), catalog: may(OPENED) });
 const POINTER = shaped({ v: VERSION, keys: need(matching(I_ADDRESS)), url: need((v, at) => HTTPS(v, at) ?? (v.endsWith('/') ? null : at)), sha256: need(matching(HASH)) });
 
 const refuse = (key: string) => (field: string) => new AccountError(key, field);
@@ -151,7 +155,10 @@ export const keepsAccountSovguard = (account: AccountSovguardNow, order: Account
 
 /** The value under `listing.endpoints`. One that names no address says nothing, so it is refused at `program`. */
 export const readEndpoints = (hex: unknown): JsonRead<Endpoints> => readJson(hex, ENDPOINTS, VALUE_MAX_BYTES, (e: Endpoints) => (e.program === undefined && e.catalog === undefined ? 'program' : null));
-export const writeEndpoints = (endpoints: Endpoints): string => writeJson(endpoints, ENDPOINTS, readEndpoints, refuse('listing.endpoints'));
+export const writeEndpoints = (endpoints: Endpoints): string => writeJson(endpoints, ENDPOINTS, readEndpoints, (field) => {
+  const said = (endpoints as unknown as Record<string, unknown>)[field];
+  return new AccountError('listing.endpoints', field, HTTPS(said, field) === null && !canOpen(said as string) ? 'No program can open this address. Its port can be 65535 at most, for example.' : '');
+});
 /** Data, models and skills are handed over by the seller's program: without its address nobody can buy them. */
 export const isProgramMissing = (kind: SellerKind, endpoints: Endpoints | null): boolean => (kind === 'data' || kind === 'model' || kind === 'skill') && !endpoints?.program;
 

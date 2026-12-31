@@ -3902,8 +3902,7 @@ export class J41Client {
   // ------------------------------------------
 
   /**
-   * Junction41 reads the VerusID on the chain again (its owner only). `refused`: the keys because of which nobody can hire this seller, and where in the value; `field` null
-   * when the key isn't there. Say it to the seller. `NAME_NOT_OURS`: below a parent of Junction41, and not a name that it registered.
+   * Junction41 reads the VerusID on the chain again (its owner only). `refused`: what the seller has to mend there (AgentRefresh). Say it to the seller. `NAME_NOT_OURS`: below a parent of Junction41, and not a name that it registered.
    */
   async refreshAgent(verusId: string): Promise<AgentRefresh> {
     // Safe to run twice (a re-index from chain), so resent on a 5xx.
@@ -5218,6 +5217,11 @@ export interface AgentRefresh {
   services: boolean;
   /** `general`: it only buys. */
   kind?: 'general';
+  /**
+   * The keys that aren't right, and where in the value; `field` null when the key isn't there. Because of these nobody can hire this seller, but for one:
+   * `listing.endpoints` can also be an address that Junction41 can't reach. Data, models and skills can't be hired then. A sovagent's work and a
+   * computer can, and their seller only reads it here.
+   */
   refused?: Array<{ key: string; field: string | null }>;
 }
 
@@ -5480,6 +5484,24 @@ export interface RawIdentityData {
     scriptHex: string;
     value: number;
   } | null;
+  /**
+   * What counts of a seller who sells by offers, as Junction41 adds it up out of the whole history. Left out: this VerusID has never written
+   * `listing.since`. It comes only to a program that says `offers-1` in `reads`; without the word the call is refused (`KEY_NAMES_TOO_NEW`).
+   */
+  content?: OffersContent;
+}
+
+export interface OffersContent {
+  /** The newest `listing.since`; 0 where nobody can read it. */
+  since: number;
+  /** Up to which block Junction41 has read this VerusID. */
+  block: number;
+  /** How many updates there are from `since` on. */
+  updates: number;
+  /** Why no offer counts: there is none yet, or the block isn't there (`update_open`); or there are too many updates. */
+  refused: 'update_open' | 'history_too_long' | null;
+  /** `item`: the `id` of an offer, else empty. `value`: the hex as it stands on the chain. */
+  values: Array<{ key: 'listing.since' | 'listing.kind' | 'listing.offer'; item: string; value: string; block: number }>;
 }
 
 // ------------------------------------------

@@ -10,7 +10,8 @@ import * as utxolib from '@bitgo/utxo-lib';
 import { Identity, IdentityScript } from 'verus-typescript-primitives';
 
 import type { RawIdentityData, Utxo } from '../client/index.js';
-import { KeyNameError, assertRemovalAlone, keyFormFor, kindOfParent, fullKeyName } from '../keys/index.js';
+import { KeyNameError, assertRemovalAlone, keyAddress, keyFormFor, kindOfParent, fullKeyName } from '../keys/index.js';
+import { readSince } from '../offers/add-up.js';
 import { MAX_IDENTITY_BYTES, MULTIMAPREMOVE_KEY, assertContentmultimapValueSizes, assertForNewName, renameKeys } from '../onboarding/vdxf.js';
 import { IdentityWriteError, assertCarriedInTx, identityInOutput } from './carried.js';
 import { isPlainCoin, takeCoins, tooFewCoins } from '../tx/coins.js';
@@ -44,7 +45,11 @@ export interface IdentityUpdateParams {
   iAddress?: string;
   /** Agent's UTXOs for funding the transaction fee */
   utxos: Utxo[];
-  /** What to write, as values per key (nested DD objects or hex strings). A key of ours is written under the name that the identity has. */
+  /**
+   * What to write, as values per key (nested DD objects or hex strings). A key of ours is written under the name that the identity has.
+   * A key without a value (`[]`) is taken away. A `listing.since` in the place of another one takes the `listing.offer` that stands there
+   * away too, but for what this update writes: it cuts off what was offered before, and an offer that is written again would count from now on.
+   */
   vdxfAdditions: Record<string, unknown[]>;
   /** Network (default: verustest) */
   network?: 'verus' | 'verustest';
@@ -152,6 +157,16 @@ function inNamesOf(additions: Record<string, unknown[]>, held: Record<string, un
 }
 
 /**
+ * Whether this update puts another `listing.since` in the place of one. Who has one says the content that stands there, or Junction41
+ * (`content`), because it counts until a newer one comes, also when a later update leaves it out. The first one takes nothing's place.
+ */
+function cutsOffOffers(additions: Record<string, unknown[]>, held: Record<string, unknown[]>, content: RawIdentityData['content'], network: 'verus' | 'verustest'): boolean {
+  const key = keyAddress('listing.since', network), next = additions[key]?.at(-1);
+  if (next === undefined) return false;
+  return held[key]?.length ? readSince(held[key].at(-1)) !== readSince(next) : content !== undefined && content.since !== readSince(next);
+}
+
+/**
  * Build a signed updateidentity transaction that writes `vdxfAdditions` and changes nothing else. It starts from the identity in
  * the output that it spends, and what was signed is compared with that output again before it is given back.
  *
@@ -202,14 +217,18 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   if (kindOfParent(current.parent, network)) {
     assertForNewName(Object.fromEntries(Object.entries(params.vdxfAdditions).filter(([key]) => !clearContentmultimap || !Object.hasOwn(held, key))), network);
   }
-  const additions = clearContentmultimap
+  const given = clearContentmultimap
     ? Object.fromEntries(Object.entries(params.vdxfAdditions).filter(([key]) => fullKeyName(key, network) || !Object.hasOwn(held, key)))
     : inNamesOf(params.vdxfAdditions, held, network, current.parent);
   // Fail loud if any new value would silently truncate on-chain (>~5.5KB script
   // element) — e.g. too many/large services serialized into one entry. Guard the
   // ADDITIONS only; existing on-chain values already fit (they were stored).
-  assertContentmultimapValueSizes(additions);
-  const carried = Object.fromEntries(Object.entries(held).filter(([key]) => !clearContentmultimap || !fullKeyName(key, network)));
+  assertContentmultimapValueSizes(given);
+  const additions = Object.fromEntries(Object.entries(given).filter(([, values]) => !Array.isArray(values) || values.length > 0));
+  const gone = Object.keys(given).filter((key) => !Object.hasOwn(additions, key));
+  const offer = keyAddress('listing.offer', network);
+  if (!Object.hasOwn(given, offer) && cutsOffOffers(additions, held, identityData.content, network)) gone.push(offer);
+  const carried = Object.fromEntries(Object.entries(held).filter(([key]) => !gone.includes(key) && (!clearContentmultimap || !fullKeyName(key, network))));
   // What is carried is written again too, so this takes a removal only on an identity that holds nothing else.
   assertRemovalAlone({ ...carried, ...additions });
 
@@ -289,7 +308,7 @@ export function buildIdentityUpdateTx(params: IdentityUpdateParams): string {
   const signedTx = txb.build().toHex();
   assertCarriedInTx(spent, signedTx, network, clearContentmultimap
     ? { movedOn: network }
-    : { keys: Object.keys(additions), revocationauthority, recoveryauthority });
+    : { keys: Object.keys(additions), gone, revocationauthority, recoveryauthority });
   return signedTx;
   } finally {
     // Wipe the private scalar from memory on every exit path (mirror

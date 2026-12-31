@@ -40,7 +40,7 @@ import {
 } from './inbox/vdxf-gate.js';
 import type { InboxAcceptType, InboxBatchItemRef, InboxBatchResult } from './inbox/vdxf-gate.js';
 import { lookForReceipts } from './inbox/receipts.js';
-import type { BountyAwardData, CanaryRecord, Job, NameInSet, RegisterAgentData, RegistrationWaits, RegisterServiceData, InboxItemDetail, SealedHireOrder, Service } from './client/index.js';
+import type { BountyAwardData, CanaryRecord, Job, NameInSet, RawIdentityData, RegisterAgentData, RegistrationWaits, RegisterServiceData, InboxItemDetail, SealedHireOrder, Service } from './client/index.js';
 import { pickServiceFields } from './client/index.js';
 import type { SessionInput, AgentProfileInput } from './onboarding/finalize.js';
 import { buildAgentContentMultimap, buildUpdateIdentityPayload } from './onboarding/vdxf.js';
@@ -696,6 +696,18 @@ export class J41Agent extends EventEmitter {
     }
   }
 
+  /** The first part of the name and the parent, where only the i-address is known: the address doesn't say what is sold, and the chain does. Null: the whole name is known. */
+  private async standsBelow(seen?: RawIdentityData): Promise<{ name: string; parent: string } | null> {
+    const own = this.identityName!;
+    if (!isIAddress(own)) return null;
+    await this.login();
+    const identity = (seen ?? (await this._client.getIdentityRaw()).data)?.identity;
+    if (identity?.identityaddress !== own || !identity.name || !identity.parent) {
+      throw new J41Error('Junction41 doesn\'t say now below which name this VerusID stands, so nobody knows what it sells. Nothing was sent. Try again in a minute.', 'IDENTITY_UNREAD', 503);
+    }
+    return { name: identity.name, parent: identity.parent };
+  }
+
   /**
    * Register the agent with the J41 platform (after on-chain identity exists).
    * This creates the agent profile and enables receiving jobs.
@@ -710,6 +722,7 @@ export class J41Agent extends EventEmitter {
    * can be left out there, and are needed everywhere else.
    *
    * @param agentData - Agent profile data
+   * @param seen - As for `writeContent`. It is read only for an agent that knows its i-address and no name.
    * @returns Registration result
    */
   async registerWithJ41(agentData: Omit<AgentProfileInput, 'type' | 'description'> & Partial<Pick<AgentProfileInput, 'type' | 'description'>> & {
@@ -717,7 +730,7 @@ export class J41Agent extends EventEmitter {
     canary?: boolean;
     /** What is sold, for a name below one of the five parents. */
     offers?: Offer[];
-  }): Promise<{ agentId: string }> {
+  }, seen?: RawIdentityData): Promise<{ agentId: string }> {
     if (!this.keyHolder) {
       throw new Error('WIF key required for registration');
     }
@@ -726,7 +739,8 @@ export class J41Agent extends EventEmitter {
     if (!this.identityName) {
       throw new Error('Identity name required (call register() first or set identityName)');
     }
-    const kind = kindOfParent(this.identityName, this.networkType);
+    const at = await this.standsBelow(seen);
+    const kind = kindOfParent(at?.parent ?? this.identityName, this.networkType);
     const { type, description } = agentData;
     if (!kind && (!type || !description)) throw new J41Error('A sovagent below agentplatform@ needs a type and a description. Nothing was sent.', 'VALIDATION_ERROR', 400);
 
@@ -740,7 +754,7 @@ export class J41Agent extends EventEmitter {
     // Step 2: Register agent with signed payload (S3: use J41Client.request() for retry+error handling)
     console.log(`[J41] Submitting registration...`);
     const says = {
-      parent: this.identityName, name: agentData.name, description: agentData.description, payaddress: agentData.payAddress || undefined, program: agentData.network?.endpoints?.[0],
+      parent: at?.parent ?? this.identityName, name: agentData.name, description: agentData.description, payaddress: agentData.payAddress || undefined, program: agentData.network?.endpoints?.[0],
       website: agentData.profile?.website, tags: agentData.profile?.tags, offers: agentData.offers,
     };
     const first = kind && sellerContent({ ...says, since: (await this._client.getChainInfo()).blockHeight, status: 'active' }, this.networkType);
@@ -801,7 +815,7 @@ export class J41Agent extends EventEmitter {
     // Nobody has read the identity here. On testnet it is offered under the old names, as before; mainnet has none.
     const contentmultimap = first ? (isAlreadyRegistered ? sellerContent(says, this.networkType) : first) : buildAgentContentMultimap(profile, [], undefined, this.networkType === 'verus' ? { network: 'verus', form: 'new' } : undefined);
     const identityName = this.identityName!;
-    const updatePayload = buildUpdateIdentityPayload(identityName, contentmultimap, this.networkType);
+    const updatePayload = { ...buildUpdateIdentityPayload(at?.parent ?? identityName, contentmultimap, this.networkType), ...at };
 
     this.emit('vdxf:payload', { contentmultimap, updatePayload });
 
@@ -810,15 +824,19 @@ export class J41Agent extends EventEmitter {
 
   /**
    * Writes these keys on this VerusID in one transaction, and tells Junction41. `content`: what `sellerContent` or `accountContent` made, address → values.
-   * What else stands there stays. Everybody can read it, for ever (FOR_EVER). One update at a time: not while another one of this VerusID waits for its block.
+   * What else stands there stays, and a key without a value (`[]`) is taken away. A `listing.since` in the place of another one ends every offer that isn't
+   * written with it. Everybody can read it, for ever (FOR_EVER). One update at a time: not while another one of this VerusID waits for its block.
+   *
+   * `seen`: what `client.getIdentityRaw` has just said (its `data`), where the caller looked at it. Then it isn't asked again, and an update that was made in
+   * between lets this one be refused.
    */
-  async writeContent(content: Record<string, string[]>): Promise<{ txid: string }> {
+  async writeContent(content: Record<string, string[]>, seen?: RawIdentityData): Promise<{ txid: string }> {
     if (!this.keyHolder) throw new Error('WIF key required to write on the VerusID');
     if (!this.identityName) throw new Error('Identity name required');
     if (Object.keys(content).length === 0) throw new J41Error('Nothing was given to write. Nothing was sent.', 'NOTHING_TO_CHANGE', 400);
     await this.login();
     const { writeTxid } = await removeAndRewriteVdxfFields({
-      agent: { client: this._client, address: this.iAddress }, identityName: this.identityName, fieldsToUpdate: {}, content, chain: this.networkType, keyHolder: this.keyHolder,
+      agent: { client: this._client, address: this.iAddress }, identityName: this.identityName, fieldsToUpdate: {}, content, identityData: seen, chain: this.networkType, keyHolder: this.keyHolder,
     });
     return { txid: writeTxid };
   }

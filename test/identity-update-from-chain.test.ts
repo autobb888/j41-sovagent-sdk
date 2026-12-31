@@ -262,3 +262,41 @@ test('the whole identity is measured before anything is signed, and the refusal 
   assert.ok(build(over, at(OLD.agent.status, 'active')));
   assert.throws(() => build(over, at(OLD.agent.status, 'inactive now')), { code: 'IDENTITY_TOO_LARGE' });
 });
+
+test('a new block from which offers count cuts off the offers that stand there: they aren\'t written again', () => {
+  const [since, offer, name] = ['listing.since', 'listing.offer', 'listing.displayname'].map(NEW);
+  const says = (text: string) => Buffer.from(text).toString('hex');
+  const one = says('{"id":"one"}'), two = says('{"id":"two"}');
+  const after = (held: Record<string, unknown[]>, adds: Record<string, unknown[]>, content?: object) => written(build({ ...answer(plain(held)), ...(content && { content }) }, adds)).contentmultimap;
+  const stood = { [since]: [says('100')], [offer]: [one], [name]: [says('Shop')], [FOREIGN]: ['00ff'] };
+  const { [offer]: _one, ...rest } = stood;
+
+  assert.deepEqual(after(stood, { [since]: [says('200')] }), { ...rest, [since]: [says('200')] }, 'after a theft the thief\'s offer would stay for sale');
+  assert.deepEqual(after(stood, { [since]: [says('200')], [offer]: [two] })[offer], [two], 'what comes with it counts');
+  assert.deepEqual(after({ ...stood, [since]: ['7b7d'] }, { [since]: [says('200')] })[offer], undefined, 'also in the place of one that nobody can read');
+  // Whoever left the block out of the newest update hasn't taken it back: Junction41 reads it in the history.
+  const { [since]: _since, ...without } = stood;
+  const content = { since: 100, block: 150, updates: 2, refused: null, values: [] };
+  assert.equal(after(without, { [since]: [says('200')] }, content)[offer], undefined);
+
+  assert.deepEqual(after(without, { [since]: [says('200')] })[offer], [one], 'the first block cuts off nothing');
+  assert.deepEqual(after(without, { [since]: [says('100')] }, content)[offer], [one], 'and neither does the same one again');
+  assert.deepEqual(after(stood, { [since]: [says('100')], [name]: [says('Store')] })[offer], [one]);
+  assert.deepEqual(after(stood, { [name]: [says('Store')] }), { ...stood, [name]: [says('Store')] });
+});
+
+test('a key that is given without a value is taken away, and nothing else', () => {
+  const [website, name] = ['listing.profile.website', 'listing.displayname'].map(NEW);
+  const stood = { [website]: ['aa'], [name]: ['bb'], [FOREIGN]: ['00ff'] };
+  assert.deepEqual(written(build(answer(plain(stood)), { [website]: [] })).contentmultimap, { [name]: ['bb'], [FOREIGN]: ['00ff'] });
+  assert.deepEqual(written(build(answer(plain(stood)), { [website]: [], [name]: ['cc'] })).contentmultimap, { [name]: ['cc'], [FOREIGN]: ['00ff'] });
+});
+
+test('what has to go and is still there is refused as well as what goes and should stay', () => {
+  const [offer, name] = ['listing.offer', 'listing.displayname'].map(NEW);
+  const was = identityInOutput(scriptOf(plain({ [offer]: ['aa'], [name]: ['bb'] })));
+  const now = (cmm: Record<string, unknown[]>) => identityInOutput(scriptOf(plain(cmm)));
+  assert.throws(() => assertCarried(was, was, { gone: [offer] }), { code: 'IDENTITY_WRITE_REFUSED', message: new RegExp(offer) });
+  assert.throws(() => assertCarried(was, now({ [name]: ['bb'] }), {}), { code: 'IDENTITY_WRITE_REFUSED', message: new RegExp(offer) });
+  assertCarried(was, now({ [name]: ['bb'] }), { gone: [offer] });
+});
