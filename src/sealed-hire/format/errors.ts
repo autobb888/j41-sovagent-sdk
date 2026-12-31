@@ -65,6 +65,11 @@ const SENTENCES = {
   HIRE_SHOWN_WRONG: 'This isn\'t what was sent: the text and its proof don\'t fit together. Don\'t count it',
   HIRE_PROOF_NEEDED: 'A complaint about data comes with its whole proof or with none: the key of the sale, the order and the delivery. Data that was sent a second time is only disputed with all three. Nothing was filed',
   HIRE_PROOF_KEY: 'This key doesn\'t open the data of this sale. Open the dispute with the program or the wallet that made the order, because that one has the key. Nothing was filed',
+  // A sale of data or a skill
+  HIRE_SALE_TERMS: 'What stands in the order isn\'t a sale that this edition of the dataset or skill can have, or this program doesn\'t know it. Update the program, or look at the dataset again',
+  HIRE_SALE_RECORD: 'This is the record of another edition than the one that was ordered. Read the record of that edition, and check again',
+  HIRE_SALE_LIST: 'What the seller sealed isn\'t what was ordered. Don\'t pay: an order that isn\'t paid ends by itself. If it is paid already, open a dispute with the proof',
+  HIRE_SALE_PARTS: 'Junction41 doesn\'t have the parts that the seller\'s list names. Don\'t pay: load it again, and if it stays so, let the order end by itself',
   // SovGuard
   HIRE_SOVGUARD_UNKNOWN: 'This version doesn\'t know Junction41\'s SovGuard on this network, so nothing was checked. Update the program, or use a SovGuard of your own',
 } as const;

@@ -15,13 +15,16 @@ import { SealedHireError } from '../sealed-hire/format/errors.js';
 import { hireAmount } from '../sealed-hire/format/fields.js';
 import { hireFrameHash, parseHireFrame, type HireAbout, type HireKind } from '../sealed-hire/format/frame.js';
 import { hashOf, utf8 } from '../sealed-hire/format/bytes.js';
+import type { SaleProof } from '../sealed-hire/format/sale-proof.js';
 import { buildDispute, jobRef, parseDeliver, parseHireLine, type HireLine } from '../sealed-hire/format/lines.js';
 import { checkHireParts, type HireAnswer, type HireParts } from '../sealed-hire/format/packet.js';
 import { personKeyNumber } from '../sealed-hire/format/person-key.js';
 import { openFileInto, sealFile, type ByteSource, type FilePlace } from '../sealed-hire/files.js';
 import { HireFrames, type FrameStore, type SealedFrame } from '../sealed-hire/frames.js';
+import { checkSealedSale, checkStoredParts, type EditionRecord, type StoredPart } from '../sealed-hire/sale.js';
+import { proveSale } from '../sealed-hire/sale-proof.js';
 import { readAccess, sshFiles, type Access, type SshFiles, type SshPlace } from '../sealed-hire/access.js';
-import { extraKey } from '../sealed-hire/extra-keys.js';
+import { extraKey, saleKeyPair } from '../sealed-hire/extra-keys.js';
 import { readOrderText, type OrderKind } from '../sealed-hire/format/order.js';
 import { packetKey } from '../sealed-hire/keys.js';
 import type { RandomBytes } from '../sealed-hire/given.js';
@@ -34,6 +37,11 @@ import { hireFee } from '../signing/hire-v1.js';
 import { identitySigned, keysOfAnswer } from '../signing/identity-signed.js';
 import { buildCompleteMessage, buildDisputeWithdrawMessage, buildReworkAcceptMessage } from '../signing/step-messages.js';
 import { ed25519 } from '@noble/curves/ed25519.js';
+import { checkContent, type ContentCheck, type ContentDeps } from '../sovdata/check.js';
+import type { Hashes } from '../sovdata/hashes.js';
+import { openDelivery, type Manifest } from '../sovdata/manifest.js';
+import type { SealedSaleTerms } from '../sovdata/terms.js';
+import { sharedVerusLib } from '../crypto/seal-v2/verus-lib.js';
 import { BuyerHireError } from './errors.js';
 import { HireMemory, isFree, keepRow } from './memory.js';
 import type { KeysAnswer } from './seller.js';
@@ -42,6 +50,8 @@ import type { KeysAnswer } from './seller.js';
 export interface SealedJob extends Omit<HireView, 'sealed'> {
   signedSteps?: boolean;
   declined?: unknown;
+  /** Of data and skills. `deliveryNumber` is 2 once the seller has sent the data again. */
+  sale?: { deliveryNumber?: number } | null;
   sealed?: {
     sovguard?: { toBuyer?: 'j41' | null; toSeller?: 'j41' | null } | null;
     order?: HireParts | null;
@@ -98,6 +108,8 @@ export type Lock = <T>(name: string, work: () => Promise<T>) => Promise<T>;
 
 export interface Delivery { hash: string; commit: string; no: number; signedAt: number; text: string; files: HireFile[] }
 export interface AccessShown extends Access { no: number; isChanged: boolean }
+/** Data or a skill that was paid, opened here. `check` says whether it is what was bought. Show `content` only with that beside it. */
+export interface OpenedSale { content: Uint8Array; check: ContentCheck; manifest: Manifest }
 export interface ToPay { payTo: string; amount: string; fee: string; currency: string }
 export interface AskShown { id: string; what: AskWhat; amount: string; currency: string; tokens: number | null; text: string | null; code: AskFound['code'] }
 
@@ -113,6 +125,8 @@ const ROUNDS = 3;
 const STOPS: ReadonlySet<string> = new Set(['HIRE_FRAME_NOTES', 'HIRE_FRAMES_WAITING', 'HIRE_VALUE']);
 /** Nobody would read these any more once the seller has lost their keys. The others are named by a step. */
 const ONLY_TO_READ: ReadonlySet<HireKind> = new Set(['chat', 'extension_reason', 'budget_reason', 'review_note']);
+/** Data comes once and as it is: nobody works on it, so there is no more time or work to agree on. What is wrong with it goes through a complaint. */
+const NOT_OF_A_SALE: ReadonlySet<BuyerStep> = new Set(['send_back', 'rework_accept', 'end', 'time', 'budget']);
 const REASONS: Partial<Record<HireKind, AskWhat>> = { extension_reason: 'time', budget_reason: 'budget' };
 const same = (a: unknown, b: unknown): boolean => { try { return hireAmount(a as string) === hireAmount(b as string); } catch { return false; } };
 
@@ -132,6 +146,19 @@ export interface OpenHire {
   /** The number of the order (`ref` of makeOrder), where this browser still knows it: then no other order is taken for it. */
   ref?: string;
   random?: RandomBytes;
+}
+
+/**
+ * The terms of a sale in the text of an order, or null where it isn't one that this program knows. The buyer's own program wrote them; whether they fit the
+ * catalog, checkSealedSale says.
+ */
+function saleIn(text: string): SealedSaleTerms | null {
+  try {
+    const terms = readOrderText('data', text);
+    return terms.v === 3 && typeof terms.dataset === 'string' && typeof terms.edition === 'number' && typeof terms.sealTo === 'string' ? terms as unknown as SealedSaleTerms : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The line that the buyer signed for this hire. */
@@ -172,8 +199,10 @@ export class BuyerHire {
   /** The number of the person's key that opens it. */
   readonly keyNumber: number;
   readonly kind: OrderKind;
-  /** The words of the order. Null once Junction41 has removed the texts. */
+  /** The words of the order; of data and skills the text of its terms. Null once Junction41 has removed the texts. */
   readonly order: string | null;
+  /** What was bought, where it is data or a skill: `dataset` and `edition` name the record that checkSale and openSale need. Null for all else, and without `order`. */
+  readonly sale: SealedSaleTerms | null;
   /** Whom somebody runs the seller for, by the line: that one is paid. */
   readonly owner: string | null;
 
@@ -189,6 +218,10 @@ export class BuyerHire {
   readonly #said = new Map<string, { kind: HireKind; text: string; about: HireAbout | null }>();
   /** This side's messages, as they were sent. */
   readonly #own = new Map<string, string>();
+  /** The seller's messages with a delivery of data, as they came: a complaint shows one. */
+  readonly #sent = new Map<string, string>();
+  /** The delivery that was held against the order. Only that one is paid. */
+  #checked: string | null = null;
 
   constructor(o: OpenHire, text: string, line: HireLine, secrets: BuyerSecrets, memory: HireMemory) {
     this.#o = o;
@@ -203,11 +236,14 @@ export class BuyerHire {
     if (parts) checkHireParts({ ...parts, line: text });
     this.kind = o.kind ?? 'work';
     this.order = parts ? this.#wordsOf(openPacketWithKey(line, parts.packet, packetKey(secrets.kHire, line.hireNonce)).text) : null;
+    this.sale = this.kind === 'data' && this.order !== null ? saleIn(this.order) : null;
   }
 
   /** The text of the order was signed, and says itself which kind it can be. */
   #wordsOf(text: string): string {
     try {
+      // Else a sale would be opened as work, and paid without a look at what the seller sealed.
+      if (this.kind !== 'data' && saleIn(text)) throw new SealedHireError('HIRE_ORDER_FORM');
       return this.kind === 'computer' ? readOrderText('computer', text).note : (readOrderText(this.kind, text), text);
     } catch (e) {
       throw e instanceof SealedHireError && e.code === 'HIRE_ORDER_FORM' ? new BuyerHireError('HIRE_VIEW_DIFFERS', 'the kind') : e;
@@ -269,7 +305,7 @@ export class BuyerHire {
 
   /**
    * What may be paid now, and to whom. All of it is the line's, and Junction41 shows the same. A page writes its payment code from this and shows no code
-   * that Junction41 made: that one could name another address.
+   * that Junction41 made: that one could name another address. Data and skills only after checkSale.
    */
   async toPay(job: SealedJob, keys: Keys): Promise<ToPay> {
     if (await this.look(job, keys) !== 'taken') throw new BuyerHireError(job.declined ? 'SELLER_DECLINED' : job.status === 'requested' ? 'ACCEPT_PENDING' : 'ACCEPT_NEVER');
@@ -277,8 +313,72 @@ export class BuyerHire {
     if (job.status !== 'accepted') throw new BuyerHireError('HIRE_NOT_NOW');
     const differs = paymentDiffers(job, this.line, this.facts);
     if (differs) throw new BuyerHireError('HIRE_VIEW_DIFFERS', differs);
+    if (this.kind === 'data' && this.#checked !== this.delivery(job, keys).hash) throw new BuyerHireError('SALE_UNCHECKED');
     const { payTo, amount, fee, currency } = this.facts;
     return { payTo, amount, fee, currency };
+  }
+
+  // ── Data and skills ────────────────────────────────────────────────────────
+
+  /** The sale, held against the record of its edition and the list that the seller signed. */
+  #saleOf(job: SealedJob, keys: Keys, record: EditionRecord): { terms: SealedSaleTerms; manifest: Manifest; hash: string } {
+    if (this.kind !== 'data') throw new SealedHireError('HIRE_VALUE', 'kind');
+    if (this.order === null) throw new BuyerHireError('HIRE_VIEW_DIFFERS', 'the order');
+    const { text, hash } = this.delivery(job, keys);
+    return { ...checkSealedSale({ ref: this.ref, order: this.order, record, manifest: text }), hash };
+  }
+
+  /**
+   * The seller has sealed the data, and nothing is paid yet: is it what was ordered, and does Junction41 have all of it? Junction41 can't say so itself, because it
+   * reads neither. `record` is the edition in `sale` (GET /v1/datasets/:seller/:id?edition= or /v1/skills/…), and `stored` the `parts` of GET /v1/jobs/:id/sealed.
+   * Only after this toPay gives an address.
+   */
+  async checkSale(job: SealedJob, keys: Keys, { record, stored }: { record: EditionRecord; stored: readonly StoredPart[] }): Promise<Manifest> {
+    this.#checked = null;
+    if (await this.look(job, keys) !== 'taken') throw new BuyerHireError('ACCEPT_PENDING');
+    const { manifest, hash } = this.#saleOf(job, keys, record);
+    checkStoredParts(manifest, stored);
+    this.#checked = hash;
+    return manifest;
+  }
+
+  /**
+   * Opens what was bought. `parts` are all the parts, as GET /v1/jobs/:id/sealed/:no gave them. `h` and `packageFault` are those of the program: for a skill
+   * packageFault of src/sovskills is needed. The key stays in here.
+   *
+   * Throws a SealError where there is nothing to look at: SEAL_WIRE, a part isn't the one of the seller's list, so load it again; SEAL_OPEN_FAILED, the seller sealed
+   * it for another key, and a complaint with the proof shows that.
+   */
+  async openSale(job: SealedJob, keys: Keys, { record, parts, h, packageFault }: { record: EditionRecord; parts: Uint8Array[]; h: Hashes } & ContentDeps): Promise<OpenedSale> {
+    if (!isPaid(job)) throw new BuyerHireError('SALE_NOT_THERE');
+    const { terms, manifest } = this.#saleOf(job, keys, record);
+    const { ivk } = await saleKeyPair(this.#secrets.jobSecret, this.facts);
+    try {
+      const { content, proof } = openDelivery(await sharedVerusLib(), ivk, manifest, parts, h);
+      return { content, check: checkContent({ terms, record: record as Parameters<typeof checkContent>[0]['record'], manifest, content, proof }, h, { packageFault }), manifest };
+    } finally {
+      ivk.fill(0);
+    }
+  }
+
+  /**
+   * The proof for a complaint about data or a skill: with it Junction41 checks the data. It holds the order, the delivery, and the key that opens the data of this one
+   * sale, so from then on Junction41 can read what was bought. A worker hands it to the page only when the person asks for it.
+   */
+  async saleProof(job: SealedJob, keys: Keys): Promise<SaleProof> {
+    if (this.kind !== 'data') throw new SealedHireError('HIRE_VALUE', 'kind');
+    const frames = this.#open();
+    const { hash } = this.delivery(job, keys);
+    const { packet } = job.sealed?.order ?? {};
+    if (typeof packet !== 'string') throw new BuyerHireError('HIRE_VIEW_DIFFERS', 'the order');
+    const { ivk } = await saleKeyPair(this.#secrets.jobSecret, this.facts);
+    try {
+      return await proveSale({ line: this.line, packet, kHire: this.#secrets.kHire, ivk, deliver: job.sealed!.delivery!.text, delivery: frames.show(this.#sent.get(hash)!) }, {
+        ref: this.ref, buyerSigKey: job.sealed!.order!.buyerSigKey, sellerSigKey: job.sealed!.accept!.sellerSigKey,
+      });
+    } finally {
+      ivk.fill(0);
+    }
   }
 
   // ── Messages ───────────────────────────────────────────────────────────────
@@ -331,6 +431,7 @@ export class BuyerHire {
         }
       }
       const { kind, text, about, files, hash, ts } = frames.read(frame);
+      if (!isMine && kind === 'delivery' && this.kind === 'data') this.#sent.set(hash, frame);
       const first = this.#byCommit.get(`${sender} ${commit}`);
       if (first && first.hash !== hash) { this.#byHash.set(hash, first); return null; } // it was sealed again
       const m: HireMessage = first ?? { type: 'message', no, at, by: sender, isMine, kind, text, about, files, hash, commit, ts, missing, unseen, code };
@@ -567,7 +668,7 @@ export class BuyerHire {
 
   /** Whether a step can be taken now. `dispute` only matters for a second complaint. */
   can(step: BuyerStep, job: SealedJob, dispute?: DisputeView | null): boolean {
-    return canStep(step, job, { dispute, seller: this.facts.to, now: this.#o.now() });
+    return !(this.kind === 'data' && NOT_OF_A_SALE.has(step)) && canStep(step, job, { dispute, seller: this.facts.to, now: this.#o.now() });
   }
 
   #need(step: BuyerStep, job: SealedJob, dispute?: DisputeView | null): number {
@@ -591,11 +692,16 @@ export class BuyerHire {
     return { action: 'complete', text: buildCompleteMessage(this.ref, ts), more: {} };
   }
 
-  /** A complaint. `commit`: of the words of the kind dispute_reason, or null for none. */
-  dispute(job: SealedJob, { commit, dispute }: { commit: string | null; dispute?: DisputeView | null }): PhoneStep {
+  /**
+   * A complaint. `commit`: of the words of the kind dispute_reason, or null for none. `proof` (saleProof) only of data and skills, and in `more`, as it isn't
+   * signed: without it nobody checks the data. Data that was sent a second time is only disputed with it.
+   */
+  dispute(job: SealedJob, { commit, dispute, proof }: { commit: string | null; dispute?: DisputeView | null; proof?: SaleProof | null }): PhoneStep {
     const ts = this.#need('dispute', job, dispute);
     if (commit !== null) this.#words(commit, 'dispute_reason');
-    return { action: 'dispute', text: buildDispute({ ref: this.ref, reason: commit, ts }), more: {} };
+    if (proof && this.kind !== 'data') throw new SealedHireError('HIRE_VALUE', 'proof');
+    if (!proof && this.kind === 'data' && Number(job.sale?.deliveryNumber ?? 1) > 1) throw new SealedHireError('HIRE_PROOF_NEEDED');
+    return { action: 'dispute', text: buildDispute({ ref: this.ref, reason: commit, ts }), more: proof ? { proof } : {} };
   }
 
   withdrawDispute(job: SealedJob): PhoneStep {

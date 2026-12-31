@@ -88,6 +88,9 @@ function readListing({ form, value }: { form: HireForm; value: string | null }, 
   return isObject(entry) && (entry.status ?? 'active') === 'active' ? { kind: orderKindOf(entry.serviceType), prices: entry } : null;
 }
 
+/** What is hired by this text of a listing, where it is on. Null where it isn't, or can't be read: then nobody can hire it. */
+export const kindHired = (listing: { form: HireForm; value: string | null }, currency: string): OrderKind | null => readListing(listing, currency)?.kind ?? null;
+
 /**
  * What is hired by this text of a listing, and what it asks for one hire, as an amount in a line. Null when it isn't on, or has no clear price in
  * this currency: then nobody can hire it. Null for data and skills too, whose prices stand in the seller's catalog. `value` as in ListingFacts.

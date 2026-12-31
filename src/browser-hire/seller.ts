@@ -4,7 +4,7 @@
  */
 import { checkedOrderFacts, READS_HELPERS, READS_HIRE, READS_JOB_4, READS_ORDERS, type ListingFacts } from '../hires/facts.js';
 import { checkIntakeKey, TAKES_SEALED_HIRES, type ServedBinding } from '../hires/intake.js';
-import { askedFor } from '../hires/price.js';
+import { askedFor, kindHired } from '../hires/price.js';
 import type { SealPublicKey } from '../crypto/seal-v2/keys.js';
 import type { NetworkName } from '../identity/signature-check.js';
 import type { HireForm } from '../sealed-hire/format/fields.js';
@@ -29,9 +29,9 @@ export interface Seller {
   kind: OrderKind;
   form: HireForm;
   termsHash: string | null;
-  /** What the listing asks for one hire, and the fee on top. */
-  amount: string;
-  fee: string;
+  /** What the listing asks for one hire, and the fee on top. Null for data and skills: each one has its own price in the catalog (readSale). */
+  amount: string | null;
+  fee: string | null;
   currency: string;
   /** Who is paid: the seller, a key of theirs, or `owner`. */
   payTo: string;
@@ -77,9 +77,9 @@ export function readSeller(p: {
 
   if (order?.service !== p.service) throw new BuyerHireError('ORDER_FACTS_WRONG');
   try { checkedOrderFacts(order, seller); } catch { throw new BuyerHireError('ORDER_FACTS_WRONG'); }
-  const asked = askedFor(order, order.currency);
-  if (order.form === 'none' || !asked) throw new BuyerHireError('SELLER_LISTING');
-  const { kind, amount } = asked;
+  const kind = order.form === 'none' ? null : kindHired(order, order.currency);
+  const amount = kind === 'data' ? null : askedFor(order, order.currency)?.amount;
+  if (!kind || amount === undefined) throw new BuyerHireError('SELLER_LISTING');
 
   const offer = order.form === 'offer' ? readOffer(order.value) : null;
   const reads = (word: string): boolean => Array.isArray(order.reads) && order.reads.includes(word);
@@ -91,7 +91,7 @@ export function readSeller(p: {
   const owner = order.runBy?.owner === order.payTo && order.payTo.startsWith('i') && order.payTo !== seller ? order.payTo : null;
   if (order.runBy ? !owner : order.payTo !== seller && !isKey) throw new BuyerHireError('PAY_NOBODY');
   return {
-    seller, service: order.service, kind, form: order.form, termsHash: order.termsHash, amount, fee: hireFee(amount), currency: order.currency, payTo: order.payTo, owner,
+    seller, service: order.service, kind, form: order.form, termsHash: order.termsHash, amount, fee: amount && hireFee(amount), currency: order.currency, payTo: order.payTo, owner,
     readsForm: order.form === 'offer' || reads(READS_HIRE), readsMore, helpers: offer?.ok && readsMore && reads(READS_HELPERS) ? helperLimits(offer.offer) : null, intakeKey: key.pub, seen: { epoch: key.epoch }, sovguard, network, readAt: now,
   };
 }

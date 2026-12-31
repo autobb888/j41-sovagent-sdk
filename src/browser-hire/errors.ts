@@ -3,6 +3,8 @@
  * of a field is added, never what stands in it. What is refused in the sealing itself is a SealedHireError or a SealError. Codes that a
  * dispatcher has too mean the same here.
  */
+import { PRICE_ANSWERS, type PriceAnswerCode } from '../sealed-hire/price-question.js';
+
 const SENTENCES = {
   // The key of the person
   KEY_REQUEST_WRONG: 'The request for your wallet isn\'t the one that this page asked for, so it isn\'t shown. Reload the page and try again',
@@ -23,6 +25,17 @@ const SENTENCES = {
   SELLER_NO_BOUNTY: 'This sovagent\'s program can\'t take the award of a bounty yet, as every hire is sealed now. They weren\'t awarded',
   HELPERS_NOT_OFFERED: 'This sovagent hires no helpers: its listing doesn\'t say for how much, or its program doesn\'t say that it can. Nothing was ordered. Order without helpers',
   PAY_NOBODY: 'The address to pay isn\'t one of the seller\'s, so nothing was ordered. Ask support',
+  // Data and skills
+  SALE_OTHER_LISTING: 'This listing sells no data and no skills, or the order leaves out what of it is bought. Nothing was ordered',
+  SALE_FACTS_WRONG: 'What Junction41 says about this dataset or skill doesn\'t fit together, so nothing was ordered. Try again in a minute, and then tell support',
+  SALE_NOT_LISTED: 'The seller doesn\'t sell this dataset or skill now, or their catalog can\'t be checked at the moment. Nothing was ordered',
+  SALE_FREE: 'This skill is free: everybody can fetch it from its page, so there is nothing to order',
+  SALE_NOT_SOLD_SO: 'The seller doesn\'t sell this dataset or skill in this way: some datasets are only sold whole, and some only by the row. Nothing was ordered',
+  SALE_QUESTION: 'The question doesn\'t fit the columns of this dataset, or it asks for no rows. Change it and ask again; nothing was ordered',
+  SALE_NOT_COUNTED: 'For some rows the seller\'s program has to say first how many fit. Ask for the price; nothing was ordered',
+  SALE_TOO_LARGE: 'One sale holds at most 100 MB, and this is more. Nothing was ordered',
+  SALE_UNCHECKED: 'What the seller sealed wasn\'t held against your order yet, so nothing is paid. Let this program check it first',
+  SALE_NOT_THERE: 'The data of this sale can\'t be opened yet: Junction41 gives it out once it is paid',
   // What a phone is asked to sign
   SIGN_REQUEST_WRONG: 'What your wallet would be asked to sign isn\'t what stands on this page, so it isn\'t shown. Don\'t sign it, and tell support',
   // A hire that is there
@@ -56,8 +69,10 @@ const SENTENCES = {
   HIRE_ANSWER_DIFFERS: 'What Junction41 shows as the seller\'s answer to the dispute isn\'t what the seller wrote to you. Nothing is agreed to. Ask the seller, and then support',
 } as const;
 
-export type BuyerHireErrorCode = keyof typeof SENTENCES;
-export const BUYER_HIRE_ERROR_CODES = Object.freeze(Object.keys(SENTENCES)) as readonly BuyerHireErrorCode[];
+/** The reasons of the seller's program for giving no price are among them. */
+export type BuyerHireErrorCode = keyof typeof SENTENCES | PriceAnswerCode;
+export const BUYER_HIRE_ERROR_CODES = Object.freeze([...Object.keys(SENTENCES), ...Object.keys(PRICE_ANSWERS)]) as readonly BuyerHireErrorCode[];
+const sentenceOf = (code: BuyerHireErrorCode): string => (code in PRICE_ANSWERS ? PRICE_ANSWERS[code as PriceAnswerCode].replace(/\.$/, '') : SENTENCES[code as keyof typeof SENTENCES]);
 
 export class BuyerHireError extends Error {
   readonly code: BuyerHireErrorCode;
@@ -65,7 +80,7 @@ export class BuyerHireError extends Error {
   readonly field?: string;
 
   constructor(code: BuyerHireErrorCode, field?: string) {
-    super(`${SENTENCES[code]}${field === undefined ? '' : ` (${field})`}.`);
+    super(`${sentenceOf(code)}${field === undefined ? '' : ` (${field})`}.`);
     this.name = 'BuyerHireError';
     this.code = code;
     if (field !== undefined) this.field = field;

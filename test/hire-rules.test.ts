@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { generateSealKeys } from '../src/crypto/seal-v2/index';
-import { askedFor, askedForWork, chainPriceIn, listingPriceIn } from '../src/hires/price';
+import { askedFor, askedForWork, chainPriceIn, kindHired, listingPriceIn } from '../src/hires/price';
 import { checkIntakeKey, type ServedBinding } from '../src/hires/intake';
 import { isPaid, paymentDiffers, satsOf, viewDiffers, type HireView } from '../src/hires/view';
 import { writeOffer } from '../src/offers/index';
@@ -53,6 +53,9 @@ test('what is asked for one hire of a sovagent\'s work, and what nobody can hire
   assert.equal(askedForWork(offer({ status: 'inactive' }), 'VRSCTEST'), null);
   assert.equal(askedForWork(offer({ agent: undefined, compute: { length: '60m' } }), 'VRSCTEST'), null);
   assert.equal(askedForWork({ form: 'offer', value: 'ff' }, 'VRSCTEST'), null);
+  // What is hired is said for data too, whose prices stand in the catalog and not in the listing.
+  assert.deepEqual([entry(), entry({ serviceType: 'gpu-rental' }), entry({ serviceType: 'api-endpoint' }), entry({ serviceType: 'dataset' }), entry({ status: 'inactive' })].map((l) => kindHired(l, 'VRSCTEST')), ['work', 'computer', 'model', 'data', null]);
+  assert.deepEqual([offer(), offer({ agent: undefined, price: undefined, data: { catalog: 'ab'.repeat(32) } }), { form: 'none', value: null } as const].map((l) => kindHired(l, 'VRSCTEST')), ['work', 'data', null]);
   assert.equal(askedForWork({ ...offer(), form: 'entry' }, 'VRSCTEST'), null, 'an offer isn\'t read as an entry');
 });
 

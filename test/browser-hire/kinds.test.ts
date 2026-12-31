@@ -43,11 +43,6 @@ test('a seller of a computer or a model: the kind, the price, and a program that
   const work = await new Market().open();
   assert.deepEqual([read(work, []).kind, read(work, ['job-4']).readsMore], ['work', true], 'work needs none of the three words');
   assert.equal(read(await market('model', { pricing: [] }), ['model-1']).amount, '0.0001', 'a model without a price: the least of any hire');
-  for (const word of ['data-1', 'model-1']) {
-    const data = await new Market().open();
-    data.entry = { ...data.entry, serviceType: 'dataset' };
-    assert.throws(() => read(data, [word]), refused('SELLER_LISTING'));
-  }
 });
 
 test('an offer as a node gives it back says itself what is hired and for how much', async () => {
@@ -56,12 +51,12 @@ test('an offer as a node gives it back says itself what is hired and for how muc
   const from = (kind: string) => {
     const offer = readOffer(offers[kind]);
     assert.ok(offer.ok);
-    const facts = m.order({ form: 'offer', service: offer.offer.id, value: offers[kind], termsHash: offerHash(offers[kind]), reads: ['hire-1', 'computer-1', 'model-1'] });
+    const facts = m.order({ form: 'offer', service: offer.offer.id, value: offers[kind], termsHash: offerHash(offers[kind]), reads: ['hire-1', 'computer-1', 'model-1', 'data-1'] });
     const s = readSeller({ network: 'verustest', seller: m.seller.id, service: offer.offer.id, binding: m.binding(), keys: m.seller.keys, order: facts, seen: null, isMarked: true, now: NOW });
     return [s.service, s.kind, s.amount];
   };
   assert.deepEqual([from('agent'), from('compute'), from('model')], [['letters', 'work', '1'], ['small-box', 'computer', '2'], ['llama', 'model', '0.1']]);
-  for (const kind of ['data', 'skill']) assert.throws(() => from(kind), refused('SELLER_LISTING'));
+  assert.deepEqual([from('data'), from('skill')].map(([, ...rest]) => rest), [['data', null], ['data', null]], 'their prices stand in the catalog');
 });
 
 test('an order for a computer holds the note and a key that comes out of the same hire', async () => {
