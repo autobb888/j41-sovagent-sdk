@@ -98,7 +98,7 @@ test('who checks what comes in: the account says it where the order doesn\'t, an
   const { m, agent, asked, posted } = await world({ answers: given });
   const order = async (sovguardEnabled?: boolean) => parseHireLine((await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, sovguardEnabled })).line).sovguardToBuyer;
   const says = (word?: string) => { given['/v1/me/identity/raw'] = { identity: { contentmultimap: word ? { [keyAddress('account.sovguard', 'verustest')]: [Buffer.from(word).toString('hex')] } : {} } }; };
-  for (const [word, left, no] of [[undefined, null, null], ['none', null, null], ['own', null, null], ['junction41', 'j41', 'refused']] as const) {
+  for (const [word, left, no] of [[undefined, null, null], ['none', null, null], ['junction41', 'j41', 'refused']] as const) {
     says(word);
     assert.equal(await order(), left, `${word}: left out`);
     if (no === 'refused') {
@@ -110,12 +110,45 @@ test('who checks what comes in: the account says it where the order doesn\'t, an
     assert.equal(await order(true), 'j41', `${word}: yes`);
     assert.ok(!asked.includes('GET /v1/me/identity/raw'), 'a yes needs no question');
   }
-  // Nobody can say what the account asks for: nothing is ordered.
-  given['/v1/me/identity/raw'] = () => { throw new J41Error('The node is away.', 'RPC_UNAVAILABLE', 503); };
-  const before = posted.length;
+  // A word that nobody can read is no "nothing there": it may ask for the check, so only an order that has it goes out.
+  for (const word of ['own', 'junction41\n', 'Junction41']) {
+    says(word);
+    const before = posted.length;
+    for (const asks of [undefined, false]) await assert.rejects(order(asks), (e: any) => e instanceof J41Error && e.code === 'ACCOUNT_SOVGUARD_UNREADABLE' && /can't be read.*Nothing was signed/.test(e.message), JSON.stringify(word));
+    assert.equal(posted.length, before);
+    assert.equal(await order(true), 'j41');
+  }
+});
+
+test('who checks what comes in, when Junction41 can\'t say it: the last answer holds for five minutes, and then nothing is ordered', async (t) => {
+  const given: Record<string, any> = {};
+  const { m, agent, posted } = await world({ answers: given });
+  const order = async (sovguardEnabled?: boolean) => parseHireLine((await agent.orderSealed({ ...ORDER, sellerVerusId: m.seller.id, sovguardEnabled })).line).sovguardToBuyer;
+  const says = (word: string) => { given['/v1/me/identity/raw'] = { identity: { contentmultimap: { [keyAddress('account.sovguard', 'verustest')]: [Buffer.from(word).toString('hex')] } } }; };
+  const away = () => { given['/v1/me/identity/raw'] = () => { throw new J41Error('The node is away.', 'RPC_UNAVAILABLE', 503); }; };
+  // Nobody has said it yet: nothing is ordered.
+  away();
   await assert.rejects(order(), { code: 'RPC_UNAVAILABLE' });
   given['/v1/me/identity/raw'] = {};
   await assert.rejects(order(), { code: 'IDENTITY_UNREAD' });
+  assert.equal(posted.length, 0);
+  let now = 1_000_000;
+  t.mock.method(performance, 'now', () => now);
+  says('junction41');
+  assert.equal(await order(), 'j41');
+  away();
+  now += 299_000;
+  assert.equal(await order(), 'j41');
+  await assert.rejects(order(false), { code: 'ACCOUNT_ASKS_FOR_SOVGUARD' });
+  // An answer that comes is always the one that counts, however young the last one is.
+  says('none');
+  assert.equal(await order(), null);
+  says('junction41');
+  assert.equal(await order(), 'j41');
+  away();
+  now += 301_000;
+  const before = posted.length;
+  await assert.rejects(order(), { code: 'RPC_UNAVAILABLE' });
   assert.equal(posted.length, before);
 });
 

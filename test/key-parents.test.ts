@@ -15,18 +15,17 @@ const OLD = (name: string) => keyAddress(name, 'verustest', 'before');
 const NEW = (name: string) => keyAddress(name, 'verustest');
 const hex = (text: string) => Buffer.from(text, 'utf8').toString('hex');
 
-test('the five parents, each with its kind, and an address only where the name is registered', () => {
+test('the five parents, each with its kind and the address that follows from its name', () => {
   assert.deepEqual(PARENTS.map((p) => [p.name, p.kind]), [['sovagent', 'agent'], ['sovcompute', 'compute'], ['sovdata', 'data'], ['sovmodel', 'model'], ['sovskill', 'skill']]);
-  for (const p of PARENTS) {
-    for (const [network, root] of [['verustest', 'VRSCTEST'], ['verus', 'VRSC']] as const) if (p[network]) assert.equal(p[network], toIAddress(`${p.name}@`, root), `${p.name} on ${network}`);
-  }
-  assert.deepEqual(PARENTS.filter((p) => p.verustest).map((p) => p.name), ['sovagent', 'sovcompute', 'sovdata']);
-  assert.deepEqual(PARENTS.filter((p) => p.verus).map((p) => p.name), []);
+  assert.deepEqual(PARENTS.map((p) => p.verustest), PARENTS.map((p) => toIAddress(`${p.name}@`, 'VRSCTEST')));
+  // As a node gave them (getvdxfid), so that this test doesn't rest on one library alone.
+  assert.deepEqual(PARENTS.slice(3).map((p) => p.verustest), ['iGNQEQXadnQnGb84EbNQrQGPf5amwSbadB', 'iAuDJULjhfR5cb8NehGm6bsekJFSHtR3Rv']);
+  assert.deepEqual(PARENTS.map((p) => p.verus), ['', '', '', '', ''], 'this version knows none of them on mainnet');
 });
 
 test('the parent by its address or by the whole name', () => {
-  for (const p of PARENTS.filter((one) => one.verustest)) {
-    for (const said of [p.verustest, `alice.${p.name}@`, `alice.${p.name}`, `Alice.${p.name.toUpperCase()}@`, `alice.${p.name}.VRSCTEST@`, `alice.${p.name}.vrsctest`, `alice.${p.verustest}@`, ` alice.${p.name}@ `]) {
+  for (const p of PARENTS) {
+    for (const said of [p.verustest, `alice.${p.name}@`, `alice.${p.name}`, `Alice.${p.name.toUpperCase()}@`, `alice.${p.name}.VRSCTEST@`, `alice.${p.name}.vrsctest`, ` alice.${p.name}@ `]) {
       assert.equal(kindOfParent(said, 'verustest'), p.kind, said);
       assert.equal(kindOfParent(said, 'verus'), null, `${said} on mainnet`);
     }
@@ -37,15 +36,13 @@ test('anything else says nothing', () => {
   const agent = PARENTS[0].verustest;
   for (const said of [
     '', ' ', '@', '.', '.@', null, undefined, AGENTPLATFORM, 'alice.agentplatform@', 'sovagent@', 'sovagent', 'alice@', 'alice.sovagents@', 'alice.my-sovagent@',
-    'bob.alice.sovagent@', '.sovagent@', 'alice..sovagent@', 'alice.sovagent.other@', 'alice.sovagent.vrsc@', 'sovagent.vrsctest@', agent.toLowerCase(), `alice.${agent.toLowerCase()}@`, 'alice.sovagent@@',
+    'bob.alice.sovagent@', '.sovagent@', 'alice..sovagent@', 'alice.sovagent.other@', 'alice.sovagent.vrsc@', 'sovagent.vrsctest@', agent.toLowerCase(), `alice.${agent}@`, `alice.${agent}`, 'alice.sovagent@@',
   ]) assert.equal(kindOfParent(said as string, 'verustest'), null, JSON.stringify(said));
   assert.throws(() => kindOfParent(agent, 'mainnet' as KeyNetwork), { code: 'UNKNOWN_NETWORK' });
 });
 
-test('a parent that has no address on a network is nobody there, by its name either', () => {
-  for (const p of PARENTS) {
-    for (const network of ['verustest', 'verus'] as const) if (!p[network]) assert.equal(kindOfParent(`alice.${p.name}@`, network), null, `${p.name} on ${network}`);
-  }
+test('an empty address matches nothing, by the name either', () => {
+  for (const p of PARENTS) for (const said of ['', `alice.${p.name}@`]) assert.equal(kindOfParent(said, 'verus'), null, `${said} on mainnet`);
 });
 
 test('below one of the five a name has the new key names from its first block, whatever stands on it', () => {
@@ -55,11 +52,13 @@ test('below one of the five a name has the new key names from its first block, w
     assert.equal(keyFormFor(PARENTS[2].verustest, cmm, 'verustest'), 'new');
   }
   // Everywhere else what stands on it says it, as before.
-  for (const said of ['ann.agentplatform@', AGENTPLATFORM, 'ann@', undefined]) {
+  for (const said of ['ann.agentplatform@', AGENTPLATFORM, 'ann@']) {
     assert.equal(keyFormFor(said, old, 'verustest'), 'before');
     assert.equal(keyFormFor(said, {}, 'verustest'), 'none');
     assert.equal(keyFormFor(said, { [NEW('listing.status')]: [hex('active')] }, 'verustest'), 'new');
   }
+  // Who doesn't say the parent gets no answer, and never the one of before: the name could stand below one of the five.
+  for (const said of [undefined, null, '', ' ']) for (const cmm of [{}, old]) assert.throws(() => keyFormFor(said as never, cmm, 'verustest'), { name: 'KeyNameError', code: 'NO_PARENT' });
 });
 
 test('what is never written on such a name', () => {
@@ -91,6 +90,8 @@ test('who is what: the parent speaks first, then the keys', () => {
   // Elsewhere: nothing was read, so nobody knows.
   assert.equal(at('ann.agentplatform@', undefined), 'unknown null');
   assert.equal(at('ann.agentplatform@', null), 'unknown null');
+  // Nor where nobody said the parent, whatever stands there.
+  for (const parent of [undefined, null, '', ' ']) for (const cmm of [{}, { [NEW('listing.kind')]: [hex('data')] }, policy({ kind: 'general' })]) assert.equal(at(parent, cmm), 'unknown null');
   // A buyer: nothing there, the old mark, or only what every account has.
   assert.equal(at('ann.agentplatform@', {}), 'buyer null');
   assert.equal(at('ann@', { iForeign: ['00'] }), 'buyer null');

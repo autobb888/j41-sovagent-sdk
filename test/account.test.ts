@@ -10,10 +10,11 @@ import os from 'node:os';
 import path from 'node:path';
 import * as sdk from '../src/index.js';
 import {
-  ACCOUNT_PAGE_MAX_BYTES, AccountError, PAGE_LINK_WORDS, SEALED_HIRES, accountContent, accountPageNow, isProgramMissing, keepsAccountSovguard, pageAsShown, readAccountContent, readAccountPage, readAccountSovguard, readEndpoints, readRulesPointer,
+  ACCOUNT_PAGE_MAX_BYTES, AccountError, PAGE_LINK_WORDS, accountContent, accountPageNow, isProgramMissing, keepsAccountSovguard, pageAsShown, readAccountContent, readAccountPage, readAccountSovguard, readEndpoints, readRulesPointer,
   readSellerContent, sellerContent, writeAccountPage, writeAccountSovguard, writeEndpoints, writeRulesPointer, type AccountPage, type SellerSetup,
 } from '../src/account/index.js';
 import { KEY_ROWS, PARENTS, keyAddress, keysToRepeat, neverOnNewName, whoIs } from '../src/keys/index.js';
+import { decodeBase58check, encodeBase58check } from '../src/crypto/base58check.js';
 import { TAKES_SEALED_HIRES } from '../src/hires/intake.js';
 import { addUp, sinceNow } from '../src/offers/index.js';
 
@@ -23,11 +24,15 @@ const text = (value: string) => Buffer.from(value, 'hex').toString('utf8');
 const NET = 'verustest' as const;
 const at = (name: string) => keyAddress(name, NET);
 const OTHER = 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq';
+const R_ADDRESS = encodeBase58check(Uint8Array.from([60, ...Array(20).fill(7)]));
+/** One letter of it mistyped. */
+const typo = (address: string) => `${address.slice(0, -1)}${address.endsWith('q') ? 'r' : 'q'}`;
 const WORK = PARENTS.find((p) => p.kind === 'agent')!.verustest;
 const DATA = PARENTS.find((p) => p.kind === 'data')!.verustest;
 const AGENTPLATFORM = 'i7xKUpKQDSriYFfgHYfRpFc2uzRKWLDkjW';
 const refusedAt = (field: string, key?: string) => (e: unknown) => e instanceof AccountError && e.code === 'ACCOUNT_REFUSED' && e.field === field && (key === undefined || e.key === key);
 
+const address = (i: number) => encodeBase58check(Uint8Array.from([102, ...Array(20).fill(i)]));
 const PAGE: AccountPage = {
   v: 1, name: 'Alice', tagline: 'Pages and texts', about: 'Two lines.\nOf text.', picture: { url: 'https://example.org/me.png', sha256: 'ab'.repeat(32) }, website: 'https://example.org', contact: 'mail@example.org',
   links: [{ kind: 'terms', url: 'https://example.org/terms' }, { kind: 'my-code', url: 'https://example.org/code?a=1#b' }], languages: ['en', 'pt-BR'], featured: [OTHER],
@@ -40,10 +45,14 @@ test('the page of an account: 1,500 bytes, only https, no hidden characters, and
     ['name', { name: 'x'.repeat(65) }], ['name', { name: 'a\u202eb' }], ['tagline', { tagline: 'a\nb' }], ['website', { website: 'http://example.org' }], ['website', { website: 'https://me@example.org' }],
     ['picture.url', { picture: { url: 'javascript:alert(1)', sha256: 'ab'.repeat(32) } }], ['picture.sha256', { picture: { url: 'https://example.org/me.png' } }], ['links[0].url', { links: [{ kind: 'x', url: 'ftp://example.org' }] }],
     ['links[0].kind', { links: [{ kind: 'My code', url: 'https://example.org' }] }], ['links', { links: Array(9).fill({ kind: 'x', url: 'https://example.org' }) }], ['languages[1]', { languages: ['en', 'en'] }], ['languages[0]', { languages: ['English'] }],
+    ['links[2].kind', { links: ['terms', 'x', 'terms'].map((kind) => ({ kind, url: 'https://example.org' })) }], ['featured', { featured: PARENTS.concat(PARENTS).slice(0, 7).map((_p, i) => address(i)) }], ['languages', { languages: ['aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah', 'ai', 'aj', 'ak'] }],
     ['featured[0]', { featured: ['member@'] }], ['contact', { contact: 'x'.repeat(121) }], ['v', { v: 2 }], ['size', { about: 'é'.repeat(800) }],
   ];
+  assert.ok(writeAccountPage({ v: 1, featured: [0, 1, 2, 3, 4, 5].map(address), languages: ['aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah', 'ai', 'aj'], links: Array.from({ length: 8 }, (_x, i) => ({ kind: `x${i}`, url: 'https://example.org' })) }), 'as many as there can be');
   for (const [field, more] of wrong) {
-    assert.deepEqual(readAccountPage(hex({ v: 1, ...more })), { ok: false, field }, JSON.stringify(more));
+    // Of two links with one word the first counts for a reader; only the writer refuses the second.
+    if (field === 'links[2].kind') assert.equal(readAccountPage(hex({ v: 1, ...more })).ok, true);
+    else assert.deepEqual(readAccountPage(hex({ v: 1, ...more })), { ok: false, field }, JSON.stringify(more));
     assert.throws(() => writeAccountPage({ v: 1, ...more } as AccountPage), refusedAt(field, 'account.page'), JSON.stringify(more));
   }
   assert.deepEqual(readAccountPage(hex({ v: 1, name: '' })), { ok: false, field: 'name' });
@@ -63,9 +72,18 @@ test('of the page the newest value counts, an empty one takes the old one away, 
   assert.deepEqual(now([writeAccountPage({ v: 1, name: 'Second' }), 200], [one, 100]).page?.name, 'Second');
   assert.deepEqual(now([one, 100], [empty, 200]), { page: null, wrong: null });
   assert.deepEqual(now([one, 100], [hex({ v: 1, tagline: '', links: [] }), 200]).page, null);
+  // What only a later version understands is nothing that a page could show.
+  assert.deepEqual(now([one, 100], [hex({ v: 1, later: 'x' }), 200]), { page: null, wrong: null });
+  assert.deepEqual(now([one, 100], [hex({ v: 1, later: 'x', tagline: 'Hello' }), 200]).page, { v: 1, later: 'x', tagline: 'Hello' });
   assert.deepEqual(now([one, 100], [hex({ v: 1, website: 'x' }), 200]), { page: null, wrong: 'website' });
   assert.deepEqual(now([one, 100], [empty, null]).page?.name, 'First', 'one that waits for a block');
-  assert.equal(accountPageNow([one, empty]).page, null, 'without blocks: the order in which they are given');
+  // Without its blocks nobody can say which is the newest: the present state of a VerusID has the page only until its next update.
+  for (const bare of [[one], [one, empty], [{ value: one }], [{ value: one, height: 100 }, empty]]) assert.throws(() => accountPageNow(bare), /block/);
+});
+
+test('the sum in an address is the one of the rest of the package', () => {
+  for (const one of [OTHER, R_ADDRESS, WORK, DATA, AGENTPLATFORM]) assert.equal(decodeBase58check(one).length, 21);
+  for (const one of [OTHER, R_ADDRESS]) assert.throws(() => decodeBase58check(typo(one)));
 });
 
 test('the words for links', () => {
@@ -75,9 +93,11 @@ test('the words for links', () => {
 test('who checks what an account buys: one word, and an order says as much or more', () => {
   for (const word of ['none', 'junction41'] as const) assert.deepEqual(readAccountSovguard(writeAccountSovguard(word)), { ok: true, value: word });
   assert.equal(text(writeAccountSovguard('junction41')), 'junction41');
-  for (const odd of ['own', '', 'Junction41', ' none', '"none"', 'true']) assert.deepEqual(readAccountSovguard(hex(odd)), { ok: false, field: 'word' }, odd);
+  for (const odd of ['own', '', 'Junction41', ' none', 'junction41\n', '"none"', 'true']) assert.deepEqual(readAccountSovguard(hex(odd)), { ok: false, field: 'word' }, odd);
   assert.throws(() => writeAccountSovguard('own' as never), refusedAt('word', 'account.sovguard'));
-  assert.deepEqual((['junction41', 'none', null] as const).map((asks) => (['junction41', 'none'] as const).map((order) => keepsAccountSovguard(asks, order))), [[true, false], [true, true], [true, true]]);
+  assert.deepEqual((['junction41', 'none', null, 'unreadable'] as const).map((asks) => (['junction41', 'none'] as const).map((order) => keepsAccountSovguard(asks, order))), [[true, false], [true, true], [true, true], [true, false]]);
+  // Not asked at all is no "nothing there" either.
+  assert.equal(keepsAccountSovguard(undefined as never, 'none'), false);
 });
 
 test('where a seller\'s program answers', () => {
@@ -97,7 +117,7 @@ test('where a seller\'s program answers', () => {
 });
 
 const SETUP: SellerSetup = {
-  kind: 'data', since: 250, name: 'Weather', description: 'Weather of every day.\nFrom 1990 on.', payaddress: OTHER, program: 'https://seller.example', catalog: 'https://data.example/', website: 'https://example.org', tags: ['weather', 'climate'], sealedHires: true,
+  parent: 'weather.sovdata@', since: 250, status: 'active', name: 'Weather', description: 'Weather of every day.\nFrom 1990 on.', payaddress: OTHER, program: 'https://seller.example', catalog: 'https://data.example/', website: 'https://example.org', tags: ['weather', 'climate'], sealedHires: true,
   offers: [{ v: 1, id: 'weather', name: 'Weather', status: 'active', data: { catalog: 'ab'.repeat(32) } }],
 };
 
@@ -111,23 +131,45 @@ test('everything that a new seller writes, plain, in the keys of the list and no
   });
   assert.deepEqual(neverOnNewName(content, NET), []);
   assert.deepEqual(whoIs(DATA, content, NET), { is: 'seller', kind: 'data' });
-  assert.equal(SEALED_HIRES, TAKES_SEALED_HIRES, 'the word that stands in the key itself too');
+  assert.equal(text(content[at('listing.sealkeys')][0]), TAKES_SEALED_HIRES, 'the word that stands in the sealing key itself too');
   assert.deepEqual(whoIs(AGENTPLATFORM, content, NET), { is: 'seller', kind: 'data' }, 'the content says it too');
   // As the chain would give it: the offer counts, because the update stands in a later block than the one in listing.since.
   const since = sinceNow(content[at('listing.since')].map((value) => ({ value, height: 251 })));
   assert.deepEqual(addUp(content[at('listing.offer')].map((value) => ({ value, height: 251 })), since).offers.map((o) => o.id), ['weather']);
-  assert.deepEqual(sellerContent({ kind: 'agent', since: 1, name: 'A' }, NET), { [at('listing.kind')]: [hex('agent')], [at('listing.since')]: [hex('1')], [at('listing.displayname')]: [hex('A')], [at('listing.status')]: [hex('active')] });
-  assert.equal(Object.keys(sellerContent(SETUP, 'verus'))[0], keyAddress('listing.kind', 'verus'));
+  assert.deepEqual(sellerContent({ parent: WORK, since: 1, name: 'A' }, NET), { [at('listing.kind')]: [hex('agent')], [at('listing.since')]: [hex('1')], [at('listing.displayname')]: [hex('A')] });
+});
+
+test('a change of one text cuts off no offer, and opens no seller who takes no hires', () => {
+  const now = { ...sellerContent({ ...SETUP, status: 'inactive' }, NET) };
+  const change = sellerContent({ parent: DATA, name: 'Weather', description: 'New words' }, NET);
+  assert.deepEqual(Object.keys(change).sort(), ['listing.kind', 'listing.displayname', 'listing.description'].map(at).sort());
+  const next = { ...keysToRepeat(now, NET), ...change };
+  const read = readSellerContent(DATA, next, NET);
+  assert.deepEqual([read.says.description, read.says.status, read.closed], ['New words', 'inactive', []]);
+  const since = sinceNow([{ value: now[at('listing.since')][0], height: 251 }, { value: (next[at('listing.since')] as string[])[0], height: 900 }]);
+  assert.deepEqual(addUp(now[at('listing.offer')].map((value) => ({ value, height: 251 })), since, read.kind).offers.map((o) => o.offer?.id), ['weather']);
+});
+
+test('what a new seller writes goes below one of the five parents, and the parent says the kind', () => {
+  const kinds = PARENTS.map((p) => [sellerContent({ parent: p.verustest, name: 'A' }, NET), sellerContent({ parent: `alice.${p.name}@`, name: 'A' }, NET)].map((content) => text(content[at('listing.kind')][0])));
+  assert.deepEqual(kinds, PARENTS.map((p) => [p.kind, p.kind]));
+  for (const parent of [AGENTPLATFORM, 'alice.agentplatform@', 'bob.alice.sovdata@', 'data', '', undefined]) assert.throws(() => sellerContent({ ...SETUP, parent } as SellerSetup, NET), refusedAt('parent', 'listing.kind'), String(parent));
+  assert.throws(() => sellerContent(SETUP, 'verus'), refusedAt('parent', 'listing.kind'));
 });
 
 test('sellerContent writes nothing that a reader would refuse, and names the key', () => {
   const refused = (more: object, key: string, field = 'form') => assert.throws(() => sellerContent({ ...SETUP, ...more } as SellerSetup, NET), refusedAt(field, key), `${key} ${field}`);
-  refused({ kind: 'general' }, 'listing.kind', 'word');
-  for (const since of [0, 1.5, '250', undefined]) refused({ since }, 'listing.since');
+  for (const since of [0, 1.5, '250', null]) refused({ since }, 'listing.since');
   for (const name of [undefined, '', 'x'.repeat(65), 'a\nb', 'a\u202eb']) refused({ name }, 'listing.displayname');
   refused({ description: 'x'.repeat(1001) }, 'listing.description');
   refused({ status: 'deprecated' }, 'listing.status', 'word');
   for (const payaddress of ['alice@', 'zs1abc', '']) refused({ payaddress }, 'listing.payaddress');
+  for (const payaddress of [OTHER, R_ADDRESS]) {
+    assert.deepEqual(sellerContent({ ...SETUP, payaddress }, NET)[at('listing.payaddress')], [hex(payaddress)]);
+    refused({ payaddress: typo(payaddress) }, 'listing.payaddress', 'checksum');
+  }
+  // The right sum over another sort of address: a private key, or one that begins with b.
+  for (const version of [85, 61, 101, 103]) refused({ payaddress: encodeBase58check(Uint8Array.from([version, ...Array(20).fill(7)])) }, 'listing.payaddress', ...(/^[Ri]/.test(encodeBase58check(Uint8Array.from([version, ...Array(20).fill(7)]))) ? ['checksum'] : []));
   refused({ program: 'http://seller.example' }, 'listing.endpoints', 'program');
   refused({ website: 'example.org' }, 'listing.profile.website');
   refused({ tags: ['a', ''] }, 'listing.profile.tags', '[1]');
@@ -147,14 +189,24 @@ test('a seller is read out of what stands on the name: what is wrong is named, a
   const nothing = { name: null, description: null, status: 'active', payaddress: null, endpoints: null, website: null, tags: [], sealedHires: false };
   assert.deepEqual(readSellerContent(WORK, { [at('listing.displayname')]: [hex('Alice')] }, NET), { kind: 'agent', wrong: [], closed: [], says: { ...nothing, name: 'Alice' } });
   assert.deepEqual(readSellerContent(WORK, {}, NET), { kind: 'agent', wrong: [], closed: ['listing.displayname'], says: nothing }, 'without a name for people nobody can be hired');
+  // Data, models and skills are handed over by the seller's program: without its address nobody can buy them, and the seller is told.
+  for (const p of PARENTS) {
+    const closed = (...endpoints: unknown[]) => readSellerContent(p.verustest, { [at('listing.displayname')]: [hex('A')], ...(endpoints.length > 0 && { [at('listing.endpoints')]: endpoints.map(hex) }) }, NET).closed;
+    const no = p.kind === 'agent' || p.kind === 'compute' ? [] : ['listing.endpoints'];
+    assert.deepEqual([closed(), closed({ v: 2, program: 'https://seller.example' }), closed({ v: 1, catalog: 'https://data.example' }), closed({ v: 1, program: 'https://seller.example' })], [no, no, no, []], p.kind);
+  }
   const odd = (key: string, value: unknown) => { const r = readSellerContent(DATA, { ...sellerContent(SETUP, NET), [at(key)]: [value as string] }, NET); return [r.wrong, r.closed]; };
   assert.deepEqual(odd('listing.kind', hex('agent')), [[{ key: 'listing.kind', field: 'parent' }], []], 'the parent decides');
   assert.deepEqual(odd('listing.since', hex('null')), [[{ key: 'listing.since', field: 'form' }], ['listing.since']]);
   assert.deepEqual(odd('listing.displayname', hex('')), [[{ key: 'listing.displayname', field: 'form' }], ['listing.displayname']]);
   assert.deepEqual(odd('listing.status', hex('paused')), [[{ key: 'listing.status', field: 'word' }], ['listing.status']]);
   assert.deepEqual(odd('listing.payaddress', hex('alice@')), [[{ key: 'listing.payaddress', field: 'form' }], ['listing.payaddress']], 'never the name itself in its place');
-  assert.deepEqual(odd('listing.endpoints', hex({ v: 1, program: 'x' })), [[{ key: 'listing.endpoints', field: 'program' }], []]);
-  assert.deepEqual(odd('listing.sealkeys', hex('hires-v3')), [[{ key: 'listing.sealkeys', field: 'word' }], []]);
+  assert.deepEqual(odd('listing.payaddress', hex(typo(OTHER))), [[{ key: 'listing.payaddress', field: 'checksum' }], ['listing.payaddress']], 'a mistyped one can\'t be paid');
+  assert.deepEqual(odd('listing.endpoints', hex({ v: 1, program: 'x' })), [[{ key: 'listing.endpoints', field: 'program' }], ['listing.endpoints']]);
+  // A later mark can stand beside the one of today.
+  const seals = (said: string) => { const r = readSellerContent(DATA, { ...sellerContent(SETUP, NET), [at('listing.sealkeys')]: [hex(said)] }, NET); return [r.says.sealedHires, r.wrong.map((w) => w.field)]; };
+  for (const said of ['hires-v2', 'hires-v2 hires-v3', 'hires-v3 hires-v2']) assert.deepEqual(seals(said), [true, []], said);
+  for (const said of ['hires-v3', 'hires-v3 hires-v4', '', 'hires-v2x', 'hires-v2  hires-v3', ' hires-v2', 'hires-v2 ', 'hires-v2,hires-v3', 'hires-v2\nhires-v3', 'hires-v2\n']) assert.deepEqual(seals(said), [false, ['word']], JSON.stringify(said));
   assert.deepEqual(odd('listing.description', 'zz'), [[{ key: 'listing.description', field: 'form' }], []]);
   const closed = readSellerContent(DATA, { ...sellerContent(SETUP, NET), [at('listing.status')]: [hex('paused')] }, NET);
   assert.equal(closed.says.status, 'inactive', 'a word that nobody knows takes no hires');
@@ -166,19 +218,27 @@ test('an older name is read the same way: its old keys, and values in a DataDesc
   const cmm = { [old('listing.displayname')]: [inside('Old name')], [old('listing.status')]: [inside('inactive')], [old('listing.profile.tags')]: [inside('["a"]')] };
   const read = readSellerContent(AGENTPLATFORM, cmm, NET);
   assert.deepEqual([read.kind, read.says.name, read.says.status, read.says.tags, read.wrong], ['agent', 'Old name', 'inactive', ['a'], []]);
+  // There the program's address stands under agent.network.endpoints, so nothing is closed for want of listing.endpoints.
+  assert.deepEqual(readSellerContent(AGENTPLATFORM, { ...cmm, [at('listing.kind')]: [hex('data')] }, NET).closed, []);
+  assert.deepEqual([readSellerContent(undefined as never, cmm, NET).kind, readSellerContent('', cmm, NET).kind], [null, null], 'nobody said the parent, so nobody knows');
 });
 
 test('an account writes its page and its word, and never a key of a seller', () => {
   const buyer = accountContent({ page: PAGE, sovguard: 'junction41', isSeller: false }, NET);
   assert.deepEqual(Object.keys(buyer).sort(), [at('account.page'), at('account.sovguard')].sort());
   assert.deepEqual(whoIs(AGENTPLATFORM, buyer, NET), { is: 'buyer', kind: null });
-  assert.deepEqual(readAccountContent(buyer, NET), { page: PAGE, sovguard: 'junction41', wrong: [] });
+  const pageIn = (content: Record<string, string[]>) => accountPageNow(content[at('account.page')].map((value) => ({ value, height: 10 }))).page;
+  assert.deepEqual(readAccountContent(buyer, NET), { sovguard: 'junction41', wrong: [] }, 'the page isn\'t read here: the present state has it only until the next update');
+  assert.deepEqual(pageIn(buyer), PAGE);
   assert.deepEqual(accountContent({ isSeller: false }, NET), {});
   // A seller's name and website stand in listing.*, so that nothing stands twice.
   const { name: _name, website: _website, ...rest } = PAGE;
-  assert.deepEqual(readAccountContent(accountContent({ page: PAGE, isSeller: true }, NET), NET).page, rest);
-  assert.deepEqual(readAccountContent({}, NET), { page: null, sovguard: null, wrong: [] });
-  assert.deepEqual(readAccountContent({ [at('account.page')]: [hex('null')], [at('account.sovguard')]: [hex('own')] }, NET), { page: null, sovguard: null, wrong: [{ key: 'account.page', field: 'form' }, { key: 'account.sovguard', field: 'word' }] });
+  assert.deepEqual(pageIn(accountContent({ page: PAGE, isSeller: true }, NET)), rest);
+  assert.deepEqual(readAccountContent({}, NET), { sovguard: null, wrong: [] });
+  // Somebody who wrote a word that nobody can read isn't somebody who wrote none.
+  const word = (...said: string[]) => readAccountContent({ [at('account.sovguard')]: said.map(hex) }, NET);
+  for (const odd of ['own', 'junction41\n', 'Junction41', '']) assert.deepEqual(word(odd), { sovguard: 'unreadable', wrong: [{ key: 'account.sovguard', field: 'word' }] }, JSON.stringify(odd));
+  assert.deepEqual([word('none', 'junction41').sovguard, word('junction41', 'none').sovguard, word('junction41', 'x').sovguard, word().sovguard], ['junction41', 'none', 'unreadable', null], 'the newest counts');
   // The page is written only when it changes, the word with every update.
   assert.deepEqual(Object.keys(keysToRepeat(buyer, NET)), [at('account.sovguard')]);
 });

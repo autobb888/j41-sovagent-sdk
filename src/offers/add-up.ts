@@ -27,8 +27,8 @@ function inOrder(values: readonly OfferValue[], needsBlock: boolean): Array<{ he
   return all.map(({ hex, height }) => ({ hex, height: isBare ? 1 : height ?? 0 })).filter((one) => one.height > 0).sort((a, b) => a.height - b.height);
 }
 
-/** The newest of the values of a key of which only the newest counts, as hex; undefined: none is in a block. For src/account/ as well. */
-export const newestOf = (values: readonly OfferValue[]): string | undefined => inOrder(values, false).pop()?.hex;
+/** The newest of the values of a key of which only the newest counts, as hex; undefined: none is in a block. For src/account/ as well. `needsBlock`: throws for values without theirs. */
+export const newestOf = (values: readonly OfferValue[], needsBlock = false): string | undefined => inOrder(values, needsBlock).pop()?.hex;
 
 /** The block in one value of `listing.since`, or null when it is no block number. */
 export function readSince(hex: unknown): number | null {
@@ -51,8 +51,11 @@ export function sinceNow(values: readonly OfferValue[]): number | null | undefin
  *
  * `retired` closes an `id` for as long as this `since` counts: nothing that comes later under it does. And an `id` keeps the kind of its
  * first right value: another kind closes it.
+ *
+ * `kind`: what kindOfParent says of the name. Below one of the five parents a name sells one kind, so an offer of another one closes its `id`.
+ * Null, or left out: the parent is none of the five.
  */
-export function addUp(values: readonly OfferValue[], since?: number | null): OffersNow {
+export function addUp(values: readonly OfferValue[], since?: number | null, kind?: OfferKind | null): OffersNow {
   const offers = new Map<string, CountingOffer>();
   const kinds = new Map<string, OfferKind>();
   const unreadable: string[] = [];
@@ -64,9 +67,9 @@ export function addUp(values: readonly OfferValue[], since?: number | null): Off
     if (id === null) { unreadable.push(hex); continue; }
     if (offers.get(id)?.offer?.status === 'retired') continue;
     if (!read.ok) { offers.set(id, { id, hex, offer: null, field: read.field }); continue; }
-    const kind = OFFER_KINDS.find((k) => Object.hasOwn(read.offer, k))!;
-    if (!kinds.has(id)) kinds.set(id, kind);
-    offers.set(id, kinds.get(id) === kind ? { id, hex, offer: read.offer, unknown: read.unknown } : { id, hex, offer: null, field: 'kind' });
+    const its = OFFER_KINDS.find((k) => Object.hasOwn(read.offer, k))!;
+    if (!kinds.has(id)) kinds.set(id, kind ?? its);
+    offers.set(id, kinds.get(id) === its ? { id, hex, offer: read.offer, unknown: read.unknown } : { id, hex, offer: null, field: 'kind' });
   }
   return { offers: [...offers.values()], unreadable };
 }

@@ -50,7 +50,8 @@ const networks = utxolib.networks;
 
 /** Witness record / block / response shapes (re-exported via src/index.ts). */
 export interface WitnessRecord {
-  amount: number;
+  /** A number in version 1, text in version 2. `readJobReceipt` gives text for both. */
+  amount: number | string | null;
   buyerVerusId: string;
   completedAt: string;
   currency: string;

@@ -40,7 +40,7 @@ const FIELDS: Array<[at: string, offers: Offer[], right: unknown[], wrong: Array
   ['terms.pause', [WORK, COMPUTER], [PAUSE, { minutes: 1, times: 1 }, { minutes: 10080, times: 10, fee: '0' }], [
     [{ ...PAUSE, minutes: 0 }, 'terms.pause.minutes'], [{ ...PAUSE, minutes: 10081 }, 'terms.pause.minutes'], [{ ...PAUSE, minutes: '60' }, 'terms.pause.minutes'], [{ times: 3 }, 'terms.pause.minutes'],
     [{ ...PAUSE, times: 0 }, 'terms.pause.times'], [{ ...PAUSE, times: 11 }, 'terms.pause.times'], [{ minutes: 60 }, 'terms.pause.times'], [{ ...PAUSE, times: 1.5 }, 'terms.pause.times'],
-    [{ ...PAUSE, fee: 0.25 }, 'terms.pause.fee'], [{ ...PAUSE, fee: '0.123456789' }, 'terms.pause.fee'], [{ ...PAUSE, fee: '-1' }, 'terms.pause.fee'], [{ ...PAUSE, fee: '1 VRSCTEST' }, 'terms.pause.fee'],
+    [{ ...PAUSE, by: 'seller' }, 'terms.pause.by'], [{ ...PAUSE, fee: 0.25 }, 'terms.pause.fee'], [{ ...PAUSE, fee: '0.123456789' }, 'terms.pause.fee'], [{ ...PAUSE, fee: '-1' }, 'terms.pause.fee'], [{ ...PAUSE, fee: '1 VRSCTEST' }, 'terms.pause.fee'],
     [true, 'terms.pause'], [null, 'terms.pause'], [60, 'terms.pause'], [[], 'terms.pause'],
   ], 'pause', PAUSE],
   ['terms.redoHours', [DATA, SKILL], [48, 1, 72], [[0, 'terms.redoHours'], [73, 'terms.redoHours'], ['48', 'terms.redoHours'], [1.5, 'terms.redoHours'], [null, 'terms.redoHours']], 'redoHours', 48],
@@ -104,10 +104,11 @@ test('a wrong value counts as not there, and is named', () => {
   for (const offer of [WORK, COMPUTER, DATA, SKILL, MODEL]) assert.deepEqual(offerSays(offer), { pause: null, redoHours: null, tokens: null, speaks: [], buyerSovguard: null, machine: null, limits: null, helpers: null });
 });
 
-test('a pause without a fee costs nothing to go on, and an unknown name in it is kept', () => {
+test('a pause without a fee costs nothing to go on, and with a name in it that nobody knows there is none', () => {
   assert.deepEqual(offerSays(put(WORK, 'terms.pause', { minutes: 60, times: 3 })).pause, { minutes: 60, times: 3, fee: '0' });
   const read = readOffer(hex(put(WORK, 'terms.pause', { minutes: 60, times: 3, why: 'x' })));
-  assert.deepEqual(read.ok && [offerSays(read.offer).pause, read.unknown], [{ minutes: 60, times: 3, fee: '0' }, ['terms.pause.why']]);
+  // It may narrow what stands beside it, as with agent.helpers. The listing stays open.
+  assert.deepEqual(read.ok && [offerSays(read.offer).pause, read.unknown], [null, ['terms.pause']]);
 });
 
 test('a field that is for another kind says nothing there, and isn\'t written', () => {
@@ -125,14 +126,21 @@ test('a field that is for another kind says nothing there, and isn\'t written', 
   }
 });
 
-test('the time for a second try: data.redo.hours is read, and written as terms.redoHours', () => {
+test('the time for a second try: data has it under both names with one number, because 2.26 knows only the older one', () => {
   const old = put(DATA, 'data.redo', { hours: 12, why: 'x' });
   assert.equal(offerSays(old).redoHours, 12);
-  assert.deepEqual(json(writeOffer(old)), { ...DATA, terms: { redoHours: 12 }, data: { catalog: CATALOG, redo: { why: 'x' } } });
-  assert.deepEqual(json(writeOffer(put(DATA, 'data.redo', { hours: 12 }))), { ...DATA, terms: { redoHours: 12 } });
+  assert.deepEqual(json(writeOffer(old)), { ...DATA, terms: { redoHours: 12 }, data: { catalog: CATALOG, redo: { hours: 12, why: 'x' } } });
+  const said = writeOffer(put(DATA, 'terms.redoHours', 48));
+  assert.deepEqual(json(said), { ...DATA, terms: { redoHours: 48 }, data: { catalog: CATALOG, redo: { hours: 48 } } });
+  const before = released.readOffer(said);
+  assert.deepEqual(released.termsOf(before.offer, RULE).redoHours, { value: 48, by: 'seller' }, 'a program with 2.26 shows the number of the seller');
+  assert.equal(writeOffer(json(said)), said, 'written again it is the same');
+  // Nothing said is nothing written, and a skill has only the new name.
+  assert.deepEqual(json(writeOffer(DATA)), DATA);
+  assert.deepEqual(json(writeOffer(put(SKILL, 'terms.redoHours', 48))), { ...SKILL, terms: { redoHours: 48 } });
   const both = put(old, 'terms.redoHours', 48);
   assert.equal(offerSays(both).redoHours, 48, 'the new name counts');
-  assert.deepEqual(json(writeOffer(both)).terms, { redoHours: 48 });
+  assert.deepEqual([json(writeOffer(both)).terms, json(writeOffer(both)).data.redo], [{ redoHours: 48 }, { hours: 48, why: 'x' }]);
   assert.equal(offerSays(put(old, 'terms.redoHours', 'x')).redoHours, 12);
   assert.deepEqual(old.data.redo, { hours: 12, why: 'x' }, 'the offer that was given stays as it was');
   assert.deepEqual(termsOf(old, RULE).redoHours, { value: 12, by: 'seller' });
@@ -149,11 +157,23 @@ test('known words that nobody writes: read as before, and refused by the writer,
     assert.ok(readOffer(writeOffer({ ...offer, status: 'retired' })).ok, `${at}: retired`);
   }
   assert.ok(writeOffer(put(WORK, 'terms.away', 'nothing')));
+  // Nor does a wrong value in a field that came later stand in the way: its seller may never have touched it.
+  for (const [offer, at, value] of [[DATA, 'terms.pause', PAUSE], [WORK, 'terms.pause', { minutes: 0, times: 1 }], [DATA, 'terms.redoHours', 100], [COMPUTER, 'compute.machine', { region: 'Germany', cores: 'many' }], [WORK, 'agent.speaks', ['English']], [WORK, 'agent.helpers', { perHire: '1' }]] as const) {
+    const ended = { ...put(offer, at, value), status: 'retired' };
+    assert.ok(offerWrongAt({ ...ended, status: 'active' })?.startsWith(at), at);
+    assert.equal(offerWrongAt(ended), null, at);
+    const read = readOffer(writeOffer(ended));
+    assert.ok(read.ok && read.offer.status === 'retired', at);
+    assert.ok(released.readOffer(writeOffer(ended)).ok, `${at}: for 2.26 too`);
+  }
+  assert.throws(() => writeOffer({ ...WORK, status: 'retired', price: undefined }), { field: 'price' }, 'what no reader would take is still refused');
 });
 
 test('the terms: a pause is the seller\'s, and nobody else gives one', () => {
   assert.deepEqual(termsOf(put(WORK, 'terms.pause', PAUSE), RULE).pause, { value: PAUSE, by: 'seller' });
-  for (const kind of ['agent', 'compute'] as const) assert.deepEqual(termsOf(kind, RULE).pause, { value: null, by: 'rule' });
+  for (const offer of [WORK, COMPUTER]) assert.deepEqual(termsOf(offer, RULE).pause, { value: null, by: 'rule' });
+  // Asked with the kind alone it is a listing in the older form, which says it with `pauseTTL`: this call can't know it, so it says nothing.
+  for (const kind of ['agent', 'compute'] as const) assert.equal(Object.hasOwn(termsOf(kind, RULE), 'pause'), false);
   for (const offer of [DATA, SKILL, MODEL]) assert.equal(termsOf(offer, RULE).pause, undefined);
   // An edition from before says nothing of it here: those hires have what was fixed when they were made.
   const { pause: _pause, ...before } = RULE;

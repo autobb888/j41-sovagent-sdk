@@ -1,5 +1,5 @@
 {
-  "what": "Data with the time for a second try under its older name. It counts, and is written as terms.redoHours.",
+  "what": "Data with the time for a second try under its older name. It counts, and is written under both names.",
   "text": "{\"v\":1,\"id\":\"weather\",\"name\":\"Weather\",\"status\":\"active\",\"data\":{\"catalog\":\"abababababababababababababababababababababababababababababababab\",\"redo\":{\"hours\":12}}}",
   "read": {
     "ok": true,

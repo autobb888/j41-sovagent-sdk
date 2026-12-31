@@ -399,7 +399,7 @@ export {
   ACCOUNT_PAGE_MAX_BYTES, AccountError, FOR_EVER, PAGE_LINK_WORDS, RULES_FILES, accountContent, accountPageNow, isProgramMissing, jobReceipt, keepsAccountSovguard, pageAsShown, readAccountContent, readAccountPage, readAccountSovguard, readEndpoints,
   readJobReceipt, readRulesPointer, rulesFingerprint, readSellerContent, sellerContent, writeAccountPage, writeAccountSovguard, writeEndpoints, writeRulesPointer,
 } from './account/index.js';
-export type { AccountPage, AccountSovguard, Endpoints, JobReceipt, JobReceiptRead, JsonRead, KeyWrong, ReceiptWitness, RulesPointer, SellerRead, SellerSays, SellerSetup, SellerStatus } from './account/index.js';
+export type { AccountPage, AccountSovguard, AccountSovguardNow, Endpoints, JobReceipt, JobReceiptRead, JsonRead, KeyWrong, ReceiptWitness, RulesPointer, SellerRead, SellerSays, SellerSetup, SellerStatus, SignedReceipt } from './account/index.js';
 
 // Packs: some of a sovagent's work at one price, and the two texts that its seller signs about one.
 export { buildPackOffer, buildPackUsed, packNameHash, packsProblem, readPackOffer, readPackUsed, readPacks } from './packs/index.js';

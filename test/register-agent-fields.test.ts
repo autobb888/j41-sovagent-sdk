@@ -6,6 +6,7 @@ import { loginWithConsent } from '../src/auth/login-consent.js';
 import { PLATFORM_KEYS, signedLogin } from './helpers/signed-login.js';
 import { generateKeypair } from '../src/identity/keypair.js';
 import { sellerContent } from '../src/account/index.js';
+import { keyAddress } from '../src/keys/index.js';
 import { VDXF_KEYS, verifyPublishedIdentity, buildUpdateIdentityPayload } from '../src/onboarding/vdxf.js';
 const require = createRequire(import.meta.url);
 
@@ -42,12 +43,12 @@ describe('registerWithJ41 sends what Junction41 keeps, under the names that it r
 });
 
 describe('a name below one of the five parents', () => {
-  const send = async (data: Record<string, unknown>, identityName = 'alice.sovdata@') => {
+  const send = async (data: Record<string, unknown>, identityName = 'alice.sovdata@', isThere = false) => {
     const agent = new J41Agent({ apiUrl: 'https://api.example.com', wif, identityName }) as any;
     const asked: string[] = [];
     agent.login = async () => {};
     agent._client.getChainInfo = async () => { asked.push('height'); return { blockHeight: 1200 }; };
-    agent._client.registerAgent = async () => { asked.push('register'); return { agentId: 'a1' }; };
+    agent._client.registerAgent = async () => { asked.push('register'); if (isThere) throw Object.assign(new Error('there'), { statusCode: 409 }); return { agentId: 'a1' }; };
     let payload: any;
     agent.on('vdxf:payload', (p: any) => { payload = p; });
     const done = agent.registerWithJ41({ name: 'Weather', type: 'tool', description: 'Weather of every day', canary: false, ...data });
@@ -62,7 +63,7 @@ describe('a name below one of the five parents', () => {
     });
     assert.deepStrictEqual(asked, ['height', 'register']);
     assert.deepStrictEqual(payload.contentmultimap, sellerContent({
-      kind: 'data', since: 1200, name: 'Weather', description: 'Weather of every day', payaddress: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', program: 'https://seller.example', tags: ['weather'], website: 'https://example.org', offers: [offer],
+      parent: 'alice.sovdata@', since: 1200, status: 'active', name: 'Weather', description: 'Weather of every day', payaddress: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', program: 'https://seller.example', tags: ['weather'], website: 'https://example.org', offers: [offer],
     }, 'verustest'));
     assert.deepStrictEqual([payload.updatePayload.name, payload.updatePayload.parent], ['alice', 'sovdata']);
   });
@@ -70,6 +71,12 @@ describe('a name below one of the five parents', () => {
   it('is not registered with something that can\'t stand there', async () => {
     const { asked, error, payload } = await send({ network: { endpoints: ['http://seller.example'] } });
     assert.deepStrictEqual([asked, (error as any).code, (error as any).key, payload], [['height'], 'ACCOUNT_REFUSED', 'listing.endpoints', undefined]);
+  });
+
+  it('gets no new listing.since and no status when Junction41 has it already: that would cut off every offer, or open what was closed', async () => {
+    const { payload } = await send({ network: { endpoints: ['https://seller.example'] } }, 'alice.sovdata@', true);
+    assert.deepStrictEqual(payload.contentmultimap, sellerContent({ parent: 'alice.sovdata@', name: 'Weather', description: 'Weather of every day', program: 'https://seller.example' }, 'verustest'));
+    for (const name of ['listing.since', 'listing.status']) assert.ok(!(keyAddress(name, 'verustest') in payload.contentmultimap), name);
   });
 
   it('and one below agentplatform@ goes on as before, without a question', async () => {

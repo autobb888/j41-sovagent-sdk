@@ -12,7 +12,7 @@ import { localKeyHolder } from '../src/identity/key-holder.js';
 import { buildIdentityUpdateTx } from '../src/identity/update.js';
 import { PARENTS, fullKeyName, keyAddress, valueText } from '../src/keys/index.js';
 import {
-  VDXF_KEYS as OLD, buildAgentContentMultimap, buildCanonicalAgentUpdate, buildJobCompletionAdditions, decodeContentMultimap, makeSubDD, namesToWrite, removeAndRewriteVdxfFields,
+  VDXF_KEYS as OLD, buildAgentContentMultimap, buildCanonicalAgentUpdate, buildJobCompletionAdditions, buildUpdateIdentityCommand, buildUpdateIdentityPayload, decodeContentMultimap, makeSubDD, namesToWrite, removeAndRewriteVdxfFields,
 } from '../src/onboarding/vdxf.js';
 const require = createRequire(import.meta.url);
 const utxolib = require('@bitgo/utxo-lib');
@@ -121,7 +121,31 @@ test('namesToWrite takes the parent, by its address or by the whole name', async
   for (const parent of [SOVDATA, 'ann.sovdata@']) for (const cmm of [null, {}, at(OLD.agent.status, 'active')]) assert.deepEqual(await namesToWrite(cmm, 'verustest', client, parent), below);
   assert.deepEqual(asked, []);
   assert.deepEqual(await namesToWrite({}, 'verustest', client, 'ann.agentplatform@'), { network: 'verustest', form: 'before' });
-  assert.deepEqual(await namesToWrite({}, 'verustest', client), { network: 'verustest', form: 'before' });
+  // A caller of before, without the parent, is told so: it never gets the names of before for what may stand below one of the five.
+  const asks = asked.length;
+  for (const none of [undefined, null, '']) for (const cmm of [{}, at(OLD.agent.status, 'active')]) await assert.rejects(namesToWrite(cmm, 'verustest', client, none as never), { code: 'NO_PARENT' });
+  assert.equal(asked.length, asks);
+});
+
+test('what goes to a node has the new names there as well, and nothing of before', () => {
+  const old = at(OLD.agent.services, '[]');
+  const refused = { name: 'KeyNameError', code: 'NOT_ON_THIS_NAME' };
+  const run = (payload: Record<string, unknown>, chain?: 'verustest' | 'verus') => JSON.parse(buildUpdateIdentityCommand(payload, chain).at(-1)!).contentmultimap;
+  for (const content of [old, at(NEW('agent.services'), '[]'), { ...at(NEW('listing.status'), 'active'), ...at(OLD.workspace.capability, '{}') }]) {
+    assert.throws(() => buildUpdateIdentityPayload('alice.sovagent@', content), refused);
+    assert.throws(() => buildUpdateIdentityPayload('alice.sovagent@', content, 'verustest'), refused);
+    // As the payload says the name, and as a node says it.
+    for (const said of [{ name: 'alice', parent: 'sovagent' }, { name: 'alice@', parent: 'sovagent@' }, { name: 'alice', parent: SOVDATA }, { name: 'alice.sovagent@' }]) assert.throws(() => run({ ...said, contentmultimap: content }), refused, JSON.stringify(said));
+    assert.deepEqual(buildUpdateIdentityPayload('alice.agentplatform@', content).contentmultimap, content);
+    assert.deepEqual(run({ name: 'alice', parent: 'agentplatform', contentmultimap: content }), content);
+    assert.deepEqual(run({ name: 'alice', parent: AGENTPLATFORM, contentmultimap: content }), content);
+  }
+  // A key that has a new name gets it, as in a transaction that is built here. Mainnet has no names of before.
+  const status = { [OLD.agent.status]: [hex('active')], iForeign: ['00'] };
+  assert.deepEqual(buildUpdateIdentityPayload('alice.sovagent@', status).contentmultimap, { [NEW('listing.status')]: [hex('active')], iForeign: ['00'] });
+  assert.deepEqual(run({ name: 'alice', parent: 'sovagent', contentmultimap: status }), { [NEW('listing.status')]: [hex('active')], iForeign: ['00'] });
+  assert.deepEqual(buildUpdateIdentityPayload('alice.sovagent@', status, 'verus').contentmultimap, status);
+  assert.deepEqual(run({ name: 'alice', parent: 'sovagent', contentmultimap: status }, 'verus'), status);
 });
 
 test('the builders of content write plain values under the new names there, and refuse what an offer says', async () => {

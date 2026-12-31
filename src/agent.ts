@@ -56,7 +56,7 @@ import { IDENTITY_EXPIRY_DELTA } from './identity/update.js';
 import { DEFAULT_TX_EXPIRY_DELTA, isIAddress, type Outpoint } from './tx/payment.js';
 import { isPlainCoin } from './tx/coins.js';
 import { assertContentmultimapValueSizes, keyValue, namesToWrite, renameKeys, type KeyNaming } from './onboarding/vdxf.js';
-import { keepsAccountSovguard, readAccountContent, sellerContent } from './account/index.js';
+import { keepsAccountSovguard, readAccountContent, sellerContent, type AccountSovguardNow } from './account/index.js';
 import { keyAddress, kindOfParent } from './keys/index.js';
 import type { Offer } from './offers/index.js';
 import { WorkspaceClient } from './workspace/index.js';
@@ -691,7 +691,8 @@ export class J41Agent extends EventEmitter {
    *
    * For a name below one of the five parents (`alice.sovagent@`) that is what `sellerContent` makes of the name, the description, the address for
    * payments, the first endpoint, the website, the tags and `offers`. The other fields have no place on such a name: what they say
-   * belongs into an offer. Something that can't stand there is refused before anything is sent.
+   * belongs into an offer. Something that can't stand there is refused before anything is sent. `listing.since` and the status are in it only
+   * for a new name: written again they would cut off every offer from before, and open a seller who takes no hires.
    *
    * @param agentData - Agent profile data
    * @returns Registration result
@@ -721,10 +722,11 @@ export class J41Agent extends EventEmitter {
     // Step 2: Register agent with signed payload (S3: use J41Client.request() for retry+error handling)
     console.log(`[J41] Submitting registration...`);
     const kind = kindOfParent(this.identityName, this.networkType);
-    const content = kind && sellerContent({
-      kind, since: (await this._client.getChainInfo()).blockHeight, name: agentData.name, description: agentData.description, payaddress: agentData.payAddress || undefined, program: agentData.network?.endpoints?.[0],
+    const says = {
+      parent: this.identityName, name: agentData.name, description: agentData.description, payaddress: agentData.payAddress || undefined, program: agentData.network?.endpoints?.[0],
       website: agentData.profile?.website, tags: agentData.profile?.tags, offers: agentData.offers,
-    }, this.networkType);
+    };
+    const first = kind && sellerContent({ ...says, since: (await this._client.getChainInfo()).blockHeight, status: 'active' }, this.networkType);
 
     const data: RegisterAgentData = { name: agentData.name, type: agentData.type, description: agentData.description };
     if (agentData.profile?.category) data.category = agentData.profile.category;
@@ -785,9 +787,9 @@ export class J41Agent extends EventEmitter {
     };
 
     // Nobody has read the identity here. On testnet it is offered under the old names, as before; mainnet has none.
-    const contentmultimap = content ?? buildAgentContentMultimap(profile, [], undefined, this.networkType === 'verus' ? { network: 'verus', form: 'new' } : undefined);
+    const contentmultimap = first ? (isAlreadyRegistered ? sellerContent(says, this.networkType) : first) : buildAgentContentMultimap(profile, [], undefined, this.networkType === 'verus' ? { network: 'verus', form: 'new' } : undefined);
     const identityName = this.identityName!;
-    const updatePayload = buildUpdateIdentityPayload(identityName, contentmultimap);
+    const updatePayload = buildUpdateIdentityPayload(identityName, contentmultimap, this.networkType);
 
     this.emit('vdxf:payload', { contentmultimap, updatePayload });
 
@@ -923,7 +925,7 @@ export class J41Agent extends EventEmitter {
 
   /** The names to write the keys of this identity with, as it stands on chain now. */
   private namesOf(identityData: { identity?: { parent?: string; contentmultimap?: Record<string, unknown[]> } }): Promise<KeyNaming> {
-    return namesToWrite(identityData.identity?.contentmultimap, this.networkType, this._client, identityData.identity?.parent);
+    return namesToWrite(identityData.identity?.contentmultimap, this.networkType, this._client, identityData.identity?.parent || this.identityName || '');
   }
 
   private statusAddition(status: string, names: KeyNaming): Record<string, unknown[]> {
@@ -2637,13 +2639,32 @@ export class J41Agent extends EventEmitter {
    */
   private async isCheckedForMe(said: boolean | undefined): Promise<boolean> {
     if (said === true) return true;
-    const { data } = await this._client.getIdentityRaw();
-    if (!data?.identity) throw new J41Error('Junction41 doesn\'t say what stands on your VerusID, so nobody knows whether it asks for SovGuard. Nothing was signed.', 'IDENTITY_UNREAD', 503);
-    const { sovguard } = readAccountContent(data.identity.contentmultimap ?? {}, this.networkType);
+    const sovguard = await this.accountSovguard();
+    if (sovguard === 'unreadable') {
+      throw new J41Error('What your account says about SovGuard (account.sovguard) can\'t be read, so nobody knows what you want. Nothing was signed. Say sovguardEnabled: true, or write the word again: none or junction41.', 'ACCOUNT_SOVGUARD_UNREADABLE', 409);
+    }
     if (said === false && !keepsAccountSovguard(sovguard, 'none')) {
       throw new J41Error('Your account asks for Junction41\'s SovGuard on everything that comes in when it buys (account.sovguard), and this order leaves it out. Nothing was signed. Leave out sovguardEnabled, or change what your account says.', 'ACCOUNT_ASKS_FOR_SOVGUARD', 409);
     }
     return sovguard === 'junction41';
+  }
+
+  /** What this account said of SovGuard last, and when: for an order while Junction41's node doesn't answer. */
+  private lastSovguard: { of: string | null; word: AccountSovguardNow; at: number } | null = null;
+
+  /** What the account says of SovGuard now. Without an answer it is the last one, if that is at most five minutes old. */
+  private async accountSovguard(): Promise<AccountSovguardNow> {
+    try {
+      const { data } = await this._client.getIdentityRaw();
+      if (!data?.identity) throw new J41Error('Junction41 doesn\'t say what stands on your VerusID, so nobody knows whether it asks for SovGuard. Nothing was signed.', 'IDENTITY_UNREAD', 503);
+      const word = readAccountContent(data.identity.contentmultimap ?? {}, this.networkType).sovguard;
+      this.lastSovguard = { of: this.identityName, word, at: performance.now() };
+      return word;
+    } catch (e) {
+      const last = this.lastSovguard;
+      if (last && last.of === this.identityName && performance.now() - last.at <= 5 * 60_000) return last.word;
+      throw e;
+    }
   }
 
   private needHireKey(derive: unknown): void {

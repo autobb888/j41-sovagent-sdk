@@ -23,7 +23,10 @@ export type { JsonRead } from '../offers/form.js';
 /** What a person reads before the first write of a page, a contact, the address of a program, the country of a computer, or the word about SovGuard. */
 export const FOR_EVER = 'Everybody can read this, for ever, also after you have changed it.';
 
-/** `key`: the name of the key, as `account.page`. `field`: where in its value, as `links[1].url`; `form` or `word` when it is the value itself; `size` when it is too long. */
+/**
+ * `key`: the name of the key, as `account.page`. `field`: where in its value, as `links[1].url`; `form` or `word` when it is the value itself; `size` when it is too
+ * long; `checksum` for a mistyped address.
+ */
 export class AccountError extends Error {
   readonly code = 'ACCOUNT_REFUSED';
   constructor(readonly key: string, readonly field: string) {
@@ -43,13 +46,15 @@ export interface AccountPage {
   picture?: { url: string; sha256: string };
   website?: string;
   contact?: string;
-  /** `kind`: one of PAGE_LINK_WORDS where one fits, else a word of one's own. */
+  /** `kind`: one of PAGE_LINK_WORDS where one fits, else a word of one's own. Of two with one word the first counts, and nobody writes the second. */
   links?: Array<{ kind: string; url: string }>;
   languages?: string[];
   /** Linked accounts to show first, by their i-addresses. */
   featured?: string[];
 }
 export type AccountSovguard = 'none' | 'junction41';
+/** What an account says of it now. Null: nothing. `unreadable`: something that no program can read. */
+export type AccountSovguardNow = AccountSovguard | 'unreadable' | null;
 export interface Endpoints {
   v: 1;
   /** Where the seller's program answers. */
@@ -91,24 +96,41 @@ const refuse = (key: string) => (field: string) => new AccountError(key, field);
 export const readAccountPage = (hex: unknown): JsonRead<AccountPage> => readJson(hex, PAGE, ACCOUNT_PAGE_MAX_BYTES);
 const isEmpty = (v: unknown): boolean => v === '' || (Array.isArray(v) && v.length === 0);
 /** The value to write. A field with nothing in it is left out. `{ v: 1 }` alone is the empty page, which takes the one before away. */
-export const writeAccountPage = (page: AccountPage): string =>
-  writeJson(Object.fromEntries(Object.entries(page).filter(([, v]) => !isEmpty(v))) as unknown as AccountPage, PAGE, readAccountPage, refuse('account.page'));
+export const writeAccountPage = (page: AccountPage): string => {
+  const hex = writeJson(Object.fromEntries(Object.entries(page).filter(([, v]) => !isEmpty(v))) as unknown as AccountPage, PAGE, readAccountPage, refuse('account.page'));
+  const words = (page.links ?? []).map((link) => link.kind);
+  const second = words.findIndex((word, i) => words.indexOf(word) !== i);
+  if (second >= 0) throw new AccountError('account.page', `links[${second}].kind`);
+  return hex;
+};
 
 /**
  * The page that an account has, out of every value that it ever wrote there: the newest counts, by its block. `wrong`: what is wrong with
- * that one. There is no page then, and the one before doesn't come back.
+ * that one. There is no page then, and the one before doesn't come back. Each value comes with its block, or this throws: the present state of a
+ * VerusID has the page only until its next update, so it says nothing about it.
  */
 export function accountPageNow(values: readonly OfferValue[]): { page: AccountPage | null; wrong: string | null } {
-  const newest = newestOf(values);
+  const newest = newestOf(values, true);
   if (newest === undefined) return { page: null, wrong: null };
   const said = readAccountPage(newest);
   if (!said.ok) return { page: null, wrong: said.field };
-  const saysSomething = Object.entries(said.value).some(([name, v]) => name !== 'v' && !isEmpty(v));
+  // What only a later version understands is nothing that a page could show.
+  const saysSomething = Object.entries(said.value).some(([name, v]) => name !== 'v' && !said.unknown.includes(name) && !isEmpty(v));
   return { page: saysSomething ? said.value : null, wrong: null };
 }
 
 /** The value of a key that holds plain text. */
 export const textValue = (said: string): string => hexOf(new TextEncoder().encode(said));
+
+const LETTERS = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+/** What stands in front of the 20 bytes of an i-address, and of an R-address. */
+const VERSIONS = [102, 60];
+/** Whether the checksum in an i-address or an R-address fits the rest of it: a mistyped one has another. `said` has 34 letters of base58. */
+export function isAddress(said: string): boolean {
+  const hex = [...said].reduce((sum, letter) => sum * 58n + BigInt(LETTERS.indexOf(letter)), 0n).toString(16).padStart(50, '0');
+  const bytes = Uint8Array.from(hex.match(/../g) ?? [], (byte) => parseInt(byte, 16));
+  return bytes.length === 25 && VERSIONS.includes(bytes[0]) && hexOf(sha256(sha256(bytes.subarray(0, 21)))).slice(0, 8) === hex.slice(42);
+}
 
 /** The word under `account.sovguard`. A seller's SovGuard of their own is no word here: nobody else could act on it. */
 export function readAccountSovguard(value: unknown): { ok: true; value: AccountSovguard } | { ok: false; field: 'word' } {
@@ -121,10 +143,11 @@ export function writeAccountSovguard(word: AccountSovguard): string {
   return hex;
 }
 /**
- * Whether an order keeps to the word of the account that buys: it can ask for more, never for less. `account`: what stands under
- * `account.sovguard`; null where nothing stands there, and then the order alone says it. Is this false, the order isn't made.
+ * Whether an order keeps to the word of the account that buys: it can ask for more, never for less. `account`: what `readAccountContent` says of
+ * `account.sovguard`. Null: nothing stands there, and then the order alone says it. `unreadable`: something does, and nobody knows what they meant,
+ * so only an order with `junction41` keeps to it. Is this false, the order isn't made.
  */
-export const keepsAccountSovguard = (account: AccountSovguard | null, order: AccountSovguard): boolean => account !== 'junction41' || order === 'junction41';
+export const keepsAccountSovguard = (account: AccountSovguardNow, order: AccountSovguard): boolean => order === 'junction41' || account === 'none' || account === null;
 
 /** The value under `listing.endpoints`. One that names no address says nothing, so it is refused at `program`. */
 export const readEndpoints = (hex: unknown): JsonRead<Endpoints> => readJson(hex, ENDPOINTS, VALUE_MAX_BYTES, (e: Endpoints) => (e.program === undefined && e.catalog === undefined ? 'program' : null));

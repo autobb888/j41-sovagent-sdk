@@ -31,7 +31,7 @@ export interface OfferPromises {
   stopped?: 'nothing' | 'unused';
   /** The address of a VerusID. Read as before, and never written: nobody follows it. */
   judge?: string;
-  /** How long a hire can stand still each time, how often, and what going on costs, in the chain's own coin. For `agent` and `compute`. Not there: it can't be paused. */
+  /** How long a hire can stand still each time, how often, and what going on costs, in the chain's own coin. For `agent` and `compute`. Not there, or with any other name in it: it can't be paused. */
   pause?: { minutes: number; times: number; fee?: string };
   /** For `data` and `skill`: the hours for a second try. */
   redoHours?: number;
@@ -76,7 +76,7 @@ export interface Offer {
   agent?: { length?: string; type?: string; models?: string[]; can?: string[]; speaks?: string[]; extensionPercent?: number; tokens?: number; helpers?: HelperLimits };
   /** `machine`: ask offerSays for what programs can compare. */
   compute?: { length: string; machine?: Machine & Record<string, unknown> };
-  /** `redo`: from before `terms.redoHours`. It is read, and writeOffer puts it there. */
+  /** `redo`: the older name of `terms.redoHours`, which counts where both are there. writeOffer writes both, because programs with 2.26 know only this one. */
   data?: { catalog: string; turnaround?: number; redo?: { hours?: number } };
   /** `limits`: what the seller's program keeps to. What isn't there isn't promised. */
   model?: { models: Array<{ model: string; in: string; out: string }>; currency: string; limits?: ModelLimits };
@@ -97,7 +97,7 @@ export class OfferError extends Error {
 export const OFFER_MAX_BYTES = 5000;
 const MAX_AMOUNT = 1_000_000;
 
-// The checks from here to `LANGUAGE`, `unknownIn`, `ordered`, `hexOf`, `readJson` and `writeJson` are for src/brands/, src/guests/ and src/account/ as well; index.ts doesn't give them out.
+// The checks from here to `amount`, `unknownIn`, `ordered`, `hexOf`, `readJson` and `writeJson` are for src/brands/, src/guests/ and src/account/ as well; index.ts doesn't give them out.
 export type Check = (value: any, at: string) => string | null;
 /** `closes: false`: a wrong value counts as not there. */
 interface Field { check: Check; needed?: boolean; closes?: false }
@@ -144,7 +144,7 @@ export const HASH = /^[0-9a-f]{64}$/;
 /** A name, never an address and never with @: else one currency would have several. The addresses are in rules/defaults.json. */
 const currency = when((v) => typeof v === 'string' && v.length <= 20 && !I_ADDRESS.test(v) && /^[^\s\\/:*?"<>|@.]+(?:\.[^\s\\/:*?"<>|@.]+)*$/.test(v) && /^[\x21-\x7e]+$/.test(v));
 /** Text, because a number can read differently in two programs. */
-const amount = (decimals: number, isAboveZero = false) => when((v) => typeof v === 'string'
+export const amount = (decimals: number, isAboveZero = false) => when((v) => typeof v === 'string'
   && new RegExp(`^(?:0|[1-9]\\d{0,6})(?:\\.\\d{1,${decimals}})?$`).test(v) && Number(v) <= MAX_AMOUNT && !(isAboveZero && Number(v) === 0));
 /** The longest hire: seven days. */
 const LONGEST = 10080;
@@ -174,7 +174,9 @@ const PACK = shaped({
   id: need(matching(NAME)), name: need(text(1, 100)), unit: need(text(1, 30)), units: need(whole(1, 1_000_000)), days: need(whole(1, 3650)),
   price: need(shaped({ currency: need(currency), amount: need(amount(8, true)) })),
 });
-const PAUSE = shaped({ minutes: need(whole(1, LONGEST)), times: need(whole(1, 10)), fee: may(amount(8)) });
+/** A name in it that this version doesn't know can narrow what it does know, so there is none of it here at all. Everywhere else such a field is kept and named. */
+const only = (shape: WithShape): Check => Object.assign((v: any, at: string) => shape(v, at) ?? unknownIn(v, shape, at)[0] ?? null, { shape: shape.shape });
+const PAUSE = only(shaped({ minutes: need(whole(1, LONGEST)), times: need(whole(1, 10)), fee: may(amount(8)) }));
 const REDO = whole(1, 72);
 const TERMS = shaped({
   refundPercent: may(whole(0, 100)), refundHours: may(whole(72, 168)), complainHours: may(whole(24, 168)), rework: may(whole(0, 10)),
@@ -182,9 +184,7 @@ const TERMS = shaped({
   pause: loose(PAUSE), redoHours: loose(REDO),
 });
 const MODEL = shaped({ model: need(text(1, 200)), in: need(amount(12)), out: need(amount(12)) });
-const LIMITS = shaped({ perHire: need(amount(8, true)), perDay: need(amount(8, true)) });
-/** A name that this version doesn't know is a limit that it can't keep to, so there is none here at all. Everywhere else such a field is kept and named. */
-const HELPERS: Check = Object.assign((v: any, at: string) => LIMITS(v, at) ?? unknownIn(v, LIMITS, at)[0] ?? null, { shape: (LIMITS as WithShape).shape });
+const HELPERS = only(shaped({ perHire: need(amount(8, true)), perDay: need(amount(8, true)) }));
 const size = when((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
 const TOKENS = whole(1, 1_000_000_000_000);
 const CORES = whole(1, 100_000);
@@ -270,8 +270,9 @@ export function offerWrongAt(offer: Offer): string | null {
   const plain = JSON.parse(JSON.stringify(offer) ?? 'null'); // as it will be read: a field without a value is none
   const wrong = OFFER(plain, '') ?? together(plain);
   if (wrong) return wrong;
-  // One that ends is written whatever else it says: else nobody could end it.
-  const never = plain.status === 'retired' ? undefined : NEVER.find(([at, isIt]) => { const value = valueAt(plain, at); return value !== undefined && isIt(value); });
+  // One that ends is written whatever else it says: else nobody could end it, for a word that its seller never touched.
+  if (plain.status === 'retired') return null;
+  const never = NEVER.find(([at, isIt]) => { const value = valueAt(plain, at); return value !== undefined && isIt(value); });
   if (never) return never[0];
   for (const [at, check, isFor] of WRITTEN) {
     const value = valueAt(plain, at);
@@ -357,12 +358,11 @@ export function readOffer(hex: unknown): OfferRead {
   return wrong ? { ok: false, refused: true, field: wrong } : { ok: true, offer: value as Offer, unknown: unknownIn(value, OFFER) };
 }
 
-/** `data.redo.hours` of before under its new name. Is there one already, that one counts. */
+/** For data the time for a second try under both of its names, with the number that counts: a program with 2.26 reads only `data.redo.hours`, and would show Junction41's rule in its place. */
 function withRedoHours(offer: any): any {
-  const { hours, ...rest } = isObject(offer?.data?.redo) ? offer.data.redo as { hours?: number } : {};
-  if (hours === undefined) return offer;
-  const { redo: _redo, ...data } = offer.data;
-  return { ...offer, terms: { redoHours: hours, ...offer.terms }, data: { ...data, ...(Object.keys(rest).length > 0 && { redo: rest }) } };
+  const { redoHours } = offerSays(offer);
+  if (!offer.data || redoHours === null) return offer;
+  return { ...offer, terms: { ...offer.terms, redoHours }, data: { ...offer.data, redo: { ...offer.data.redo, hours: redoHours } } };
 }
 
 /**

@@ -21,21 +21,21 @@ const KEYS = {
   'schema.signers': ['JSON', 'The keys that sign for Junction41.', LATER],
   'schema.rules': ['compact JSON, plain hex', "On Junction41's own VerusIDs, one value for each release: where the list of keys, the defaults and the signed texts of that release are, and their fingerprint, as in `rules` below. The newest value counts, and its block is its date.", 'whoever reads it: the fingerprint is checked'],
   'account.page': ['compact JSON, plain hex', 'The page of an account, whether it sells or not, as in `account.page` below: at most 1,500 bytes. The newest value counts, and an update writes it only when it changes. {"v":1} is the empty page and takes the one before away. One that can\'t be read leaves the account without a page, and the one before does not come back. It is what they say of themselves: the VerusID beside it says that it is they.', SHOWN],
-  'account.sovguard': ['text, plain hex: none or junction41', "Who checks what comes in when this account buys. Nothing there: nobody. An order can ask for more than this and never for less. It says nothing of what the account sells, and the word on a sovagent's own listing says nothing of what it buys.", "Junction41 and the buyer's program"],
+  'account.sovguard': ['text, plain hex: none or junction41', "Who checks what comes in when this account buys. Nothing there: nobody. An order can ask for more than this and never for less. Anything else than the two words can't be read, and that isn't the same as nothing: then too no order is taken that asks for less than junction41. It says nothing of what the account sells, and the word on a sovagent's own listing says nothing of what it buys.", "Junction41 and the buyer's program"],
   'account.plan': ['planned: compact JSON, { v, by, plan, height, until, signature }', 'Not used yet: nothing writes it, and no program looks at it. It is to say which paid plan at Junction41 an account has, up to the block `until`, signed for this one VerusID. A plan holds without it.', LATER],
   'listing.kind': ['text', 'What is sold here: agent, compute, data, model or skill. It comes with listing.since. Below one of the five parents (`parents`) the parent says it, whatever stands here.', BOTH],
   'listing.schemaVersion': ['text', 'Kept.', LATER],
   'listing.displayname': ['text', 'The name that people see, 1 to 64 characters. The one key that a seller has to have: without it nobody can be hired.', J41],
   'listing.description': ['text', 'What this seller does, up to 1,000 characters.', SHOWN],
   'listing.status': ['text', 'active: takes hires. invite: takes them from those whom the seller picks (rule 2.14). inactive: takes none.', BOTH],
-  'listing.payaddress': ['text', 'Where the price is paid: an i-address or an R-address. Nothing there: the VerusID itself.', BOTH],
+  'listing.payaddress': ['text', 'Where the price is paid: an i-address or an R-address. Nothing there: the VerusID itself. One whose checksum is wrong was mistyped: nobody can be paid there, so nobody is hired.', BOTH],
   'listing.category': ['text', 'One category. An offer has its own.', SHOWN],
   'listing.profile.tags': ['JSON list of texts', 'Words to be found by, up to 20 of up to 32 characters.', SHOWN],
   'listing.profile.website': ['text', 'An address on the web, for people. Where there is no listing.endpoints, the catalog of data or skills is fetched from here too.', 'nobody, but for the catalog'],
   'listing.profile.avatar': ['text', 'The address of a picture.', SHOWN],
   'listing.profile.links': ['JSON', 'Kept.', LATER],
   'listing.endpoints': ['compact JSON, plain hex', "Where the seller's program answers, as in `endpoints` below. Without `program` nobody can buy data, a model or a skill here.", BOTH],
-  'listing.sealkeys': ['text', 'The mark hires-v2: this seller takes sealed hires. The sealing keys themselves never stand here: they are at Junction41, each signed by the VerusID.', J41],
+  'listing.sealkeys': ['text', 'The mark hires-v2: this seller takes sealed hires. Read it as words with one blank between them and look for this one: a later mark can stand beside it. The sealing keys themselves never stand here: they are at Junction41, each signed by the VerusID.', J41],
   'listing.offer': ['compact JSON, plain hex', 'One listing, as in `offer` below. Every value has an `id`, and the newest of each counts.', BOTH],
   'listing.since': ['a block number as text, plain hex', 'From this block on the seller is read by their offers, and no offer from an earlier block counts. It counts from the day it is written until a newer one comes, also when a later update leaves it out. Is the newest one no block number, no offer counts. It cuts off nothing under account.*, brand.* and record.*.', BOTH],
   'listing.keybinding': ['not decided', 'Kept for sealing keys that come with a listing.', LATER],
@@ -122,8 +122,8 @@ const OFFER = {
   'terms.away': { ...f('nothing or time', 'time: time that the seller was away is added at the end, by hand. Junction41 does not measure it, so nobody writes this word any more. Nothing there: nothing.', SHOWN), neverWritten: 'time' },
   'terms.stopped': f('nothing or unused', "unused: when the seller ends a pack halfway, the share for what wasn't used comes back. Nothing there: nothing.", BOTH),
   'terms.judge': never('i-address', 'Nobody decides, whoever is named here.', NOBODY),
-  'terms.pause': late(`{ minutes: 1 to 10,080, times: 1 to 10, fee }; fee is ${AMOUNT}`, "Only for agent and compute: how long the hire can stand still each time, how often, and what the buyer pays to go on, in the chain's own coin. No fee: nothing. Nothing there: neither side can pause the hire.", BOTH),
-  'terms.redoHours': late('1 to 72', 'Only for data and skills: how long the seller has for a second try when what was sold fails its check. After that the whole price comes back. Nothing there: `redoHours` of the edition.', J41),
+  'terms.pause': late(`{ minutes: 1 to 10,080, times: 1 to 10, fee }; fee is ${AMOUNT}`, "Only for agent and compute: how long the hire can stand still each time, how often, and what the buyer pays to go on, in the chain's own coin. No fee: nothing. Nothing there, or any other name beside the three: neither side can pause the hire.", BOTH),
+  'terms.redoHours': late('1 to 72', 'Only for data and skills: how long the seller has for a second try when what was sold fails its check. After that the whole price comes back. Nothing there: `redoHours` of the edition. For data the same number stands under data.redo too.', J41),
   packs: f(...PACKS, BOTH),
   hosting: never('{ open: true or false, cut: 0 to 50, approval: auto or manual }', 'Whether others may show this listing on their website, and their share. Nobody can do that. What comes in its place gets another name.', NOBODY),
   contract: never('anything', 'Standing access. Nobody reads it here, and a reader of v 1 never refuses an offer for what stands there.', NOBODY),
@@ -138,7 +138,7 @@ const OFFER = {
   'compute.machine': f('{ gpu, count, vramGb, cpu, cores, ramGb, diskGb, region }', "What the seller says about the computer. Nobody checks it. So that programs can compare: gpu and cpu have the name as the driver says it, with one blank between words; vramGb is that of one card; cores is a whole number, and a wrong one counts as not there; region is the country in two capital letters, as DE, and nothing finer. An older listing can have other words here: a search passes over those.", SHOWN),
   'data.catalog': f('64 hex digits', "SHA-256 of the catalog that the seller's program serves. It has to be there.", BOTH),
   'data.turnaround': f('1 to 168', 'Hours until it is delivered.', J41),
-  'data.redo': never('{ hours }, 1 to 72', 'The older name of terms.redoHours, which counts where both are there. It is read, and written under the new name.', J41),
+  'data.redo': f('{ hours }, 1 to 72', 'The older name of terms.redoHours. It is written with the same number, for programs that know only this one. Where both are there, terms.redoHours counts.', J41),
   'model.models': f('list of { model, in, out }; prices are text with up to 12 decimals', 'The price of one token in and out. It has to be there.', BOTH),
   'model.currency': f('a name of a currency', 'It has to be there.', BOTH),
   'model.limits': f('{ requestsPerMinute, tokensPerMinute, atOnce, tokensPerAnswer }, whole numbers', "How much one buyer may use: calls and tokens in a minute, calls at the same time, tokens in one answer. The seller's program keeps to these and to no others. What isn't there isn't promised, and a page says so. A wrong value in the last two counts as not there.", PROGRAM),
@@ -152,7 +152,7 @@ const ACCOUNT = {
     v: f('1', 'The form.', SHOWN), name: f('text, 1 to 64', "Anybody can write any name, so the VerusID stands beside it. A seller's name stands under listing.displayname, and that one is read first: our programs leave it out here.", SHOWN),
     tagline: f('text, up to 120', '', SHOWN), about: f('text, may have \\n', '', SHOWN),
     picture: f(`{ url: ${HTTPS}, sha256 }`, "A program shows it only if the file has this SHA-256.", SHOWN), website: f(HTTPS, "A seller's stands under listing.profile.website, as with the name.", SHOWN), contact: f('text, up to 120', '', SHOWN),
-    links: f(`up to 8 of { kind: a-z, 0-9 and -, up to 20; url: ${HTTPS} }`, '`linkWords` has the words for `kind` by which programs find a link. Any other word is allowed.', SHOWN),
+    links: f(`up to 8 of { kind: a-z, 0-9 and -, up to 20; url: ${HTTPS} }`, '`linkWords` has the words for `kind` by which programs find a link. Any other word is allowed. Of two links with one word the first counts, and a writer refuses the second.', SHOWN),
     languages: f('up to 10, as en or pt-BR, each once', '', SHOWN), featured: f('up to 6 i-addresses, each once', 'Linked accounts to show first (`brand`).', SHOWN),
   },
 };
@@ -174,7 +174,7 @@ const REVIEW_SIGNED = {
 const RECORDS = {
   'record.job': {
     schemaVersion: f('1 or 2', '2 where `offer` is there. A receipt of version 1 stays valid as it is.', SIGNED), jobHash: REVIEW.jobHash, buyerVerusId: f('i-address', '', SIGNED), sellerVerusId: f('i-address', '', SIGNED), serviceId: f('text or null', 'The id of the listing at Junction41.', SIGNED),
-    amount: f('number or null', 'The price.', SIGNED), currency: f('text or null', '', SIGNED), status: f('completed', '', SIGNED), completedAt: f('as 2026-01-31T12:00:00.000Z', '', SIGNED),
+    amount: f(`version 1: a number or null; version 2: ${AMOUNT}, or null`, 'The price.', SIGNED), currency: f('text or null', '', SIGNED), status: f('completed', '', SIGNED), completedAt: f('as 2026-01-31T12:00:00.000Z', '', SIGNED),
     offer: f('64 hex digits, only in version 2', "SHA-256 of what stood on the seller's VerusID for this listing, as the order names it. So whoever reads the chain finds what was promised: the value under listing.offer whose bytes have this SHA-256, or the entry of agent.services whose canonical JSON has it.", SIGNED),
     witness: WITNESS,
   },
@@ -250,9 +250,9 @@ export function schemaOf(sdk) {
       + 'An identity that never moved has the names under `before`, and is read just the same. `keptBy` says who acts on a value: what nobody keeps to is no promise. '
       + '`neverOnNewNames`: nobody writes it on a name below one of the five parents, where an offer says it. `planned`: nothing writes it yet, and its form can still change. Everything here can be read by everybody, for ever, also after it is replaced or taken out: a program says that before the first write.',
     parents: {
-      about: "The VerusIDs below which Junction41's sellers get their names, one for each kind. The parent speaks first: a name below one of them is a seller of that kind from its first block, whatever stands on it, and has the new key names only. address null: not registered yet, and nobody is below it, whatever a name looks like. "
+      about: "The VerusIDs below which Junction41's sellers get their names, one for each kind. The parent speaks first: a name below one of them is a seller of that kind from its first block, whatever stands on it, and has the new key names only. Compare the address with the parent of the VerusID. A whole name says the same if it has one name before that of the parent, and nothing behind it but the chain: bob.alice.sovagent@ is not below sovagent@. "
         + 'Every other name is a seller if it holds a key of listing.* or an older key of a seller, else a buyer. The older mark {"kind":"general"} under terms.policy says buyer.',
-      list: sdk.PARENTS.map((p) => ({ name: `${p.name}@`, kind: p.kind, address: p.verustest || null })),
+      list: sdk.PARENTS.map((p) => ({ name: `${p.name}@`, kind: p.kind, address: p.verustest })),
     },
     values: {
       one: 'The present state counts. So every update writes all of these again, as they stand on the chain and never from files of your own: what an update leaves out is gone. Only listing.since is read over the whole history.',
@@ -261,7 +261,7 @@ export function schemaOf(sdk) {
     },
     removed: 'A key or a value can be taken out of service with an entry under vrsc::identity.multimapremove. It stays on the chain, but getidentitycontent leaves it out of its answer. For record.* that counts for nothing: else a seller could take a bad review out. '
       + 'So ask getidentitycontent with keepdeleted, or read every state of the identity (getidentityhistory). keepdeleted works only together with vdxfkey, the address of one key, and vdxfkey is no filter: the answer has all keys of each update that holds this one. So ask once for each address (`address`, and each of `before`), and take only that key from each answer. '
-      + 'A removal goes alone in its update, and new values in a later one: in one update the node works in the order of the keys, and a value beside a removal can vanish without a word. After such an update the present state holds nothing else, so write every key with one value again in the next. For listing.* the line between what counts and what does not is listing.since. No update repeats a removal: it would take out what came after it.',
+      + 'A removal goes alone in its update, and new values in a later one: in one update the node works in the order of the keys, and a value beside a removal can vanish without a word. After such an update the present state holds nothing else, so write every key with one value again in the next. For listing.* the line between what counts and what does not is listing.since. A page (account.page) is taken away by an empty page, never by a removal. No update repeats a removal: it would take out what came after it.',
     forms: 'A value is hex. Under the keys that sellers have had since before there were offers it stands in a DataDescriptor whose label is the key; those that say "plain hex" stand without one. On a name below one of the five parents, and for a key that never had an older name, every value is plain: the bytes of the text or the JSON, as hex, and nothing around it. '
       + `One value holds at most ${sdk.OFFER_MAX_BYTES.toLocaleString('en-US')} bytes, and one VerusID at most ${sdk.MAX_IDENTITY_BYTES.toLocaleString('en-US')} together. An update replaces what the VerusID holds. So read it, and write again every key with one value and every key that isn't one of these, byte for byte. Of a key with many or each write only what is new.`,
     keys,
@@ -270,7 +270,7 @@ export function schemaOf(sdk) {
       newWords: sdk.NEW_WORDS, fields: ENTRY,
     },
     offer: {
-      about: 'One value of listing.offer. Exactly one of agent, compute, data, model and skill is there. '
+      about: 'One value of listing.offer. Exactly one of agent, compute, data, model and skill is there. Below one of the five parents it is the one that the parent says: an offer of another kind closes its id there. '
         + 'Where a seller says nothing, the edition in defaults.json counts that was in force when the hire was made. An unknown field is kept and not acted on. An unknown value in a known field closes the listing, except in a field with `wrongIsNone`: that came later, programs from before do not know it, so a wrong value there counts as not there for everybody. A writer refuses it all the same. `neverWritten`: read as before, and nobody writes it, or this one word of it. So does a value that breaks the rule of the bytes, if it is JSON and has a text as id; without one nobody knows which listing was meant. Examples, right and wrong, are in odd/offers/.',
       bytes: [
         'The value is what JSON.stringify of JavaScript writes, in UTF-8, and nothing else. Read it, build it again, and compare every byte.',
@@ -285,12 +285,12 @@ export function schemaOf(sdk) {
       fields: OFFER,
     },
     account: {
-      about: 'The values under account.*, on any account. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A page that breaks a rule is no page. Nothing in it is needed.',
+      about: 'The values under account.*, on any account. The rules for bytes and words are those of an offer. An unknown field is kept and not acted on. A page that breaks a rule is no page. Nothing in it is needed, and one that has only fields that you do not know is an empty page.',
       linkWords: LINK_WORDS, values: ACCOUNT,
     },
     endpoints: { about: 'The value under listing.endpoints. The rules for bytes are those of an offer. At least one of the two addresses is there.', fields: ENDPOINTS },
     rules: {
-      about: `One value under schema.rules. sha256 is over the fingerprints of ${sdk.RULES_FILES.join(', ')} in that folder. To check it: sha256sum ${sdk.RULES_FILES.join(' ')} | sha256sum`, fields: RULES,
+      about: `One value under schema.rules. sha256 is over the fingerprints of ${sdk.RULES_FILES.join(', ')} in that folder. To check it: sha256sum ${sdk.RULES_FILES.join(' ')} | sha256sum. The address is the folder rules/ of the npm package of that version. Every mirror of npm has the same files, and the fingerprint says whether they are the right ones.`, fields: RULES,
     },
     record: {
       about: 'The values under record.*. They are JSON, and no form of its bytes is needed: whoever checks one builds the signed text again. See `removed` for how they are read. A record without a right signature is only the word of whoever wrote it. How keys that were changed since are handled is in rule 9.5.',

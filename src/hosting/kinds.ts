@@ -2,11 +2,10 @@
  * Listing kinds the platform mints. agent | compute | data | model | skill. The same five, in the
  * same words, stand in the dispatcher and in Junction41 itself: one that is added goes into all three.
  *
- * Each kind has a parent of its own, sov<kind>@. Until names are given out there, new ones are made under agentplatform@, with the kind in their
- * content. advertisedIdentity shows the name that will actually be made. What a name sells by its parent, on one network, is
- * kindOfParent in src/keys/: that one knows the addresses, and says nothing where a parent isn't registered yet.
+ * Each kind has a parent of its own, sov<kind>@. Junction41 makes new names under agentplatform@, with the kind in their content, and
+ * advertisedIdentity shows the name that will actually be made. What a name sells by its parent is kindOfParent in src/keys/.
  */
-import { PARENTS } from '../keys/index.js';
+import { PARENTS, kindOfParent, type KeyNetwork } from '../keys/index.js';
 
 export const LISTING_KINDS = ['agent', 'compute', 'data', 'model', 'skill'] as const;
 export type ListingKind = (typeof LISTING_KINDS)[number];
@@ -16,6 +15,7 @@ export type RegisterKind = ListingKind | 'general';
 
 export const LEGACY_AGENT_PARENT = 'agentplatform@';
 
+/** @deprecated Not where Junction41 makes a name today (advertisedIdentity). `PARENTS` has the five with their addresses. */
 export const KIND_PARENTS = Object.fromEntries(PARENTS.map((parent) => [parent.kind, `${parent.name}@`])) as Record<ListingKind, string>;
 
 export function parseListingKind(raw: unknown): ListingKind | null {
@@ -29,12 +29,12 @@ export function advertisedIdentity(name: string, kind: RegisterKind): string {
   return `${n}.${LEGACY_AGENT_PARENT}`;
 }
 
-/** By the letters of the name alone, and `agent` for every name below agentplatform@, whatever it sells. */
-export function kindFromIdentityName(name: string | null | undefined): ListingKind | null {
-  if (!name) return null;
-  const n = name.trim().toLowerCase();
-  if (n.endsWith(`.${LEGACY_AGENT_PARENT}`)) return 'agent';
-  return LISTING_KINDS.find((kind) => n.endsWith(`.${KIND_PARENTS[kind]}`)) ?? null;
+/**
+ * What kindOfParent says, and `agent` for every name below agentplatform@, whatever it sells.
+ * @deprecated Ask `whoIs`, which reads what stands on a name below agentplatform@, or `kindOfParent`.
+ */
+export function kindFromIdentityName(name: string | null | undefined, network: KeyNetwork = 'verustest'): ListingKind | null {
+  return name?.trim().toLowerCase().endsWith(`.${LEGACY_AGENT_PARENT}`) ? 'agent' : kindOfParent(name, network);
 }
 
 export function leafFromIdentity(name: string | null | undefined): string {

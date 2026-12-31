@@ -52,6 +52,9 @@ export interface KeyRow {
   verus: string;
 }
 
+/** The mark under `listing.sealkeys`, and the word in a seller's sealing key at Junction41: their program takes sealed hires. */
+export const TAKES_SEALED_HIRES = 'hires-v2';
+
 export const KEY_ROWS: readonly KeyRow[] = [
   // schema: what the owner of the names says about them
   { name: 'schema.root', values: 'one', used: false, state: 'dropped', verustest: 'i4PXZHCGoUTNGxM28JDbCF95eHLmSMF5DT', verus: 'i7L2u2732XZhT2yC1tawfwpbnWCcvqUDgn' },

@@ -53,6 +53,11 @@ describe('kindFromIdentityName / leafFromIdentity', () => {
     assert.equal(kindFromIdentityName('corpus.sovdata@'), 'data');
     assert.equal(kindFromIdentityName('kimi.sovmodel@'), 'model');
     assert.equal(kindFromIdentityName('weather.sovskill@'), 'skill');
+    // The same answer as kindOfParent gives, and not by the letters alone.
+    for (const none of ['bob.alice.sovagent@', 'sovagent@', 'alice.sovagent.other@', 'alice.sovagents@', '', null]) assert.equal(kindFromIdentityName(none), null, String(none));
+    assert.equal(kindFromIdentityName('Alice.SovData.VRSCTEST@'), 'data');
+    assert.equal(kindFromIdentityName('alice.sovdata@', 'verus'), null);
+    assert.equal(kindFromIdentityName('old.agentplatform@', 'verus'), 'agent');
     // Each kind has a parent of its own, the ones of src/keys/parents.ts.
     assert.deepEqual(KIND_PARENTS, Object.fromEntries(PARENTS.map((p) => [p.kind, `${p.name}@`])));
   });

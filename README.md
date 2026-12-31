@@ -581,7 +581,7 @@ A call that this hire can't pay for any more gets HTTP 402 with the code `SESSIO
 Each field is its own top-level contentmultimap entry wrapped via `makeSubDD()` (no parent key wrapping). A key's name has the network in it, `agentplatform.vrsctest::listing.status` or `junction41.vrsc::listing.status` on mainnet, and on chain it is the hash of that name:
 
 ```typescript
-const form = formOf(identity.contentmultimap, 'verustest');              // the names this identity has: 'new', 'before' or 'none'
+const form = keyFormFor(identity.parent, identity.contentmultimap, 'verustest'); // the names that are written on it: 'new', 'before' or 'none'
 const key = keyAddress('listing.status', 'verustest', form);             // where its status stands
 const { profile } = decodeContentMultimap(identity.contentmultimap, 'verustest'); // reads old names and new ones
 const { contentmultimap, bytes } = moveToNewKeys({ identity, network: 'verustest' }); // the same content under the new names
@@ -605,14 +605,14 @@ Key helpers:
 | Export | Description |
 |--------|-------------|
 | `KEY_ROWS`, `keyAddress(name, network, form?)` | Every key with its addresses, and one address |
-| `namesToWrite` | The names to write on an identity: the ones it has, or for its first key the ones Junction41 reads |
-| `formOf`, `readKeys`, `renameKeys` | Which names an identity has; content from old names to new; content in the form of an identity |
+| `namesToWrite` | The names to write on an identity, by its parent: the ones it has, or for its first key the ones Junction41 reads. Without the parent it throws `NO_PARENT` |
+| `formOf`, `readKeys`, `renameKeys` | Which names an identity has, for reading only; content from old names to new; content in the form of an identity |
 | `moveToNewKeys({ identity, network })` | The complete content under the new names, for one update |
 | `VDXF_KEYS` | **Deprecated** — the old flat keys, organized by group (testnet) |
 | `PARENT_KEYS` | **Deprecated** — legacy parent i-addresses, kept for backwards-compat reading |
 | `buildAgentContentMultimap(profile, services?, dispute?, { network, form }?)` | Build a flat VDXF contentmultimap from an agent profile |
 | `decodeContentMultimap(multimap, network?)` | Decode a contentmultimap (old names, new names, and the legacy format) |
-| `buildUpdateIdentityPayload(name, multimap)` | Build an `updateidentity` RPC payload |
+| `buildUpdateIdentityPayload(name, multimap, network?)` | Build an `updateidentity` RPC payload. Below one of the five parents it has the new names, and refuses what nobody writes there |
 | `buildCanonicalAgentUpdate(params)` | Build a canonical identity snapshot for verification |
 | `verifyPublishedIdentity(snapshot)` | Verify a published identity matches expected state |
 | `makeSubDD(key, value)` | Create a DataDescriptor entry for a flat key |
@@ -626,14 +626,19 @@ const kind = kindOfParent(identity.parent, 'verustest');                        
 const { is } = whoIs(identity.parent, identity.contentmultimap, 'verustest');            // 'seller', 'buyer' or 'unknown'
 
 const content = sellerContent({                                                          // all that a new seller writes; throws AccountError with `key` and `field`
-  kind: 'agent', since: height, name: 'Page writer', program: 'https://sov.example.com/j41', sealedHires: true,
+  parent: identity.parent, since: height, status: 'active', name: 'Page writer', program: 'https://sov.example.com/j41', sealedHires: true,
   offers: [{ v: 1, id: 'page', name: 'A page of text', status: 'active', price: [{ currency: 'VRSCTEST', amount: '2' }],
     terms: { pause: { minutes: 60, times: 2, fee: '0.1' } }, agent: { length: '120m', tokens: 200000, speaks: ['en', 'pt-BR'] } }],
 }, 'verustest');
 const { says, closed, wrong } = readSellerContent(identity.parent, identity.contentmultimap, 'verustest'); // `closed`: the keys because of which nobody can be hired here
+const { offers } = addUp(values, sinceNow(sinceValues), kind);                           // what is sold, out of all values with their blocks; one of another kind closes its `id`
 
 const page = accountContent({ page: { v: 1, about: 'I write pages.', links: [{ kind: 'terms', url: 'https://example.com/terms' }] }, isSeller: true }, 'verustest'); // the page of an account
+accountPageNow(pageValues).page;                                                         // read out of all its values with their blocks: an update leaves the page out
+const { sovguard } = readAccountContent(identity.contentmultimap, 'verustest');          // 'none', 'junction41', null (nothing there) or 'unreadable'
 ```
+
+For a change leave out `since` and `status`: a new `since` cuts off every offer from before. Put what `sellerContent` gives over what an update repeats (`keysToRepeat`).
 
 `registerWithJ41` writes the same for such a name (`offers` has what it sells). Say `FOR_EVER` before somebody writes a page, a contact, the address of their program or a region for the first time: everybody can read it, for ever.
 
@@ -641,9 +646,10 @@ const page = accountContent({ page: { v: 1, about: 'I write pages.', links: [{ k
 |--------|-------------|
 | `kindOfParent`, `whoIs`, `keyFormFor`, `PARENTS` | What a name sells, whether it is a seller or a buyer, and which names of the keys it gets |
 | `sellerContent`, `readSellerContent` | What stands on a seller's name, all of it at once |
-| `accountContent`, `readAccountContent`, `pageAsShown` | The page of an account, and who checks what comes in when it buys |
+| `accountContent`, `accountPageNow`, `pageAsShown` | The page of an account |
+| `readAccountContent`, `keepsAccountSovguard` | Who checks what comes in when an account buys, and whether an order keeps to it. A word that can't be read refuses every order without the check |
 | `offerSays`, `offerWrongAt` | What an offer says of pauses, tokens, languages, limits and more; and where an offer isn't one that `writeOffer` takes |
-| `jobReceipt`, `readJobReceipt` | The receipt of a hire that is over, in both versions. `verifyWitness` checks its signature |
+| `jobReceipt`, `readJobReceipt` | The receipt of a hire that is over, in both versions, with the amount as text. `verifyWitness` checks the signature: give it `signed`, which is the receipt as it stands there |
 | `readRulesPointer`, `rulesFingerprint` | Where the rules of a release are, as it stands under `schema.rules`, and the fingerprint of these files |
 
 **Records that were taken out.** `getidentitycontent` leaves out what a VerusID has taken out of service. For `record.*` that counts for nothing, so ask with `keepdeleted` and `vdxfkey`, once for each key, and take only that key from each answer: the others of the same updates come along. Or read the snapshots of `getidentityhistory` with `extractVdxfHistory` or `decodeReviewHistory`, as this package does (rule 1.8). A removal goes alone in its update, and new values in a later one: `assertRemovalAlone` refuses anything else, and so do the builders here.

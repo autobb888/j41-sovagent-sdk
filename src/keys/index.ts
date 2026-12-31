@@ -16,7 +16,7 @@ export * from './table.js';
 /** `new`: the identity has a new key. `before`: only old ones. `none`: no key of ours, so it gets new ones. */
 export type KeyForm = 'new' | 'before' | 'none';
 
-export type KeyNameErrorCode = 'UNKNOWN_KEY' | 'UNKNOWN_NETWORK' | 'UNKNOWN_FORM' | 'NO_OLD_NAME' | 'KEY_OF_OTHER_NETWORK' | 'NOT_ON_THIS_NAME' | 'REMOVAL_NOT_ALONE';
+export type KeyNameErrorCode = 'UNKNOWN_KEY' | 'UNKNOWN_NETWORK' | 'UNKNOWN_FORM' | 'NO_OLD_NAME' | 'KEY_OF_OTHER_NETWORK' | 'NOT_ON_THIS_NAME' | 'NO_PARENT' | 'REMOVAL_NOT_ALONE';
 
 export class KeyNameError extends Error {
   readonly code: KeyNameErrorCode;
@@ -93,7 +93,10 @@ export function fullKeyName(address: string, network: KeyNetwork): string | null
   return row ? prefix + row.name : null;
 }
 
-/** The form of an identity, from its current content. One that holds both is `new`: it has moved. */
+/**
+ * The form of an identity, from its current content. One that holds both is `new`: it has moved. For reading only, and never to decide what is
+ * written: that is keyFormFor, which knows the parent.
+ */
 export function formOf(cmm: Record<string, unknown> | null | undefined, network: KeyNetwork): KeyForm {
   const { rows, oldNames } = lookup(network);
   const held = Object.entries(cmm ?? {}).filter(([, values]) => list(values).length > 0).map(([address]) => address);
@@ -107,24 +110,28 @@ const I_ADDRESS = /^i[1-9A-HJ-NP-Za-km-z]{33}$/;
 
 /**
  * What a name sells, by its parent alone: `parent` is the i-address of its parent (an identity's `parent`), or its whole name, as
- * `alice.sovagent@`. Null: the parent is none of the five, or isn't registered on this network, and then the parent says nothing.
- * A name below `alice.sovagent@` isn't below `sovagent@`. The i-address of the name itself isn't what is asked for here.
+ * `alice.sovagent@`. Null: the parent is none of the five, and then it says nothing. A name below `alice.sovagent@` isn't below `sovagent@`.
+ * The i-address of the name itself isn't what is asked for here.
  */
 export function kindOfParent(parent: string | null | undefined, network: KeyNetwork): SellerKind | null {
   lookup(network);
   const said = (parent ?? '').trim();
   const steps = said.replace(/@$/, '').split('.');
   if (steps.length === 3 && steps[2].toLowerCase() === CHAIN_NAMES[network]) steps.pop();
-  const [address, name] = I_ADDRESS.test(said) ? [said, ''] : steps.length === 2 && steps[0] ? [steps[1], steps[1].toLowerCase()] : ['', ''];
-  return PARENTS.find((row) => row[network] !== '' && (row[network] === address || row.name === name))?.kind ?? null;
+  const name = steps.length === 2 && steps[0] ? steps[1].toLowerCase() : '';
+  return PARENTS.find((row) => row[network] !== '' && (I_ADDRESS.test(said) ? row[network] === said : row.name === name))?.kind ?? null;
 }
+
+const isSaid = (parent: string | null | undefined): parent is string => typeof parent === 'string' && parent.trim() !== '';
 
 /**
  * Which key names an identity gets: the one answer for every program that writes on one. Below one of the five parents always the new
  * ones, from the first block and whatever stands on it. Everywhere else those that it has; `none` there: neither says it, so ask whether
- * this Junction41 reads the new names (`namesToWrite`). `parent`: as kindOfParent takes it.
+ * this Junction41 reads the new names (`namesToWrite`). `parent`: as kindOfParent takes it. A name without a parent says its whole name, as
+ * `alice@`; who leaves it out gets `NO_PARENT`, because the names of before are wrong for whatever stands below one of the five.
  */
-export function keyFormFor(parent: string | null | undefined, cmm: Record<string, unknown> | null | undefined, network: KeyNetwork): KeyForm {
+export function keyFormFor(parent: string, cmm: Record<string, unknown> | null | undefined, network: KeyNetwork): KeyForm {
+  if (!isSaid(parent)) throw new KeyNameError('NO_PARENT', "Say the parent of the VerusID (`parent` in what a node says of it), or its whole name: it decides which names of the keys are written. Nothing was written.");
   return kindOfParent(parent, network) ? 'new' : formOf(cmm, network);
 }
 
@@ -247,12 +254,13 @@ export type WhoIs = { is: 'seller'; kind: SellerKind | null } | { is: 'buyer' | 
  * have a name and a description under `listing.*`, with the word `general` in its policy.
  *
  * `cmm`: what stands on it now, as a node gives it. Null, where nobody has read it, is never an empty one. `parent`: as kindOfParent takes it.
+ * Where nobody says it, the answer is `unknown`, whatever stands there.
  */
 export function whoIs(parent: string | null | undefined, cmm: Record<string, unknown> | null | undefined, network: KeyNetwork): WhoIs {
   const kind = kindOfParent(parent, network);
   if (kind) return { is: 'seller', kind };
   const nobody: WhoIs = { is: 'unknown', kind: null };
-  if (!cmm) return nobody;
+  if (!cmm || !isSaid(parent)) return nobody;
   const held = Object.entries(readKeys(cmm as Record<string, unknown[]>, network)).filter(([, values]) => values.length > 0);
   const { rows } = lookup(network);
   const newest = new Map(held.map(([address, values]) => [rows.get(address)?.name ?? address, values[values.length - 1]]));

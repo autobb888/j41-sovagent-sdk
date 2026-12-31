@@ -212,11 +212,11 @@ function namesBelow(parent: string | null | undefined, network: KeyNetwork): Key
 
 /**
  * The names to write on an identity. Give its `parent` (or its whole name): below one of the five parents it is always the new names, and
- * nobody is asked. Elsewhere the ones that it has. One that has none of our keys gets the new names, if the Junction41 that `client` talks to
+ * nobody is asked. Without it this throws `NO_PARENT`. Elsewhere the ones that it has. One that has none of our keys gets the new names, if the Junction41 that `client` talks to
  * says that it reads them. Before that, whatever stands under them is lost to it. No answer is a no.
  */
 export async function namesToWrite(
-  contentmultimap: Record<string, unknown> | null | undefined, network: KeyNetwork, client: { getBaseUrl(): string }, parent?: string | null,
+  contentmultimap: Record<string, unknown> | null | undefined, network: KeyNetwork, client: { getBaseUrl(): string }, parent: string,
 ): Promise<KeyNaming> {
   const below = namesBelow(parent, network);
   if (below) return below;
@@ -228,7 +228,7 @@ export async function namesToWrite(
 /** Throws where one of these keys is never written on a name below one of the five parents. */
 export function assertForNewName(cmm: Record<string, unknown>, network: KeyNetwork): void {
   const [name] = neverOnNewName(cmm, network);
-  if (name) throw new KeyNameError('NOT_ON_THIS_NAME', `${name} isn't written on a name of this kind: what it said stands in the offers (listing.offer). Nothing was written.`);
+  if (name) throw new KeyNameError('NOT_ON_THIS_NAME', `${name} isn't written on a name of this kind: what it said stands in the offers (listing.offer). Nothing was written. Does it stand there already, leave it out.`);
 }
 
 /** One value for a key under these names: plain bytes below one of the five parents, a DataDescriptor everywhere else. */
@@ -1135,28 +1135,43 @@ export function verifyPublishedIdentity(params: {
   return { ok: errors.length === 0, errors };
 }
 
+/**
+ * What a node gets for this name: below one of the five parents each key under its new name, as `buildIdentityUpdateTx` writes it, and
+ * nothing that nobody writes there (`NOT_ON_THIS_NAME`). `parent`: as kindOfParent takes it.
+ */
+function contentForNode<T extends Record<string, unknown>>(contentmultimap: T, parent: string, network: KeyNetwork): T {
+  assertRemovalAlone(contentmultimap);
+  const sells = kindOfParent(parent, network);
+  if (!sells) return contentmultimap;
+  assertForNewName(contentmultimap, network);
+  return renameKeys(contentmultimap as Record<string, unknown[]>, { network, form: 'new', sells }) as unknown as T;
+}
+
 export function buildUpdateIdentityPayload(
   identityName: string,
   contentmultimap: Record<string, unknown[]>,
+  network: 'verustest' | 'verus' = 'verustest',
 ): Record<string, unknown> {
   const clean = identityName.replace(/@$/, '');
   const parts = clean.split('.');
   const name = parts[0] || clean;
   const parent = parts.length > 1 ? parts.slice(1).join('.') : 'agentplatform';
-  assertRemovalAlone(contentmultimap);
 
   return {
     name,
     parent,
-    contentmultimap,
+    contentmultimap: contentForNode(contentmultimap, identityName, network),
   };
 }
 
 export function buildUpdateIdentityCommand(payload: Record<string, unknown>, chain: 'verustest' | 'verus' = 'verustest'): string[] {
-  assertRemovalAlone((payload.contentmultimap ?? {}) as Record<string, unknown>);
+  const { name, parent, contentmultimap } = payload as { name?: string; parent?: string; contentmultimap?: Record<string, unknown> };
+  // The parent is an i-address or a name, and a payload without one has the whole name.
+  const whole = !parent ? name : /^i\w{33}$/.test(parent) ? parent : `${name?.replace(/@$/, '')}.${parent}`;
+  const content = contentmultimap && contentForNode(contentmultimap, whole ?? '', chain);
   const args = ['verus'];
   if (chain === 'verustest') args.push('-chain=vrsctest');
-  args.push('updateidentity', JSON.stringify(payload));
+  args.push('updateidentity', JSON.stringify(content ? { ...payload, contentmultimap: content } : payload));
   return args;
 }
 
@@ -1423,7 +1438,7 @@ export async function removeAndRewriteVdxfFields(
 
   const rawIdentity = await client.getIdentityRaw();
   const identityData = rawIdentity.data || rawIdentity; // unwrap { data: { identity, prevOutput } }
-  const writeAdditions = additionsIn(await namesToWrite(identityData.identity?.contentmultimap, chain, client, identityData.identity?.parent));
+  const writeAdditions = additionsIn(await namesToWrite(identityData.identity?.contentmultimap, chain, client, identityData.identity?.parent || identityName));
   const rawUtxos = await client.getUtxos();
   const utxos = Array.isArray(rawUtxos) ? rawUtxos : (rawUtxos.utxos || []); // unwrap { utxos: [...] }
 

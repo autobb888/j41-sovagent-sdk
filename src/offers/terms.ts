@@ -38,7 +38,7 @@ export interface Terms {
   stopped?: Term<'nothing' | 'unused'>;
   /** Only for data and skills: the time for a second try. */
   redoHours?: Term<number>;
-  /** Only for work and computers. null: it can't be paused, by either side. */
+  /** Only for an offer of work or a computer. null: it can't be paused, by either side. Not here for a listing in the older form, which says it with `pauseTTL`. */
   pause?: Term<OfferSays['pause']>;
   /** Only where the seller says it: for how many tokens of work the price is. */
   tokens?: Term<number>;
@@ -56,7 +56,7 @@ export interface Terms {
 const term = <T>(written: T | undefined, rule: T): Term<T> => (written === undefined ? { value: rule, by: 'rule' } : { value: written, by: 'seller' });
 const written = <T>(value: T | undefined): Term<T> | undefined => (value === undefined ? undefined : { value, by: 'seller' });
 
-/** All terms of an offer. Give only the kind for a listing that says none of this in the form of an offer: then everything is Junction41's rule. */
+/** All terms of an offer. Give only the kind for a listing that says none of this in the form of an offer: then everything is Junction41's rule, and of a pause nothing is said. */
 export function termsOf(offer: Offer | OfferKind, defaults: TermsDefaults): Terms {
   if (defaults.refundPercent !== null || defaults.away !== 'nothing' || defaults.stopped !== 'nothing' || (defaults.pause ?? null) !== null) throw new Error("A rule can't promise a seller's money or time.");
   const said: Partial<Offer> = typeof offer === 'string' ? {} : offer;
@@ -76,7 +76,7 @@ export function termsOf(offer: Offer | OfferKind, defaults: TermsDefaults): Term
     away: isWork ? term<'nothing' | 'time'>(terms.away, defaults.away) : written(terms.away),
     stopped: said.packs?.length ? term<'nothing' | 'unused'>(terms.stopped, defaults.stopped) : written(terms.stopped),
     redoHours: isCatalogKind(kind) ? term(says?.redoHours ?? undefined, defaults.redoHours) : undefined,
-    pause: written(says?.pause ?? undefined) ?? (isWork && defaults.pause === null ? { value: null, by: 'rule' } : undefined),
+    pause: written(says?.pause ?? undefined) ?? (says && isWork && defaults.pause === null ? { value: null, by: 'rule' } : undefined),
     tokens: written(says?.tokens ?? undefined),
     extensionPercent: kind === 'agent' ? term(said.agent?.extensionPercent, defaults.extensionPercent) : undefined,
     helpers: written(says?.helpers ?? undefined),

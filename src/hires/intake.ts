@@ -13,8 +13,7 @@ import type { NetworkName } from '../identity/signature-check.js';
 const EK_BYTES = 1184;
 const FRESH_MAX_AGE = 7 * 86_400;
 const CLOCK_AHEAD = 300;
-/** The word for sealed hires in the binding, and the mark for them on the chain. */
-export const TAKES_SEALED_HIRES = 'hires-v2';
+export { TAKES_SEALED_HIRES } from '../keys/table.js';
 
 const BINDING = /^J41-KEY-V2\|intake\|j41-seal-v2\|(i[1-9A-HJ-NP-Za-km-z]{33})\|-\|([0-9]{1,10})\|([0-9a-f]{86})\|([0-9a-f]{64})\|([a-z0-9-]+(?:,[a-z0-9-]+)*)\|([0-9]{1,12})\|[0-9]{1,12}$/;
 const FRESH = /^J41-FRESH\|(i[1-9A-HJ-NP-Za-km-z]{33})\|([0-9a-f]{64})\|([0-9]{1,10})\|([0-9]{1,12})$/;

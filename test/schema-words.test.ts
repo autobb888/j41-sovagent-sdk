@@ -41,13 +41,10 @@ test('a field where a wrong value counts as not there is marked, and every other
 });
 
 test('a word that nobody writes is marked, and refused by the writer', () => {
-  const values: Record<string, unknown> = { hosting: { open: true, cut: 1, approval: 'auto' }, contract: 1, 'terms.judge': 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', 'terms.away': 'time', 'data.redo': { hours: 5 } };
+  const values: Record<string, unknown> = { hosting: { open: true, cut: 1, approval: 'auto' }, contract: 1, 'terms.judge': 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', 'terms.away': 'time' };
   const marked = Object.entries<any>(schema.offer.fields).filter(([, field]) => field.neverWritten).map(([at]) => at);
   assert.deepEqual(marked.sort(), Object.keys(values).sort());
-  for (const at of marked) {
-    if (at === 'data.redo') assert.ok(!Buffer.from(sdk.writeOffer(put(at, values[at])), 'hex').toString().includes('redo"'), 'written under its new name');
-    else assert.throws(() => sdk.writeOffer(put(at, values[at])), { field: at });
-  }
+  for (const at of marked) assert.throws(() => sdk.writeOffer(put(at, values[at])), { field: at });
   assert.equal(schema.offer.fields['terms.away'].neverWritten, 'time');
 });
 
@@ -61,7 +58,7 @@ test('every field that the readers know has its words, and no other has', () => 
   for (const name of Object.keys(inside)) assert.ok(name === 'v' || !sdk.readAccountPage(hex({ v: 1, [name]: null })).ok, name);
   for (const name of ['program', 'catalog']) assert.ok(name in schema.endpoints.fields);
   assert.deepEqual(Object.keys(schema.record.values['record.job']).filter((name) => name !== 'witness').sort(), Object.keys(sdk.jobReceipt({
-    jobHash: CATALOG, buyerVerusId: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', sellerVerusId: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', serviceId: null, amount: 1, currency: 'VRSCTEST', completedAt: '2026-06-23T12:00:00.000Z', offer: CATALOG,
+    jobHash: CATALOG, buyerVerusId: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', sellerVerusId: 'iJhCezBExJHvtyH3fGhNnt2NhU4Ztkf2yq', serviceId: null, amount: '1', currency: 'VRSCTEST', completedAt: '2026-06-23T12:00:00.000Z', offer: CATALOG,
   })).sort());
 });
 
@@ -71,6 +68,7 @@ test('the keys: which are never on a new name, and which nobody writes yet', () 
     'agent.markup', 'agent.models', 'agent.network.capabilities', 'agent.network.endpoints', 'agent.network.protocols', 'agent.services', 'agent.type', 'listing.category', 'listing.profile.avatar', 'terms.dispute', 'terms.policy', 'terms.session',
   ]);
   assert.deepEqual(marked('planned'), ['account.plan', 'brand.checked', 'listing.access', 'listing.keybinding', 'record.orderReview']);
-  assert.deepEqual(schema.parents.list.map((p: any) => sdk.kindOfParent(p.address, 'verustest')), schema.parents.list.map((p: any) => (p.address ? p.kind : null)));
+  assert.equal(schema.parents.list.length, 5);
+  for (const p of schema.parents.list) assert.deepEqual([sdk.kindOfParent(p.address, 'verustest'), sdk.kindOfParent(`alice.${p.name}`, 'verustest')], [p.kind, p.kind]);
   assert.match(schema.removed, /keepdeleted/);
 });

@@ -5,38 +5,38 @@
  * What is written here is for names below one of the five parents, and for the keys that every account has: plain bytes, each key under its
  * new name. A name below another parent is written as before (src/onboarding/vdxf.ts), and is read here too.
  */
-import { keyAddress, readKeys, valueText, whoIs, type KeyNetwork, type SellerKind } from '../keys/index.js';
-import { PARENTS } from '../keys/parents.js';
+import { PARENTS, TAKES_SEALED_HIRES, keyAddress, kindOfParent, readKeys, valueText, whoIs, type KeyNetwork, type SellerKind } from '../keys/index.js';
 import { readSince } from '../offers/add-up.js';
 import { HTTPS, I_ADDRESS, OFFER_KINDS, listed, matching, text, writeOffer, type Check, type Offer } from '../offers/form.js';
 import {
-  AccountError, accountPageNow, readAccountSovguard, readEndpoints, textValue, writeAccountPage, writeAccountSovguard, writeEndpoints, type AccountPage, type AccountSovguard, type Endpoints,
+  AccountError, isAddress, isProgramMissing, readAccountSovguard, readEndpoints, textValue, writeAccountPage, writeAccountSovguard, writeEndpoints, type AccountPage, type AccountSovguard, type AccountSovguardNow, type Endpoints,
 } from './form.js';
 
 export type SellerStatus = 'active' | 'invite' | 'inactive';
-/** The mark under `listing.sealkeys`: this seller takes sealed hires. */
-export const SEALED_HIRES = 'hires-v2';
 
 /** The texts of a seller, each with its key. A list stands there as JSON. */
 const NAME = text(1, 64);
 const DESCRIPTION = text(0, 1000, false);
 const TAGS = listed(20, text(1, 32));
-const PAY_ADDRESS = matching(/^[Ri][1-9A-HJ-NP-Za-km-z]{33}$/);
+const PAY_ADDRESS: Check = (v) => matching(/^[Ri][1-9A-HJ-NP-Za-km-z]{33}$/)(v, '') ?? (isAddress(v) ? null : 'checksum');
 const STATUS: readonly SellerStatus[] = ['active', 'invite', 'inactive'];
 const KINDS: readonly SellerKind[] = PARENTS.map((row) => row.kind);
 
-/** What a new seller says. Only `kind`, `since` and `name` have to be there. */
+/** What a seller says. Only `parent` and `name` have to be there. */
 export interface SellerSetup {
-  /** What the parent of the name says: kindOfParent. */
-  kind: SellerKind;
-  /** The number of the newest block now. What this update writes stands in a later one, so it counts. */
-  since: number;
+  /** The parent of the name, as kindOfParent takes it: its i-address, or the whole name as `alice.sovagent@`. It says the kind. */
+  parent: string;
+  /**
+   * Only in the first update of a name, or to cut off on purpose everything that was offered before: the number of the newest block now. What this
+   * update writes stands in a later one, so it counts. Left out, what stands there goes on counting.
+   */
+  since?: number;
   /** The name that people see. */
   name: string;
   description?: string;
-  /** Left out: `active`. */
+  /** Left out: what stands there stays, and where nothing does it is `active`. */
   status?: SellerStatus;
-  /** An i-address or an R-address, only where it isn't the name itself. */
+  /** An i-address or an R-address, only where it isn't the name itself. One with a wrong checksum is refused. */
   payaddress?: string;
   /** Where the seller's program answers. Data, models and skills can't be bought without it. */
   program?: string;
@@ -65,25 +65,30 @@ const oneOf = (key: string, said: string, words: readonly string[]): string => {
  * Everything that a seller below one of the five parents writes, as address → values: nothing that is over, and nothing twice. `listing.host`
  * is for whoever runs somebody else's sovagent (writeListingHost), the page and the word about SovGuard are in accountContent. Throws
  * AccountError with the key, or OfferError for an offer.
+ *
+ * For a change too: what isn't given isn't in it, so put it over what the update repeats (keysToRepeat). Whoever takes a text away leaves its key
+ * out of what is repeated.
  */
 export function sellerContent(p: SellerSetup, network: KeyNetwork): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   const put = (key: string, ...values: string[]) => { out[keyAddress(key, network)] = values; };
-  put('listing.kind', oneOf('listing.kind', p.kind, KINDS));
-  put('listing.since', held('listing.since', p.since, (v) => (typeof v === 'number' && readSince(textValue(String(v))) === v ? null : ''), String));
+  const kind = kindOfParent(p.parent, network);
+  if (!kind) throw new AccountError('listing.kind', 'parent');
+  put('listing.kind', textValue(kind));
+  if (p.since !== undefined) put('listing.since', held('listing.since', p.since, (v) => (typeof v === 'number' && readSince(textValue(String(v))) === v ? null : ''), String));
   put('listing.displayname', held('listing.displayname', p.name, NAME));
   if (p.description) put('listing.description', held('listing.description', p.description, DESCRIPTION));
-  put('listing.status', oneOf('listing.status', p.status ?? 'active', STATUS));
+  if (p.status !== undefined) put('listing.status', oneOf('listing.status', p.status, STATUS));
   if (p.payaddress !== undefined) put('listing.payaddress', held('listing.payaddress', p.payaddress, PAY_ADDRESS));
   if (p.program || p.catalog) put('listing.endpoints', writeEndpoints({ v: 1, program: p.program || undefined, catalog: p.catalog || undefined }));
   if (p.website) put('listing.profile.website', held('listing.profile.website', p.website, HTTPS));
   if (p.tags?.length) put('listing.profile.tags', held('listing.profile.tags', p.tags, TAGS, JSON.stringify));
-  if (p.sealedHires) put('listing.sealkeys', textValue(SEALED_HIRES));
+  if (p.sealedHires) put('listing.sealkeys', textValue(TAKES_SEALED_HIRES));
   if (p.offers?.length) {
     // Of two with one id only the later one would count.
     if (new Set(p.offers.map((offer) => offer.id)).size < p.offers.length) throw new AccountError('listing.offer', 'id');
     const values = p.offers.map((offer) => writeOffer(offer));
-    if (p.offers.some((offer) => OFFER_KINDS.find((kind) => offer[kind] !== undefined) !== p.kind)) throw new AccountError('listing.offer', 'kind');
+    if (p.offers.some((offer) => OFFER_KINDS.find((one) => offer[one] !== undefined) !== kind)) throw new AccountError('listing.offer', 'kind');
     put('listing.offer', ...values);
   }
   return out;
@@ -116,9 +121,9 @@ const jsonOf = (said: string): unknown => { try { return JSON.parse(said); } cat
 
 /**
  * What a seller says beside the offers, out of what stands on the VerusID now (never null: ask whoIs first). The offers are read over the whole
- * history (addUp, sinceNow), and who runs it for whom with readListingHost. `parent`: as kindOfParent takes it.
+ * history (addUp, with sinceNow and what kindOfParent says), and who runs it for whom with readListingHost. `parent`: as kindOfParent takes it.
  */
-export function readSellerContent(parent: string | null | undefined, cmm: Record<string, unknown>, network: KeyNetwork): SellerRead {
+export function readSellerContent(parent: string, cmm: Record<string, unknown>, network: KeyNetwork): SellerRead {
   const content = readKeys(cmm as Record<string, unknown[]>, network);
   const wrong: KeyWrong[] = [];
   const closed: string[] = [];
@@ -149,9 +154,12 @@ export function readSellerContent(parent: string | null | undefined, cmm: Record
   const status: SellerStatus | undefined = get('listing.status', word(STATUS), true);
   const payaddress: string | undefined = get('listing.payaddress', fits(PAY_ADDRESS), true);
   const endpoints = get('listing.endpoints', (value): Endpoints | { field: string } => { const said = readEndpoints(value); return said.ok ? said.value : { field: said.field }; });
+  // Elsewhere the program's address stands under agent.network.endpoints, as before.
+  if (kindOfParent(parent, network) && kind && isProgramMissing(kind, endpoints ?? null)) closed.push('listing.endpoints');
   const website: string | undefined = get('listing.profile.website', fits(HTTPS));
   const tags: string[] | undefined = get('listing.profile.tags', fits(TAGS, jsonOf));
-  const sealedHires = get('listing.sealkeys', word([SEALED_HIRES])) !== undefined;
+  // Marks with one blank between them: a later one can stand beside this one.
+  const sealedHires = get('listing.sealkeys', (value) => { const marks = valueText(value)?.split(' ') ?? []; return marks.includes(TAKES_SEALED_HIRES) && marks.every((mark) => /^\S+$/.test(mark)) ? true : { field: 'word' }; }) !== undefined;
   return {
     kind, wrong, closed,
     says: {
@@ -175,16 +183,16 @@ export function accountContent(p: { page?: AccountPage; sovguard?: AccountSovgua
   return out;
 }
 
-/** The page and the word of an account. For the page give all its values over the whole history, oldest first: a later update leaves it out. */
-export function readAccountContent(cmm: Record<string, unknown>, network: KeyNetwork): { page: AccountPage | null; sovguard: AccountSovguard | null; wrong: KeyWrong[] } {
-  const valuesOf = (key: string): unknown[] => { const values = cmm[keyAddress(key, network)]; return Array.isArray(values) ? values : values == null ? [] : [values]; };
-  const { page, wrong } = accountPageNow(valuesOf('account.page') as string[]);
-  const word = valuesOf('account.sovguard').at(-1);
-  const said = word === undefined ? null : readAccountSovguard(word);
-  return {
-    page, sovguard: said?.ok ? said.value : null,
-    wrong: [...(wrong ? [{ key: 'account.page', field: wrong }] : []), ...(said && !said.ok ? [{ key: 'account.sovguard', field: said.field }] : [])],
-  };
+/**
+ * The word of an account about SovGuard, out of what stands on the VerusID now (never null: what nobody has read says nothing). `unreadable`:
+ * something stands there that is none of the two words. That isn't the same as nothing: refuse an order that asks for less than `junction41`
+ * (keepsAccountSovguard). The page isn't here, because the present state has it only until the next update: accountPageNow.
+ */
+export function readAccountContent(cmm: Record<string, unknown>, network: KeyNetwork): { sovguard: AccountSovguardNow; wrong: KeyWrong[] } {
+  const word = (readKeys(cmm as Record<string, unknown[]>, network)[keyAddress('account.sovguard', network)] ?? []).at(-1);
+  if (word === undefined) return { sovguard: null, wrong: [] };
+  const said = readAccountSovguard(word);
+  return said.ok ? { sovguard: said.value, wrong: [] } : { sovguard: 'unreadable', wrong: [{ key: 'account.sovguard', field: said.field }] };
 }
 
 /** What a page of an account shows: what a seller says under `listing.*` first, then the page. `seller`: null for a buyer. Null: there is nothing. */

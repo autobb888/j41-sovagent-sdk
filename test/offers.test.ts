@@ -127,6 +127,18 @@ test('listing.since is a block number and nothing else', () => {
   assert.equal(sinceNow([v('250', 100), v('"900"', 300)]), null, 'the newest cannot be read: the one before does not come back');
 });
 
+test('below one of the five parents an offer of another kind counts for nothing: addUp takes the kind of the parent', () => {
+  const work = (id: string) => hex(JSON.stringify({ v: 1, id, name: 'Some work', status: 'active', price: [{ currency: 'VRSCTEST', amount: '1' }], agent: {} }));
+  const data = (id: string) => hex(JSON.stringify({ v: 1, id, name: 'Some data', status: 'active', data: { catalog: 'ab'.repeat(32) } }));
+  const now = (values: string[], ...kind: Array<'agent' | 'data' | null | undefined>) => addUp(values.map((value, i) => ({ value, height: 10 + i })), 5, ...kind).offers.map((o) => [o.id, o.offer ? 'open' : (o as { field: string }).field]);
+  assert.deepEqual(now([work('a'), data('b')], 'agent'), [['a', 'open'], ['b', 'kind']]);
+  assert.deepEqual(now([work('a'), data('b')], 'data'), [['a', 'kind'], ['b', 'open']]);
+  for (const none of [[], [undefined], [null]] as const) assert.deepEqual(now([work('a'), data('b')], ...none), [['a', 'open'], ['b', 'open']], 'a name below another parent sells what its offers say');
+  // Its first value doesn't settle the kind there, the parent does: a right one opens the listing.
+  assert.deepEqual(now([data('a'), work('a')], 'agent'), [['a', 'open']]);
+  assert.deepEqual(now([work('a'), data('a')], 'agent'), [['a', 'kind']]);
+});
+
 test('addUp goes by the blocks, and asks for them where they matter', () => {
   const one = (name: string) => writeOffer({ ...PAGE, name });
   const names = (now: ReturnType<typeof addUp>) => now.offers.map((o) => o.offer?.name);

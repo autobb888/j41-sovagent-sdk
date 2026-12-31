@@ -10,14 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The parent of a name says what it is.** `kindOfParent` and `whoIs` say from the parent's i-address, or from the whole name, what a VerusID sells, and whether it is a seller or a buyer. `keyFormFor` says which names of the
-  keys it gets: below `sovagent@`, `sovcompute@`, `sovdata@`, `sovmodel@` and `sovskill@` always the new ones, from the first block. `PARENTS` has their addresses. Two of the five aren't registered yet, and match nothing until they are.
-- `src/account/`: `sellerContent` makes all that a new seller writes, and `readSellerContent` reads it. `accountContent` and `readAccountContent` do it for what any account can have: a page (`account.page`, at most 1,500 bytes,
-  in the place of the planned `brand.profile`) and who checks what comes in when it buys (`account.sovguard`). `listing.endpoints` says where a seller's program answers. Each form has a reader that says exactly what is wrong, and a writer
+  keys it gets: below `sovagent@`, `sovcompute@`, `sovdata@`, `sovmodel@` and `sovskill@` always the new ones, from the first block. `PARENTS` has their addresses. Without the parent `keyFormFor` throws `NO_PARENT`, and `whoIs` says `unknown`.
+- `src/account/`: `sellerContent` makes all that a seller writes, and `readSellerContent` reads it. `accountContent` does it for what any account can have: a page (`account.page`, at most 1,500 bytes,
+  in the place of the planned `brand.profile`; `accountPageNow` reads it) and who checks what comes in when it buys (`account.sovguard`; `readAccountContent` reads it). `listing.endpoints` says where a seller's program answers. Each form has a reader that says exactly what is wrong, and a writer
   that refuses what the reader would refuse.
 - **An offer can say more**: `terms.pause` (how long and how often a hire can be paused, and what going on costs), `terms.redoHours` (for data and skills), `agent.tokens` (for how many tokens of work the price is), `buyerSovguard`,
   `compute.machine.cores`, and `atOnce` and `tokensPerAnswer` in `model.limits`. `offerSays` gives all of it, and `termsLines` says it in words. An offer with these opens in older versions too, so a wrong value in one of them counts as not there.
-- The receipt of a hire has a version 2, which names the listing that held (`offer`). `jobReceipt` and `readJobReceipt` know both. A receipt of version 1 stays valid.
-- `schema.rules` says on the chain where the rules of a release are. `readRulesPointer` reads it, `rulesFingerprint` checks the files, and `scripts/rules-pointer.mjs` makes the value.
+- `addUp` takes the kind that the parent of a name says: an offer of another kind closes its `id` there.
+- The receipt of a hire has a version 2, which names the listing that held (`offer`) and has the amount as text. `jobReceipt` and `readJobReceipt` know both, with the amount as text. A receipt of version 1 stays valid.
+- `schema.rules` says on the chain where the rules of a release are. `readRulesPointer` reads it, `rulesFingerprint` checks the files, and `scripts/rules-pointer.mjs` makes the value. With `--check` it holds the files at that address against the ones here first.
 - `rules/schema.json` has the five parents, every field of `record.*`, the words for the links of a page, and marks what is never written on a name below the five, what nobody writes at all, and what is only planned.
 - `JobTerms` can have `pauses` and `tokens`.
 - `assertRemovalAlone`: a removal (`vrsc::identity.multimapremove`) goes alone in its update, and new values in a later one, because a value beside it can vanish without a word. `buildIdentityUpdateTx`, `buildUpdateIdentityPayload` and
@@ -27,14 +28,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A hire can be paused only where its listing says so** (rule 6.3). `rules/defaults.json` has a new edition for it. Hires from before keep theirs.
 - `registerWithJ41` writes only the new names on a name below one of the five, as plain bytes, and nothing that stands in the offers (`offers` has what it sells). A name below `agentplatform@` gets what it got before.
-- `orderSealed`, `awardBounty`, `createJob` and `BuyerSession` keep to `account.sovguard` on the buyer's own VerusID: where the caller says nothing it counts, and an order that asks for less is refused before anything is signed (`ACCOUNT_ASKS_FOR_SOVGUARD`). They read the VerusID for it, unless `sovguardEnabled` is true.
+- `orderSealed`, `awardBounty`, `createJob` and `BuyerSession` keep to `account.sovguard` on the buyer's own VerusID: where the caller says nothing it counts, and an order that asks for less is refused before anything is signed (`ACCOUNT_ASKS_FOR_SOVGUARD`). They read the VerusID for it, unless `sovguardEnabled` is true;
+  while Junction41 can't say what stands there, the last answer holds for five minutes. A word that can't be read refuses every order without the check (`ACCOUNT_SOVGUARD_UNREADABLE`).
+- **`namesToWrite` needs the `parent` of the VerusID** as its fourth argument, or its whole name, and throws `NO_PARENT` without it.
+- `buildUpdateIdentityPayload` and `buildUpdateIdentityCommand` go by the parent as well: below the five they write the new names, and refuse a key that isn't for such a name. The first takes the network as its third argument.
+- `kindFromIdentityName` says what `kindOfParent` says, and no longer goes by the letters alone. The type of `amount` in `WitnessRecord` can be text and null too.
 - An update writes the new names below the five, whatever stands there, and refuses a key that isn't for such a name (`NOT_ON_THIS_NAME`).
-- `writeOffer` refuses four words that nobody keeps to: `hosting`, `contract`, `terms.judge` and `terms.away: time`. It writes `data.redo.hours` as `terms.redoHours`. All of them are read as before.
+- `writeOffer` refuses four words that nobody keeps to: `hosting`, `contract`, `terms.judge` and `terms.away: time`. For data it writes the time for a second try under both names, `terms.redoHours` and
+  `data.redo.hours`, because older versions know only the second. All of them are read as before, and a listing can be ended (`retired`) whatever else stands in it.
 - The rules say more: all that Junction41 adds to what stands on a VerusID (1.1), the parent (1.7), how a record is read that was taken out of service (1.8), who checks what comes in when an account buys (12.3 to 12.5), and what stands on an account (part 20).
 
 ### Deprecated
 
 - `readBrandProfile` and `writeBrandProfile`: no account ever had such a page. Every account has `account.page`.
+- `kindFromIdentityName` and `KIND_PARENTS`: ask `whoIs` or `kindOfParent`, and `PARENTS`.
 
 ## [2.26.1] - 2026-12-31
 

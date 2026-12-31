@@ -12,6 +12,17 @@ const root = path.join(__dirname, '..');
 const rules = path.join(root, 'rules');
 const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const run = (...args: string[]) => spawnSync(process.execPath, [path.join(root, 'scripts', 'rules-pointer.mjs'), ...args], { encoding: 'utf8' });
+/** The script with a web that serves `folder` at `url`. */
+function runOnline(folder: string, url: string, ...args: string[]) {
+  const web = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rules-web-')), 'web.mjs');
+  fs.writeFileSync(web, `import fs from 'node:fs';
+    globalThis.fetch = async (asked) => {
+      const name = String(asked).startsWith(${JSON.stringify(url)}) ? String(asked).slice(${url.length}) : null;
+      const file = ${JSON.stringify(folder)} + '/' + name;
+      return name && fs.existsSync(file) ? new Response(fs.readFileSync(file)) : new Response('Not found', { status: 404 });
+    };`);
+  return spawnSync(process.execPath, ['--import', web, path.join(root, 'scripts', 'rules-pointer.mjs'), ...args], { encoding: 'utf8' });
+}
 const files = (from: string) => Object.fromEntries(sdk.RULES_FILES.map((name) => [name, new Uint8Array(fs.readFileSync(path.join(from, name)))]));
 
 test('the fingerprint is the one that sha256sum gives', () => {
@@ -47,4 +58,21 @@ test('another folder, another address; and what is wrong makes nothing', () => {
   }
   fs.rmSync(path.join(folder, 'texts.json'));
   assert.notEqual(run('--folder', folder, '--url', 'https://rules.example.com/1/').status, 0);
+});
+
+test('--check gives the value only when the address has these very files', () => {
+  const own = `https://unpkg.com/@junction41/sovagent-sdk@${version}/rules/`;
+  const good = runOnline(rules, own, '--check');
+  assert.equal(good.status, 0, good.stderr);
+  assert.equal(good.stdout, run().stdout);
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-other-'));
+  for (const name of sdk.RULES_FILES) fs.copyFileSync(path.join(rules, name), path.join(other, name));
+  assert.equal(runOnline(other, 'https://rules.example.com/1/', '--check', '--url', 'https://rules.example.com/1/').status, 0);
+  fs.appendFileSync(path.join(other, 'schema.json'), ' ');
+  const no = [runOnline(other, own, '--check'), runOnline(rules, 'https://unpkg.com/another/', '--check')];
+  fs.rmSync(path.join(other, 'schema.json'));
+  no.push(runOnline(other, own, '--check'));
+  assert.deepEqual(no.map((made) => [made.status, made.stdout]), [[1, ''], [1, ''], [1, '']]);
+  assert.match(no[0].stderr, /schema\.json/);
+  assert.match(no[2].stderr, /schema\.json.*404/);
 });
