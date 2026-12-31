@@ -35,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A sealed order can be one for a computer, a model or data**, and not only for a sovagent's work. `orderText` and `readOrderText` make and read what stands in it, by its kind (`orderKindOf` of a listing). `sealHirePacket` and
   `openHirePacket` take the `kind`, and `text` can be made from the secrets of the hire. `extraKey`, `saleKeyPair` and `sshPublicKey` make the buyer's key for a computer and for a sale out of them, so nobody scans a second time.
   `rules/hire-kinds.json` has examples of all of it for other programs. Junction41 doesn't take these orders yet: `SEALED_HIRE_NOT_FOR_KIND`.
+- **What a sealed order for data or a skill needs.** Its text is the terms of the sale in a version 3, for `sealedSaleTerms`: without the number of the sale, and with the `bytes` where rows are bought. `saleSize` says how much a sale delivers.
+  The words of the sealed delivery are the manifest: `manifestText` makes them, and `readManifest` holds them against the terms before anything is paid. `saleTerms` takes the terms from before as it did, and neither takes the other's.
+- **The price of some rows is asked sealed.** `sealPriceQuestion` and `openPriceAnswer` for the buyer, `openPriceQuestion` and `sealPriceAnswer` for the seller, `client.askSealedPrice` in between. Junction41 gets neither the question nor the answer. It sees
+  who asks which seller, and after an order what was paid and how large the delivery is. From those, what was bought can often be narrowed down, and a whole dataset or a skill nearly always. `checkQuestionParts` and `parsePriceAnswer` check the form without a key.
+- **A complaint about data in a sealed hire** comes with a proof or without: `proveSale` makes it, `client.disputeSealedHire` takes it as `proof`, and `checkSaleProof` checks it. It holds the viewing key of that one sale, the order and the delivery in dispute,
+  all three or none. With it Junction41 can read what was bought and open that data. Without it nothing is checked; data that was sent a second time is only disputed with it. `rules/hire-kinds.json` has the terms, the question and its answers with examples.
+  Junction41 takes none of this yet.
 - `readJobReceipt` reads the receipt of a hire from a bounty before 7 August 2026, whose `jobHash` has 16 signs.
 - `registerWithJ41` below the five needs only a name: `type` and `description` can be left out there. `rules/api.json` has what Junction41 takes and answers now.
 - `assertRemovalAlone`: a removal (`vrsc::identity.multimapremove`) goes alone in its update, and new values in a later one, because a value beside it can vanish without a word. `buildIdentityUpdateTx`, `buildUpdateIdentityPayload` and

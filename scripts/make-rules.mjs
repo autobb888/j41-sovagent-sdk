@@ -40,7 +40,7 @@ const more = {
   lines: src('signing/messages.ts'), canonicalize: load('json-canonicalize').canonicalize, jcsDatahash: sdk.jcsDatahash, data: src('sovdata/index.ts'), skills: src('sovskills/index.ts'), hashes: { sha256: (bytes) => sha256(bytes) },
 };
 const made = {
-  vectors: json('test', 'sealed-hire', 'vectors.json'), contracts: json('test', 'fixtures', 'contract-text-goldens.json'),
+  vectors: json('test', 'sealed-hire', 'vectors.json'), priceQuestion: json('test', 'sealed-hire', 'price-question-vectors.json'), contracts: json('test', 'fixtures', 'contract-text-goldens.json'),
   datasetTerms: json('test', 'fixtures', 'dataset-terms-goldens.json'), witness: json('test', 'fixtures', 'witness-golden.json'),
 };
 
@@ -112,7 +112,7 @@ problems.push(...readersProblems(readers));
 const files = {
   'texts.json': texts, 'schema.json': schemaOf(sdk), 'signatures.json': signatures, 'skills.json': skillsOf(skills), 'readers.json': readers,
   'person-key.json': await personKeyOf({ ...src('sealed-hire/format/person-key.ts'), ...src('sealed-hire/person-key.ts'), ...src('crypto/seal-v2/verus-lib.ts'), ...src('crypto/base58check.ts') }),
-  'hire-kinds.json': await hireKindsOf({ ...src('sealed-hire/index.ts'), ...src('sealed-hire/extra-keys.ts') }),
+  'hire-kinds.json': await hireKindsOf({ ...src('sealed-hire/index.ts'), ...src('sealed-hire/extra-keys.ts'), ...more.data, hashes: more.hashes }, made),
 };
 for (const [name, value] of Object.entries(files)) {
   const text = `${JSON.stringify(value, null, 1)}\n`;

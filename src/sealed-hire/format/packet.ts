@@ -25,7 +25,7 @@ export const NONCE_BYTES = 24;
 /** Longer than any sealed order or message. Nothing longer is read. */
 export const WIRE_MAX = 32768;
 
-const WRAP_BYTES = 1240;
+export const WRAP_BYTES = 1240;
 const VERUS_ADDRESS_BYTES = 43;
 const SEAL_KEY_BYTES = VERUS_ADDRESS_BYTES + 1184;
 export const KEY_BYTES = 32;

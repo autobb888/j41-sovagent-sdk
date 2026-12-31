@@ -35,7 +35,7 @@ export interface BuyerSecrets {
 
 /** Verus or ML-KEM can't work with a key that somebody gave: that is said about the value, not about the library. */
 const NOT_USABLE = new Set(['SEAL_KEY', 'SEAL_SCOPE', 'SEAL_LIB']);
-async function using<T>(error: SealedHireError, work: Promise<T>): Promise<T> {
+export async function using<T>(error: SealedHireError, work: Promise<T>): Promise<T> {
   try {
     return await work;
   } catch (e) {

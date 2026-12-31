@@ -12,6 +12,8 @@ export * from './lines.js';
 export * from './listing.js';
 export * from './packet.js';
 export * from './order.js';
+export * from './price-question.js';
 export * from './ssh.js';
 export * from './frame.js';
+export * from './sale-proof.js';
 export * from './person-key.js';

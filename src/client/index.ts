@@ -20,6 +20,8 @@ import type { WantedCard, WantedFit, WantedReport } from '../sovdata/wanted.js';
 import type { Needs, SignedResult, WithdrawnList } from '../sovskills/index.js';
 import type { ShownFrame } from '../sealed-hire/format/frame.js';
 import type { ShownOrder } from '../sealed-hire/format/packet.js';
+import type { QuestionParts } from '../sealed-hire/format/price-question.js';
+import type { SaleProof } from '../sealed-hire/format/sale-proof.js';
 
 /**
  * 401 codes that reject a SIGNATURE, not the session. The client keeps its session and does
@@ -2165,6 +2167,17 @@ export class J41Client {
   }
 
   /**
+   * What some rows cost, asked so that Junction41 can't read the question or the answer (requires auth). `question` is `send` of sealPriceQuestion, and
+   * openPriceAnswer opens what comes back. While the seller counts, the refusal is SELLER_COUNTING or SELLER_BUSY with `retryAfter`: send the same
+   * question again then, not a new one. SELLER_KEY_CHANGED: read the seller's key again, and seal the question for that one.
+   */
+  async askSealedPrice(seller: string, { packet, wrap }: QuestionParts): Promise<string> {
+    const res = await this.request<{ data: { answer: string } }>('POST', `/v1/datasets/${encodeURIComponent(seller)}/question`, { v: 2, packet, wrap },
+      { resendOn: resendForSale, timeoutMs: Math.max(this.timeout, this.priceMinMs), check: (d) => isRecord(d) && isText(d.answer) });
+    return res.data.answer;
+  }
+
+  /**
    * The next number for a sale between this buyer and this seller (requires auth). The buyer's key for the sale is made
    * from it. `seller` is an i-address or a name; the answer has the i-address.
    */
@@ -2362,9 +2375,19 @@ export class J41Client {
     return this.sealedStep(`/v1/jobs/${encodeURIComponent(jobId)}/deliver`, { v: 2, text, signature });
   }
 
-  /** Opens a dispute: `text` (buildDispute) names the sealed reason, which has to be there already, or none. */
-  async disputeSealedHire(jobId: string, { text, signature }: SignedHireLine): Promise<Job> {
-    return this.sealedStep(`/v1/jobs/${encodeURIComponent(jobId)}/dispute`, { v: 2, text, signature });
+  /**
+   * Opens a dispute: `text` (buildDispute) names the sealed reason, which has to be there already, or none.
+   *
+   * `proof` is only for data and skills (proveSale). With it Junction41 checks the data: from then on it can read what was bought, and open the data of
+   * this one sale. So tell the person, and ask before you send it. Without it nothing is checked. It goes with the dispute or never, and isn't part of
+   * the signed text. Data that was sent a second time is only disputed with it: `400 SALE_PROOF_NEEDED`. `saleCheck` in the answer: the dispute is
+   * open, but nothing is checked, and why.
+   */
+  async disputeSealedHire(jobId: string, { text, signature, proof }: SignedHireLine & { proof?: SaleProof }): Promise<Job & { saleCheck?: { code: string; message: string } }> {
+    const shown = proof && {
+      saleKey: proof.saleKey, order: { text: proof.order.text, kd: proof.order.kd }, delivery: { frame: proof.delivery.frame, kf: proof.delivery.kf, content: proof.delivery.content },
+    };
+    return this.sealedStep(`/v1/jobs/${encodeURIComponent(jobId)}/dispute`, { v: 2, text, signature, ...(shown && { proof: shown }) });
   }
 
   /** Tells the other side that this side can't read the hire any more (buildKeysLost). It can't be taken back; the first one counts. */
@@ -2397,9 +2420,10 @@ export class J41Client {
     return res.shown as ShownEntry[];
   }
 
-  private async sealedStep(path: string, body: Record<string, unknown>): Promise<Job> {
-    const res = await this.request<{ data: Job }>('POST', path, body, { idempotent: true, check: (d) => isRecord(d) && isText(d.id) && isRecord(d.sealed) });
-    return res.data;
+  private async sealedStep(path: string, body: Record<string, unknown>): Promise<Job & { saleCheck?: { code: string; message: string } }> {
+    const { data, saleCheck } = await this.request<{ data: Job; saleCheck?: { code: string; message: string } }>('POST', path, body,
+      { idempotent: true, check: (d) => isRecord(d) && isText(d.id) && isRecord(d.sealed) });
+    return saleCheck ? { ...data, saleCheck } : data;
   }
 
   /**

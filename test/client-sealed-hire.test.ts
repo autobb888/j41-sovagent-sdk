@@ -56,6 +56,8 @@ const PASS = { pass: 'j41p1.eyJ2IjoxfQ.c2ln', kind: 'hire', validUntil: '2026-12
 const SHOWN_LINE = { frame: '{"v":2}', kf: 'k4', content: 'Not on page 3' };
 const SHOWN_ORDER = { text: 'Read page 3', kd: 'k5' };
 const PLACE = { hash: h64('d'), no: 7, storedAt: '2026-12-23T00:00:00.000Z', shownBy: 'i1', shownAt: '2026-12-24T00:00:00.000Z' };
+const PROOF = { saleKey: h64('5a'), order: SHOWN_ORDER, delivery: SHOWN_LINE };
+const QUESTION = { packet: '{"p":2}', wrap: 'w2' };
 const META = { next: 4, more: false, last: 4, textsRemovedAt: null };
 const FILE: HireFileState = { stored: STORED, bytes: 1000, sha256: sha256(PART), by: 'i1', at: '2026-12-23T00:00:00.000Z', complete: false, partBytes: 8_388_608, parts: 1, have: [] };
 const DONE = { ...FILE, complete: true, have: [1] };
@@ -67,6 +69,9 @@ const CASES: Case[] = [
   ['acceptSealedHire', (c) => c.acceptSealedHire(ID, { ...ACCEPT, s: 'secret' } as any), { method: 'POST', url: `${PATH}/accept`, body: { v: 2, ...ACCEPT } }, VIEW],
   ['deliverSealedHire', (c) => c.deliverSealedHire(ID, { ...LINE, note: 'secret' } as any), { method: 'POST', url: `${PATH}/deliver`, body: { v: 2, ...LINE } }, VIEW],
   ['disputeSealedHire', (c) => c.disputeSealedHire(ID, { ...LINE, reason: 'secret' } as any), { method: 'POST', url: `${PATH}/dispute`, body: { v: 2, ...LINE } }, VIEW],
+  ['disputeSealedHire with the proof about data', (c) => c.disputeSealedHire(ID, { ...LINE, proof: { ...PROOF, ivk: 'secret', order: { ...SHOWN_ORDER, kHire: 'secret' }, delivery: { ...SHOWN_LINE, kHire: 'secret' } } } as any),
+    { method: 'POST', url: `${PATH}/dispute`, body: { v: 2, ...LINE, proof: PROOF } }, VIEW],
+  ['askSealedPrice', (c) => c.askSealedPrice('Orchard & Co.@', { ...QUESTION, kHire: 'secret' } as any), { method: 'POST', url: '/v1/datasets/Orchard%20%26%20Co.%40/question', body: { v: 2, ...QUESTION } }, { answer: '{"n":"1","c":"2"}' }, '{"n":"1","c":"2"}'],
   ['reportKeysLost', (c) => c.reportKeysLost(ID, LINE), { method: 'POST', url: `${PATH}/keys-lost`, body: { v: 2, ...LINE } }, { no: 3 }],
   ['sendHireFrame', (c) => c.sendHireFrame(ID, FRAME.frame!), { method: 'POST', url: `${PATH}/frames`, body: { frame: FRAME.frame } }, { no: 7, hash: h64('d'), missing: { from: 2, to: 3 } }],
   ['showHireLine', (c) => c.showHireLine(ID, { ...SHOWN_LINE, kHire: 'secret' } as any), { method: 'POST', url: `${PATH}/dispute/shown`, body: { line: SHOWN_LINE } }, PLACE],
@@ -118,7 +123,7 @@ describe('what is sent, and what comes back', () => {
 
 describe('an answer that isn\'t one', () => {
   const wrong: Record<string, unknown[]> = {
-    createSealedHire: [{}, { ...VIEW, sealed: undefined }, []], acceptSealedHire: [{ ...VIEW, sealed: null }], deliverSealedHire: [null], disputeSealedHire: ['ok'],
+    createSealedHire: [{}, { ...VIEW, sealed: undefined }, []], acceptSealedHire: [{ ...VIEW, sealed: null }], deliverSealedHire: [null], disputeSealedHire: ['ok'], askSealedPrice: [{}, null, { answer: 5 }, { answer: '' }],
     reportKeysLost: [{ no: 0 }, { no: '3' }], sendHireFrame: [{ no: 7 }, { hash: h64('d') }],
     getHireEntries: [{}, [{ ...FRAME, no: 0 }], [{ no: 1, by: 'i1', at: 'x' }], [{ ...EVENT, text: 5 }], [null]],
     showHireLine: [{}, { ...PLACE, no: null }, { ...PLACE, hash: null }, { ...PLACE, shownBy: '' }, { ...PLACE, storedAt: 5 }, null],
@@ -163,6 +168,18 @@ describe('sent again', () => {
       await assert.rejects(c.sendHireFrame(ID, FRAME.frame!), (e: any) => e.code === code && e.statusCode === status);
       assert.equal(seen.length, 1);
     }
+  });
+  it('askSealedPrice: that the seller still counts, or has another key now, goes to the caller at once', async () => {
+    for (const [status, code, wait] of [[503, 'SELLER_COUNTING', 2], [503, 'SELLER_BUSY', 5], [409, 'SELLER_KEY_CHANGED', undefined], [400, 'SEALED_QUESTION_FORM', undefined]] as const) {
+      const { c, seen } = await answering(refusal(status, code, wait ? { 'retry-after': String(wait) } : {}));
+      await assert.rejects(c.askSealedPrice('i1', QUESTION), (e: any) => e instanceof J41Error && e.code === code && e.retryAfter === wait);
+      assert.equal(seen.length, 1, code);
+    }
+  });
+  it('disputeSealedHire: when the data can\'t be checked, the answer says so', async () => {
+    const saleCheck = { code: 'SALE_DATA_DELETED', message: 'in words' };
+    const { c } = await answering({ body: { data: VIEW, saleCheck } });
+    assert.deepEqual(await c.disputeSealedHire(ID, { ...LINE, proof: PROOF }), { ...VIEW, saleCheck });
   });
   it('getSovguardPass: each refusal goes to the caller at once, with its code and when to ask again', async () => {
     const status: Record<(typeof SOVGUARD_PASS_REFUSALS)[number], number> = {

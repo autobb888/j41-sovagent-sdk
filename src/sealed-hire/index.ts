@@ -7,14 +7,18 @@
  * it over.
  */
 export {
-  buildAccept, buildDeliver, buildDispute, buildHireLine, buildKeysLost, canShow, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
-  HIRE_ORDER_BYTES, jobRef, listingOnChain, listingTermsHash, ORDER_KINDS, orderKindOf, orderText, readOrderText, sshKeyBytes, sshLine, PERSON_KEY, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, parseKeysLost, personKeyNumber, personKeyPlace, SealedHireError, verifyShown, verifyShownOrder,
-  type AcceptLine, type DeliverLine, type DisputeLine, type HireAbout, type HireAnswer, type HireDataUse, type HireErrorCode, type HiredListing, type HireForm, type HireFrame, type HireFrameHeader, type HireKind, type HireLine,
-  type HireLineFacts, type HireParts, type HirePayment, type HireSigKeys, type HireSovguard, type KeysLostLine, type OrderKind, type OrderSays, type PersonKeyPlace, type ShownFrame, type ShownLine, type ShownOrder,
+  buildAccept, buildDeliver, buildDispute, buildHireLine, buildKeysLost, canShow, checkAcceptParts, checkDeliverParts, checkDisputeParts, checkFrameSignature, checkHireParts, checkQuestionParts, checkSaleProof, HIRE_ERROR_CODES, HIRE_KINDS, HIRE_LINE_MAX, HIRE_TEXT_MAX, hireAmount, hireFrameHash,
+  HIRE_ORDER_BYTES, jobRef, listingOnChain, listingTermsHash, ORDER_KINDS, orderKindOf, orderText, readOrderText, sshKeyBytes, sshLine, PERSON_KEY, parseAccept, parseDeliver, parseDispute, parseHireFrame, parseHireLine, parseKeysLost, parsePriceAnswer, personKeyNumber, personKeyPlace, SealedHireError, verifyShown, verifyShownOrder,
+  type AcceptLine, type CheckedSaleProof, type DeliverLine, type DisputedSale, type DisputeLine, type HireAbout, type HireAnswer, type HireDataUse, type HireErrorCode, type HiredListing, type HireForm, type HireFrame, type HireFrameHeader, type HireKind, type HireLine,
+  type HireLineFacts, type HireParts, type HirePayment, type HireSigKeys, type HireSovguard, type KeysLostLine, type OrderKind, type OrderSays, type PersonKeyPlace, type QuestionParts, type SaleProof, type ShownFrame, type ShownLine, type ShownOrder,
 } from './format/index.js';
 export { confirmTag, jobKeys, packetKey, type HireKeys, type HireRole, type RandomBytes } from './keys.js';
 export { openPacketWithKey } from './open.js';
 export { EXTRA_KEYS, extraKey, saleKeyPair, sshPublicKey, type ExtraKey } from './extra-keys.js';
+export {
+  openPriceAnswer, openPriceQuestion, PRICE_ANSWERS, sealPriceAnswer, sealPriceQuestion, type AskedPrice, type PriceAnswer, type PriceAnswerCode, type PriceKeys, type PriceQuestion,
+} from './price-question.js';
+export { proveSale } from './sale-proof.js';
 export { deriveFromIvk, deriveWith, hireSecrets, type Derive } from './person-key.js';
 export {
   openAccept, openHirePacket, sealAccept, sealHirePacket, showOrder,

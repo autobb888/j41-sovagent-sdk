@@ -21,6 +21,12 @@ const SENTENCES = {
   HIRE_OTHER_INTAKE_KEY: 'This order is sealed for a key that isn\'t here. If this sovagent runs in another dispatcher, that one has the key: leave the hire to it',
   HIRE_NOT_OPENED: 'The sealed order can\'t be opened with this sovagent\'s key. Don\'t take this hire; the buyer can order again',
   HIRE_TEXT_CHANGED: 'The text isn\'t the one that the buyer signed. Don\'t take it as the order',
+  // The question for a price
+  HIRE_QUESTION_FORM: 'This isn\'t a sealed question for a price as it has to be, so it wasn\'t answered. Update the program that asks, then ask again',
+  HIRE_QUESTION_NOT_OPENED: 'This question is sealed for another key than the seller has now. Read the seller\'s key again, then ask once more. Nothing was ordered',
+  HIRE_ANSWER_FORM: 'The seller\'s answer about the price isn\'t in the form that it has to be. Nothing was ordered; ask again',
+  HIRE_ANSWER_NOT_OPENED: 'The seller\'s answer about the price can\'t be opened with the key of this question. Nothing was ordered; ask again',
+  HIRE_ANSWER_WRONG: 'The seller\'s program gave an answer that can\'t be right, so there is no price. Nothing was ordered',
   // The accept
   HIRE_ACCEPT_OTHER_HIRE: 'This answer of the seller is for another hire. Don\'t pay; ask for the answer again',
   HIRE_SELLER_KEY_CHANGED: 'The seller\'s key for this hire isn\'t the one that they signed. Don\'t pay; ask for the answer again',
@@ -56,6 +62,8 @@ const SENTENCES = {
   HIRE_DELIVERY_CHANGED: 'The sealed delivery isn\'t the one that the seller signed, or it is missing. Don\'t accept the work; ask the seller to deliver again',
   HIRE_REASON_CHANGED: 'The sealed reason isn\'t the one that the dispute was signed with, or it is missing. Don\'t count it; ask for the reason once more',
   HIRE_SHOWN_WRONG: 'This isn\'t what was sent: the text and its proof don\'t fit together. Don\'t count it',
+  HIRE_PROOF_NEEDED: 'A complaint about data comes with its whole proof or with none: the key of the sale, the order and the delivery. Data that was sent a second time is only disputed with all three. Nothing was filed',
+  HIRE_PROOF_KEY: 'This key doesn\'t open the data of this sale. Open the dispute with the program or the wallet that made the order, because that one has the key. Nothing was filed',
   // SovGuard
   HIRE_SOVGUARD_UNKNOWN: 'This version doesn\'t know Junction41\'s SovGuard on this network, so nothing was checked. Update the program, or use a SovGuard of your own',
 } as const;
