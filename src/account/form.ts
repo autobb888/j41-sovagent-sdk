@@ -13,6 +13,7 @@
  * This folder is the one source; the backend holds a byte-identical copy, made by scripts/export-account.mjs, beside its copies of src/keys/
  * and src/offers/. So it imports only its own files and those, and uses nothing that only Node has.
  */
+import { sha256 } from '@noble/hashes/sha2.js';
 import { newestOf, type OfferValue } from '../offers/add-up.js';
 import { HASH, HTTPS, I_ADDRESS, LANGUAGE, hexOf, listed, matching, may, need, once, readJson, shaped, text, when, writeJson, type JsonRead } from '../offers/form.js';
 import { valueText, type SellerKind } from '../keys/index.js';
@@ -134,3 +135,12 @@ export const isProgramMissing = (kind: SellerKind, endpoints: Endpoints | null):
 /** One value under `schema.rules`. Each release writes one, and the newest counts. */
 export const readRulesPointer = (hex: unknown): JsonRead<RulesPointer> => readJson(hex, POINTER, VALUE_MAX_BYTES);
 export const writeRulesPointer = (pointer: RulesPointer): string => writeJson(pointer, POINTER, readRulesPointer, refuse('schema.rules'));
+/** What `sha256` has to be for these files, byte for byte as they lie in the folder. Whoever fetched them compares it before believing them. */
+export function rulesFingerprint(files: Readonly<Record<string, Uint8Array>>): string {
+  const utf8 = new TextEncoder();
+  const lines = RULES_FILES.map((name) => {
+    if (!(files[name] instanceof Uint8Array)) throw new AccountError('schema.rules', name);
+    return `${hexOf(sha256(files[name]))}  ${name}\n`;
+  });
+  return hexOf(sha256(utf8.encode(lines.join(''))));
+}

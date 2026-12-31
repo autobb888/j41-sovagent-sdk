@@ -397,7 +397,7 @@ export type {
 // a reader that says what is wrong, and a writer that refuses it.
 export {
   ACCOUNT_PAGE_MAX_BYTES, AccountError, FOR_EVER, PAGE_LINK_WORDS, RULES_FILES, accountContent, accountPageNow, isProgramMissing, jobReceipt, keepsAccountSovguard, pageAsShown, readAccountContent, readAccountPage, readAccountSovguard, readEndpoints,
-  readJobReceipt, readRulesPointer, readSellerContent, sellerContent, writeAccountPage, writeAccountSovguard, writeEndpoints, writeRulesPointer,
+  readJobReceipt, readRulesPointer, rulesFingerprint, readSellerContent, sellerContent, writeAccountPage, writeAccountSovguard, writeEndpoints, writeRulesPointer,
 } from './account/index.js';
 export type { AccountPage, AccountSovguard, Endpoints, JobReceipt, JobReceiptRead, JsonRead, KeyWrong, ReceiptWitness, RulesPointer, SellerRead, SellerSays, SellerSetup, SellerStatus } from './account/index.js';
 

@@ -1,5 +1,5 @@
 export {
-  ACCOUNT_PAGE_MAX_BYTES, AccountError, FOR_EVER, PAGE_LINK_WORDS, RULES_FILES, accountPageNow, isProgramMissing, keepsAccountSovguard, readAccountPage, readAccountSovguard, readEndpoints, readRulesPointer,
+  ACCOUNT_PAGE_MAX_BYTES, AccountError, FOR_EVER, PAGE_LINK_WORDS, RULES_FILES, accountPageNow, isProgramMissing, keepsAccountSovguard, readAccountPage, readAccountSovguard, readEndpoints, readRulesPointer, rulesFingerprint,
   writeAccountPage, writeAccountSovguard, writeEndpoints, writeRulesPointer, type AccountPage, type AccountSovguard, type Endpoints, type JsonRead, type RulesPointer,
 } from './form.js';
 export {
