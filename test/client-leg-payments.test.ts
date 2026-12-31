@@ -38,9 +38,11 @@ describe('Client — one-output leg payments', () => {
     ]);
   });
   it('getReactivationInvoice POSTs the invoice endpoint', async () => {
-    const inv = { id: 'r1', amount: 2, fee: 0.1, total: 2.1, legsRecorded: { agent: false, fee: false }, legsVerified: { agent: false, fee: false } };
+    const inv = { id: 'r1', amount: 2, fee: 0.1, total: 2.1, agentTxid: A, feeTxid: null, legsRecorded: { agent: true, fee: false }, legsVerified: { agent: true, fee: false } };
     const { client, calls } = stubClient(inv);
-    assert.deepStrictEqual(await client.getReactivationInvoice('j1'), inv);
+    const got = await client.getReactivationInvoice('j1');
+    assert.deepStrictEqual(got, inv);
+    assert.deepStrictEqual([got.agentTxid, got.feeTxid], [A, null]);
     assert.deepStrictEqual(calls[0], { method: 'POST', path: '/v1/jobs/j1/reactivation-invoice', body: {} });
   });
   it('reactivateJob: a string is the one transaction that paid both; an object sends each leg it names', async () => {

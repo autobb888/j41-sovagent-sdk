@@ -4735,6 +4735,10 @@ export interface ReactivationInvoice {
   /** The 5% platform fee leg. */
   fee: number;
   total: number;
+  /** The transaction that the invoice has for the sovagent's part: null while there is none. Look here before you pay again after a lost answer. */
+  agentTxid?: string | null;
+  /** The same for the platform fee. */
+  feeTxid?: string | null;
   legsRecorded: { agent: boolean; fee: boolean };
   legsVerified: { agent: boolean; fee: boolean };
   currency?: string;

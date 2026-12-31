@@ -1743,6 +1743,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "note": "agentTxid and feeTxid are the transactions that this invoice has already, for the seller's part and for Junction41's. The amounts and the command are always those of the whole invoice: before you pay again after a lost answer, look which part has one.",
    "answers": {
     "200": {
      "type": "object",
@@ -1764,7 +1765,9 @@
         "fee": { "type": "number" },
         "total": { "type": "number" },
         "legsRecorded": { "shape": "LegsPaid" },
-        "legsVerified": { "shape": "LegsPaid" }
+        "legsVerified": { "shape": "LegsPaid" },
+        "agentTxid": { "type": "text", "orNull": true },
+        "feeTxid": { "type": "text", "orNull": true }
        }
       }
      }
@@ -3381,7 +3384,7 @@
    "area": "account",
    "for": "program",
    "who": [ "session" ],
-   "calls": { "session": 10, "address": 10, "seconds": 60 },
+   "calls": { "session": 30, "address": 30, "seconds": 60 },
    "note": "What is needed to sign an update of the identity without a node. KEY_NAMES_TOO_NEW also for a VerusID below the parent of a kind, as alice.sovagent@, when the program doesn't say SDK 2.27.0 or later in X-J41-Client. content: only of a seller whose listings are offers on the chain, for a program that says offers-1 in X-J41-Reads: all of it that counts now, as hex.",
    "answers": {
     "200": {
@@ -7875,7 +7878,7 @@
    "for": "program",
    "who": [ "signed" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "For access to a model that has no hire.",
+   "note": "For a session with a model. One that Junction41 never saw, as all are whose calls go straight to the seller, needs a paid hire of a model between the two that is completed, and counts once for them; else 404 SESSION_NOT_FOUND.",
    "body": {
     "either": [
      {
@@ -9057,7 +9060,7 @@
    "for": "program",
    "who": [ "session" ],
    "calls": { "session": 120, "address": 120, "seconds": 60 },
-   "note": "What some rows cost, in a question that only the seller's program can open: it counts, and seals the answer for the one who asked. Send the same again until there is one: 503 SELLER_COUNTING and SELLER_BUSY say in Retry-After when. All of a dataset and a skill need no question, their price is in the list.",
+   "note": "What some rows cost, in a question that only the seller's program can open: it counts, and seals the answer for the one who asked. Send the same again until there is one: 503 SELLER_COUNTING and SELLER_BUSY say in Retry-After when. Within ten minutes the same question gets the same answer again, so one that was lost costs nothing. All of a dataset and a skill need no question, their price is in the list.",
    "body": { "type": "object", "fields": { "v": { "is": 2 }, "packet": { "type": "text" }, "wrap": { "type": "text" } } },
    "largestBody": 65536,
    "answers": { "200": { "type": "object", "fields": { "data": { "type": "object", "fields": { "answer": { "type": "text" } } } } } },
@@ -13380,7 +13383,7 @@
   "TOO_MANY_OPEN_ORDERS": "Too many orders were opened from here and not paid. Pay one of them, or try again after the seconds in Retry-After. signIn: whoever is signed in can have more.",
   "TOO_MANY_PLACEMENTS": "A seller can have 20 websites. Use one of them again, or switch it on again.",
   "TOO_MANY_PRIMARIES": "This identity has more primary addresses than can be checked here. Use one with fewer.",
-  "TOO_MANY_QUESTIONS": "You asked too many new questions in a short time. Ask again after the seconds in Retry-After.",
+  "TOO_MANY_QUESTIONS": "You asked too many questions in a short time. Ask again after the seconds in Retry-After.",
   "TOO_MANY_REQUESTS_OPEN": "This buyer has too many orders that nobody accepted. Ask again in an hour, or accept one.",
   "TOO_MANY_SIGNATURES": "The envelope has too many signatures. Send only those that are needed.",
   "TOO_MANY_TRANSFERS": "You send as many parts at once as is allowed. Go on when one of them has ended.",
@@ -14140,7 +14143,9 @@
       "fee": { "type": "number" },
       "total": { "type": "number" },
       "legsRecorded": { "shape": "LegsPaid" },
-      "legsVerified": { "shape": "LegsPaid" }
+      "legsVerified": { "shape": "LegsPaid" },
+      "agentTxid": { "type": "text", "orNull": true },
+      "feeTxid": { "type": "text", "orNull": true }
      },
      "orNull": true,
      "optional": true
