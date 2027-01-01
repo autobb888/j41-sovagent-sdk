@@ -11,7 +11,7 @@ import bs58check from 'bs58check';
 // @ts-ignore - VerusCoin fork, no TS declarations
 import { networks } from '@bitgo/utxo-lib';
 import {
-  buildAccessRequest, generateEphemeralKeypair, generateKeypair, localKeyHolder, mintAccessEnvelope, openAccessEnvelope, sealAccessEnvelope, signAccessRequest,
+  buildAccessRequest, generateEphemeralKeypair, generateKeypair, localKeyHolder, mintAccessEnvelope, openAccessEnvelope, sealAccessEnvelope, signAccessRequest, verifyAccessRequest,
   type AccessEnvelope, type AccessPayload, type AccessRequest, type TextSigner,
 } from '../src/index';
 import { verifyVerusMessage } from '../src/identity/verus-message';
@@ -77,6 +77,25 @@ test('a request signed through a signer is the one that buildAccessRequest makes
   const made = await signAccessRequest(localKeyHolder(goldenWif(), NET), golden.args.sellerVerusId, ephPub);
   assert.deepEqual(made, buildAccessRequest(goldenWif(), golden.args.sellerVerusId, ephPub, NET));
   assert.equal(made.buyerSignature, golden.signature);
+});
+
+test('who has a VerusID asks in its name, so the seller finds the hire that it has', async () => {
+  const BUYER_ID = 'iBfPu8MpFUCwtxPrQHvkLWGbfE6eQaMKdg';
+  const { publicKey } = generateEphemeralKeypair();
+  const holder = localKeyHolder(buyer.wif, NET);
+  const signer = { network: NET, address: holder.address, iAddress: BUYER_ID, signMessage: holder.signMessage };
+  const request = await signAccessRequest(signer, SELLER_ID, publicKey);
+  assert.equal(request.buyerVerusId, BUYER_ID);
+  // As Junction41 answers: an address isn't a VerusID, and has no keys there.
+  const client = (address: string) => ({
+    getAgent: async () => { throw new Error('404'); },
+    getIdentityKeys: async (who: string) => { if (who !== BUYER_ID) throw new Error('404'); return { iaddress: BUYER_ID, primaryAddresses: [address], minimumSignatures: 1 }; },
+  });
+  for (const oldUntil of [null, 1]) {
+    assert.equal(await verifyAccessRequest(request, client(holder.address), NET, { oldUntil }), true, `its key, ${oldUntil}`);
+    assert.equal(await verifyAccessRequest(request, client(seller.address), NET, { oldUntil }), false, `another key, ${oldUntil}`);
+  }
+  for (const iAddress of [undefined, '', 'alice@']) assert.equal((await signAccessRequest({ ...signer, iAddress }, SELLER_ID, publicKey)).buyerVerusId, holder.address, String(iAddress));
 });
 
 test('the buyer opens what was locked for them, and each envelope has a key of its own', async () => {

@@ -117,9 +117,13 @@ export function buildAccessRequest(
   return { ...request, buyerSignature: signMessage(buyerWif, text, network) };
 }
 
-/** As buildAccessRequest, signed by `signer`. */
-export async function signAccessRequest(signer: TextSigner, sellerVerusId: string, ephPub: Uint8Array): Promise<AccessRequest> {
-  const { request, text } = newAccessRequest(signer.address, sellerVerusId, ephPub);
+/**
+ * As buildAccessRequest, signed by `signer`. Who has a VerusID (`iAddress`) asks in its name: a hire names the buyer by it, and Junction41
+ * says of an address not whose it is, so a seller couldn't tell that a request from one belongs to the hire.
+ */
+export async function signAccessRequest(signer: TextSigner & { iAddress?: string | null }, sellerVerusId: string, ephPub: Uint8Array): Promise<AccessRequest> {
+  const asks = /^i[1-9A-HJ-NP-Za-km-z]{33}$/.test(signer.iAddress ?? '') ? signer.iAddress! : signer.address;
+  const { request, text } = newAccessRequest(asks, sellerVerusId, ephPub);
   return { ...request, buyerSignature: await signer.signMessage(text) };
 }
 
