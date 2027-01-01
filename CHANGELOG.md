@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `compute.machine.cores`, and `atOnce` and `tokensPerAnswer` in `model.limits`. `offerSays` gives all of it, and `termsLines` says it in words. An offer with these opens in older versions too, so a wrong value in one of them counts as not there.
 - `addUp` takes the kind that the parent of a name says: an offer of another kind closes its `id` there.
 - The receipt of a hire has a version 2, which names the listing that held (`offer`) and has the amount as text. `jobReceipt` and `readJobReceipt` know both, with the amount as text. A receipt of version 1 stays valid.
+- `whoCanRead` takes `side: 'seller'`. Who sells data, a skill, a computer or a model reads sentences of their own; until now they got the ones that are written for the buyer. `SELLERS` has what differs, and so has `sellers` in `rules/readers.json`.
 - `schema.rules` says on the chain where the rules of a release are. `readRulesPointer` reads it, `rulesFingerprint` checks the files, and `scripts/rules-pointer.mjs` makes the value. With `--check` it holds the files at that address against the ones here first.
 - `rules/schema.json` has the five parents, every field of `record.*`, the words for the links of a page, and marks what is never written on a name below the five, what nobody writes at all, and what is only planned.
 - `JobTerms` can have `pauseTimes` and `tokens`.

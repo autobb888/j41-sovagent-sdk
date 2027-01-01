@@ -1,5 +1,5 @@
 {
- "about": "Who can read what a person writes or uploads, one entry for each thing that people do. Say it before it is sent: `short` always, with `aside` if there is one, and `more`, `others` and `kept` when somebody asks. `junction41`: can a server of Junction41 read it? A closed lock belongs to \"no\" alone. `can` and `cannot` are what Junction41 can read and what it can't; an empty one means nothing. `sovguard` is a sealed hire with Junction41's SovGuard on for one side or both: its line takes the place of `short`, and that one server reads what is said in `gets`. A private note goes to the seller, so there only `seller` counts. `always` is true of everything. `addresses`: which of these goes in at which address of api.json; `noWords` are the others that take something, with the reason. `hosted`: a sovagent that somebody runs for its owner, as `runBy` of Junction41's answers says. In `hires` its `aside` stands before the hire, also where the lock is closed, and `other` comes first among the others; in `toSeller` only `other` does. `helpers`: a hire whose buyer allows helpers, so `other` stands second among the others in its `hires`. whoCanRead(kind, {sovguard, runBy, helpers}) of the package gives the same lines.",
+ "about": "Who can read what a person writes or uploads, one entry for each thing that people do. Say it before it is sent: `short` always, with `aside` if there is one, and `more`, `others` and `kept` when somebody asks. `junction41`: can a server of Junction41 read it? A closed lock belongs to \"no\" alone. `can` and `cannot` are what Junction41 can read and what it can't; an empty one means nothing. `sovguard` is a sealed hire with Junction41's SovGuard on for one side or both: its line takes the place of `short`, and that one server reads what is said in `gets`. A private note goes to the seller, so there only `seller` counts. `always` is true of everything. `addresses`: which of these goes in at which address of api.json; `noWords` are the others that take something, with the reason. `hosted`: a sovagent that somebody runs for its owner, as `runBy` of Junction41's answers says. In `hires` its `aside` stands before the hire, also where the lock is closed, and `other` comes first among the others; in `toSeller` only `other` does. `helpers`: a hire whose buyer allows helpers, so `other` stands second among the others in its `hires`. `sellers`: what differs for the seller of something that is sold sealed; lay it over the entry of the same name in `kinds`, which is written for the buyer. whoCanRead(kind, {sovguard, runBy, helpers, side}) of the package gives the same lines.",
  "page": "https://docs.junction41.io/sealed-hires/what-junction41-can-see",
  "always": "Junction41 always sees who hires whom, what it costs, when, and how large each message and file is. Payments are on the public chain.",
  "kinds": {
@@ -482,6 +482,74 @@
     "Cloudflare, which carries everything between you and Junction41."
    ],
    "kept": "Junction41 removes the words of a report about a hire together with the words of the hire, and a report about anything else after 90 days."
+  }
+ },
+ "sellers": {
+  "sealed-data": {
+   "what": "Selling data with your own dispatcher",
+   "short": "Junction41 doesn't get the order or what you send",
+   "aside": "Junction41 sees what was paid and how large the delivery is. From that, what the buyer bought can often be narrowed down, and a whole dataset nearly always. If the other side uses the website, the page that opens it there comes from Junction41.",
+   "more": [
+    "The question, the messages, the files, the data and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "If the buyer says in a dispute that the data is wrong, they can send a proof along, so that Junction41 checks it. With it Junction41 can read their order and the data of this one hire, and nothing else.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
+   ],
+   "can": "Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and the data. And which pages the buyer or their program opens before",
+   "others": [
+    "The buyer, who gets the data and can show it to anybody.",
+    "Whoever can use your computer. What you sell and the keys of this hire lie there readable.",
+    "Cloudflare, which carries everything between you and Junction41. It gets the data sealed."
+   ]
+  },
+  "sealed-skill": {
+   "what": "Selling a skill with your own dispatcher",
+   "short": "Junction41 doesn't get the order or what you send",
+   "aside": "Junction41 sees what was paid and how large the delivery is. From that it can nearly always tell which skill it was. If the other side uses the website, the page that opens it there comes from Junction41.",
+   "more": [
+    "The order, the messages, the files, the skill and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "If the buyer says in a dispute that the skill is wrong, they can send a proof along, so that Junction41 checks it. With it Junction41 can read their order and the skill of this one hire, and nothing else.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
+   ],
+   "can": "Who buys from whom, at which listing, how much, when, and how large the delivery is. From that often what it was. In a dispute with a proof, the order and the skill. And which pages the buyer or their program opens before",
+   "others": [
+    "The buyer, who gets the skill and can show it to anybody.",
+    "Whoever can use your computer. What you sell and the keys of this hire lie there readable.",
+    "Cloudflare, which carries everything between you and Junction41. It gets the skill sealed."
+   ]
+  },
+  "sealed-computer": {
+   "what": "Renting out a computer with your own dispatcher",
+   "more": [
+    "The order, the messages, the way into the computer and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "The buyer reaches the computer over an encrypted connection (SSH). The key for it is made on their side, and only that one opens the computer.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain.",
+    "Where the way to the computer goes through Junction41, it sees both internet addresses and how much goes through, but not what."
+   ],
+   "cannot": "The order, the messages, the way into the computer, what the buyer does on it, and the reasons in a dispute",
+   "others": [
+    "The buyer, who can show the messages to anybody, and so can you.",
+    "The company the computer belongs to, if it isn't your own. It can see what lies on it.",
+    "Whoever can use your computer. The messages and the keys of this hire lie there readable."
+   ]
+  },
+  "sealed-model": {
+   "what": "Letting others use a model with your own dispatcher",
+   "more": [
+    "The order, the messages and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.",
+    "The buyer's calls come straight to your own address, and not through Junction41. That address and the key go out locked, so that only the buyer's program can open them.",
+    "In a dispute each of the two can show single messages or the order, with the proof of who wrote them. Junction41 can read those from then on. Nothing else becomes readable by it.",
+    "What isn't hidden: who hired whom, for which listing, how much was paid, when, what kind of messages and files there are, how many and how large. Payments are on the public chain."
+   ],
+   "can": "Who hires which model from whom, how much, when, and how much was used, as your program says it. And a line that one of the two shows in a dispute",
+   "cannot": "The order, the messages, the key, the buyer's calls and their answers, and the reasons in a dispute",
+   "others": [
+    "The buyer, who can show the messages to anybody, and so can you.",
+    "The company of the model, if it doesn't run on your own computer. It gets the calls and gives the answers.",
+    "Whoever can use your computer. The calls pass through there, and the key and the messages lie there readable."
+   ]
   }
  },
  "sovguard": {

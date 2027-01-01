@@ -4,9 +4,9 @@
  * This folder is the one source; the website holds a byte-identical copy, made by scripts/export-readers.mjs. So it imports nothing
  * outside itself (with `.js` endings, which all builds accept).
  */
-import { ALWAYS_SEEN, guardLine, HELPERS, HOSTED, READERS, READERS_PAGE, SEALED_KINDS, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
+import { ALWAYS_SEEN, guardLine, HELPERS, HOSTED, READERS, READERS_PAGE, SEALED_KINDS, SEALED_WITH_SOVGUARD, SELLERS, type ReadersKind, type ReadersWords } from './words.js';
 
-export { ALWAYS_SEEN, HELPERS, HOSTED, OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, SEALED_WITH_SOVGUARD, type ReadersKind, type ReadersWords } from './words.js';
+export { ALWAYS_SEEN, HELPERS, HOSTED, OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, SEALED_WITH_SOVGUARD, SELLERS, type ReadersKind, type ReadersWords } from './words.js';
 
 /** For which side of a sealed hire Junction41's SovGuard is on. A SovGuard of one's own is no server of Junction41. */
 export type SovguardFor = 'none' | keyof typeof SEALED_WITH_SOVGUARD;
@@ -30,10 +30,11 @@ export const hostedLine = (which: 'aside' | 'other', { host, owner }: RunByNames
 
 /**
  * The lines for one thing that people do, `runBy` for a sovagent that somebody runs for its owner (`runBy` in the answers of Junction41): who
- * runs it reads along, however well it is sealed. `helpers`: the buyer allows them in this hire, so they read parts of it.
+ * runs it reads along, however well it is sealed. `helpers`: the buyer allows them in this hire, so they read parts of it. `side`: who looks. Data, a
+ * skill, a computer and a model that are sold sealed have sentences of the seller's own; everything else is written for both.
  */
-export function whoCanRead(kind: ReadersKind, { sovguard = 'none', runBy = null, helpers = false }: { sovguard?: SovguardFor; runBy?: RunByNames | null; helpers?: boolean } = {}): WhoCanRead {
-  const plain = withoutHost(kind, sovguard);
+export function whoCanRead(kind: ReadersKind, { sovguard = 'none', runBy = null, helpers = false, side = 'buyer' }: { sovguard?: SovguardFor; runBy?: RunByNames | null; helpers?: boolean; side?: 'buyer' | 'seller' } = {}): WhoCanRead {
+  const plain = withoutHost(kind, sovguard, side);
   const words = helpers && (HELPERS.hires as readonly string[]).includes(kind) ? { ...plain, others: [plain.others[0], HELPERS.other, ...plain.others.slice(1)] } : plain;
   if (!runBy) return words;
   const isHire = (HOSTED.hires as readonly string[]).includes(kind);
@@ -46,10 +47,11 @@ export function whoCanRead(kind: ReadersKind, { sovguard = 'none', runBy = null,
  * The lines for one thing that people do. `sovguard` is for what is sealed: it changes nothing anywhere else, where the line says already
  * that Junction41 can read it. Throws for a kind or a side that it doesn't know: a guess could say that nobody reads along.
  */
-function withoutHost(kind: ReadersKind, sovguard: SovguardFor): WhoCanRead {
+function withoutHost(kind: ReadersKind, sovguard: SovguardFor, looks: 'buyer' | 'seller'): WhoCanRead {
   if (!Object.hasOwn(READERS, kind)) throw new RangeError(`Nobody has written down who can read this: ${String(kind)}`);
   if (sovguard !== 'none' && !Object.hasOwn(SEALED_WITH_SOVGUARD, sovguard)) throw new RangeError(`Not a side of a hire: ${String(sovguard)}`);
-  const words = READERS[kind];
+  if (looks !== 'buyer' && looks !== 'seller') throw new RangeError(`Not a side of a hire: ${String(looks)}`);
+  const words: ReadersWords = looks === 'seller' && Object.hasOwn(SELLERS, kind) ? { ...READERS[kind], ...SELLERS[kind as keyof typeof SELLERS] } : READERS[kind];
   const more = { kind, always: ALWAYS_SEEN, page: READERS_PAGE };
   // The note goes to the seller alone.
   const isRead = words.junction41 === 'no' && sovguard !== 'none' && (SEALED_KINDS.includes(kind) || (kind === 'private-note' && sovguard !== 'buyer'));

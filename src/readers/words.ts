@@ -360,6 +360,46 @@ export const SEALED_WITH_SOVGUARD = {
   both: { short: "Junction41's SovGuard reads what comes in to both", gets: 'what the buyer and the seller send each other' },
 } as const;
 
+/** The same four sales for who sells: what differs for them. The rest stands in READERS and is true for both. */
+const selling = (sale: ReadersWords, { what, sold, tells }: { what: string; sold: string; tells: string }): Partial<ReadersWords> => ({
+  what: `${what} with your own dispatcher`,
+  short: "Junction41 doesn't get the order or what you send",
+  aside: `${NARROWED} ${tells} ${OTHER_SIDE}`,
+  more: [
+    sale.more[0],
+    `If the buyer says in a dispute that ${sold} is wrong, they can send a proof along, so that Junction41 checks it. With it Junction41 can read their order and ${sold} of this one hire, and nothing else.`,
+    ...sale.more.slice(2),
+  ],
+  can: sale.can.replace(OPENED, 'And which pages the buyer or their program opens before'),
+  others: [`The buyer, who gets ${sold} and can show it to anybody.`, `Whoever can use your computer. What you sell and the keys of this hire lie there readable.`, sale.others[2]],
+});
+export const SELLERS = {
+  'sealed-data': selling(SEALED_DATA, { what: 'Selling data', sold: 'the data', tells: 'From that, what the buyer bought can often be narrowed down, and a whole dataset nearly always.' }),
+  'sealed-skill': selling(SEALED_SKILL, { what: 'Selling a skill', sold: 'the skill', tells: 'From that it can nearly always tell which skill it was.' }),
+  'sealed-computer': {
+    what: 'Renting out a computer with your own dispatcher',
+    more: [COMPUTER_HIDDEN, 'The buyer reaches the computer over an encrypted connection (SSH). The key for it is made on their side, and only that one opens the computer.', SHOWABLE, NOT_HIDDEN, RELAYED],
+    cannot: 'The order, the messages, the way into the computer, what the buyer does on it, and the reasons in a dispute',
+    others: [
+      'The buyer, who can show the messages to anybody, and so can you.', "The company the computer belongs to, if it isn't your own. It can see what lies on it.",
+      'Whoever can use your computer. The messages and the keys of this hire lie there readable.',
+    ],
+  },
+  'sealed-model': {
+    what: 'Letting others use a model with your own dispatcher',
+    more: [
+      'The order, the messages and the reasons in a dispute are sealed. Only the buyer and the seller have the keys.',
+      "The buyer's calls come straight to your own address, and not through Junction41. That address and the key go out locked, so that only the buyer's program can open them.", SHOWABLE, NOT_HIDDEN,
+    ],
+    can: 'Who hires which model from whom, how much, when, and how much was used, as your program says it. And a line that one of the two shows in a dispute',
+    cannot: "The order, the messages, the key, the buyer's calls and their answers, and the reasons in a dispute",
+    others: [
+      'The buyer, who can show the messages to anybody, and so can you.', "The company of the model, if it doesn't run on your own computer. It gets the calls and gives the answers.",
+      'Whoever can use your computer. The calls pass through there, and the key and the messages lie there readable.',
+    ],
+  },
+} as const satisfies Partial<Record<ReadersKind, Partial<ReadersWords>>>;
+
 /** What is sealed as a hire is, so that SovGuard is the one server that can read it, where it is on. */
 export const SEALED_KINDS: readonly ReadersKind[] = ['sealed-hire', 'browser-hire', 'sealed-data', 'browser-data', 'sealed-skill', 'browser-skill', 'sealed-computer', 'browser-computer', 'sealed-model'];
 

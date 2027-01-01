@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, runByLine, whoCanRead, type ReadersKind } from '../src/index';
+import { OTHER_SIDE, READERS, READERS_KINDS, READERS_PAGE, SELLERS, runByLine, whoCanRead, type ReadersKind } from '../src/index';
 import { WANTED } from '../src/sovdata/wanted';
 
 const ROOT = path.join(__dirname, '..');
@@ -169,6 +169,31 @@ test('data and skills: the lock is closed, and that what was bought can often be
     assert.match(words.kept, /your wallet's answer with the key, sealed, .* until the browser has fetched it/);
   }
   for (const kind of ['data', 'skill'] as const) assert.match(whoCanRead(kind).what, /from before all of them were sealed$/);
+});
+
+test('a seller reads their own sentences for what is sold sealed: the same lock, and nothing that only the buyer does', () => {
+  const sellers = { 'sealed-data': 'Selling data', 'sealed-skill': 'Selling a skill', 'sealed-computer': 'Renting out a computer', 'sealed-model': 'Letting others use a model' } as const;
+  assert.deepEqual(Object.keys(SELLERS), Object.keys(sellers));
+  for (const kind of READERS_KINDS) {
+    const [buyer, seller] = [whoCanRead(kind), whoCanRead(kind, { side: 'seller' })];
+    assert.deepEqual([seller.junction41, seller.lock, seller.kept], [buyer.junction41, buyer.lock, buyer.kept], `${kind}: who looks changes nothing of what Junction41 gets`);
+    assert.deepEqual(whoCanRead(kind, { side: 'buyer' }), buyer, kind);
+    if (!Object.hasOwn(sellers, kind)) { assert.deepEqual(seller, buyer, `${kind}: written for both`); continue; }
+    assert.equal(seller.what, `${sellers[kind as keyof typeof sellers]} with your own dispatcher`);
+    const said = [seller.short, seller.aside, ...seller.more, seller.can, seller.cannot, ...seller.others].join(' ');
+    assert.doesNotMatch(said, /your order|you buy|you bought|you order|your calls|your internet address|You reach|what you do on it|If you say in a dispute|^The seller|the seller's own/i, kind);
+    assert.match(seller.others[0], /^The buyer/, `${kind}: the other side comes first`);
+    assert.ok(seller.others.some((line) => /^Whoever can use your computer\./.test(line)), kind);
+    assert.ok(seller.more.some((line) => line.startsWith("What isn't hidden:")), kind);
+  }
+  // What can be told from amount and size is said to both.
+  assert.match(whoCanRead('sealed-data', { side: 'seller' }).aside, /^Junction41 sees what was paid and how large the delivery is\. From that, what the buyer bought can often be narrowed down, and a whole dataset nearly always\./);
+  assert.match(whoCanRead('sealed-skill', { side: 'seller' }).aside, /From that it can nearly always tell which skill it was\./);
+  // With Junction41's SovGuard and with a host, it stays the seller's.
+  const guarded = whoCanRead('sealed-data', { side: 'seller', sovguard: 'seller' });
+  assert.deepEqual([guarded.junction41, guarded.what], ['sovguard', 'Selling data with your own dispatcher']);
+  assert.throws(() => whoCanRead('sealed-data', { side: 'host' as any }), RangeError);
+  assert.deepEqual(read('readers.json').sellers, JSON.parse(JSON.stringify(SELLERS)));
 });
 
 test('nothing is guessed', () => {
