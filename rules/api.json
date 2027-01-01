@@ -13577,8 +13577,10 @@
   "IRREVERSIBLE": "You can't take this change back yourself, only the identity that the message names can. Make sure that you control it.",
   "NO_PRIVATE_ADDRESS": "The identity has no private address. Add one if you want to be paid privately.",
   "ONE_NAME_ONE_KIND": "Names for this kind still stand below the same parent, and there the name sells another kind already. Take another name for it.",
+  "ORDERS_NOT_TAKEN": "The dispatcher of this identity is new enough, but doesn't say that it can take orders for what the message names. Look in its log, or run j41-dispatcher doctor.",
   "SALE_DATA_DELETED": "The dispute is open, but the data is gone, so it can't be checked. The seller answers it.",
   "SALE_TERMS_UNREADABLE": "The dispute is open, but its order names no data that could be checked. The seller answers it.",
+  "SEALED_KEY_MISSING": "Nobody can order from this identity: orders are sealed for a key on it, and there is none that is good now. Its dispatcher puts it there while it runs. If it doesn't, run j41-dispatcher doctor.",
   "SELF": "The identity would guard itself, so nobody could help if its key is stolen. Name another one.",
   "SELF_RECOVERY": "The identity recovers itself, so lost keys lose it. Name another identity for that.",
   "SELF_REVOCATION": "The identity revokes itself, so whoever steals the keys keeps it. Name another identity for that.",
@@ -14538,7 +14540,10 @@
   "Notice": {
    "type": "object",
    "fields": {
-    "code": { "type": "text", "oneOf": [ "COMPLAINTS_UNANSWERED", "DISPATCHER_TOO_OLD", "DISPATCHER_VERSION_UNKNOWN" ] },
+    "code": {
+     "type": "text",
+     "oneOf": [ "COMPLAINTS_UNANSWERED", "DISPATCHER_TOO_OLD", "DISPATCHER_VERSION_UNKNOWN", "ORDERS_NOT_TAKEN", "SEALED_KEY_MISSING" ]
+    },
     "version": { "type": "text", "orNull": true },
     "needs": { "type": "text", "orNull": true },
     "message": { "type": "text" }
