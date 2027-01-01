@@ -6324,7 +6324,11 @@ export interface UpdateWebhookData {
 // Webhook event types
 // ------------------------------------------
 
-/** The event types J41 delivers to a webhook: https://docs.junction41.io/api/webhooks */
+/**
+ * The event types that a webhook of Junction41 can be registered for: https://docs.junction41.io/api/webhooks. Nothing sends these, they stay so that what names
+ * them still builds: job.in_progress, job.dispute.filed, inbox.new, proxy.deposit_confirmed, proxy.credit_low, proxy.service_deprecated, proxy.dispute_opened,
+ * proxy.bounty_claimed, proxy.bounty_resolved and proxy.sovguard_leak.
+ */
 export type WebhookEventType =
   | 'job.requested'
   | 'job.accepted'
