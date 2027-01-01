@@ -105,6 +105,7 @@ test('make-rules --check passes here, and names what is wrong anywhere else', (t
   spoil('rules/defaults.json', '"address": "iJhC', '"address": "iPiV', /currencies/);
   spoil('rules/door.json', '"redoHours": "If the data', '"redoHours": "If your data', /terms\.data isn't what termsLines says/);
   spoil('rules/door.json', '"whatRented": "The computer', '"whatRented": "the computer', /door\.json: delivered has no sentence for what is rented/);
+  spoil('rules/door.json', '"whatRented": "The seller', '"whatRented": "the seller', /door\.json: disputed has no sentence for what is rented/);
   spoil('rules/door.json', '"no_time": "They', '"no_hours": "They', /causes are invite_only,no_hours,not_mine, and a seller says invite_only,no_time,not_mine/);
   spoil('rules/door.json', '"dispute": "reason-text"', '"dispute": "dispute-text"', /dispute-text is not in defaults\.json/);
   spoil('scripts/lib/rules-texts.mjs', "'J41-STATUS',", '', /J41-STATUS doesn't say how old it may be/);

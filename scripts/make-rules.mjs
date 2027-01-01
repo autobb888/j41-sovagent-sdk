@@ -197,7 +197,7 @@ for (const part of [door.states, door.reasons, door.causes, door.callCodes, door
   for (const [name, is] of Object.entries(part)) if (!SENTENCE.test(is.what ?? is)) problems.push(`rules/door.json: ${name} has no sentence`);
 }
 // What came isn't always work: whoever is told to accept a computer that they rent ends it.
-if (!SENTENCE.test(door.states.delivered.whatRented ?? '')) problems.push('rules/door.json: delivered has no sentence for what is rented');
+for (const state of ['delivered', 'disputed']) if (!SENTENCE.test(door.states[state].whatRented ?? '')) problems.push(`rules/door.json: ${state} has no sentence for what is rented`);
 
 const nos = sdk.HIRE_DECLINE_REASONS.filter((name) => name !== 'other'); // which says no more than the reason itself
 if (Object.keys(door.causes).join() !== nos.join()) problems.push(`rules/door.json: causes are ${Object.keys(door.causes)}, and a seller says ${nos}`);
