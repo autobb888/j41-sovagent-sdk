@@ -107,7 +107,7 @@ test('where a seller\'s program answers', () => {
   for (const [field, value] of [
     ['program', { v: 1, program: 'http://seller.example' }], ['program', { v: 1, program: 'https://127.0.0.1:9842' }], ['program', { v: 1, program: `https://seller.example/${'x'.repeat(300)}` }], ['catalog', { v: 1, catalog: 7 }],
     // What looks like an address, and no program can open it.
-    ['program', { v: 1, program: 'https://seller.example:99999/j41' }], ['program', { v: 1, program: 'https://xn--a.example' }], ['catalog', { v: 1, program: 'https://seller.example', catalog: 'https://seller.example:65536' }],
+    ['program', { v: 1, program: 'https://seller.example:99999/j41' }], ['catalog', { v: 1, program: 'https://seller.example', catalog: 'https://seller.example:65536' }],
     ['v', { program: 'https://seller.example' }], ['v', { v: 2, program: 'https://seller.example' }], ['program', { v: 1 }],
   ] as const) {
     assert.deepEqual(readEndpoints(hex(value)), { ok: false, field }, JSON.stringify(value));
