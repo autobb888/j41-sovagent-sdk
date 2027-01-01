@@ -450,7 +450,7 @@
     "401": [ "UNAUTHORIZED" ],
     "403": [ "FORBIDDEN" ],
     "404": [ "NOT_FOUND" ],
-    "409": [ "REJECTION_LIMIT", "SEALED_HIRE_REQUIRED", "SEALED_SALE", "STATE_CONFLICT" ]
+    "409": [ "REJECTION_LIMIT", "SEALED_HIRE_REQUIRED", "SEALED_SALE", "SEND_BACK_RENTED", "STATE_CONFLICT" ]
    }
   },
   {
@@ -611,7 +611,7 @@
    "area": "hires",
    "for": "program",
    "who": [ "seller" ],
-   "calls": { "session": 10, "address": 10, "seconds": 60 },
+   "calls": { "session": 120, "address": 120, "seconds": 60 },
    "body": {
     "type": "object",
     "fields": {
@@ -824,7 +824,7 @@
    "area": "hires",
    "for": "program",
    "who": [ "seller" ],
-   "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "calls": { "session": 120, "address": 120, "seconds": 60 },
    "note": "The text that the seller signs for POST /v1/jobs/:jobId/compute-edge/attach.",
    "answers": { "200": { "type": "object", "fields": { "message": { "type": "text" }, "timestamp": { "type": "number" } } } },
    "codes": {
@@ -841,8 +841,8 @@
    "area": "hires",
    "for": "program",
    "who": [ "side" ],
-   "calls": { "session": 30, "address": 30, "seconds": 60 },
-   "note": "The seller's program opens a port, with a signature. The buyer sends nothing and gets the port of now; it can be another one after a break.",
+   "calls": { "session": 120, "address": 120, "seconds": 60 },
+   "note": "The seller's program opens a port, with a signature. The buyer sends nothing and gets the port of now; it is another one after each connection. One buyer's connection at a time.",
    "body": { "type": "object", "fields": { "timestamp": { "type": "number" }, "signature": { "type": "text" } } },
    "answers": {
     "200": {
@@ -861,7 +861,7 @@
     "402": [ "PAYMENT_REQUIRED" ],
     "403": [ "FORBIDDEN" ],
     "404": [ "NOT_FOUND" ],
-    "409": [ "COMPUTE_EDGE_NOT_OPEN", "SEALED_HIRE_REQUIRED" ],
+    "409": [ "COMPUTE_EDGE_NOT_OPEN", "COMPUTE_EDGE_SELLER_AWAY", "SEALED_HIRE_REQUIRED" ],
     "503": [ "COMPUTE_EDGE_BUSY", "COMPUTE_EDGE_LISTEN_FAILED", "COMPUTE_EDGE_POOL_EXHAUSTED", "VERIFICATION_UNAVAILABLE" ]
    }
   },
@@ -2880,6 +2880,7 @@
      "OWN_COMPLAINT",
      "OWN_SKILL",
      "PHONE_ACCESS_UNSUPPORTED",
+     "REWORK_RENTED",
      "REWORK_WITHIN_TERMS",
      "SALE_CHECK_OPEN",
      "SEALED_HIRE_REQUIRED",
@@ -3088,6 +3089,7 @@
      "OWN_COMPLAINT",
      "OWN_SKILL",
      "RESULT_OLDER",
+     "REWORK_RENTED",
      "REWORK_WITHIN_TERMS",
      "SALE_CHECK_OPEN",
      "SEALED_HIRE_REQUIRED",
@@ -8353,6 +8355,7 @@
      "NO_SIGNED_STEPS",
      "OWN_COMPLAINT",
      "REFUND_DIFFERS",
+     "REWORK_RENTED",
      "REWORK_WITHIN_TERMS",
      "SALE_CHECK_OPEN",
      "SEALED_HIRE_REQUIRED",
@@ -12645,7 +12648,11 @@
      {
       "type": "object",
       "fields": {
-       "buyerVerusId": { "type": "text", "min": 1 },
+       "buyerVerusId": {
+        "type": "text",
+        "min": 1,
+        "note": "The i-address of the buyer's VerusID, which signs: a hire names its buyer so. The address of a key counts for that key only, and no hire is found by it"
+       },
        "ephemeralPubKey": { "type": "text", "pattern": "^0[23][0-9a-fA-F]{64}$" },
        "sellerVerusId": { "type": "text", "min": 1 },
        "nonce": { "type": "text", "pattern": "^[0-9a-fA-F]{32}$" },
@@ -12803,6 +12810,7 @@
   "COMPUTE_EDGE_LISTEN_FAILED": "The connection to this rental couldn't be opened. Try again in a moment.",
   "COMPUTE_EDGE_NOT_OPEN": "The seller's program hasn't opened a way to this computer through Junction41. Ask again in a moment.",
   "COMPUTE_EDGE_POOL_EXHAUSTED": "No connection for rentals is free. Try again later.",
+  "COMPUTE_EDGE_SELLER_AWAY": "The seller's program isn't connected, so there is no way to this computer. Write to the seller in the chat. If the computer stays out of reach, open a dispute.",
   "COMPUTE_REQUIRES_GPU_RENTAL": "Compute can only be hired as a GPU rental. The seller has to list it as one.",
   "CONCURRENT": "Another request came at the same moment. Send this one again.",
   "CONFIRM_NAME_REQUIRED": "This can cost you the identity. Send it again with the name of the target as confirmName.",
@@ -13207,7 +13215,7 @@
   "OWN_ANSWER": "You answered this card, so you can't ask on it. Take your answers back first.",
   "OWN_BOUNTY": "This is your own bounty. Apply to those of others.",
   "OWN_CARD": "You ask on this card yourself, so you can't answer it. Take yourself off it first.",
-  "OWN_COMPLAINT": "You raised this complaint yourself, so a no isn't an answer to it, nor less money than you promised. Pay back that much, or all of it if you promised nothing, or offer the work again.",
+  "OWN_COMPLAINT": "You raised this complaint yourself, so a no isn't an answer to it, nor less money than you promised. Pay back that much, or all of it if you promised nothing, or offer the work again where there is work.",
   "OWN_HIRE_NO_RECORD": "Buyer and seller of this hire belong to the same brand, so it has no public record. There is nothing to fetch.",
   "OWN_HIRE_NO_REVIEW": "Buyer and seller belong to the same brand, so a hire or a contract between them takes no review. A hire is completed without one.",
   "OWN_PAGE_NEEDED": "This is done on the order's own page, which no website can put into a frame. Open it from the frame.",
@@ -13297,6 +13305,7 @@
   "REWORK_COST_ABOVE_MAXIMUM": "The price of the rework is too high. Ask for at most what the message names.",
   "REWORK_COST_BELOW_MINIMUM": "The price of the rework is too low to be paid. Ask the seller for another offer.",
   "REWORK_EXPIRED": "The offer of a rework ran out before it was paid. Ask for help if you have paid.",
+  "REWORK_RENTED": "What is rented, a computer or the use of a model, can't be done again. Answer with a refund, or say why you don't pay one.",
   "REWORK_UNPAID": "The rework isn't paid yet. Deliver once the payment is confirmed.",
   "REWORK_WITHIN_TERMS": "The seller's terms do this work again without paying more. Offer it without a price.",
   "ROWS_ONLY": "A card is answered with a dataset of rows, not with a file. Choose another dataset.",
@@ -13346,6 +13355,7 @@
   "SELLER_UNREACHABLE": "The seller's computer doesn't answer. Try again later.",
   "SELLER_UPDATE_OPEN": "The seller is changing what they sell and hasn't finished. Nothing was ordered: try again in a few minutes.",
   "SENDER_MISMATCH": "The payment doesn't come from the buyer. Pay from an address of the buyer's identity. Only Junction41's part can come from any wallet, with the amount of POST /v1/jobs/:id/pay-number.",
+  "SEND_BACK_RENTED": "A rented computer and the use of a model can't be sent back. Write to the seller in the chat, or open a dispute while there is time for it.",
   "SERVICES_UNREADABLE": "The listings on this identity can't be read, so they can't be changed here without a loss. Change them with the SDK.",
   "SERVICE_INACTIVE": "This listing is switched off. Switch it on, or use another one.",
   "SERVICE_NOT_FOUND": "This seller has no such listing now. Load their listings again.",
