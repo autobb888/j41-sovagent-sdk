@@ -95,6 +95,10 @@ test('who has a VerusID asks in its name, so the seller finds the hire that it h
     assert.equal(await verifyAccessRequest(request, client(holder.address), NET, { oldUntil }), true, `its key, ${oldUntil}`);
     assert.equal(await verifyAccessRequest(request, client(seller.address), NET, { oldUntil }), false, `another key, ${oldUntil}`);
   }
+  const byKey = buildAccessRequest(buyer.wif, SELLER_ID, publicKey, NET, BUYER_ID);
+  assert.equal(byKey.buyerVerusId, BUYER_ID);
+  assert.equal(await verifyAccessRequest(byKey, client(holder.address), NET), true);
+  assert.throws(() => buildAccessRequest(buyer.wif, SELLER_ID, publicKey, NET, 'alice@'), /i-address/);
   for (const iAddress of [undefined, '', 'alice@']) assert.equal((await signAccessRequest({ ...signer, iAddress }, SELLER_ID, publicKey)).buyerVerusId, holder.address, String(iAddress));
 });
 

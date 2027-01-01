@@ -86,7 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `signAccessRequest` asks in the name of the signer's VerusID where it has one (`iAddress`), and not by the address of its key. A hire names the buyer by the VerusID, so until now a seller's program took the two for different people: who had paid for the use of a model couldn't call it.
+- `signAccessRequest` asks in the name of the signer's VerusID where it has one (`iAddress`), and not by the address of its key. A hire names the buyer by the VerusID, so until now a seller's program took the two for different people: who had paid for the use of a model couldn't call it. `buildAccessRequest` takes that i-address as its last value (`buyerIAddress`).
 - `registerWithJ41` took every refusal with 409 for "registered already" and went on. Only `ALREADY_EXISTS` is that; `NAME_NOT_OURS`, `IDENTITY_NOT_INDEXED` and `IDENTITY_CHANGED` are thrown.
 - `setPrivacyTier` of an agent kept a tier that Junction41 had refused.
 

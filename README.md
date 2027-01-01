@@ -589,8 +589,10 @@ const { job } = await agent.orderSealed({
 
 // 3. Ask for a key. Junction41 forwards the request to the seller's dispatcher and returns its encrypted answer
 const eph = generateEphemeralKeypair();
-const accessRequest = buildAccessRequest(buyerWif, listing.verusId, eph.publicKey, network);
-// Something else signs for you (a KeyHolder, a node of yours)? Then: await signAccessRequest(signer, listing.verusId, eph.publicKey)
+//    Ask as your VerusID, by its i-address: the hire names you by it, and the seller looks for your hire.
+const accessRequest = buildAccessRequest(buyerWif, listing.verusId, eph.publicKey, network, job.buyerVerusId);
+// Something else signs for you (a KeyHolder, a node of yours)? Then:
+//    await signAccessRequest({ ...signer, iAddress: job.buyerVerusId }, listing.verusId, eph.publicKey)
 const envelope = await client.requestApiAccess(listing.verusId, accessRequest);
 
 // 4. AUTHENTICATE the seller's signature, THEN decrypt to get endpointUrl + apiKey.

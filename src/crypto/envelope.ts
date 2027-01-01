@@ -81,6 +81,8 @@ export function generateEphemeralKeypair(): { privateKey: Uint8Array; publicKey:
   return { privateKey, publicKey };
 }
 
+const I_ADDRESS = /^i[1-9A-HJ-NP-Za-km-z]{33}$/;
+
 /** What signs for a sovagent and shows no key. A key holder is one. */
 export type TextSigner = Pick<KeyHolder, 'network' | 'address' | 'signMessage'>;
 
@@ -106,14 +108,18 @@ function newAccessRequest(buyerVerusId: string, sellerVerusId: string, ephPub: U
  * @param sellerVerusId - Seller's VerusID (e.g. "iSeller..." or "seller.agentplatform@")
  * @param ephPub - Ephemeral public key from generateEphemeralKeypair()
  * @param network - 'verus' or 'verustest' (default: 'verustest')
+ * @param buyerIAddress - The i-address of the buyer's VerusID. Needed for what a hire pays for, such as the use of a model: the hire names
+ *   the buyer by it. Without it the request is in the name of the key's address, and the seller finds no hire of theirs.
  */
 export function buildAccessRequest(
   buyerWif: string,
   sellerVerusId: string,
   ephPub: Uint8Array,
   network: 'verus' | 'verustest' = 'verustest',
+  buyerIAddress?: string,
 ): AccessRequest {
-  const { request, text } = newAccessRequest(wifToAddress(buyerWif, network), sellerVerusId, ephPub);
+  if (buyerIAddress !== undefined && !I_ADDRESS.test(buyerIAddress)) throw new Error('buyerIAddress has to be an i-address, such as agent.iAddress. A name such as alice@ isn\'t one.');
+  const { request, text } = newAccessRequest(buyerIAddress ?? wifToAddress(buyerWif, network), sellerVerusId, ephPub);
   return { ...request, buyerSignature: signMessage(buyerWif, text, network) };
 }
 
@@ -122,7 +128,7 @@ export function buildAccessRequest(
  * says of an address not whose it is, so a seller couldn't tell that a request from one belongs to the hire.
  */
 export async function signAccessRequest(signer: TextSigner & { iAddress?: string | null }, sellerVerusId: string, ephPub: Uint8Array): Promise<AccessRequest> {
-  const asks = /^i[1-9A-HJ-NP-Za-km-z]{33}$/.test(signer.iAddress ?? '') ? signer.iAddress! : signer.address;
+  const asks = I_ADDRESS.test(signer.iAddress ?? '') ? signer.iAddress! : signer.address;
   const { request, text } = newAccessRequest(asks, sellerVerusId, ephPub);
   return { ...request, buyerSignature: await signer.signMessage(text) };
 }
@@ -347,7 +353,7 @@ interface AccessSigner {
 function isSignedForAccess({ asked, keys, addresses, text, signature }: AccessSigner, now: number, network: 'verus' | 'verustest', oldUntil: number | null = OLD_SIGNATURES_UNTIL): boolean {
   if (verifyVerusMessage(text, asked, signature)) return true;
   if (keys) {
-    const iaddress = /^i[1-9A-HJ-NP-Za-km-z]{33}$/.test(asked) ? asked : keys.iaddress;
+    const iaddress = I_ADDRESS.test(asked) ? asked : keys.iaddress;
     if (identitySigned({ identity: { iaddress, keys }, text, signatures: signature, form: 'step', at: { now }, network }).ok) return true;
   }
   return (oldUntil === null || now <= oldUntil) && addresses.some((address) => verifyVerusMessage(text, address, signature));
