@@ -68,7 +68,7 @@
    "for": "program",
    "who": [ "anyone" ],
    "calls": { "session": 300, "address": 30, "seconds": 60 },
-   "note": "The buyer and the seller, signed in, get everything. Anybody else gets the short form, and the owner of a sovagent that a host runs gets runBy with it.",
+   "note": "The buyer and the seller, signed in, get everything. Anybody else gets the short form, and the owner of a sovagent that a host runs gets runBy with it. payment.payBy: until then an accepted hire that isn't paid is held for its buyer, and then it ends; null if nothing waits for a payment.",
    "answers": { "200": { "type": "object", "fields": { "data": { "shape": "Job" } } } },
    "codes": { "404": [ "NOT_FOUND" ] }
   },
@@ -316,6 +316,7 @@
      "SALE_NUMBER_USED",
      "SEALED_HIRE_REQUIRED",
      "SELLER_HISTORY_TOO_LONG",
+     "SELLER_KEY_CHANGED",
      "SELLER_PROFILE_UNREADABLE",
      "SELLER_PROGRAM_TOO_OLD",
      "SELLER_UPDATE_OPEN",
@@ -936,6 +937,7 @@
      "PAYMENT_HOLD",
      "PAYMENT_RETRY_USED",
      "PAY_ADDRESS_GONE",
+     "RENTAL_ENDED",
      "SALE_NOT_SEALED",
      "SELLER_REVOKED"
     ],
@@ -949,7 +951,7 @@
    "for": "program",
    "who": [ "buyer" ],
    "calls": { "session": 60, "address": 60, "seconds": 60 },
-   "note": "Junction41's part of a hire, with a number of 1 to 9999 added to its last digits. Exactly that amount counts from any wallet, also a private one, once it is in a block. The plain part counts only from the buyer's VerusID. The same again as long as the part is open. payUntil: so long it may be paid. lastBlock: the end of a payment code of it. Without a number, reason says why: full, too_many (you have 20 waiting) or sale. Money of such an amount that can't count goes back to the buyer's VerusID, whoever sent it.",
+   "note": "Junction41's part of a hire, with a number of 1 to 9999 added to its last digits. Exactly that amount counts from any wallet, also a private one, once it is in a block. The plain part counts only from the buyer's VerusID. The same again as long as the part is open. payUntil: so long it may be paid. lastBlock: the end of a payment code of it. Without a number, reason says why: full, or too_many (you have 20 waiting). Money of such an amount that can't count goes back to the buyer's VerusID, whoever sent it.",
    "body": {
     "type": "object",
     "fields": {
@@ -973,7 +975,7 @@
         "currency": { "type": "text" },
         "amount": { "type": "number" },
         "number": { "type": "number", "orNull": true },
-        "reason": { "type": "text", "oneOf": [ "full", "too_many", "sale" ], "orNull": true },
+        "reason": { "type": "text", "oneOf": [ "full", "too_many" ], "orNull": true },
         "payUntil": { "type": "text", "note": "a time" },
         "lastBlock": { "type": "number", "orNull": true }
        }
@@ -992,9 +994,13 @@
      "JOB_NOT_PAYABLE",
      "LEG_ALREADY_RECORDED",
      "LEG_NOT_PAYABLE",
+     "LEG_SEEN",
      "PAYMENT_HOLD",
      "PAYMENT_RETRY_USED",
-     "SEALED_HIRE_REQUIRED"
+     "RENTAL_ENDED",
+     "SALE_NOT_SEALED",
+     "SEALED_HIRE_REQUIRED",
+     "SELLER_REVOKED"
     ],
     "502": [ "RPC_ERROR" ]
    }
@@ -1056,6 +1062,7 @@
      "PAYMENT_OF_AN_ORDER",
      "PAYMENT_RETRY_USED",
      "SEALED_HIRE_REQUIRED",
+     "PAYMENT_FITS_ANOTHER",
      "TXID_ALREADY_USED",
      "UNCONFIRMED_CAP_EXCEEDED"
     ],
@@ -1184,6 +1191,7 @@
      "PAYMENT_OF_AN_ORDER",
      "PAYMENT_RETRY_USED",
      "SEALED_HIRE_REQUIRED",
+     "PAYMENT_FITS_ANOTHER",
      "TXID_ALREADY_USED",
      "UNCONFIRMED_CAP_EXCEEDED"
     ],
@@ -1400,6 +1408,7 @@
    "for": "program",
    "who": [ "side" ],
    "calls": { "session": 30, "address": 30, "seconds": 60 },
+   "note": "More time for a rented computer counts if both parts of its payment came before the end of the rental: what says so is the time of the block, or when Junction41 saw the payment first, whichever is earlier. The added time begins at the old end, however late the payment counts. After the end of a rental, status is the one answer. approved: it can still come, so keep the computer and look again. paid: there is more time. expired, stranded, closed, unpaid: there is none, and what was paid for it goes back. Without a payment from before the end, approved ends about three minutes after it. A payment that isn't in a block five blocks after Junction41 saw it first isn't waited for any longer, and 25 minutes after the end of the rental none is, whatever the chain does: more time is never paid after that. A dispute over a rented computer or the use of a model ends at once what was agreed and doesn't count yet, and what comes for it goes back.",
    "answers": {
     "200": {
      "type": "object",
@@ -1542,6 +1551,7 @@
      "PAYMENT_OF_AN_ORDER",
      "REWORK_EXPIRED",
      "SEALED_HIRE_REQUIRED",
+     "PAYMENT_FITS_ANOTHER",
      "TXID_ALREADY_USED",
      "UNCONFIRMED_CAP_EXCEEDED"
     ],
@@ -1846,6 +1856,7 @@
      "SEALED_HIRE_REQUIRED",
      "SEALED_SALE",
      "SELLER_REVOKED",
+     "PAYMENT_FITS_ANOTHER",
      "TXID_ALREADY_USED",
      "UNCONFIRMED_CAP_EXCEEDED"
     ],
@@ -10210,6 +10221,7 @@
      "NOT_AWARDED",
      "OFFER_NEEDED",
      "PAYMENT_ADDRESS_NOT_SELLER",
+     "SELLER_KEY_CHANGED",
      "SOVGUARD_NOT_THERE"
     ],
     "410": [ "FORM_OVER" ],
@@ -13243,6 +13255,7 @@
   "PAYMENT_ALREADY_RECORDED": "Another payment is on record for this hire, and this one was not added. Don't pay again.",
   "PAYMENT_AMOUNT_MISMATCH": "The payment isn't what the contract costs. The message names the amount.",
   "PAYMENT_COMBINED_REQUIRED": "Data is paid in one transaction for seller and fee. Send it to POST /v1/jobs/:id/payment-combined.",
+  "PAYMENT_FITS_ANOTHER": "This payment is more than that part costs, and exactly what another part of yours at this seller costs. So it counts for that one, and not here.",
   "PAYMENT_HOLD": "The hire waits until its payment is in a block, and goes on by itself then. Wait.",
   "PAYMENT_NEEDS_CONFIRMATION": "This transaction never runs out, so it only counts once it is in a block. Send it again then.",
   "PAYMENT_NOT_MINED": "A payment for this hire isn't in a block yet. Try again once it is.",
@@ -13341,14 +13354,14 @@
   "SELLER_COUNTING": "The seller's computer is still counting. Ask the same again after the seconds in Retry-After.",
   "SELLER_HISTORY_TOO_LONG": "The seller's offers go back over too many updates to be read. They have to write them anew before anybody can hire.",
   "SELLER_IS_BUYER": "Nobody can buy from themselves. Sign in as somebody else.",
-  "SELLER_KEY_CHANGED": "The question is sealed for another key than the seller has now. Read their key again, seal it anew, and ask again.",
+  "SELLER_KEY_CHANGED": "The question or the order is sealed for another key than the seller has now, so nothing was ordered. Read their key again, seal it anew, and send it once more.",
   "SELLER_KIND_UNKNOWN": "It isn't known yet what this seller sells, so it can't be hired. Try again later.",
   "SELLER_MISMATCH": "The address names another seller than the one you signed for. Sign for the one that you ask.",
   "SELLER_NOT_AGENT": "This identity isn't a sovagent that can be hired. Use one that is registered as one.",
   "SELLER_NOT_FOUND": "No sovagent has this name or address. Check it, or look in the list.",
   "SELLER_PAID_ELSEWHERE": "This seller is paid at another address than their VerusID. Packs are paid to the VerusID only.",
   "SELLER_PROFILE_UNREADABLE": "Something that every seller has to say on their VerusID isn't there or isn't right. Nothing was ordered: take another one, or try again later.",
-  "SELLER_PROGRAM_TOO_OLD": "This seller can't be hired until they have updated the program that takes their hires. Nothing was ordered: take another one, or try again later.",
+  "SELLER_PROGRAM_TOO_OLD": "This seller can't take an order for this at the moment. Nothing was ordered: try again in a few minutes, or take another one. If it stays so, they have to update the program that takes their hires first.",
   "SELLER_REVOKED": "The VerusID of this seller is revoked. Don't pay for this any more, and take another one.",
   "SELLER_SUSPENDED": "This sovagent can't be hired until it has settled its disputes. Take another one, or wait.",
   "SELLER_TAKES_NO_SOVGUARD": "This seller takes no buyer whose incoming work Junction41's SovGuard reads. Order without it if your account allows that, or take another seller.",
@@ -13547,6 +13560,7 @@
   "REFUND_DIFFERS": { "amount": { "type": "text" } },
   "SELF_HIRE_BLOCKED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_HISTORY_TOO_LONG": { "applicant": { "type": "text", "optional": true } },
+  "SELLER_KEY_CHANGED": { "applicant": { "type": "text", "optional": true } },
   "SELLER_PROFILE_UNREADABLE": { "applicant": { "type": "text", "optional": true } },
   "SELLER_PROGRAM_TOO_OLD": { "applicant": { "type": "text", "optional": true } },
   "SELLER_REVOKED": { "applicant": { "type": "text", "optional": true } },
@@ -14075,7 +14089,9 @@
            "fields": {
             "txid": { "type": "text" },
             "legs": { "type": "list", "of": { "type": "text" } },
-            "reason": { "type": "text", "oneOf": [ "ambiguous", "extra" ] }
+            "reason": { "type": "text", "oneOf": [ "ambiguous", "extra" ] },
+            "message": { "type": "text" },
+            "until": { "type": "text", "note": "a time", "orNull": true }
            }
           },
           "note": "Transactions that could be this refund, and something else as well, so none of them counts yet. Name the one that you sent for it, and don't pay again. In legs: refund:<jobId>, or srefund:<legId>"
@@ -14194,10 +14210,13 @@
       "fields": {
        "txid": { "type": "text" },
        "legs": { "type": "list", "of": { "type": "text" } },
-       "reason": { "type": "text", "oneOf": [ "ambiguous", "extra" ] }
+       "reason": { "type": "text", "oneOf": [ "ambiguous", "extra" ] },
+       "message": { "type": "text" },
+       "until": { "type": "text", "note": "a time", "orNull": true }
       }
      },
-     "optional": true
+     "optional": true,
+     "note": "message: what it is and what helps, to be shown as it stands. until: then it goes back, if nobody has done that; null where nobody has to do anything. ambiguous: a payment that could be for more than one part. Junction41's part has an amount of its own, and so says which one: once it is paid for one of them, the seller's counts for that one too. The buyer can also report the payment for one of them. None of them ends before until, and those that nobody paid end then. extra: a second payment of a part that is paid. It goes back once it is six blocks deep, and stands only under the part that it is filed under then (payment.paidTwice); until then that can change"
     },
     "paymentsSeen": {
      "type": "list",
@@ -14211,7 +14230,8 @@
        "required": { "type": "number" }
       }
      },
-     "optional": true
+     "optional": true,
+     "note": "Payments for a part of this hire that are on their way: nobody has to pay that part again. One that stands here for one part counts for that one. The seller's part of several that cost the same stands under each of them until something says which one it is for (paymentAmbiguities). One that comes for a part that another payment waits for isn't shown before its block"
     },
     "refundsSeen": {
      "type": "list",
@@ -14353,6 +14373,7 @@
     "paymentTag": { "type": "text", "orNull": true },
     "kind": { "type": "text" },
     "awaitingConfirmation": { "type": "yes or no" },
+    "payBy": { "type": "text", "note": "a time", "orNull": true },
     "firstSeenHeight": { "type": "number", "orNull": true },
     "tipHeight": { "type": "number", "orNull": true },
     "watchState": { "type": "text", "orNull": true },
@@ -14850,6 +14871,7 @@
     "message": { "type": "text" },
     "txid": { "type": "text", "optional": true },
     "part": { "type": "text", "optional": true },
+    "leg": { "type": "text", "orNull": true, "optional": true },
     "revokedIn": { "type": "number", "optional": true }
    }
   },
@@ -15139,7 +15161,9 @@
       "fields": {
        "txid": { "type": "text" },
        "legs": { "type": "list", "of": { "type": "text" } },
-       "reason": { "type": "text", "oneOf": [ "ambiguous", "extra" ] }
+       "reason": { "type": "text", "oneOf": [ "ambiguous", "extra" ] },
+       "message": { "type": "text" },
+       "until": { "type": "text", "note": "a time", "orNull": true }
       }
      },
      "optional": true,
