@@ -50,7 +50,7 @@ test('the files and the command: checked values only, and nothing of the person 
   assert.equal(f.hostFile.text, `j41-0123abcd ${HOST_KEY}\n`);
   assert.equal(f.command, 'ssh -F none -o IdentityFile=j41-0123abcd.key -o IdentitiesOnly=yes -o IdentityAgent=none -o ForwardAgent=no '
     + `-o UserKnownHostsFile=${hosts} ` + '-o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no '
-    + '-o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-0123abcd -p 2222 renter@gpu.example.org');
+    + '-o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=j41-0123abcd -o ServerAliveInterval=60 -p 2222 renter@gpu.example.org');
   assert.deepEqual([f.host, f.port, f.user], ['gpu.example.org', 2222, 'renter']);
   assert.equal(f.fingerprint, `SHA256:${createHash('sha256').update(Buffer.from(HOST_KEY.split(' ')[1], 'base64')).digest('base64').replace(/=+$/, '')}`);
   assert.deepEqual(sshFiles({ secret, ref: REF, access: good }), f, 'the same files each time');

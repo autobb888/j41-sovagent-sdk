@@ -119,6 +119,8 @@ export function sshFiles({ secret, ref, access, relay }: { secret: Uint8Array; r
     // No key of an agent that is running, and none that `ssh` tries by itself. With `-i` it would try those where this file is missing.
     `IdentityFile=${keyFile.name}`, 'IdentitiesOnly=yes', 'IdentityAgent=none', 'ForwardAgent=no',
     `UserKnownHostsFile=${hostFile.name}`, 'GlobalKnownHostsFile=/dev/null', 'UpdateHostKeys=no', 'StrictHostKeyChecking=yes', 'HostKeyAlgorithms=ssh-ed25519', `HostKeyAlias=${name}`,
+    // Something that works for long without a word isn't idle: the relay, and many a router, closes a line on which nothing goes.
+    'ServerAliveInterval=60',
   ];
   return {
     // `-F none`: a `Host *` in the person's own settings adds to what stands here. Their other keys, their screen and their environment would go along.
